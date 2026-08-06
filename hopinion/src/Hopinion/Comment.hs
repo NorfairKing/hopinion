@@ -25,6 +25,8 @@ module Hopinion.Comment
   )
 where
 
+import Data.List.NonEmpty (NonEmpty (..))
+import qualified Data.List.NonEmpty as NE
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as M
 import Data.Text (Text)
@@ -117,15 +119,20 @@ commentBlocks ctx = map toBlock . group . map annotate
     annotate :: RawComment -> (RawComment, Trailing)
     annotate rc = (rc, if hasCodeBefore ctx rc then TrailingCode else OnItsOwnLines)
 
-    group :: [(RawComment, Trailing)] -> [[(RawComment, Trailing)]]
+    -- A block is non-empty by construction, which is what lets its span and its
+    -- style be read off without a partial function or a made-up fallback.
+    group :: [(RawComment, Trailing)] -> [NonEmpty (RawComment, Trailing)]
     group [] = []
-    group (x : xs) = go [x] xs
+    group (x : xs) = go x [] xs
       where
-        go acc [] = [reverse acc]
-        go acc@(prev : _) (y : ys)
-          | continues prev y = go (y : acc) ys
-          | otherwise = reverse acc : go [y] ys
-        go [] (y : ys) = go [y] ys
+        go first acc [] = [first :| reverse acc]
+        go first acc (y : ys)
+          | continues (latest first acc) y = go first (y : acc) ys
+          | otherwise = (first :| reverse acc) : go y [] ys
+
+        latest first acc = case acc of
+          (a : _) -> a
+          [] -> first
 
     continues :: (RawComment, Trailing) -> (RawComment, Trailing) -> Bool
     continues (prevC, prevT) (nextC, nextT) =
@@ -143,24 +150,18 @@ commentBlocks ctx = map toBlock . group . map annotate
     -- starts a block rather than ending one.
     startsSuppression t = T.isPrefixOf "[ok" (T.stripStart (commentBody t))
 
-    toBlock :: [(RawComment, Trailing)] -> CommentBlock
-    toBlock grouped =
-      let cs = map fst grouped
-          trailing = case grouped of
-            ((_, t) : _) -> t
-            [] -> OnItsOwnLines
-          spans = map rawCommentSpan cs
-          style = case cs of
-            (c : _) -> commentStyleOf (rawCommentText c)
-            [] -> StyleLine
+    toBlock :: NonEmpty (RawComment, Trailing) -> CommentBlock
+    toBlock grouped@((firstComment, trailing) :| _) =
+      let cs = map fst (NE.toList grouped)
+          start = spanStart (rawCommentSpan firstComment)
        in CommentBlock
             { commentBlockComments = cs,
               commentBlockSpan =
                 Span
-                  { spanStart = minimum (map spanStart spans),
-                    spanEnd = maximum (map spanEnd spans)
+                  { spanStart = start,
+                    spanEnd = foldl (\acc rc -> max acc (spanEnd (rawCommentSpan rc))) start cs
                   },
-              commentBlockStyle = style,
+              commentBlockStyle = commentStyleOf (rawCommentText firstComment),
               commentBlockText = T.intercalate "\n" (map (commentBody . rawCommentText) cs),
               commentBlockTrailing = trailing
             }

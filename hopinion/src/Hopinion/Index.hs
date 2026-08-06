@@ -1,4 +1,3 @@
-{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -41,7 +40,7 @@ buildProjectIndex expected factsList = do
         [ PackagePair
             { packagePairMain = m,
               packagePairGen =
-                let g = PackageName (T.pack (concat [T.unpack (packageNameText m), "-gen"]))
+                let g = PackageName (T.pack (T.unpack (packageNameText m) ++ "-gen"))
                  in if M.member g byName then GenPackage g else NoGenPackage
             }
         | m <- mains

@@ -272,6 +272,6 @@ peelApp lt = go lt []
       HsAppKindTy _ f _ -> go f acc
       HsOpTy _ _ _ n _ -> Just (rdrText (unLoc n), acc)
       HsListTy _ _ -> Just ("[]", acc)
-      HsTupleTy _ _ _ -> Just ("(,)", acc)
+      HsTupleTy {} -> Just ("(,)", acc)
       HsFunTy {} -> Just ("->", acc)
       _ -> Nothing

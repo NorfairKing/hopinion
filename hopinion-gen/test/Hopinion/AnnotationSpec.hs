@@ -153,8 +153,8 @@ copyTree from to = do
 readTree :: FilePath -> IO [(FilePath, Text)]
 readTree dir = do
   entries <- listDirectory dir
-  fmap concat $
-    mapM
+  concat
+    <$> mapM
       ( \e -> do
           isDir <- doesDirectoryExist (dir </> e)
           if isDir

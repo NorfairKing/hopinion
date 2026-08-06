@@ -1,4 +1,3 @@
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | [check:ref GenValidSpecPerGenValid]
@@ -45,9 +44,9 @@ check index = mconcat (map perPackage (M.elems (projectIndexPackages index)))
                 -- The obligation would fire at every instance in a package with
                 -- nowhere to put the test, so report the missing container once
                 -- instead.
-                if any (not . null . instancesOf) readable
-                  then abstain AbstainedNoGenPackage (packageSpan pf)
-                  else noResult
+                if all (null . instancesOf) readable
+                  then noResult
+                  else abstain AbstainedNoGenPackage (packageSpan pf)
               GenPackage gen ->
                 let tested = testedTypes (projectIndexTestModules index gen)
                  in findingsResult (concatMap (unmetIn tested) readable)
@@ -69,7 +68,7 @@ check index = mconcat (map perPackage (M.elems (projectIndexPackages index)))
                 ( unwords
                     [ "No",
                       T.unpack obligationCombinator,
-                      concat ["@", T.unpack (typeHeadText (instanceFactType i))],
+                      "@" ++ T.unpack (typeHeadText (instanceFactType i)),
                       "anywhere in the matching gen package's test suite."
                     ]
                 )

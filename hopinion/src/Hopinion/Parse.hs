@@ -1,7 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
-{-# LANGUAGE TypeApplications #-}
 
 -- | Extension resolution and the two passes over a module's text.
 --
@@ -124,7 +123,7 @@ parseHaskellModule input = do
 -- | The bare parser configuration, plus the cabal file's @default-extensions@.
 -- In-file @LANGUAGE@ pragmas are layered on top of this by the caller.
 baseDynFlags :: [Text] -> DynFlags
-baseDynFlags defaults = foldl apply (defaultDynFlags fakeSettings) defaults
+baseDynFlags = foldl apply (defaultDynFlags fakeSettings)
   where
     apply :: DynFlags -> Text -> DynFlags
     apply flags name =

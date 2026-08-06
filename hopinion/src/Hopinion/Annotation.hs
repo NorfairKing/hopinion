@@ -1,6 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingStrategies #-}
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | Suppression annotations: parsing them, matching them against findings,
@@ -42,7 +41,7 @@ adoptionReasonText = "pre-existing at adoption"
 -- comment that meant to be a suppression and failed is reported rather than
 -- ignored.
 annotationsOf :: ModuleKey -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
-annotationsOf mk cfs = foldr step ([], []) cfs
+annotationsOf mk = foldr step ([], [])
   where
     step cf (facts, problems)
       | not (T.isPrefixOf marker (T.stripStart (commentFactText cf))) = (facts, problems)

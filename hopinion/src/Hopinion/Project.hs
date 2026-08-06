@@ -202,7 +202,7 @@ resolveModule root sourceDirs m = do
 extensionText :: CabalExt.Extension -> Text
 extensionText = \case
   CabalExt.EnableExtension k -> T.pack (show k)
-  CabalExt.DisableExtension k -> T.pack (concat ["No", show k])
+  CabalExt.DisableExtension k -> T.pack ("No" ++ show k)
   CabalExt.UnknownExtension s -> T.pack s
 
 -- | Which packages are tested by which. A package with no gen package is a
@@ -212,7 +212,7 @@ pairsOf models =
   [ PackagePair
       { packagePairMain = packageModelName p,
         packagePairGen =
-          let g = PackageName (T.pack (concat [T.unpack (packageNameText (packageModelName p)), "-gen"]))
+          let g = PackageName (T.pack (T.unpack (packageNameText (packageModelName p)) ++ "-gen"))
            in if M.member g byName then GenPackage g else NoGenPackage
       }
   | p <- models,

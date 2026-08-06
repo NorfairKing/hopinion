@@ -1,5 +1,4 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -134,7 +133,7 @@ instance HasCodec NonEmptyText where
   codec =
     named "NonEmptyText" $
       bimapCodec
-        (\t -> maybe (Left "empty text where non-empty text was required") Right (nonEmptyText t))
+        (maybe (Left "empty text where non-empty text was required") Right . nonEmptyText)
         nonEmptyTextText
         codec
 

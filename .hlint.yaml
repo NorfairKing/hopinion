@@ -13,6 +13,10 @@
         - ScopedTypeVariables
         - TupleSections
         - TypeApplications
+        - ApplicativeDo
+        - DeriveAnyClass
+        - DerivingVia
+        - StandaloneDeriving
 
 # Partial functions are banned by default. Every one of these throws on an
 # input the type permits, which is the class of bug the standards exist to
