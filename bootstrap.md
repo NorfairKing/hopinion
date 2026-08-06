@@ -17,49 +17,76 @@ Deliberately absent, so the bootstrap stays small enough to finish:
   the follow-ons: the shape of a `Rule` value is what the bootstrap discovers, and
   generating it before knowing the shape is backwards.
 - The types tier and `.hie` files.
-- `fix`. `annotate` is in, because adoption depends on it and it exercises spans.
-- Per-package Nix derivations for the *example* repo's many packages. The builders
-  are written to be general, and the bootstrap exercises them on a few packages.
+- `fix`. `annotate` is in, because adoption depends on it and because on this
+  target it is the only way the integration ever goes green.
 
-## The example repo: sydtest
+## The example repo: nix-ci
 
-Of the two corpora, sydtest is the right first target:
+nix-ci, not sydtest. The deciding factor is not size, it is that nix-ci exercises
+four things sydtest would leave completely untested:
 
-| | sydtest | nix-ci |
+| | nix-ci | sydtest |
 |---|---|---|
-| Modules | 241 | 789 |
-| Package pairs | 2 | 8 |
-| Obligation gaps | 1 and 1 | ~115 and ~179 |
-| Findings from the three bootstrap checks | ~11 | hundreds |
+| Modules | 789 | 241 |
+| Package pairs | **8** | 2 |
+| `deriving ... via` instances | **161** | 16 |
+| Modules with a TH splice | **100** | 13 |
+| `GenValid` instances vs `genValidSpec` calls | 321 / 207 | 25 / 24 |
+| `comment/bare-todo` findings | 33 | 3 |
 
-Two reasons beyond size. It is nearly compliant on obligations, so the project-level
-check produces a number a person can read and hand-audit in an afternoon rather
-than a wall of output. And a first integration that finds eleven real things is far
-more convincing than one that finds nine hundred.
+Concretely, choosing sydtest would mean shipping a bootstrap in which the
+`DerivingVia` path is barely touched, the Template Haskell abstention path never
+fires, package pairing is tested against two pairs, and `annotate` runs on eleven
+findings. Every one of those is a place obligations.md predicts trouble, so every
+one of them should be under load in the bootstrap rather than after it.
 
-nix-ci becomes the second target once the numbers on sydtest are understood. Both
-stay in the corpus survey either way.
+The cost is that the numbers are large. About 150 findings from three checks, and
+the obligation check alone accounts for most of them. That changes two things: the
+hand-audit becomes a sample rather than an enumeration, and `annotate` moves from a
+late nicety to the mechanism the integration depends on. Both are more honest tests
+of the design than the small-numbers version would have been.
 
-hopinion also runs on itself from the first commit, which costs nothing extra since
-the flake already has the builders.
+sydtest stays in the loop as a **secondary target**, because running a second repo
+is nearly free once `corpus-run.sh` exists and because it is the compliant corpus:
+it is what proves the checks stay quiet on code that already follows the standards.
+
+hopinion also runs on itself from the first commit, which costs nothing since the
+flake already has the builders.
+
+Practical note: nix-ci is a private working repository, so the integration happens
+on a branch and `annotate` never runs on a dirty tree.
 
 ## The three checks: one per level, one per family shape
 
-Chosen so that each of the three Nix layers and three of the eleven combinator
-families are exercised, and nothing is exercised twice.
+Chosen so each of the three Nix layers and three of the eleven combinator families
+are exercised, and nothing is exercised twice.
 
-| Rule | Level | Family | sydtest findings | What it proves |
+| Rule | Level | Family | nix-ci | What it proves |
 |---|---|---|---|---|
-| `comment/bare-todo` | module | F2 CommentShape | 3 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
-| `hs/genvalid-in-gen-package` | package | F8 Layout | 7 files | Cabal reading, package role, module facts aggregated within a package |
-| `test/genvalidspec-per-genvalid` | project | F7 Obligation | small, single digit | The fact boundary, package pairing, instance discovery including `DerivingVia`, type-application matching, and annotations that survive serialisation |
-
-The third is deliberately the hardest thing in the whole design. It is in the
-bootstrap because it is the only check that exercises the fact boundary, and a fact
-boundary that is not exercised is a fact boundary that is wrong.
+| `comment/bare-todo` | module | F2 CommentShape | 33 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
+| `hs/genvalid-in-gen-package` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
+| `test/genvalidspec-per-genvalid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
 
 `comment/bare-todo` is the module-level choice rather than a declaration rule
 because comment attachment is the critical path, per comment-attachment.md.
+
+`test/genvalidspec-per-genvalid` is deliberately the hardest thing in the whole
+design. It is in the bootstrap because it is the only check that exercises the fact
+boundary, and a fact boundary that is not exercised is a fact boundary that is
+wrong.
+
+**`hs/genvalid-in-gen-package` reporting zero on nix-ci needs saying plainly.**
+nix-ci already satisfies the layout rules, so the package layer is genuinely quiet
+there. A criterion of "reports 0" would be satisfied by a check that always returns
+nothing, so the positive case comes from two other places instead: the per-rule
+fixture requirement in modularity.md, which asserts every rule finds something in
+its `bad.hs` and nothing in its `good.hs`, and the secondary run on sydtest, where
+this check must report 7. Between them the check is pinned in both directions
+without weakening the primary target.
+
+This is worth internalising as a general point about the milestones: on a compliant
+repository, a correct check is silent, so silence must never be the only evidence a
+check works.
 
 ## Files
 
@@ -76,6 +103,7 @@ cabal.project
 weeder.toml                     empty, since hs/no-weeder-exceptions exists
 .gitignore
 .envrc
+CLAUDE.md                       feedback loops and layout, per loops/documented-per-project
 
 hopinion/package.yaml
 hopinion/hopinion.cabal         hpack-generated, checked in
@@ -112,7 +140,7 @@ hopinion-gen/test/fixtures/comment~bare-todo/{good,bad}.hs
 hopinion-gen/test/fixtures/hs~genvalid-in-gen-package/...
 hopinion-gen/test/fixtures/test~genvalidspec-per-genvalid/...
 
-scripts/corpus-run.sh           build, then run over sydtest and nix-ci, print per-rule counts
+scripts/corpus-run.sh           build, then run over nix-ci and sydtest, print per-rule counts
 scripts/survey.sh               exists
 scripts/check-plan.sh           exists
 ```
@@ -127,11 +155,11 @@ the same libraries: `opt-env-conf`, `autodocodec`, `validity`, `sydtest`,
 `safe-coloured-text`. Plus `pre-commit-hooks` and `weeder-nix`.
 
 `ghc-lib-parser` and `Cabal-syntax` come from the resolver. `ghc-lib-parser` is a
-large build and is the one dependency worth checking early, since a version
+large build and is the one dependency worth checking on day one, since a version
 mismatch against `lts-24.38` would be discovered at the worst possible time.
 
 The novel part is `nix/checks.nix`, which must be consumable by *another* flake so
-that sydtest can call it. That shape is what makes the integration additive:
+that nix-ci can call it. That shape is what makes the integration additive:
 
 ```nix
 # nix/checks.nix
@@ -172,11 +200,16 @@ in
 }
 ```
 
-Two properties this must have, both from levels.md:
+Two properties this must have, both from levels.md. The project derivation takes
+fact outputs and never source, so its input set stays small. And
+`--expect-packages` is passed explicitly, so a missing fact file is a loud failure
+rather than a silently smaller check.
 
-The project derivation takes fact outputs and never source, so its input set stays
-small. And `--expect-packages` is passed explicitly, so a missing fact file is a
-loud failure rather than a silently smaller check.
+On nix-ci this produces 23 package derivations plus one project derivation, which
+is also the first real measurement of whether per-package granularity was the right
+call. Time the cold and warm runs and record them in corpus.md, since levels.md
+committed to per-package on an argument about derivation overhead that nobody has
+measured yet.
 
 hopinion's own `flake.nix` then exports both the tool and the builders:
 
@@ -229,22 +262,22 @@ About 1,300 lines of infrastructure carrying 55 lines of rules. That ratio is th
 requirement from modularity.md made visible: infrastructure is 96% of the
 bootstrap and will be a shrinking fraction of every commit after it.
 
-Two things must not be cut even though they look like they could be:
+Two things must not be cut even though they look like they could be.
 
 **Abstentions**, because `CheckResult` carrying them is what makes the Template
-Haskell blind spot honest, and retrofitting an output channel is worse than having
-it from the start.
+Haskell blind spot honest, and on this target that path fires for **100 modules**,
+so it is load-bearing from the first run rather than theoretical.
 
 **`ParseOutcome` in the facts**, because the project layer must treat an unparsed
 module as an error, and that is not expressible if extraction throws the failure
 away.
 
-## Integrating with sydtest
+## Integrating with nix-ci
 
 Additive, on a branch, and reviewable as a diff of about fifteen lines:
 
 ```nix
-# ~/src/sydtest/flake.nix
+# ~/src/nix-ci/flake.nix
 inputs.hopinion.url = "path:/home/syd/src/hopinion";   # git+ssh later
 ...
 checks.${system} = { ... } // hopinion.lib.${system}.checksFor { src = ./.; };
@@ -252,43 +285,55 @@ checks.${system} = { ... } // hopinion.lib.${system}.checksFor { src = ./.; };
 
 Then, in order:
 
-1. `nix flake check` in sydtest. Expect it to fail on the three checks' findings.
-   That failure is the deliverable.
-2. Hand-audit every finding. There should be about eleven. Every one is either
-   genuine, which means fixing it or annotating it, or a false positive, which
-   means fixing hopinion.
-3. `hopinion annotate` on a **branch of sydtest**, never on a dirty tree, since it
-   rewrites source files. Confirm the diff contains only comment insertions.
-4. `nix flake check` again. Green.
-5. `hopinion annotate` again. No diff.
+1. `nix flake check` in nix-ci. Expect it to fail with roughly 150 findings. That
+   failure is the deliverable.
+2. Audit a **sample of 30**, drawn across all three checks, not the first 30. Every
+   one is either genuine, or it is a hopinion bug. Record the false positive rate
+   per check in corpus.md, since that is what decides shipping class.
+3. Check the abstentions. The obligation check should report abstaining for about
+   100 TH-affected modules. If it reports zero abstentions, the TH detection is
+   broken and the obligation numbers are lies.
+4. `hopinion annotate` on a **clean branch of nix-ci**. Confirm the diff contains
+   only comment insertions, at roughly 150 sites.
+5. `nix flake check` again. Green.
+6. `hopinion annotate` again. No diff.
+7. Repeat 1 and 2 on sydtest as the secondary target, expecting 3 and 7 and a small
+   obligation number.
 
-Step 3's guardrail matters: `annotate` mutates a repository that is not this one.
-It runs on a clean branch, and the diff is reviewed before anything is committed.
+Step 3 is the one most likely to be skipped and least safe to skip. A silently
+absent abstention looks exactly like compliance.
+
+Step 4's guardrail matters: `annotate` mutates a private working repository that is
+not this one. Clean branch, diff reviewed, nothing committed on its behalf.
 
 ## Done criteria
 
 The bootstrap is finished when all of these pass:
 
 1. `nix flake check` in `~/src/hopinion` is green, including `weeder-check`,
-   `pre-commit`, and hopinion on itself.
-2. `stack test hopinion --pedantic` green, with the five property tests live:
-   fact codec round trip, attachment ormolu-invariance, attachment totality over
-   all 1030 corpus modules, `annotate` fixed point, and split-equals-`check`.
-3. `scripts/corpus-run.sh` prints per-rule findings and abstentions for both
+   `pre-commit`, `plan`, and hopinion on itself.
+2. `stack test hopinion --pedantic` green, with the five property tests live: fact
+   codec round trip, attachment ormolu-invariance, attachment totality over all
+   1030 corpus modules, `annotate` fixed point, and split-equals-`check`.
+3. Every rule has a `good.hs` finding nothing and a `bad.hs` finding something, via
+   the generic per-rule spec. This is what pins `hs/genvalid-in-gen-package`, whose
+   primary-target count is zero.
+4. `scripts/corpus-run.sh` prints per-rule findings **and abstentions** for both
    repos, and every number is either explained in corpus.md or has become a
    hopinion bug.
-4. `comment/bare-todo` reports **3** findings on sydtest, matching the survey.
-   This is the one number the survey measured with high confidence, so a
-   disagreement here means the parser or the attachment is wrong.
-5. The other two checks report a non-zero number, every finding hand-audited as
-   genuine, and the real counts recorded in corpus.md replacing the survey's
-   approximations.
-6. `nix flake check` in a branch of `~/src/sydtest` is green after
+5. `comment/bare-todo` reports **33** on nix-ci and **3** on sydtest, matching the
+   survey. These are the numbers the survey measured with high confidence, so
+   disagreement means the parser or the attachment is wrong.
+6. `hs/genvalid-in-gen-package` reports **0** on nix-ci and **7** on sydtest.
+7. `test/genvalidspec-per-genvalid` reports a number near 114 on nix-ci, with the
+   gap against the survey's estimate explained, a sampled false positive rate
+   recorded, and roughly 100 modules abstained.
+8. `nix flake check` in a branch of `~/src/nix-ci` is green after
    `hopinion annotate`, and the annotate diff touches only comments.
 
-Criterion 4 is the sharp one. Criterion 5 is deliberately not a number, because
-the survey's numbers for those two are approximations and replacing them with real
-ones is part of the job.
+Criteria 5 and 6 are the sharp ones. Criterion 7 is deliberately a range, because
+the survey's number is an approximation and replacing it with a real one is part of
+the job.
 
 ## Build order
 
@@ -297,24 +342,27 @@ than an hour.
 
 1. Skeleton: flake, two packages, `hopinion --version`. `nix flake check` green
    with no checks of substance. Proves the Nix and hpack and cabal2nix loop.
-2. `Project`: `hopinion project --list-packages` on sydtest prints 29 packages and
-   2 pairs. Proves discovery before any parsing exists.
-3. `Parse`: `hopinion module <file> --dump-comments`. Run it over all 1030 corpus
-   modules and assert nothing fails to parse. This is where a `ghc-lib-parser`
-   extension-resolution bug surfaces, and it surfaces cheaply.
+2. `Project`: `hopinion project --list-packages` on nix-ci prints 23 packages and 8
+   pairs. Proves discovery before any parsing exists.
+3. `Parse`: `hopinion module <file> --dump-comments`. Run it over all 789 nix-ci
+   modules and then all 1030 across both repos, asserting nothing fails to parse.
+   This is where a `ghc-lib-parser` extension-resolution bug surfaces, and it
+   surfaces cheaply.
 4. `Comment` plus the 20 attachment fixtures. No rules yet.
-5. `Rule`, `Report`, and `comment/bare-todo`. First real finding. First
-   `--explain`.
-6. `Annotation`, then `annotate`. Fixed point on sydtest.
+5. `Rule`, `Report`, and `comment/bare-todo`. First real finding, first `--explain`.
+   Check it against 33 immediately.
+6. `Annotation`, then `annotate`. Fixed point on a nix-ci branch.
 7. `Facts` codecs and the `package` command writing facts. Round trip tests.
-8. `hs/genvalid-in-gen-package`. Package layer done.
+8. `hs/genvalid-in-gen-package`. Package layer done, pinned by fixtures and by
+   sydtest.
 9. `Index`, the `project` command, and `test/genvalidspec-per-genvalid`. Fact
-   boundary done, split equivalence test live.
-10. `nix/checks.nix` and the sydtest integration.
+   boundary done, split equivalence test live, TH abstention observable.
+10. `nix/checks.nix` and the nix-ci integration. Time the cold and warm runs.
 
-Step 3 is the one to do early even though it feels like plumbing. Parsing 1030
-real modules with correct extension sets is the highest-risk unknown in the whole
-bootstrap, and it is answerable in an afternoon.
+Step 3 is the one to do early even though it feels like plumbing. Parsing 789 real
+modules with correct extension sets is the highest-risk unknown in the whole
+bootstrap, and it is answerable in an afternoon. nix-ci uses 37 distinct extensions
+across 1,933 pragma lines, so this is not a formality.
 
 ## Immediate follow-ons
 
@@ -327,24 +375,30 @@ Not in the bootstrap, but next, and in this order:
    rather than decorative.
 2. **The nine unsurveyable rules**, measured now that a parser exists. corpus.md
    says this may reorder M5.
-3. **nix-ci as the second integration**, where the numbers are hundreds and
-   `annotate` earns its place.
+3. **M1 guards**, which are cheap once the spine exists and which nix-ci will
+   exercise properly: `prose/no-emdash` alone has 206 findings there.
 
 ## Risks specific to the bootstrap
 
 **`ghc-lib-parser` against `lts-24.38`.** Version availability and build time.
-Check this on day one, before writing anything else, because it is the only risk
-that could change the substrate decision.
+Check on day one, before writing anything else, because it is the only risk that
+could change the substrate decision.
 
 **Extension resolution.** Getting `default-extensions` plus in-file pragmas wrong
 means parse failures on real code, and hlint's handling is the reference to copy.
 Step 3 exists to find this early.
 
-**`opt-env-conf` for six commands with different arguments.** Fine, but it is more
-argument-parsing surface than a normal tool has, and worth keeping in one module.
+**The obligation check is a third of the bootstrap's difficulty** concentrated in
+one of its three checks: five instance forms, the `DerivingVia` enclosing-type
+trap, type-application head matching, 8-way package pairing, and TH abstention.
+That is the right trade, since the alternative is discovering the fact boundary is
+wrong after twenty rules are built on it.
 
-**The obligation check in the bootstrap is a real project.** Instance discovery
-across five forms, `DerivingVia` with the enclosing-type trap, type-application
-head matching, and package pairing. It is a third of the bootstrap's difficulty in
-one of its three checks. That is the right trade, since the alternative is
-discovering the fact boundary is wrong after twenty rules are built on it.
+**nix-ci has 13 packages with no gen package.** Open decision 10 in README.md, and
+the bootstrap cannot avoid it: the obligation check will meet those packages on its
+first run. obligations.md argues for reporting the missing container once per
+package instead of once per instance, and the bootstrap is where that gets
+implemented rather than debated.
+
+**`annotate` on a private working repository.** Clean branch, reviewed diff, and it
+is about 150 insertions rather than a handful, so review it as a real change.

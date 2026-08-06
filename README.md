@@ -11,7 +11,7 @@ says `hopinion` and would need a rename together if that changes.
 
 | Document | Contents |
 |---|---|
-| bootstrap.md | **Start here.** The concrete M0: every piece of infra, three checks, wired into sydtest |
+| bootstrap.md | **Start here.** The concrete M0: every piece of infra, three checks, wired into nix-ci |
 | plan.md | Milestones M0 to M7, each with a completion criterion |
 | rule-triage.md | All 125 rules, bucketed by how they can be enforced. The spec |
 | corpus.md | What the standards actually cost, measured on sydtest and nix-ci |

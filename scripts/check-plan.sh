@@ -16,7 +16,7 @@ ok()   { printf 'ok    %s\n' "$1"; }
 
 DOCS=(README.md rule-triage.md annotations.md architecture.md levels.md
       data-model.md comment-attachment.md obligations.md corpus.md plan.md
-      modularity.md bootstrap.md)
+      modularity.md bootstrap.md CLAUDE.md)
 
 # The standards live in home-manager, not in this repo, so references to them are
 # expected to be unresolvable here.
@@ -113,13 +113,45 @@ else
   [ "$badrepo" = 0 ] && ok "corpus survey covers both repos"
 fi
 
-# 6. Every rule named in plan.md is a real rule id. This catches the drift where a
-# survey metric name gets mistaken for a rule name.
+# 6. Every rule named in plan.md or bootstrap.md is a real rule id. This catches the
+# drift where a survey metric name gets mistaken for a rule name.
 unknown=0
-while IFS= read -r r; do
-  rule_rows | rg -qxN -e "$r" || { fail "plan.md names unknown rule '$r'"; unknown=1; }
-done < <(rg -oN -e "\`($ID)\`" -r '$1' plan.md | sort -u)
-[ "$unknown" = 0 ] && ok "every rule named in plan.md exists in rule-triage.md"
+for doc in plan.md bootstrap.md; do
+  while IFS= read -r r; do
+    rule_rows | rg -qxN -e "$r" || { fail "$doc names unknown rule '$r'"; unknown=1; }
+  done < <(rg -oN -e "\`($ID)\`" -r '$1' "$doc" | sort -u)
+done
+[ "$unknown" = 0 ] && ok "every rule named in plan.md and bootstrap.md exists"
+
+# 6b. The bootstrap claims one check per level. Assert that from the triage's tiers
+# rather than trusting the prose, since swapping the example repo or a check is
+# exactly when this would drift.
+tier_of() { awk -F'|' -v want="$1" 'NF>=7 && /^\| `/ {id=$2; gsub(/[ `]/,"",id);
+  if (id==want) {t=$5; gsub(/[ `]/,"",t); print t}}' rule-triage.md; }
+level_of() { case "$(tier_of "$1")" in
+  syntax|comment) echo module ;; layout) echo package ;;
+  project) echo project ;; config) echo project ;; *) echo unknown ;; esac; }
+boot_levels=""
+for r in $(rg -oN -e "^\| \`($ID)\` \| (module|package|project) \|" -r '$1' bootstrap.md); do
+  boot_levels="$boot_levels $(level_of "$r")"
+  claimed=$(rg -oN -e "^\| \`$r\` \| (module|package|project) \|" -r '$1' bootstrap.md)
+  actual=$(level_of "$r")
+  [ "$claimed" = "$actual" ] ||
+    fail "bootstrap.md puts $r at level '$claimed', rule-triage.md tier implies '$actual'"
+done
+distinct=$(printf '%s\n' $boot_levels | sort -u | wc -l)
+count=$(printf '%s\n' $boot_levels | wc -w)
+if [ "$count" != 3 ] || [ "$distinct" != 3 ]; then
+  fail "bootstrap.md should carry 3 checks at 3 distinct levels, found $count at $distinct"
+else ok "bootstrap.md carries one check per level, agreeing with rule-triage.md"; fi
+
+# 6c. The bootstrap must name one primary example repo, and it must be one of the
+# repos the survey actually measured.
+primary=$(rg -oN -e '^## The example repo: ([a-z-]+)' -r '$1' bootstrap.md)
+if [ -z "$primary" ]; then fail "bootstrap.md does not name a primary example repo"
+elif ! rg -qN -e "	$primary	" corpus/survey.tsv; then
+  fail "bootstrap.md's example repo '$primary' has no rows in corpus/survey.tsv"
+else ok "bootstrap.md's example repo ($primary) is covered by the survey"; fi
 
 # 7. Every milestone has a completion criterion.
 ms=$(rg -cN -e '^## M[0-9]+:' plan.md)
