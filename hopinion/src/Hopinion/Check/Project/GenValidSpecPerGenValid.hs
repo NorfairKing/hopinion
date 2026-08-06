@@ -74,8 +74,8 @@ check index = mconcat (map perPackage (M.elems (projectIndexPackages index)))
                     ]
                 )
           }
-        | i <- instancesOf mf,
-          not (S.member (instanceFactType i) tested)
+      | i <- instancesOf mf,
+        not (S.member (instanceFactType i) tested)
       ]
 
     abstain :: AbstentionReason -> Span -> CheckResult
@@ -101,9 +101,9 @@ testedTypes :: [ModuleFacts] -> S.Set TypeHead
 testedTypes mfs =
   S.fromList
     [ typeAppFactHead ta
-      | mf <- mfs,
-        ta <- moduleFactsTypeApps mf,
-        typeAppFactFunction ta == obligationCombinator
+    | mf <- mfs,
+      ta <- moduleFactsTypeApps mf,
+      typeAppFactFunction ta == obligationCombinator
     ]
 
 packageSpan :: PackageFacts -> Span

@@ -20,14 +20,14 @@ import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import GHC.Hs
+import qualified GHC.Types.Name.Occurrence as Occ
+import qualified GHC.Types.Name.Reader as Rdr
 import GHC.Types.SrcLoc (GenLocated (..), unLoc)
 import qualified GHC.Types.SrcLoc as SrcLoc
 import Hopinion.Annotation (annotationsOf)
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Parse
-import qualified GHC.Types.Name.Occurrence as Occ
-import qualified GHC.Types.Name.Reader as Rdr
 
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
@@ -136,11 +136,11 @@ declFactsOf rp ldecl =
         SigD _ s -> case s of
           TypeSig _ ns _ ->
             [ DeclFact {declFactName = DeclName (rdrText (unLoc n)), declFactKind = DeclSignature, declFactSpan = sp}
-              | n <- ns
+            | n <- ns
             ]
           PatSynSig _ ns _ ->
             [ DeclFact {declFactName = DeclName (rdrText (unLoc n)), declFactKind = DeclSignature, declFactSpan = sp}
-              | n <- ns
+            | n <- ns
             ]
           _ -> one (DeclName "signature") DeclOther
         ForD _ _ -> one (DeclName "foreign") DeclForeign
@@ -194,7 +194,7 @@ instanceFactsOf rp mk ldecl =
                     instanceFactSpan = sp,
                     instanceFactScope = scope
                   }
-                | (cls, origin) <- derivedClasses defn
+              | (cls, origin) <- derivedClasses defn
               ]
         _ -> []
 
@@ -206,9 +206,9 @@ standaloneOrigin = \case
 derivedClasses :: HsDataDefn GhcPs -> [(Text, InstanceOrigin)]
 derivedClasses defn =
   [ (cls, origin)
-    | L _ clause <- dd_derivs defn,
-      let origin = clauseOrigin (deriv_clause_strategy clause),
-      cls <- mapMaybe className (clauseTypes (deriv_clause_tys clause))
+  | L _ clause <- dd_derivs defn,
+    let origin = clauseOrigin (deriv_clause_strategy clause),
+    cls <- mapMaybe className (clauseTypes (deriv_clause_tys clause))
   ]
   where
     className sigTy = fmap fst (sigTypeHeadOrClassOnly sigTy)

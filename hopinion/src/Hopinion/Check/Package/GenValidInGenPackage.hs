@@ -31,11 +31,11 @@ check pf
               findingSpan = instanceFactSpan i,
               findingMessage = "A GenValid instance outside a -gen package."
             }
-          | mf <- packageFactsModules pf,
-            moduleFactsComponent mf == ComponentLib,
-            -- One finding per module rather than per instance: the fix is to
-            -- move the module's generators, not each instance separately.
-            i <- take 1 (generatorInstances mf)
+        | mf <- packageFactsModules pf,
+          moduleFactsComponent mf == ComponentLib,
+          -- One finding per module rather than per instance: the fix is to
+          -- move the module's generators, not each instance separately.
+          i <- take 1 (generatorInstances mf)
         ]
 
 generatorInstances :: ModuleFacts -> [InstanceFact]

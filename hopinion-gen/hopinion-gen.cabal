@@ -15,25 +15,45 @@ extra-source-files:
     test/fixtures/annotation/thing/src/Thing.hs
     test/fixtures/annotation/thing/thing.cabal
     test/fixtures/attachment/01-haddock-before-function.hs
+    test/fixtures/attachment/01-haddock-before-function.hs.golden
     test/fixtures/attachment/02-between-signature-and-binding.hs
+    test/fixtures/attachment/02-between-signature-and-binding.hs.golden
     test/fixtures/attachment/03-above-let-in-do.hs
+    test/fixtures/attachment/03-above-let-in-do.hs.golden
     test/fixtures/attachment/04-above-case-alternative.hs
+    test/fixtures/attachment/04-above-case-alternative.hs.golden
     test/fixtures/attachment/05-trailing-on-let.hs
+    test/fixtures/attachment/05-trailing-on-let.hs.golden
     test/fixtures/attachment/06-trailing-on-last-line.hs
+    test/fixtures/attachment/06-trailing-on-last-line.hs.golden
     test/fixtures/attachment/07-end-of-do-block.hs
+    test/fixtures/attachment/07-end-of-do-block.hs.golden
     test/fixtures/attachment/08-blank-line-before-declaration.hs
+    test/fixtures/attachment/08-blank-line-before-declaration.hs.golden
     test/fixtures/attachment/09-between-declarations.hs
+    test/fixtures/attachment/09-between-declarations.hs.golden
     test/fixtures/attachment/10-section-in-export-list.hs
+    test/fixtures/attachment/10-section-in-export-list.hs.golden
     test/fixtures/attachment/11-section-between-declarations.hs
+    test/fixtures/attachment/11-section-between-declarations.hs.golden
     test/fixtures/attachment/12-inside-where.hs
+    test/fixtures/attachment/12-inside-where.hs.golden
     test/fixtures/attachment/13-block-comment-before-declaration.hs
+    test/fixtures/attachment/13-block-comment-before-declaration.hs.golden
     test/fixtures/attachment/14-postfix-on-record-field.hs
+    test/fixtures/attachment/14-postfix-on-record-field.hs.golden
     test/fixtures/attachment/15-blank-comment-line-inside-block.hs
+    test/fixtures/attachment/15-blank-comment-line-inside-block.hs.golden
     test/fixtures/attachment/16-haddock-style-change.hs
+    test/fixtures/attachment/16-haddock-style-change.hs.golden
     test/fixtures/attachment/17-comment-inside-string.hs
+    test/fixtures/attachment/17-comment-inside-string.hs.golden
     test/fixtures/attachment/18-language-pragma.hs
+    test/fixtures/attachment/18-language-pragma.hs.golden
     test/fixtures/attachment/19-top-of-file.hs
+    test/fixtures/attachment/19-top-of-file.hs.golden
     test/fixtures/attachment/20-end-of-file.hs
+    test/fixtures/attachment/20-end-of-file.hs.golden
     test/fixtures/comment~bare-todo/bad.hs
     test/fixtures/comment~bare-todo/good.hs
     test/fixtures/hs~genvalid-in-gen-package/bad/thing-gen/src/Thing/Gen.hs

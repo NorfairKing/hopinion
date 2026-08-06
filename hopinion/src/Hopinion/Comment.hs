@@ -293,15 +293,32 @@ topLevelDeclStartingAt ctx l =
     (d : _) -> Just d
     [] -> Nothing
 
+-- | The declaration a line is inside.
+--
+-- A declaration's span ends at its last token, so a comment at the end of a
+-- @do@ block falls outside it. Indentation is what a person reads there, so a
+-- line indented past a declaration that started above it, with no other
+-- declaration in between, counts as inside that declaration.
 enclosingDecl :: CommentContext -> Int -> Maybe DeclFact
 enclosingDecl ctx l =
-  case [ d
-         | d <- commentContextDecls ctx,
-           locLine (spanStart (declFactSpan d)) <= l,
-           l <= locLine (spanEnd (declFactSpan d))
-       ] of
+  case [d | d <- commentContextDecls ctx, spansLine d] of
     (d : _) -> Just d
-    [] -> Nothing
+    [] -> case reverse [d | d <- commentContextDecls ctx, trailsInto d] of
+      (d : _) -> Just d
+      [] -> Nothing
+  where
+    spansLine d =
+      locLine (spanStart (declFactSpan d)) <= l
+        && l <= locLine (spanEnd (declFactSpan d))
+
+    trailsInto d =
+      locLine (spanEnd (declFactSpan d)) < l
+        && indentOf ctx l >= locCol (spanStart (declFactSpan d))
+        && not (any (startsBetween d) (commentContextDecls ctx))
+
+    startsBetween d other =
+      let start = locLine (spanStart (declFactSpan other))
+       in locLine (spanEnd (declFactSpan d)) < start && start <= l
 
 declEndingBefore :: CommentContext -> Int -> Maybe DeclFact
 declEndingBefore ctx l =

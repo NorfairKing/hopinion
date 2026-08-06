@@ -204,8 +204,8 @@ realToSpan rp rss =
 commentsOf :: [(Token, Span)] -> [RawComment]
 commentsOf toks =
   [ RawComment {rawCommentSpan = sp, rawCommentText = T.pack text}
-    | (t, sp) <- toks,
-      Just text <- [commentText t]
+  | (t, sp) <- toks,
+    Just text <- [commentText t]
   ]
 
 commentText :: Token -> Maybe String

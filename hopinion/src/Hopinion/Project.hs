@@ -162,7 +162,7 @@ componentsOf pd =
       [(ComponentApp, buildInfo e, mainModule : otherModules (buildInfo e)) | e <- executables pd],
       [(ComponentTest, testBuildInfo t, mainModule : otherModules (testBuildInfo t)) | t <- testSuites pd],
       [ (ComponentBench, Cabal.benchmarkBuildInfo b, mainModule : otherModules (Cabal.benchmarkBuildInfo b))
-        | b <- benchmarks pd
+      | b <- benchmarks pd
       ]
     ]
   where
@@ -215,8 +215,8 @@ pairsOf models =
           let g = PackageName (T.pack (concat [T.unpack (packageNameText (packageModelName p)), "-gen"]))
            in if M.member g byName then GenPackage g else NoGenPackage
       }
-    | p <- models,
-      packageModelRole p == RoleMain
+  | p <- models,
+    packageModelRole p == RoleMain
   ]
   where
     byName = M.fromList [(packageModelName p, p) | p <- models]

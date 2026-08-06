@@ -30,14 +30,12 @@ check mf =
           findingSpan = commentFactSpan cf,
           findingMessage = "A bare TODO. Reference an issue or a URL, or do it."
         }
-      | cf <- moduleFactsComments mf,
-        commentFactStyle cf /= StylePragma,
-        hasBareTodo (commentFactText cf)
+    | cf <- moduleFactsComments mf,
+      commentFactStyle cf /= StylePragma,
+      hasBareTodo (commentFactText cf)
     ]
 
--- [ok:comment/bare-todo] A rule's own documentation has to name the marker it
--- looks for, and there is nothing to track.
--- | A block is bare when it says TODO and carries no reference anywhere in the
+-- | A block is bare when it carries the marker and no reference anywhere in the
 -- block. Searching the whole block rather than the offending line is
 -- deliberate: a reason spanning three lines is one comment, so a reference on
 -- the next line still answers "where is this tracked".

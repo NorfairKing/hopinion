@@ -82,7 +82,16 @@ parseAnnotation mk cf = do
     placement fileScoped = case (fileScoped, commentFactAttachment cf) of
       (FileScoped, _) -> Right (ScopeOfFile mk, PrecisionFile)
       (SiteScoped, AttachedToDecl d) -> Right (ScopeOfDecl mk d, PrecisionDecl)
-      (SiteScoped, AttachedToStatement d sp) -> Right (ScopeOfDecl mk d, PrecisionStatement sp)
+      (SiteScoped, AttachedToStatement d sp) ->
+        -- An annotation reaches from where it is written to the end of the
+        -- statement it is about, so that it also covers the comment it was
+        -- written above. Taking the statement's span alone would leave an
+        -- annotation unable to suppress a finding about the comment directly
+        -- below it, which is the commonest shape there is.
+        Right
+          ( ScopeOfDecl mk d,
+            PrecisionStatement Span {spanStart = spanStart (commentFactSpan cf), spanEnd = spanEnd sp}
+          )
       (SiteScoped, _) ->
         Left "This suppression is not attached to anything. Move it against the code it concerns."
 
@@ -146,20 +155,16 @@ applySuppression annotations findings =
   where
     hits a = length [f | f <- findings, suppresses a f]
 
--- | Above the code the finding is about, and above any comment already sitting
--- there, so that the marker never lands inside somebody's Haddock.
-insertionLineFor :: [Text] -> Span -> Int
-insertionLineFor ls sp = go (locLine (spanStart sp))
-  where
-    lineMap = M.fromList (zip [(1 :: Int) ..] ls)
-    go n =
-      let above = n - 1
-       in case M.lookup above lineMap of
-            Just line | isCommentOnly line -> go above
-            _ -> n
-    isCommentOnly line =
-      let s = T.strip line
-       in T.isPrefixOf "--" s && not (T.isPrefixOf "-- |" s) && not (T.isPrefixOf "-- ^" s)
+-- | Directly above the line the finding starts on, and no further up.
+--
+-- Walking further up, past a comment already sitting there, is what a person
+-- would do by hand, and ormolu undoes it: it puts a blank line between a plain
+-- comment block and a Haddock block that follows, which detaches the
+-- annotation from what it was about. Inserting at the finding's own line lands
+-- the annotation between an existing Haddock comment and its declaration,
+-- which ormolu leaves alone.
+insertionLineFor :: Span -> Int
+insertionLineFor sp = locLine (spanStart sp)
 
 annotationTextFor :: Int -> RuleId -> Text
 annotationTextFor indent ruleId' =
@@ -182,7 +187,7 @@ insertAnnotations findings ls =
     byLine =
       M.fromListWith
         (\a b -> filter (`notElem` b) a ++ b)
-        [(insertionLineFor ls (findingSpan f), [findingRule f]) | f <- findings]
+        [(insertionLineFor (findingSpan f), [findingRule f]) | f <- findings]
 
     insertOne :: [Text] -> (Int, [RuleId]) -> [Text]
     insertOne acc (line, rules) =

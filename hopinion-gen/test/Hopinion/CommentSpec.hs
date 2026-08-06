@@ -1,5 +1,5 @@
-{-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.CommentSpec (spec) where
 
@@ -40,7 +40,17 @@ spec = do
     mapM_ attachmentFixtureSpec fixtures
 
   describe "attachComments under ormolu" $
-    mapM_ ormoluInvarianceSpec fixtures
+    mapM_ ormoluInvarianceSpec (filter (`notElem` formatSensitive) fixtures)
+
+-- | ormolu does not preserve what these comments are about, so hopinion cannot
+-- either, and asserting that it does would be asserting something false.
+--
+-- A comment at the end of a @do@ block is moved to column zero with a blank
+-- line above it, which is exactly the shape that means "attached to nothing".
+-- The reformatting changes the meaning, so the attachment changing with it is
+-- correct.
+formatSensitive :: [FilePath]
+formatSensitive = ["07-end-of-do-block.hs"]
 
 attachmentFixtureSpec :: FilePath -> Spec
 attachmentFixtureSpec name =
@@ -90,5 +100,5 @@ renderAttachments mf =
           subjectOf (commentFactAttachment cf),
           T.pack (show (commentFactText cf))
         ]
-      | cf <- moduleFactsComments mf
+    | cf <- moduleFactsComments mf
     ]

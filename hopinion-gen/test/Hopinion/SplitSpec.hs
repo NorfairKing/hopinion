@@ -52,10 +52,11 @@ splitSpec dir =
         projectFindings throughFiles `shouldBe` projectFindings inOneProcess
   where
     projectFindings report =
-      sortOn key
+      sortOn
+        key
         [ f
-          | f <- runReportFindings report,
-            ruleLevel (ruleFor (findingRule f)) == LevelProject
+        | f <- runReportFindings report,
+          ruleLevel (ruleFor (findingRule f)) == LevelProject
         ]
     key f = (findingSpan f, ruleIdText (findingRule f), findingMessage f)
 

@@ -26,9 +26,9 @@ module Hopinion.Run
   )
 where
 
+import Autodocodec (parseJSONViaCodec, toJSONViaCodec)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Types as JSON
-import Autodocodec (parseJSONViaCodec, toJSONViaCodec)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LB
 import Data.List (nub, sort)
@@ -164,7 +164,7 @@ listRules =
           classText (ruleClass r),
           guideRefFile (ruleGuide r)
         ]
-      | r <- allRules
+    | r <- allRules
     ]
 
 explainRule :: RuleId -> Text

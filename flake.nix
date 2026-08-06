@@ -34,6 +34,9 @@
     }:
     let
       system = "x86_64-linux";
+      # The fixture tree holds deliberately broken and deliberately unformatted
+      # miniature repositories, so no hook that formats or generates may see it.
+      fixtures = [ "^hopinion-gen/test/fixtures/" ];
       pkgs = import nixpkgs {
         inherit system;
         overlays = [
@@ -70,7 +73,9 @@
           let
             src = pkgs.lib.cleanSourceWith {
               src = ./.;
-              filter = path: type: type == "directory" || pkgs.lib.hasSuffix ".hs" (baseNameOf path);
+              filter = path: type:
+                (type == "directory" || pkgs.lib.hasSuffix ".hs" (baseNameOf path))
+                && !(pkgs.lib.hasInfix "test/fixtures" (toString path));
             };
           in
           pkgs.runCommand "hlint-check" { nativeBuildInputs = [ pkgs.haskellPackages.hlint ]; } ''
@@ -93,10 +98,15 @@
           src = ./.;
           hooks = {
             hpack.enable = true;
+            hpack.excludes = fixtures;
             ormolu.enable = true;
+            # Test fixtures encode exact layouts, which is the whole point of
+            # them, so no formatter may touch them.
+            ormolu.excludes = fixtures;
             nixpkgs-fmt.enable = true;
             nixpkgs-fmt.excludes = [ ".*/default.nix" ];
             cabal2nix.enable = true;
+            cabal2nix.excludes = fixtures;
           };
         };
       } // self.lib.${system}.checksFor { src = ./.; };

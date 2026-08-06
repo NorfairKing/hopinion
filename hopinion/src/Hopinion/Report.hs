@@ -147,10 +147,10 @@ renderStats report =
                     T.pack (show (count r (runReportAbstentions report) abstentionRule)),
                     " abstentions"
                   ]
-                | r <- rulesRun
+              | r <- rulesRun
               ],
               [ T.concat ["  abstained ", abstentionReasonText reason, ": ", T.pack (show n)]
-                | (reason, n) <- M.toList (abstentionsByReason report)
+              | (reason, n) <- M.toList (abstentionsByReason report)
               ],
               [ T.concat
                   [ "adoption debt: ",

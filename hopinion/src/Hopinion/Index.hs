@@ -44,7 +44,7 @@ buildProjectIndex expected factsList = do
                 let g = PackageName (T.pack (concat [T.unpack (packageNameText m), "-gen"]))
                  in if M.member g byName then GenPackage g else NoGenPackage
             }
-          | m <- mains
+        | m <- mains
         ]
   pure
     ProjectIndex
@@ -95,8 +95,8 @@ buildProjectIndex expected factsList = do
 projectIndexOwnedModules :: ProjectIndex -> [(PackageFacts, ModuleFacts)]
 projectIndexOwnedModules index =
   [ (p, m)
-    | p <- M.elems (projectIndexPackages index),
-      m <- packageFactsModules p
+  | p <- M.elems (projectIndexPackages index),
+    m <- packageFactsModules p
   ]
 
 -- | The modules of a package's test components, which is where an obligation's
