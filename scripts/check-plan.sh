@@ -16,7 +16,7 @@ ok()   { printf 'ok    %s\n' "$1"; }
 
 DOCS=(README.md rule-triage.md annotations.md architecture.md levels.md
       data-model.md comment-attachment.md obligations.md corpus.md plan.md
-      modularity.md)
+      modularity.md bootstrap.md)
 
 # The standards live in home-manager, not in this repo, so references to them are
 # expected to be unresolvable here.
