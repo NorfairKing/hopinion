@@ -1,7 +1,7 @@
 # Corpus survey
 
-Measured on `~/src/sydtest` and `~/src/nix-ci` with `scripts/survey.sh`, before
-any of hopinion exists. Raw output is committed at `corpus/survey.tsv` so the
+Measured on `~/src/sydtest` and `~/src/nix-ci` with `plan/scripts/survey.sh`, before
+any of hopinion exists. Raw output is committed at `plan/corpus/survey.tsv` so the
 numbers here are reproducible and checkable.
 
 Every measurement is a regular expression approximation of a check that will
@@ -223,9 +223,9 @@ Concrete, and worth carrying into the fixtures:
 ## Re-running
 
 ```
-scripts/survey.sh [repo ...] > corpus/survey.tsv
+plan/scripts/survey.sh [repo ...] > plan/corpus/survey.tsv
 ```
 
 Re-run it when the standards change or when either repo moves substantially. The
-committed TSV is what `scripts/check-plan.sh` reads to assert that every rule
+committed TSV is what `plan/scripts/check-plan.sh` reads to assert that every rule
 scheduled for a milestone has a real number behind it.

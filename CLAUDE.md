@@ -8,8 +8,11 @@ survey, and two shell scripts. Do not assume a build, a package, or a flake.
 
 ## Where to start
 
-Read README.md for the map, then bootstrap.md, which is the concrete first
+Read README.md for the map, then `plan/bootstrap.md`, which is the concrete first
 milestone: all the infrastructure, three checks, wired into nix-ci.
+
+Everything under `plan/` is planning material, meant to be deleted once what it
+describes exists. Only README.md and this file are expected to outlive it.
 
 Do not start by adding rules. The risk in this project is concentrated in the spine
 (comment attachment, annotation matching, the fact boundary), and bootstrap.md is
@@ -19,11 +22,11 @@ ordered so the spine is proven before rule volume arrives.
 
 Only these two exist today:
 
-1. `./scripts/check-plan.sh` asserts the design documents stay consistent with each
+1. `./plan/scripts/check-plan.sh` asserts the design documents stay consistent with each
    other and with the committed corpus data. Run it after editing any document. It
    catches rule renames that break cross-references, counts that drift from their
    tables, family assignments that go stale, and two prose rules.
-2. `./scripts/survey.sh > corpus/survey.tsv` re-measures the corpus. Re-run when the
+2. `./plan/scripts/survey.sh > plan/corpus/survey.tsv` re-measures the corpus. Re-run when the
    standards change or when either example repo moves substantially.
 
 These arrive with the bootstrap, in this order:
@@ -43,16 +46,21 @@ completion criterion cites it.
 
 | Path | What |
 |---|---|
-| README.md | The map, the requirements, the open decisions |
-| bootstrap.md | The concrete first milestone. Start here after README |
-| plan.md | Milestones M0 to M7 |
-| rule-triage.md | All 125 rules and how each can be enforced. The spec |
-| corpus.md | What the standards cost, measured |
-| modularity.md | Rule families, and the per-rule budget |
-| architecture.md, levels.md, data-model.md | The design |
-| annotations.md, comment-attachment.md, obligations.md | The three hard parts |
-| corpus/survey.tsv | Committed survey output, read by check-plan.sh |
-| scripts/ | The two working scripts |
+| README.md | The map, the requirements, the open decisions. Survives |
+| CLAUDE.md | This file. Survives |
+| plan/bootstrap.md | The concrete first milestone. Start here after README |
+| plan/plan.md | Milestones M0 to M7 |
+| plan/rule-triage.md | All 125 rules and how each can be enforced. The spec |
+| plan/corpus.md | What the standards cost, measured |
+| plan/modularity.md | Rule families, and the per-rule budget |
+| plan/architecture.md, plan/levels.md, plan/data-model.md | The design |
+| plan/annotations.md, plan/comment-attachment.md, plan/obligations.md | The three hard parts |
+| plan/corpus/survey.tsv | Committed survey output, read by check-plan.sh |
+| plan/scripts/ | The two working scripts |
+
+Code, when it exists, goes in `hopinion/` and `hopinion-gen/` at the root, with
+`scripts/corpus-run.sh` alongside them. Nothing outside `plan/` should ever
+reference something inside it.
 
 ## The standards themselves are not in this repo
 

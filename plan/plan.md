@@ -17,10 +17,10 @@ Per the standards, stated before the work starts, cheapest first.
    `~/src/nix-ci` and prints findings and abstentions per rule. Not a test, since
    it depends on repos outside the flake, and the numbers are the input to every
    shipping-class decision.
-5. `scripts/check-plan.sh`, which asserts these documents stay internally
+5. `plan/scripts/check-plan.sh`, which asserts these documents stay internally
    consistent. Runs in `nix flake check` once the flake exists.
 
-Of these, only loop 5 exists today, along with `scripts/survey.sh` which produced
+Of these, only loop 5 exists today, along with `plan/scripts/survey.sh` which produced
 corpus.md. Loops 1 to 4 arrive with M0, and `corpus-run.sh` is the one to write
 first inside M0, because every later milestone's completion criterion cites it.
 

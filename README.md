@@ -9,26 +9,34 @@ that grounds both in measurements from two real repositories.
 Working name, so every package name, module prefix and flake output in the plan
 says `hopinion` and would need a rename together if that changes.
 
+**Everything under `plan/` is planning material and is meant to be deleted once
+the thing it describes exists.** Only this file and CLAUDE.md are expected to
+outlive it, and cleanup is `rm -r plan/` plus trimming the two tables below, since
+those pointers are the only things outside `plan/` that reach into it. No code or
+tooling outside `plan/` may depend on it.
+
 | Document | Contents |
 |---|---|
-| bootstrap.md | **Start here.** The concrete M0: every piece of infra, three checks, wired into nix-ci |
-| plan.md | Milestones M0 to M7, each with a completion criterion |
-| rule-triage.md | All 125 rules, bucketed by how they can be enforced. The spec |
-| corpus.md | What the standards actually cost, measured on sydtest and nix-ci |
-| modularity.md | How adding a rule stays tiny. Every rule assigned to a family |
-| annotations.md | `[ok:...]` suppression annotations, and what they replace |
-| architecture.md | Substrate choice, the pipeline, rule identity, output contract |
-| levels.md | Module, package and project levels, and how Nix caches them |
-| data-model.md | The types. Everything else is a function between them |
-| comment-attachment.md | The critical path. What a comment is about |
-| obligations.md | The engine that finds missing code rather than bad code |
+| plan/bootstrap.md | **Start here.** The concrete M0: every piece of infra, three checks, wired into nix-ci |
+| plan/plan.md | Milestones M0 to M7, each with a completion criterion |
+| plan/rule-triage.md | All 125 rules, bucketed by how they can be enforced. The spec |
+| plan/corpus.md | What the standards actually cost, measured on sydtest and nix-ci |
+| plan/modularity.md | How adding a rule stays tiny. Every rule assigned to a family |
+| plan/annotations.md | `[ok:...]` suppression annotations, and what they replace |
+| plan/architecture.md | Substrate choice, the pipeline, rule identity, output contract |
+| plan/levels.md | Module, package and project levels, and how Nix caches them |
+| plan/data-model.md | The types. Everything else is a function between them |
+| plan/comment-attachment.md | The critical path. What a comment is about |
+| plan/obligations.md | The engine that finds missing code rather than bad code |
+
+Documents inside `plan/` reference each other by bare filename.
 
 | Script | Purpose |
 |---|---|
-| `scripts/survey.sh` | Re-measure the corpus. Writes `corpus/survey.tsv` |
-| `scripts/check-plan.sh` | Assert these documents stay consistent with each other |
+| `plan/scripts/survey.sh` | Re-measure the corpus. Writes `plan/corpus/survey.tsv` |
+| `plan/scripts/check-plan.sh` | Assert these documents stay consistent with each other |
 
-`scripts/check-plan.sh` is the feedback loop for the plan itself. It catches rule
+`plan/scripts/check-plan.sh` is the feedback loop for the plan itself. It catches rule
 renames that break cross-references, counts that drift from their tables, family
 assignments that go stale, and the two prose rules the standards impose on
 themselves. It passes as of this writing.

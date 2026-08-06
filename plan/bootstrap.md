@@ -141,9 +141,14 @@ hopinion-gen/test/fixtures/hs~genvalid-in-gen-package/...
 hopinion-gen/test/fixtures/test~genvalidspec-per-genvalid/...
 
 scripts/corpus-run.sh           build, then run over nix-ci and sydtest, print per-rule counts
-scripts/survey.sh               exists
-scripts/check-plan.sh           exists
+plan/                           planning material, deleted when this is done
+plan/scripts/survey.sh          exists
+plan/scripts/check-plan.sh      exists
 ```
+
+Note that `scripts/corpus-run.sh` lives at the root rather than under `plan/`,
+because it is a permanent feedback loop over the built tool, not a planning
+artifact. `plan/` must stay independently deletable.
 
 Fixture directories use `~` where the rule id has `/`, since a rule id contains a
 path separator and the directory name must not.
@@ -223,7 +228,7 @@ checks.${system} = {
   release = self.packages.${system}.default;
   shell = self.devShells.${system}.default;
   weeder-check = pkgs.weeder-nix.makeWeederCheck { ... };
-  plan = pkgs.runCommand "check-plan" { } "${./scripts/check-plan.sh} && touch $out";
+  plan = pkgs.runCommand "check-plan" { } "${./plan/scripts/check-plan.sh} && touch $out";
   pre-commit = pre-commit-hooks.lib.${system}.run {
     src = ./.;
     hooks = { hlint.enable = true; hpack.enable = true; ormolu.enable = true;

@@ -102,7 +102,7 @@ generously and the part to review hardest.
 
 ## The families
 
-Every enforceable rule assigned to exactly one family. `scripts/check-plan.sh`
+Every enforceable rule assigned to exactly one family. `plan/scripts/check-plan.sh`
 asserts this assignment is total and disjoint against rule-triage.md, so the
 claim stays true as rules are added.
 
