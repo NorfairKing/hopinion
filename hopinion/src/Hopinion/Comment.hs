@@ -114,10 +114,10 @@ commentBody t
     dropEnd suffix s = if T.isSuffixOf suffix s then T.dropEnd (T.length suffix) s else s
 
 commentBlocks :: CommentContext -> [RawComment] -> [CommentBlock]
-commentBlocks ctx = map toBlock . group . map annotate
+commentBlocks ctx = map toBlock . group . map withTrailing
   where
-    annotate :: RawComment -> (RawComment, Trailing)
-    annotate rc = (rc, if hasCodeBefore ctx rc then TrailingCode else OnItsOwnLines)
+    withTrailing :: RawComment -> (RawComment, Trailing)
+    withTrailing rc = (rc, if hasCodeBefore ctx rc then TrailingCode else OnItsOwnLines)
 
     -- A block is non-empty by construction, which is what lets its span and its
     -- style be read off without a partial function or a made-up fallback.

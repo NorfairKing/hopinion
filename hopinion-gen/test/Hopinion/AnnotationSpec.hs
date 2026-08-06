@@ -50,14 +50,14 @@ spec = do
     it "leaves an unannotated finding alone" $ do
       let sup = applySuppression [] [todoFinding]
       suppressionRemaining sup `shouldBe` [todoFinding]
-    it "reports an annotation that suppresses nothing" $ do
-      let Right a = parsed "[ok:comment/bare-todo] because"
-      let sup = applySuppression [a] []
-      suppressionUnused sup `shouldBe` [a]
-    it "reports an annotation that suppresses more than one finding" $ do
-      let Right a = parsed "[ok:comment/bare-todo] because"
-      let sup = applySuppression [a] [todoFinding, todoFinding]
-      map snd (suppressionOverBroad sup) `shouldBe` [2]
+    it "reports an annotation that suppresses nothing" $
+      withParsed "[ok:comment/bare-todo] because" $ \a -> do
+        let sup = applySuppression [a] []
+        suppressionUnused sup `shouldBe` [a]
+    it "reports an annotation that suppresses more than one finding" $
+      withParsed "[ok:comment/bare-todo] because" $ \a -> do
+        let sup = applySuppression [a] [todoFinding, todoFinding]
+        map snd (suppressionOverBroad sup) `shouldBe` [2]
 
   describe "the annotation fixture project" $ do
     it "is clean, because every finding in it is suppressed" $ do
@@ -174,3 +174,8 @@ rewriteModuleHeader :: FilePath -> IO ()
 rewriteModuleHeader path = do
   contents <- TIO.readFile path
   TIO.writeFile path (T.replace "module Fixture where" "module Bad where" contents)
+
+withParsed :: Text -> (AnnotationFact -> IO ()) -> IO ()
+withParsed text act = case parsed text of
+  Left err -> expectationFailure (T.unpack err)
+  Right a -> act a

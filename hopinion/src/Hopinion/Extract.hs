@@ -46,8 +46,8 @@ extractModuleFacts input parsed =
           decls
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)
-      comments = attachComments ctx (parsedModuleComments parsed)
-      (annotations, annotationProblems) = annotationsOf mk comments
+      attached = attachComments ctx (parsedModuleComments parsed)
+      (annotations, annotationProblems) = annotationsOf mk attached
    in ModuleFacts
         { moduleFactsModule = mk,
           moduleFactsPath = rp,
@@ -55,7 +55,7 @@ extractModuleFacts input parsed =
           moduleFactsExtensions = parsedModuleExtensions parsed,
           moduleFactsDecls = decls,
           moduleFactsInstances = concatMap (instanceFactsOf rp mk) (hsmodDecls (unLoc (parsedModuleAst parsed))),
-          moduleFactsComments = comments,
+          moduleFactsComments = attached,
           moduleFactsAnnotations = annotations,
           moduleFactsAnnotationProblems = annotationProblems,
           moduleFactsTypeApps = parsedModuleTypeApps parsed,

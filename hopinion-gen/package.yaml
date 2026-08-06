@@ -10,7 +10,6 @@ dependencies:
 library:
   source-dirs: src
   dependencies:
-  - containers
   - genvalidity
   - genvalidity-containers
   - genvalidity-text
@@ -29,9 +28,7 @@ tests:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - QuickCheck
     - bytestring
-    - containers
     - directory
     - filepath
     - genvalidity-sydtest

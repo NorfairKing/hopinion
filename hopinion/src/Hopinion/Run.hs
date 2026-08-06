@@ -39,7 +39,6 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
 import Hopinion.Annotation
-import Hopinion.Comment (RawComment (..))
 import Hopinion.Extract
 import Hopinion.Facts
 import Hopinion.Index
