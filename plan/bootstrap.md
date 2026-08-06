@@ -103,7 +103,7 @@ cabal.project
 weeder.toml                     empty, since hs/no-weeder-exceptions exists
 .gitignore
 .envrc
-CLAUDE.md                       feedback loops and layout, per loops/documented-per-project
+CLAUDE.md                       exists as a pointer; gains the real feedback loops once they run
 
 hopinion/package.yaml
 hopinion/hopinion.cabal         hpack-generated, checked in
