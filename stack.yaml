@@ -1,0 +1,4 @@
+resolver: lts-24.38
+packages:
+- hopinion
+- hopinion-gen

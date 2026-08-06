@@ -1,4 +1,4 @@
+dist-newstyle/
+.stack-work/
 result
 result-*
-.stack-work
-dist-newstyle

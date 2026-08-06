@@ -1,0 +1,67 @@
+# The reusable check builders. Consumable by another flake, which is what makes
+# adopting hopinion in a repository an additive change of about fifteen lines.
+{ pkgs, hopinion }:
+let
+  inherit (pkgs) lib runCommand;
+
+  # Every directory holding a .cabal file. Eval-time, so no import-from-derivation.
+  discoverPackages = src:
+    let
+      entries = builtins.readDir src;
+      isPkg = name:
+        entries.${name} == "directory"
+        && builtins.any (lib.hasSuffix ".cabal")
+          (builtins.attrNames (builtins.readDir (src + "/${name}")));
+    in
+    builtins.filter isPkg (builtins.attrNames entries);
+
+  # Only this package's own sources, never the repository root, so that touching
+  # an unrelated file invalidates nothing here.
+  sourceOf = src: name: lib.cleanSourceWith {
+    name = "${name}-source";
+    src = src + "/${name}";
+    filter = path: type:
+      type == "directory"
+      || lib.hasSuffix ".hs" path
+      || lib.hasSuffix ".lhs" path
+      || lib.hasSuffix ".cabal" path;
+  };
+
+  # Facts never fail on findings: the project layer needs them even for a
+  # package whose own checks are red.
+  factsFor = src: name: runCommand "${name}-hopinion-facts" { } ''
+    ${hopinion}/bin/hopinion package \
+      --root ${sourceOf src name} \
+      --rel-prefix ${name} \
+      --facts-only \
+      --facts-out $out \
+      ${sourceOf src name}
+  '';
+
+  packageCheck = src: name: runCommand "${name}-hopinion" { } ''
+    ${hopinion}/bin/hopinion package \
+      --root ${sourceOf src name} \
+      --rel-prefix ${name} \
+      ${sourceOf src name}
+    touch $out
+  '';
+in
+{
+  # checksFor { src = ./.; } is what a consuming flake calls.
+  checksFor = { src, packages ? discoverPackages src }:
+    let
+      facts = map (factsFor src) packages;
+    in
+    lib.listToAttrs (map (n: lib.nameValuePair "hopinion-${n}" (packageCheck src n)) packages)
+    // {
+      # Takes fact outputs and never source, so its input set stays small. The
+      # expected package list is passed explicitly, so a missing fact file is a
+      # loud failure rather than a silently smaller check.
+      hopinion-project = runCommand "hopinion-project" { } ''
+        ${hopinion}/bin/hopinion project \
+          ${lib.concatMapStringsSep " " (f: "--facts ${f}") facts} \
+          --expect-packages ${lib.concatStringsSep "," packages}
+        touch $out
+      '';
+    };
+}

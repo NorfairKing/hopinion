@@ -1,0 +1,330 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | Blocking and attachment.
+--
+-- Twenty-one comment rules and the whole annotation mechanism stand on this
+-- one function, and it fails silently when wrong, so it is computed here in an
+-- explicit pass over spans rather than taken from where exact-print
+-- annotations happen to put a comment. That placement answers "where must this
+-- be reprinted", not "what is this about", and the two differ exactly where it
+-- matters.
+--
+-- The single most consequential decision: a blank line between a comment and
+-- the code below it means the comment is not attached to that code.
+module Hopinion.Comment
+  ( RawComment (..),
+    CommentContext (..),
+    mkCommentContext,
+    CommentBlock (..),
+    commentBlocks,
+    attachComments,
+    commentStyleOf,
+    commentBody,
+  )
+where
+
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as M
+import Data.Text (Text)
+import qualified Data.Text as T
+import Data.Validity
+import GHC.Generics (Generic)
+import Hopinion.Facts
+
+data RawComment = RawComment
+  { rawCommentSpan :: !Span,
+    rawCommentText :: !Text
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity RawComment
+
+data CommentContext = CommentContext
+  { -- | Source lines by one-based line number. A map rather than a list
+    -- because attachment looks lines up by number far more often than it walks
+    -- them.
+    commentContextLines :: !(Map Int Text),
+    -- | Top-level declarations in source order.
+    commentContextDecls :: ![DeclFact],
+    commentContextExportList :: !(Maybe Span),
+    commentContextModuleHeaderLine :: !(Maybe Int)
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity CommentContext
+
+mkCommentContext :: [Text] -> [DeclFact] -> Maybe Span -> Maybe Int -> CommentContext
+mkCommentContext ls decls mExportList mHeaderLine =
+  CommentContext
+    { commentContextLines = M.fromList (zip [1 ..] ls),
+      commentContextDecls = decls,
+      commentContextExportList = mExportList,
+      commentContextModuleHeaderLine = mHeaderLine
+    }
+
+-- | A maximal run of comment-only lines at one indentation with no blank
+-- source line intervening. A trailing comment is always its own block, because
+-- it belongs to the code on its own line.
+data CommentBlock = CommentBlock
+  { commentBlockComments :: ![RawComment],
+    commentBlockSpan :: !Span,
+    commentBlockStyle :: !CommentStyle,
+    commentBlockText :: !Text,
+    commentBlockTrailing :: !Trailing
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity CommentBlock
+
+data Trailing
+  = OnItsOwnLines
+  | TrailingCode
+  deriving stock (Show, Eq, Generic)
+
+instance Validity Trailing
+
+commentStyleOf :: Text -> CommentStyle
+commentStyleOf t
+  | T.isPrefixOf "{-#" t = StylePragma
+  | T.isPrefixOf "{-" t = StyleBlock
+  | T.isPrefixOf "-- |" t || T.isPrefixOf "--|" t = StyleHaddockNext
+  | T.isPrefixOf "-- ^" t || T.isPrefixOf "--^" t = StyleHaddockPrev
+  | T.isPrefixOf "-- $" t || T.isPrefixOf "--$" t = StyleHaddockNamed
+  | otherwise = StyleLine
+
+-- | The prose inside a comment, with its markers removed, which is what every
+-- rule that reads a comment actually wants.
+commentBody :: Text -> Text
+commentBody t
+  | T.isPrefixOf "{-#" t = T.strip (dropEnd "#-}" (T.drop 3 t))
+  | T.isPrefixOf "{-" t = T.strip (dropEnd "-}" (T.drop 2 t))
+  | T.isPrefixOf "--" t =
+      let afterDashes = T.dropWhile (== '-') t
+          afterMarker =
+            case T.uncons afterDashes of
+              Just (c, rest) | c `elem` ("|^$" :: String) -> rest
+              _ -> afterDashes
+       in T.strip afterMarker
+  | otherwise = T.strip t
+  where
+    dropEnd suffix s = if T.isSuffixOf suffix s then T.dropEnd (T.length suffix) s else s
+
+commentBlocks :: CommentContext -> [RawComment] -> [CommentBlock]
+commentBlocks ctx = map toBlock . group . map annotate
+  where
+    annotate :: RawComment -> (RawComment, Trailing)
+    annotate rc = (rc, if hasCodeBefore ctx rc then TrailingCode else OnItsOwnLines)
+
+    group :: [(RawComment, Trailing)] -> [[(RawComment, Trailing)]]
+    group [] = []
+    group (x : xs) = go [x] xs
+      where
+        go acc [] = [reverse acc]
+        go acc@(prev : _) (y : ys)
+          | continues prev y = go (y : acc) ys
+          | otherwise = reverse acc : go [y] ys
+        go [] (y : ys) = go [y] ys
+
+    continues :: (RawComment, Trailing) -> (RawComment, Trailing) -> Bool
+    continues (prevC, prevT) (nextC, nextT) =
+      prevT == OnItsOwnLines
+        && nextT == OnItsOwnLines
+        && locLine (spanEnd (rawCommentSpan prevC)) + 1 == locLine (spanStart (rawCommentSpan nextC))
+        && locCol (spanStart (rawCommentSpan prevC)) == locCol (spanStart (rawCommentSpan nextC))
+        && commentStyleOf (rawCommentText prevC) == commentStyleOf (rawCommentText nextC)
+
+    toBlock :: [(RawComment, Trailing)] -> CommentBlock
+    toBlock grouped =
+      let cs = map fst grouped
+          trailing = case grouped of
+            ((_, t) : _) -> t
+            [] -> OnItsOwnLines
+          spans = map rawCommentSpan cs
+          style = case cs of
+            (c : _) -> commentStyleOf (rawCommentText c)
+            [] -> StyleLine
+       in CommentBlock
+            { commentBlockComments = cs,
+              commentBlockSpan =
+                Span
+                  { spanStart = minimum (map spanStart spans),
+                    spanEnd = maximum (map spanEnd spans)
+                  },
+              commentBlockStyle = style,
+              commentBlockText = T.intercalate "\n" (map (commentBody . rawCommentText) cs),
+              commentBlockTrailing = trailing
+            }
+
+hasCodeBefore :: CommentContext -> RawComment -> Bool
+hasCodeBefore ctx rc =
+  let l = locLine (spanStart (rawCommentSpan rc))
+      c = locCol (spanStart (rawCommentSpan rc))
+   in case lineAt ctx l of
+        Nothing -> False
+        Just line -> not (T.null (T.strip (T.take (c - 1) line)))
+
+lineAt :: CommentContext -> Int -> Maybe Text
+lineAt ctx n = M.lookup n (commentContextLines ctx)
+
+lastLineNumber :: CommentContext -> Int
+lastLineNumber ctx = maybe 0 fst (M.lookupMax (commentContextLines ctx))
+
+-- | The eight cases from the design, first match wins.
+attachComments :: CommentContext -> [RawComment] -> [CommentFact]
+attachComments ctx rcs = map toFact (commentBlocks ctx rcs)
+  where
+    toFact :: CommentBlock -> CommentFact
+    toFact b =
+      CommentFact
+        { commentFactSpan = commentBlockSpan b,
+          commentFactStyle = commentBlockStyle b,
+          commentFactText = commentBlockText b,
+          commentFactAttachment = attachmentOf b
+        }
+
+    attachmentOf :: CommentBlock -> Attachment
+    attachmentOf b
+      | commentBlockStyle b == StylePragma = Unattached
+      | commentBlockTrailing b == TrailingCode = trailingAttachment b
+      | insideExportList b = AttachedToExportList
+      | beforeModuleHeader b = AttachedToFile
+      | otherwise = case nextCodeLine ctx (endLine b) of
+          Just next
+            | not (blankBetween ctx (endLine b) next) ->
+                case topLevelDeclStartingAt ctx next of
+                  Just d -> AttachedToDecl (declFactName d)
+                  Nothing -> case enclosingDecl ctx next of
+                    Just d -> AttachedToStatement (declFactName d) (statementSpanAt ctx d next)
+                    Nothing -> postfixOrUnattached b
+          _ -> postfixOrUnattached b
+
+    -- A trailing comment belongs to the code on its own line: to the whole
+    -- declaration when that line is a declaration on its own, and to the
+    -- statement otherwise.
+    trailingAttachment :: CommentBlock -> Attachment
+    trailingAttachment b =
+      let l = startLine b
+       in case topLevelDeclStartingAt ctx l of
+            Just d | declFactSpan d `endsOnLine` l -> AttachedToDecl (declFactName d)
+            _ -> case enclosingDecl ctx l of
+              Just d -> AttachedToStatement (declFactName d) (statementSpanAt ctx d l)
+              Nothing -> Unattached
+
+    -- Postfix Haddock refers to what is above it. Anything else inside a
+    -- declaration with nothing below it still belongs to the statement it sits
+    -- in, which is the end-of-a-do-block case.
+    postfixOrUnattached :: CommentBlock -> Attachment
+    postfixOrUnattached b =
+      case enclosingDecl ctx (startLine b) of
+        Just d
+          | commentBlockStyle b == StyleHaddockPrev -> AttachedToDecl (declFactName d)
+          | otherwise -> case previousCodeLine ctx (startLine b) of
+              Just prev -> AttachedToStatement (declFactName d) (statementSpanAt ctx d prev)
+              Nothing -> AttachedToStatement (declFactName d) (declFactSpan d)
+        Nothing ->
+          if commentBlockStyle b == StyleHaddockPrev
+            then case declEndingBefore ctx (startLine b) of
+              Just d -> AttachedToDecl (declFactName d)
+              Nothing -> Unattached
+            else Unattached
+
+    insideExportList :: CommentBlock -> Bool
+    insideExportList b = case commentContextExportList ctx of
+      Nothing -> False
+      Just sp -> spanContains sp (commentBlockSpan b)
+
+    beforeModuleHeader :: CommentBlock -> Bool
+    beforeModuleHeader b = case commentContextModuleHeaderLine ctx of
+      Nothing -> False
+      Just h -> endLine b < h
+
+    startLine b = locLine (spanStart (commentBlockSpan b))
+    endLine b = locLine (spanEnd (commentBlockSpan b))
+
+endsOnLine :: Span -> Int -> Bool
+endsOnLine sp l = locLine (spanStart sp) == l && locLine (spanEnd sp) <= l
+
+-- | The first line after @from@ that carries code. Comment-only lines are
+-- skipped, since another comment block between a comment and its subject does
+-- not separate them.
+nextCodeLine :: CommentContext -> Int -> Maybe Int
+nextCodeLine ctx from =
+  case [l | l <- [from + 1 .. lastLineNumber ctx], isCodeLine ctx l] of
+    (l : _) -> Just l
+    [] -> Nothing
+
+previousCodeLine :: CommentContext -> Int -> Maybe Int
+previousCodeLine ctx from =
+  case [l | l <- reverse [1 .. from - 1], isCodeLine ctx l] of
+    (l : _) -> Just l
+    [] -> Nothing
+
+-- | A line carries code when it is neither blank nor comment-only. Deciding
+-- this from the text rather than from the comment list would be wrong for a
+-- line whose only content is a comment, so the comment spans decide it.
+isCodeLine :: CommentContext -> Int -> Bool
+isCodeLine ctx l = case lineAt ctx l of
+  Nothing -> False
+  Just line ->
+    let stripped = T.strip line
+     in not (T.null stripped)
+          && not (T.isPrefixOf "--" stripped)
+          && not (T.isPrefixOf "{-" stripped)
+
+-- | Whether a blank source line falls strictly between two lines.
+blankBetween :: CommentContext -> Int -> Int -> Bool
+blankBetween ctx from to = any isBlank [from + 1 .. to - 1]
+  where
+    isBlank l = maybe True (T.null . T.strip) (lineAt ctx l)
+
+topLevelDeclStartingAt :: CommentContext -> Int -> Maybe DeclFact
+topLevelDeclStartingAt ctx l =
+  case [d | d <- commentContextDecls ctx, locLine (spanStart (declFactSpan d)) == l] of
+    (d : _) -> Just d
+    [] -> Nothing
+
+enclosingDecl :: CommentContext -> Int -> Maybe DeclFact
+enclosingDecl ctx l =
+  case [ d
+         | d <- commentContextDecls ctx,
+           locLine (spanStart (declFactSpan d)) <= l,
+           l <= locLine (spanEnd (declFactSpan d))
+       ] of
+    (d : _) -> Just d
+    [] -> Nothing
+
+declEndingBefore :: CommentContext -> Int -> Maybe DeclFact
+declEndingBefore ctx l =
+  case reverse [d | d <- commentContextDecls ctx, locLine (spanEnd (declFactSpan d)) < l] of
+    (d : _) -> Just d
+    [] -> Nothing
+
+-- | The statement beginning at a line, taken to run until the layout ends: the
+-- last following line that is blank or indented further than the first. Layout
+-- is what a person means by "this statement", and reconstructing it from
+-- indentation keeps attachment anchored to structure rather than to a syntax
+-- tree path that editing would invalidate.
+statementSpanAt :: CommentContext -> DeclFact -> Int -> Span
+statementSpanAt ctx d l =
+  let file = locFile (spanStart (declFactSpan d))
+      declEnd = locLine (spanEnd (declFactSpan d))
+      indent = indentOf ctx l
+      lastLine = go l (l + 1)
+      go acc n
+        | n > declEnd = acc
+        | otherwise = case lineAt ctx n of
+            Nothing -> acc
+            Just line
+              | T.null (T.strip line) -> go acc (n + 1)
+              | indentOf ctx n > indent -> go n (n + 1)
+              | otherwise -> acc
+      endCol = maybe 1 ((+ 1) . T.length) (lineAt ctx lastLine)
+   in Span
+        { spanStart = Loc {locFile = file, locLine = l, locCol = indent + 1},
+          spanEnd = Loc {locFile = file, locLine = lastLine, locCol = endCol}
+        }
+
+indentOf :: CommentContext -> Int -> Int
+indentOf ctx l = maybe 0 (T.length . T.takeWhile (== ' ')) (lineAt ctx l)

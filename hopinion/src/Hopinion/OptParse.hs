@@ -1,0 +1,233 @@
+{-# LANGUAGE ApplicativeDo #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE RecordWildCards #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+module Hopinion.OptParse
+  ( Settings (..),
+    Dispatch (..),
+    Stats (..),
+    DumpComments (..),
+    getSettings,
+  )
+where
+
+import Data.Text (Text)
+import qualified Data.Text as T
+import Hopinion.Facts (ComponentKind (..))
+import Hopinion.Project (SourceRoot (..))
+import Hopinion.Rule.Id (RuleId, parseRuleId)
+import Hopinion.Run (FactsOnly (..))
+import OptEnvConf
+import Paths_hopinion (version)
+
+data Settings = Settings
+  { settingDispatch :: !Dispatch,
+    settingStats :: !Stats
+  }
+
+-- | Abstention counts decide whether a rule needs more machinery, so asking
+-- for them is a first-class option rather than a debug flag.
+data Stats
+  = NoStats
+  | WithStats
+  deriving stock (Show, Eq)
+
+data Dispatch
+  = DispatchCheck !SourceRoot
+  | DispatchPackage !SourceRoot !FilePath !(Maybe FilePath) !FactsOnly
+  | DispatchProject ![FilePath] ![Text]
+  | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
+  | DispatchAnnotate !SourceRoot
+  | DispatchListRules
+  | DispatchExplain !RuleId
+
+data DumpComments
+  = NoDumpComments
+  | DumpComments
+  deriving stock (Show, Eq)
+
+getSettings :: IO Settings
+getSettings = runSettingsParser version "hopinion: enforce the code review standards"
+
+instance HasParser Settings where
+  settingsParser = parseSettings
+
+parseSettings :: Parser Settings
+parseSettings = withoutConfig $ do
+  settingDispatch <- parseDispatch
+  settingStats <-
+    setting
+      [ help "Report findings and abstentions per rule",
+        switch WithStats,
+        long "stats",
+        value NoStats
+      ]
+  pure Settings {..}
+
+parseDispatch :: Parser Dispatch
+parseDispatch =
+  commands
+    [ command "check" "Check a whole project in one process" parseCheck,
+      command "module" "Check one module, for an editor or for debugging" parseModule,
+      command "package" "Check one package and write its facts" parsePackage,
+      command "project" "Check a project from package facts alone" parseProject,
+      command "annotate" "Insert a suppression for every current finding" parseAnnotate,
+      command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
+      command "explain" "Print a rule's text and where it comes from" parseExplain
+    ]
+
+parseCheck :: Parser Dispatch
+parseCheck = do
+  dir <-
+    setting
+      [ help "The repository root",
+        reader str,
+        argument,
+        metavar "DIR",
+        value "."
+      ]
+  pure (DispatchCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
+
+parseAnnotate :: Parser Dispatch
+parseAnnotate = do
+  dir <-
+    setting
+      [ help "The repository root",
+        reader str,
+        argument,
+        metavar "DIR",
+        value "."
+      ]
+  pure (DispatchAnnotate SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
+
+parsePackage :: Parser Dispatch
+parsePackage = do
+  root <- parseSourceRoot
+  dir <-
+    setting
+      [ help "The package directory",
+        reader str,
+        argument,
+        metavar "DIR"
+      ]
+  factsOut <-
+    optional
+      ( setting
+          [ help "Where to write this package's facts",
+            reader str,
+            option,
+            long "facts-out",
+            metavar "FILE"
+          ]
+      )
+  factsOnly <-
+    setting
+      [ help "Produce facts and report nothing, for the derivation the project layer depends on",
+        switch FactsOnly,
+        long "facts-only",
+        value AlsoCheck
+      ]
+  pure (DispatchPackage root dir factsOut factsOnly)
+
+parseProject :: Parser Dispatch
+parseProject = do
+  factFiles <-
+    many
+      ( setting
+          [ help "A package's facts, as written by the package command",
+            reader str,
+            option,
+            long "facts",
+            metavar "FILE"
+          ]
+      )
+  expected <-
+    setting
+      [ help "The packages that must be present, comma separated. A missing one is an error, never an empty set",
+        reader str,
+        option,
+        long "expect-packages",
+        metavar "NAMES"
+      ]
+  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)))
+
+parseModule :: Parser Dispatch
+parseModule = do
+  file <-
+    setting
+      [ help "The module to check",
+        reader str,
+        argument,
+        metavar "FILE"
+      ]
+  extensions <-
+    many
+      ( setting
+          [ help "An extension the module's cabal component enables by default",
+            reader str,
+            option,
+            long "extension",
+            metavar "EXTENSION"
+          ]
+      )
+  component <-
+    setting
+      [ help "Which sort of component the module belongs to",
+        reader (maybeReader componentKindOf),
+        option,
+        long "component",
+        metavar "lib|app|test|bench",
+        value ComponentLib
+      ]
+  dump <-
+    setting
+      [ help "Print every comment with its attachment",
+        switch DumpComments,
+        long "dump-comments",
+        value NoDumpComments
+      ]
+  pure (DispatchModule file (map T.pack extensions) component dump)
+
+parseSourceRoot :: Parser SourceRoot
+parseSourceRoot = do
+  dir <-
+    setting
+      [ help "The directory reported paths are computed against",
+        reader str,
+        option,
+        long "root",
+        metavar "DIR",
+        value "."
+      ]
+  prefix <-
+    setting
+      [ help "Prepended to every reported path, for a build that sees one package's subtree in isolation",
+        reader str,
+        option,
+        long "rel-prefix",
+        metavar "DIR",
+        value ""
+      ]
+  pure SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
+
+componentKindOf :: String -> Maybe ComponentKind
+componentKindOf s =
+  lookup
+    s
+    [ ("lib", ComponentLib),
+      ("app", ComponentApp),
+      ("test", ComponentTest),
+      ("bench", ComponentBench)
+    ]
+
+parseExplain :: Parser Dispatch
+parseExplain = do
+  rid <-
+    setting
+      [ help "The rule to explain",
+        reader (maybeReader (parseRuleId . T.pack)),
+        argument,
+        metavar "RULE-ID"
+      ]
+  pure (DispatchExplain rid)

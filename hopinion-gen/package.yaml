@@ -1,0 +1,39 @@
+name: hopinion-gen
+version: 0.0.0
+
+extra-source-files:
+- test/fixtures/**/*
+
+dependencies:
+- base >= 4.7 && < 5
+
+library:
+  source-dirs: src
+  dependencies:
+  - containers
+  - genvalidity
+  - genvalidity-containers
+  - genvalidity-text
+  - hopinion
+  - text
+
+tests:
+  hopinion-test:
+    main: Main.hs
+    source-dirs: test
+    build-tools: sydtest-discover
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - QuickCheck
+    - containers
+    - directory
+    - filepath
+    - genvalidity-sydtest
+    - genvalidity-sydtest-aeson
+    - hopinion
+    - hopinion-gen
+    - sydtest
+    - text

@@ -1,0 +1,4 @@
+# Deliberately empty: hs/no-weeder-exceptions bans entries here, and hopinion is
+# its own first subject.
+roots = ["^Main.main$"]
+type-class-roots = true

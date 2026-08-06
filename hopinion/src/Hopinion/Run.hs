@@ -1,0 +1,305 @@
+{-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | The commands, over everything else.
+--
+-- @check@ and the split package-plus-project path share their layers but not
+-- their plumbing: @check@ still round-trips facts through the codec in memory,
+-- so the property that the two produce identical findings stays capable of
+-- catching a fact that a project rule needs and extraction does not serialise.
+module Hopinion.Run
+  ( FactsOnly (..),
+    runCheck,
+    runPackageCommand,
+    runProjectCommand,
+    runModuleCommand,
+    runAnnotate,
+    listRules,
+    explainRule,
+    buildPackageFacts,
+    runPackageLayer,
+    runProjectLayer,
+    encodeFacts,
+    decodeFacts,
+  )
+where
+
+import qualified Data.Aeson as JSON
+import qualified Data.Aeson.Types as JSON
+import Autodocodec (parseJSONViaCodec, toJSONViaCodec)
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Lazy as LB
+import Data.List (nub, sort)
+import Data.List.NonEmpty (NonEmpty (..))
+import qualified Data.List.NonEmpty as NE
+import Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Encoding.Error as TE
+import Hopinion.Annotation
+import Hopinion.Comment (RawComment (..))
+import Hopinion.Extract
+import Hopinion.Facts
+import Hopinion.Index
+import Hopinion.Parse
+import Hopinion.Project
+import Hopinion.Report
+import Hopinion.Rule
+import Hopinion.Rule.Id
+import Hopinion.Rule.Registry
+import System.FilePath ((</>))
+
+-- | Whether this run exists to produce facts for a later layer. The project
+-- layer needs a package's facts even when that package's own checks are red,
+-- so the two are separate derivations and this is what separates them.
+data FactsOnly
+  = AlsoCheck
+  | FactsOnly
+  deriving (Show, Eq)
+
+-- | The whole project in one process, which is the development loop.
+runCheck :: SourceRoot -> IO RunReport
+runCheck root =
+  withPackages root $ \models -> do
+    factsList <- traverse (buildPackageFacts root) models
+    -- Through the codec and back, so that a project rule reading a fact
+    -- extraction does not serialise fails here rather than in CI.
+    case traverse roundTrip factsList of
+      Left err -> pure emptyReport {runReportFailures = [err]}
+      Right roundTripped -> do
+        let packageReports = map runPackageLayer roundTripped
+        let expected = map packageFactsName roundTripped
+        pure (mconcat packageReports <> projectReportFor expected roundTripped)
+
+runPackageCommand :: SourceRoot -> FilePath -> Maybe FilePath -> FactsOnly -> IO RunReport
+runPackageCommand root dir mFactsOut factsOnly = do
+  eModels <- discoverPackages root dir
+  case eModels of
+    Left err -> pure emptyReport {runReportFailures = [err]}
+    Right [] -> pure emptyReport {runReportFailures = [T.pack (unwords ["No cabal file under", dir])]}
+    Right (pm : _) -> do
+      facts <- buildPackageFacts root pm
+      case mFactsOut of
+        Nothing -> pure ()
+        Just out -> LB.writeFile out (encodeFacts facts)
+      pure $ case factsOnly of
+        FactsOnly -> emptyReport
+        AlsoCheck -> runPackageLayer facts
+
+runProjectCommand :: [FilePath] -> [Text] -> IO RunReport
+runProjectCommand factFiles expectedNames = do
+  contents <- traverse LB.readFile factFiles
+  case traverse decodeFacts contents of
+    Left err -> pure emptyReport {runReportFailures = [err]}
+    Right factsList ->
+      pure (projectReportFor (map PackageName expectedNames) factsList)
+
+projectReportFor :: [PackageName] -> [PackageFacts] -> RunReport
+projectReportFor expected factsList = case NE.nonEmpty (nub (sort expected)) of
+  Nothing -> emptyReport {runReportFailures = ["The project layer was given no packages to expect."]}
+  Just neExpected -> runProjectLayer neExpected factsList
+
+-- | One module, for an editor or for debugging the parser. The context comes
+-- from flags rather than from a cabal file, so this command never needs to
+-- discover anything.
+runModuleCommand :: FilePath -> [Text] -> ComponentKind -> IO (RunReport, [RawComment])
+runModuleCommand file extensions component = do
+  src <- readSource file
+  let rp = RelPath (T.pack file)
+  let input =
+        ParseInput
+          { parseInputFile = file,
+            parseInputRelPath = rp,
+            parseInputDefaultExtensions = extensions,
+            parseInputSource = T.unpack src
+          }
+  let extractInput =
+        ExtractInput
+          { extractInputModule = ModuleKey (T.pack file),
+            extractInputRelPath = rp,
+            extractInputComponent = component,
+            extractInputSource = src
+          }
+  parseHaskellModule input >>= \case
+    Left (errLoc, msg) ->
+      pure
+        ( emptyReport
+            { runReportFailures =
+                [T.pack (unwords [T.unpack (relPathText (locFile errLoc)), show (locLine errLoc), T.unpack msg])]
+            },
+          []
+        )
+    Right parsed ->
+      pure
+        ( runModuleLayer (extractModuleFacts extractInput parsed),
+          parsedModuleComments parsed
+        )
+
+-- | Adoption: a suppression for every current finding, with a reason that is
+-- truthful, greppable and countable, so the debt is a number that can only be
+-- paid down.
+runAnnotate :: SourceRoot -> IO (RunReport, Int)
+runAnnotate root = do
+  report <- runCheck root
+  let findings = runReportFindings report
+  let files = nub (map (relPathText . locFile . spanStart . findingSpan) findings)
+  inserted <- traverse (annotateFile root findings) files
+  pure (report, sum inserted)
+
+annotateFile :: SourceRoot -> [Finding] -> Text -> IO Int
+annotateFile root findings relFile = do
+  -- annotate is a development command run at a repository root, where reported
+  -- paths are already relative to that root.
+  let path = sourceRootDir root </> T.unpack relFile
+  let mine = [f | f <- findings, relPathText (locFile (spanStart (findingSpan f))) == relFile]
+  src <- readSource path
+  let ls = T.lines src
+  let annotated = insertAnnotations mine ls
+  BS.writeFile path (TE.encodeUtf8 (T.unlines annotated))
+  pure (length annotated - length ls)
+
+listRules :: Text
+listRules =
+  T.unlines
+    [ T.intercalate
+        "\t"
+        [ ruleIdText (ruleId r),
+          levelText (ruleLevel r),
+          classText (ruleClass r),
+          guideRefFile (ruleGuide r)
+        ]
+      | r <- allRules
+    ]
+
+explainRule :: RuleId -> Text
+explainRule rid =
+  let r = ruleFor rid
+   in T.unlines
+        [ ruleIdText (ruleId r),
+          ruleText r,
+          T.concat
+            [ "From ",
+              guideRefFile (ruleGuide r),
+              ": ",
+              guideRefSection (ruleGuide r)
+            ],
+          T.concat ["Level: ", levelText (ruleLevel r), ", class: ", classText (ruleClass r)]
+        ]
+
+withPackages :: SourceRoot -> ([PackageModel] -> IO RunReport) -> IO RunReport
+withPackages root act = do
+  eModels <- discoverPackages root (sourceRootDir root)
+  case eModels of
+    Left err -> pure emptyReport {runReportFailures = [err]}
+    Right models -> act models
+
+buildPackageFacts :: SourceRoot -> PackageModel -> IO PackageFacts
+buildPackageFacts root pm = do
+  moduleFactsList <- concat <$> traverse (componentFacts root) (packageModelComponents pm)
+  pure
+    PackageFacts
+      { packageFactsFormat = currentFormatVersion,
+        packageFactsTool = currentToolVersion,
+        packageFactsName = packageModelName pm,
+        packageFactsRole = packageModelRole pm,
+        packageFactsDir = packageModelRelDir pm,
+        packageFactsExpectedModules = map moduleFactsModule moduleFactsList,
+        packageFactsModules = moduleFactsList
+      }
+
+componentFacts :: SourceRoot -> ComponentModel -> IO [ModuleFacts]
+componentFacts root cm = traverse (moduleFactsFor root cm) (componentModelModules cm)
+
+moduleFactsFor :: SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleFacts
+moduleFactsFor _ cm mm = do
+  src <- readSource (moduleModelFile mm)
+  let extractInput =
+        ExtractInput
+          { extractInputModule = moduleModelKey mm,
+            extractInputRelPath = moduleModelRelPath mm,
+            extractInputComponent = componentModelKind cm,
+            extractInputSource = src
+          }
+  let input =
+        ParseInput
+          { parseInputFile = moduleModelFile mm,
+            parseInputRelPath = moduleModelRelPath mm,
+            parseInputDefaultExtensions = componentModelDefaultExtensions cm,
+            parseInputSource = T.unpack src
+          }
+  parseHaskellModule input >>= \case
+    Left (errLoc, msg) -> pure (failedModuleFacts extractInput errLoc msg)
+    Right parsed -> pure (extractModuleFacts extractInput parsed)
+
+-- | Lenient decoding, because a byte sequence this tool cannot decode is not
+-- the same problem as a module that does not parse, and conflating them would
+-- make the parse-failure signal useless.
+readSource :: FilePath -> IO Text
+readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
+
+runModuleLayer :: ModuleFacts -> RunReport
+runModuleLayer mf =
+  let result = mconcat [impl mf | r <- rulesAtLevel LevelModule, ImplModule impl <- [ruleImpl r]]
+      annotations = annotationsAtLevel LevelModule (moduleFactsAnnotations mf)
+      sup = applySuppression annotations (checkResultFindings result)
+   in emptyReport
+        { runReportFindings = suppressionRemaining sup,
+          runReportAbstentions = checkResultAbstentions result,
+          runReportUnused = suppressionUnused sup,
+          runReportOverBroad = suppressionOverBroad sup,
+          runReportProblems = moduleFactsAnnotationProblems mf,
+          runReportRulesRun = map ruleId (rulesAtLevel LevelModule)
+        }
+
+runPackageLayer :: PackageFacts -> RunReport
+runPackageLayer pf =
+  let moduleReports = map runModuleLayer (packageFactsModules pf)
+      result = mconcat [impl pf | r <- rulesAtLevel LevelPackage, ImplPackage impl <- [ruleImpl r]]
+      annotations =
+        annotationsAtLevel LevelPackage (concatMap moduleFactsAnnotations (packageFactsModules pf))
+      sup = applySuppression annotations (checkResultFindings result)
+   in mconcat moduleReports
+        <> emptyReport
+          { runReportFindings = suppressionRemaining sup,
+            runReportAbstentions = checkResultAbstentions result,
+            runReportUnused = suppressionUnused sup,
+            runReportOverBroad = suppressionOverBroad sup,
+            runReportRulesRun = map ruleId (rulesAtLevel LevelPackage)
+          }
+
+runProjectLayer :: NonEmpty PackageName -> [PackageFacts] -> RunReport
+runProjectLayer expected factsList =
+  case buildProjectIndex expected factsList of
+    Left err -> emptyReport {runReportFailures = [err]}
+    Right index ->
+      let result = mconcat [impl index | r <- rulesAtLevel LevelProject, ImplProject impl <- [ruleImpl r]]
+          annotations =
+            annotationsAtLevel
+              LevelProject
+              (concatMap moduleFactsAnnotations (concatMap packageFactsModules factsList))
+          sup = applySuppression annotations (checkResultFindings result)
+       in emptyReport
+            { runReportFindings = suppressionRemaining sup,
+              runReportAbstentions = checkResultAbstentions result,
+              runReportUnused = suppressionUnused sup,
+              runReportOverBroad = suppressionOverBroad sup,
+              runReportRulesRun = map ruleId (rulesAtLevel LevelProject)
+            }
+
+-- | Each level judges exactly the annotations naming its own rules, which is
+-- what keeps unused-annotation detection sound without a global pass.
+annotationsAtLevel :: Level -> [AnnotationFact] -> [AnnotationFact]
+annotationsAtLevel l = filter ((== l) . ruleLevel . ruleFor . annotationFactRule)
+
+encodeFacts :: PackageFacts -> LB.ByteString
+encodeFacts = JSON.encode . toJSONViaCodec
+
+decodeFacts :: LB.ByteString -> Either Text PackageFacts
+decodeFacts bs = case JSON.eitherDecode bs of
+  Left err -> Left (T.pack err)
+  Right value -> case JSON.parseEither parseJSONViaCodec value of
+    Left err -> Left (T.pack err)
+    Right facts -> Right facts
+
+roundTrip :: PackageFacts -> Either Text PackageFacts
+roundTrip = decodeFacts . encodeFacts

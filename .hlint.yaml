@@ -1,0 +1,50 @@
+# hopinion is its own first subject, so this file is what
+# `hs/hlint-bans-partial` will eventually assert against.
+
+- extensions:
+    - default: false
+    - name:
+        - DeriveGeneric
+        - DerivingStrategies
+        - GeneralizedNewtypeDeriving
+        - LambdaCase
+        - OverloadedStrings
+        - RecordWildCards
+        - ScopedTypeVariables
+        - TupleSections
+        - TypeApplications
+
+# Partial functions are banned by default. Every one of these throws on an
+# input the type permits, which is the class of bug the standards exist to
+# prevent.
+- functions:
+    - name: head
+      within: []
+    - name: tail
+      within: []
+    - name: init
+      within: []
+    - name: last
+      within: []
+    - name: "!!"
+      within: []
+    - name: fromJust
+      within: []
+    - name: read
+      within: []
+    - name: undefined
+      within: []
+    - name: error
+      within: []
+    - name: Data.Map.Strict.!
+      within: []
+    - name: maximum
+      within: []
+    - name: minimum
+      within: []
+    - name: foldr1
+      within: []
+    - name: foldl1
+      within: []
+
+- ignore: { name: "Use camelCase" }
