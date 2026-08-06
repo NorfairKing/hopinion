@@ -239,6 +239,7 @@ runModuleLayer mf =
    in emptyReport
         { runReportFindings = suppressionRemaining sup,
           runReportAbstentions = checkResultAbstentions result,
+          runReportAnnotations = annotations,
           runReportUnused = suppressionUnused sup,
           runReportOverBroad = suppressionOverBroad sup,
           runReportProblems = moduleFactsAnnotationProblems mf,
@@ -256,6 +257,7 @@ runPackageLayer pf =
         <> emptyReport
           { runReportFindings = suppressionRemaining sup,
             runReportAbstentions = checkResultAbstentions result,
+            runReportAnnotations = annotations,
             runReportUnused = suppressionUnused sup,
             runReportOverBroad = suppressionOverBroad sup,
             runReportRulesRun = map ruleId (rulesAtLevel LevelPackage)
@@ -275,6 +277,7 @@ runProjectLayer expected factsList =
        in emptyReport
             { runReportFindings = suppressionRemaining sup,
               runReportAbstentions = checkResultAbstentions result,
+              runReportAnnotations = annotations,
               runReportUnused = suppressionUnused sup,
               runReportOverBroad = suppressionOverBroad sup,
               runReportRulesRun = map ruleId (rulesAtLevel LevelProject)

@@ -348,9 +348,22 @@ statementSpanAt ctx d l =
               | otherwise -> acc
       endCol = maybe 1 ((+ 1) . T.length) (lineAt ctx lastLine)
    in Span
-        { spanStart = Loc {locFile = file, locLine = l, locCol = indent + 1},
+        { spanStart = Loc {locFile = file, locLine = firstLine, locCol = 1},
           spanEnd = Loc {locFile = file, locLine = lastLine, locCol = endCol}
         }
+  where
+    -- The statement starts at the top of the comment run above it, because a
+    -- statement's comments are part of what a suppression about that statement
+    -- is about. Without this an annotation written above a statement could not
+    -- suppress a finding about the comment above the annotation, which is
+    -- exactly where such a comment sits.
+    firstLine = climb l
+    climb n = case lineAt ctx (n - 1) of
+      Just line | isCommentOnly line -> climb (n - 1)
+      _ -> n
+    isCommentOnly line =
+      let s = T.strip line
+       in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
 
 indentOf :: CommentContext -> Int -> Int
 indentOf ctx l = maybe 0 (T.length . T.takeWhile (== ' ')) (lineAt ctx l)

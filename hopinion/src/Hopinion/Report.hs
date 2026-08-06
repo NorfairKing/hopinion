@@ -32,6 +32,9 @@ import System.Exit (ExitCode (..))
 data RunReport = RunReport
   { runReportFindings :: ![Finding],
     runReportAbstentions :: ![Abstention],
+    -- | Every suppression the level that produced this report judged, which is
+    -- what makes the adoption debt a number that can only be paid down.
+    runReportAnnotations :: ![AnnotationFact],
     runReportUnused :: ![AnnotationFact],
     runReportOverBroad :: ![(AnnotationFact, Int)],
     runReportProblems :: ![AnnotationProblem],
@@ -49,6 +52,7 @@ instance Semigroup RunReport where
     RunReport
       { runReportFindings = runReportFindings a ++ runReportFindings b,
         runReportAbstentions = runReportAbstentions a ++ runReportAbstentions b,
+        runReportAnnotations = runReportAnnotations a ++ runReportAnnotations b,
         runReportUnused = runReportUnused a ++ runReportUnused b,
         runReportOverBroad = runReportOverBroad a ++ runReportOverBroad b,
         runReportProblems = runReportProblems a ++ runReportProblems b,
@@ -64,6 +68,7 @@ emptyReport =
   RunReport
     { runReportFindings = [],
       runReportAbstentions = [],
+      runReportAnnotations = [],
       runReportUnused = [],
       runReportOverBroad = [],
       runReportProblems = [],
@@ -153,10 +158,9 @@ renderStats report =
               ],
               [ T.concat
                   [ "adoption debt: ",
-                    T.pack (show (length [a | a <- runReportUnused report, annotationFactReason a == ReasonAdoption])),
-                    " unused of the ",
-                    adoptionReasonText,
-                    " kind"
+                    T.pack (show (length [a | a <- runReportAnnotations report, annotationFactReason a == ReasonAdoption])),
+                    " suppressions with the reason ",
+                    adoptionReasonText
                   ]
               ]
             ]
