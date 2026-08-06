@@ -3,8 +3,21 @@
 Static analysis that mechanically enforces the code review standards in the
 home-manager rule files.
 
-Nothing is implemented yet. This is the design and the plan, plus a corpus survey
-that grounds both in measurements from two real repositories.
+The bootstrap exists: the whole spine, carrying three checks, running over two
+real repositories and over itself. Everything under `plan/` is still the design
+and the plan for the other 77 rules, plus the corpus survey that grounds both.
+
+```
+hopinion check <dir>                  the whole project in one process
+hopinion module <file>                one module, for an editor
+hopinion package <dir> --facts-out F  one package, and its facts
+hopinion project --facts F ...        the project layer, over facts alone
+hopinion annotate <dir>               a suppression for every current finding
+hopinion list-rules                   the registry
+hopinion explain <rule-id>            a rule's text and where it comes from
+```
+
+Feedback loops are in CLAUDE.md.
 
 Working name, so every package name, module prefix and flake output in the plan
 says `hopinion` and would need a rename together if that changes.
@@ -144,20 +157,33 @@ Mine to settle by trying things out, recorded so they are not forgotten:
    shipping class. The plan gates M4 on this.
 9. The volume of the nine rules no regular expression could survey. First job after
    a parser exists.
-10. What obligation means for a package with no gen package. 42 of 52 packages have
-    none, so the naive answer produces hundreds of findings. obligations.md argues
-    for reporting the missing container once instead.
+10. What obligation means for a package with no gen package.
+    **Settled:** the obligation does not become a finding, it becomes one
+    abstention per package, so the missing container is reported once and stays
+    visible in `--stats`. On sydtest that fires once.
 11. Whether `PersistField`'s 53 instances have a roundtrip spec under a name the
     survey missed, or are genuinely untested.
 12. Discover packages by walking for `.cabal` files or by reading `stack.yaml`.
-13. Should the tool refuse to run when one module fails to parse, since an
-    incomplete index weakens the project rules silently?
+    **Settled:** walk, and stop descending at a package.
+13. Should the tool refuse to run when one module fails to parse?
+    **Settled:** yes. The failure is kept in the facts, and the project layer
+    treats it as an error rather than as a module with no declarations.
 14. Per-package check derivations failing individually, versus one aggregate.
+    **Settled:** per package, plus a project derivation over the fact outputs.
+    On nix-ci that is 22 package checks and one project check, and changing one
+    package's source rebuilds three derivations rather than all 23.
 15. Whether `hopinion check` shares the split path's code, and how to keep the
     equivalence property from being trivially true.
+    **Settled:** shared layers, distinct plumbing. `check` round-trips facts
+    through the codec in memory, and `SplitSpec` compares it against facts
+    written to disk and read back by the `project` command.
 16. Whether a suppression reason should be rejected for being too thin.
+    Still open. Non-empty is all that is enforced.
 17. Whether a file-scope annotation must sit at the top of its file.
+    **Settled:** no, `[ok:file:...]` reaches the whole file wherever it is
+    written, since its reach comes from its syntax rather than its attachment.
 18. Whether the `module` command's context is a file or flags.
+    **Settled:** flags, so the command never has to discover anything.
 
 ## Known limitation
 
@@ -165,3 +191,55 @@ The engine cannot see instances that Template Haskell generates, and the corpus
 uses it: 9 persistent quasiquote blocks, 159 splices, **113 of 1030 modules
 affected**. Obligations abstain for those modules and say so, rather than
 concluding the instance set is empty. See obligations.md.
+
+## What the bootstrap settled
+
+Answers that came from contact with real code rather than from argument. The
+numbers are in plan/corpus.md.
+
+1. **`ghc-lib-parser` 9.12 against `lts-24.38` works**, from the nixpkgs cache,
+   and parses all 789 nix-ci modules with no failures. That was the risk that
+   could have changed the substrate decision.
+2. **Comments, type applications and Template Haskell use come from the token
+   stream**, not the parse tree. The lexer gives a flat, complete list with exact
+   spans and needs no traversal, and GHC's whitespace-sensitive lexing separates
+   a splice's prefix `$` from the `$` operator for free.
+3. **CPP is preprocessed by blanking directive lines**, keeping line numbers and
+   both branches of every conditional. hopinion has no build, so it cannot know
+   what `MIN_VERSION_foo` expands to. Without this, sydtest has two modules that
+   do not parse.
+4. **A deriving clause with no strategy is a seventh instance origin.** Which
+   strategy GHC picks depends on the extensions in force, so recording it as
+   stock would have been a guess. obligations.md listed six.
+5. **`AttachedToStatement` has to carry the enclosing declaration**, not only the
+   statement's span, or the portable scope key is not recoverable for a comment
+   inside a declaration.
+6. **A suppression marker starts a comment block.** Without that rule, a
+   suppression written under the comment it is about is swallowed into that
+   comment and stops being a suppression.
+7. **An inserted suppression goes below any comment already there and directly
+   above the code.** Above an existing comment its reason runs on into that
+   comment, and above an existing Haddock comment ormolu inserts a blank line
+   that detaches it. This is the answer to annotations.md's question about
+   whether annotations survive ormolu: in that one position, they do.
+8. **A comment at the end of a `do` block falls outside its declaration's span**,
+   because a span ends at the last token. Indentation is what a person reads
+   there, and it is what attachment now uses.
+9. **Descending for packages stops at a package**, or a repository whose test
+   fixtures are miniature repositories has them discovered as its own packages.
+10. **ormolu moves an end-of-block comment to column zero with a blank line above
+    it**, which changes what the comment is about. That fixture is marked
+    format-sensitive rather than asserted invariant, because the invariance would
+    be false.
+
+## Deferred from the plan, deliberately
+
+- Fact fields no bootstrap rule reads: imports, exports, per-declaration
+  reference sets, signatures, fields, and Haddock identifier references. Adding
+  a field nothing reads would be dead code by the standards the tool enforces.
+  They come back with the rules that need them.
+- `RuleId` carries three rules rather than all 125, and there is no
+  `ImplUnimplemented`, since with three implemented rules it would have no
+  inhabitant. Both arrive with the codegen, which is the first follow-on.
+- `GuideRef` is a citation rather than a resolvable path, pending the decision
+  about moving the guide files into this repository.

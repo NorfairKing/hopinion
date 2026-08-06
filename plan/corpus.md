@@ -229,3 +229,74 @@ plan/scripts/survey.sh [repo ...] > plan/corpus/survey.tsv
 Re-run it when the standards change or when either repo moves substantially. The
 committed TSV is what `plan/scripts/check-plan.sh` reads to assert that every rule
 scheduled for a milestone has a real number behind it.
+
+## Measured by the tool, at the bootstrap
+
+The survey above is regular expressions. This section is the same corpus read by
+hopinion itself, which parses, and it is what `scripts/corpus-run.sh` prints. The
+example repository is the `~/src/nix-ci9` checkout.
+
+| Rule | nix-ci | sydtest | hopinion | Survey said |
+|---|---|---|---|---|
+| `comment/bare-todo` | 33 | 2 | 0 | 33 and 3 |
+| `hs/genvalid-in-gen-package` | 0 | 7 | 0 | 0 and 7 |
+| `test/genvalidspec-per-genvalid` | 122 | 0 | 0 | about 115 and about 1 |
+
+Three numbers need saying.
+
+**`comment/bare-todo` on sydtest is 2, not 3.** The one hopinion stays quiet
+about is in `sydtest-hedis/src/Test/Syd/Redis.hs`, where the marker heads a
+five-line block whose later lines carry two documentation URLs. The survey's
+pattern looks for a reference on the marker's own line; hopinion looks in the
+whole comment block, because a reason spanning three lines is one comment. On
+that reading the comment is not bare, and holding the block together is the same
+decision comment-attachment.md makes everywhere else. nix-ci agrees exactly at
+33, so this is one disagreement in 36 rather than a systematic gap.
+
+**`test/genvalidspec-per-genvalid` is 122 against a survey estimate of about
+115.** The survey subtracted call sites from instances, which double counts
+neither and misses two things hopinion sees: an instance whose type is tested at
+one instantiation and not another still counts once, and instances arriving
+through `DerivingVia` are in hopinion's count and only partly in the survey's.
+The direction is what obligations.md predicted.
+
+**114 modules abstained, against a bootstrap estimate of about 100.** hopinion
+counts a module as splicing when GHC's own lexer produces a splice or quasiquote
+token in it, which is exact where the estimate was a pattern. Two patterns
+bracket the answer: 98 library modules contain a literal `$(`, and 125 enable a
+Template Haskell extension and contain something splice-shaped. The exact count
+sits between them, as it should.
+
+`hs/genvalid-in-gen-package` reports nothing on the primary target, so its
+positive evidence comes from the two other places bootstrap.md named: its own
+fixture pair, and sydtest, where all 7 findings are distinct modules of
+`sydtest-mutation-runtime`, a package with no gen package to hold them.
+
+## False positive rate
+
+Audited by hand: 7 of the 33 `comment/bare-todo` findings on nix-ci, drawn across
+the file list rather than from the front; 25 of the 122
+`test/genvalidspec-per-genvalid` findings, each checked by searching every test
+directory in the repository for the combinator applied to that type; and all 7
+`hs/genvalid-in-gen-package` findings on sydtest.
+
+**39 findings audited, 0 false positives.** Every sampled TODO is bare, every
+sampled type has no `genValidSpec` anywhere, and every sampled generator sits
+outside a gen package.
+
+## Timings
+
+Measured on the development machine, over the 22 packages of nix-ci.
+
+| | |
+|---|---|
+| Whole project, one process | 3.9s |
+| All 23 Nix check derivations, cold | 122s to 188s |
+| All 23, warm | 0.15s |
+| One package's source changed | 12.3s, rebuilding 3 derivations |
+
+The last row is the number levels.md committed to per-package granularity on
+without having measured. Changing one module re-parses one package and re-runs
+the project aggregation, and leaves the other 21 packages cached. The cold run is
+dominated by derivation setup rather than by parsing, which is the arithmetic
+that argued against a per-module derivation and still does.

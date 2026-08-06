@@ -1,6 +1,21 @@
 # hopinion
 
-Design only, no code yet. Read README.md, then `plan/bootstrap.md`.
+Static analysis that enforces the code review standards. Read README.md, then
+`plan/bootstrap.md` for what the current shape came from.
 
-Feedback loop: `./plan/scripts/check-plan.sh` after editing anything under `plan/`.
-When it fails, fix the documents rather than the check.
+## Feedback loops
+
+In order of increasing coverage and cost. Use the first that fails.
+
+1. `nix develop --command cabal build all --enable-tests`
+2. `nix develop --command cabal test hopinion-test --test-options="--ai-executor"`
+3. `nix flake check`
+4. `scripts/corpus-run.sh`, which runs the built tool over the real repositories.
+   Every number it prints is either explained in `plan/corpus.md` or it is a bug.
+
+`./plan/scripts/check-plan.sh` after editing anything under `plan/`. When it
+fails, fix the documents rather than the check.
+
+Test fixtures under `hopinion-gen/test/fixtures/` encode exact layouts and
+deliberately broken code. No formatter or generator may touch them; the flake
+excludes them from ormolu, hpack and cabal2nix, and from hlint.
