@@ -45,5 +45,15 @@ for repo in "${REPOS[@]}"; do
   echo "unused suppressions: $unused"
   echo "exit code: $status"
   printf 'wall clock: %.2fs\n' "$(echo "$end - $start" | bc)"
+
+  # A tool failure is a different thing from a finding: it means hopinion could
+  # not tell, which is what a parse failure or a missing fact file produces.
+  # Every module of the corpus must be readable, so any failure fails this run.
+  if [ "$failures" != 0 ]; then
+    echo "FAIL: hopinion could not read part of $name"
+    EXIT=1
+  fi
   echo
 done
+
+exit "${EXIT:-0}"
