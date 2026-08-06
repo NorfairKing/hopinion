@@ -15,14 +15,12 @@ module Hopinion.Project
     ModuleModel (..),
     discoverPackages,
     readPackageModel,
-    pairsOf,
   )
 where
 
 import Control.Monad (filterM, forM)
 import qualified Data.ByteString as BS
 import Data.List (intercalate, isPrefixOf, sort)
-import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -204,19 +202,3 @@ extensionText = \case
   CabalExt.EnableExtension k -> T.pack (show k)
   CabalExt.DisableExtension k -> T.pack ("No" ++ show k)
   CabalExt.UnknownExtension s -> T.pack s
-
--- | Which packages are tested by which. A package with no gen package is a
--- case the result represents rather than drops.
-pairsOf :: [PackageModel] -> [PackagePair]
-pairsOf models =
-  [ PackagePair
-      { packagePairMain = packageModelName p,
-        packagePairGen =
-          let g = PackageName (T.pack (T.unpack (packageNameText (packageModelName p)) ++ "-gen"))
-           in if M.member g byName then GenPackage g else NoGenPackage
-      }
-  | p <- models,
-    packageModelRole p == RoleMain
-  ]
-  where
-    byName = M.fromList [(packageModelName p, p) | p <- models]

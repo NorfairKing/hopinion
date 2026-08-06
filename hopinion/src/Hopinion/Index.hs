@@ -8,7 +8,6 @@
 module Hopinion.Index
   ( ProjectIndex (..),
     buildProjectIndex,
-    projectIndexOwnedModules,
     projectIndexTestModules,
     testHomeOf,
   )
@@ -89,14 +88,6 @@ buildProjectIndex expected factsList = do
     isParseFailure :: ParseOutcome -> Bool
     isParseFailure ParsedOk = False
     isParseFailure (ParseFailed _ _) = True
-
--- | Every module of a package, tagged with the package it belongs to.
-projectIndexOwnedModules :: ProjectIndex -> [(PackageFacts, ModuleFacts)]
-projectIndexOwnedModules index =
-  [ (p, m)
-  | p <- M.elems (projectIndexPackages index),
-    m <- packageFactsModules p
-  ]
 
 -- | The modules of a package's test components, which is where an obligation's
 -- combinator call has to appear.
