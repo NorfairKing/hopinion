@@ -102,12 +102,17 @@ discoverPackages root from = do
 packageDirs :: FilePath -> IO [FilePath]
 packageDirs = go
   where
+    -- Descending stops at a package: cabal packages do not nest, so anything
+    -- below one is that package's own material. Without this, a package whose
+    -- test fixtures are themselves little repositories would have them
+    -- discovered as packages of the repository under analysis.
     go dir = do
       entries <- listDirectory dir
-      let hasCabal = any ((== ".cabal") . takeExtension) entries
-      subs <- filterM (isSubdirectory dir) entries
-      nested <- concat <$> mapM (go . (dir </>)) (sort subs)
-      pure (if hasCabal then dir : nested else nested)
+      if any ((== ".cabal") . takeExtension) entries
+        then pure [dir]
+        else do
+          subs <- filterM (isSubdirectory dir) entries
+          concat <$> mapM (go . (dir </>)) (sort subs)
 
     -- doesDirectoryExist rather than the negation of doesFileExist, so a broken
     -- symlink is skipped instead of being descended into.

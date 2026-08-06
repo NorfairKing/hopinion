@@ -9,8 +9,11 @@ import Data.GenValidity
 import Data.GenValidity.Containers ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
+import Hopinion.Comment (RawComment)
 import Hopinion.Facts
 import Hopinion.Rule.Id
+
+instance GenValid RawComment
 
 instance GenValid RuleId
 

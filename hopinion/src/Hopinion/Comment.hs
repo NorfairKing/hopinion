@@ -134,6 +134,14 @@ commentBlocks ctx = map toBlock . group . map annotate
         && locLine (spanEnd (rawCommentSpan prevC)) + 1 == locLine (spanStart (rawCommentSpan nextC))
         && locCol (spanStart (rawCommentSpan prevC)) == locCol (spanStart (rawCommentSpan nextC))
         && commentStyleOf (rawCommentText prevC) == commentStyleOf (rawCommentText nextC)
+        && not (startsSuppression (rawCommentText nextC))
+
+    -- A suppression is its own comment, so its marker always starts a block.
+    -- Without this a suppression written under the comment it is about would be
+    -- swallowed into that comment and stop being a suppression at all. Its
+    -- reason still continues onto the lines after it, which is why the marker
+    -- starts a block rather than ending one.
+    startsSuppression t = T.isPrefixOf "[ok" (T.stripStart (commentBody t))
 
     toBlock :: [(RawComment, Trailing)] -> CommentBlock
     toBlock grouped =

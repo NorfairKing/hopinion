@@ -1,0 +1,94 @@
+{-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+module Hopinion.CommentSpec (spec) where
+
+import Data.List (sort)
+import Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.Text.IO as TIO
+import Hopinion.Comment
+import Hopinion.Facts
+import Hopinion.Facts.Gen ()
+import Hopinion.Run (factsForFile)
+import System.Directory (listDirectory)
+import System.FilePath (takeExtension, (</>))
+import System.IO (hClose)
+import System.IO.Temp (withSystemTempFile)
+import System.Process (readProcess)
+import Test.Syd
+import Test.Syd.Validity
+
+attachmentFixtureDir :: FilePath
+attachmentFixtureDir = "test/fixtures/attachment"
+
+spec :: Spec
+spec = do
+  describe "RawComment" $ genValidSpec @RawComment
+
+  describe "commentBlocks" $
+    it "puts every comment in exactly one block, in source order" $
+      forAllValid $ \ls ->
+        forAllValid $ \comments -> do
+          let ctx = mkCommentContext ls [] Nothing Nothing
+          let blocks = commentBlocks ctx comments
+          concatMap commentBlockComments blocks `shouldBe` comments
+
+  fixtures <- runIO (sort . filter ((== ".hs") . takeExtension) <$> listDirectory attachmentFixtureDir)
+
+  describe "attachComments" $
+    mapM_ attachmentFixtureSpec fixtures
+
+  describe "attachComments under ormolu" $
+    mapM_ ormoluInvarianceSpec fixtures
+
+attachmentFixtureSpec :: FilePath -> Spec
+attachmentFixtureSpec name =
+  it name $
+    goldenTextFile (attachmentFixtureDir </> name ++ ".golden") $
+      renderAttachments <$> factsForFile (attachmentFixtureDir </> name) [] ComponentLib
+
+-- | Attachment is anchored to structure rather than to layout, so reformatting
+-- must not move a comment from one subject to another, and must not lose one.
+--
+-- Only the subject is compared. Spans obviously move, and ormolu also rewrites
+-- a trailing @-- ^@ on a record field into a leading @-- |@, which changes the
+-- comment without changing what it is about.
+ormoluInvarianceSpec :: FilePath -> Spec
+ormoluInvarianceSpec name =
+  it name $ do
+    let path = attachmentFixtureDir </> name
+    before' <- subjects <$> factsForFile path [] ComponentLib
+    original <- TIO.readFile path
+    formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
+    after' <- withSystemTempFile "hopinion-ormolu.hs" $ \tmp h -> do
+      hClose h
+      TIO.writeFile tmp formatted
+      subjects <$> factsForFile tmp [] ComponentLib
+    after' `shouldBe` before'
+
+-- | What each comment is about, in order, with the positions left out.
+subjects :: ModuleFacts -> [Text]
+subjects mf = map (subjectOf . commentFactAttachment) (moduleFactsComments mf)
+
+subjectOf :: Attachment -> Text
+subjectOf a = case a of
+  AttachedToDecl d -> T.concat ["decl ", declNameText d]
+  AttachedToStatement d _ -> T.concat ["statement in ", declNameText d]
+  AttachedToFile -> "file"
+  AttachedToExportList -> "export list"
+  Unattached -> "unattached"
+
+renderAttachments :: ModuleFacts -> Text
+renderAttachments mf =
+  T.unlines
+    [ T.intercalate
+        "\t"
+        [ T.pack (show (locLine (spanStart (commentFactSpan cf)))),
+          T.pack (show (locCol (spanStart (commentFactSpan cf)))),
+          T.pack (show (commentFactStyle cf)),
+          subjectOf (commentFactAttachment cf),
+          T.pack (show (commentFactText cf))
+        ]
+      | cf <- moduleFactsComments mf
+    ]

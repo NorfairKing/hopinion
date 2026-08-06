@@ -1,5 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -51,6 +52,7 @@ module Hopinion.Facts
 where
 
 import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Set (Set)
 import Data.Text (Text)
@@ -63,6 +65,7 @@ import Hopinion.Rule.Id
 
 newtype RelPath = RelPath {relPathText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec RelPath)
 
 instance Validity RelPath
 
@@ -71,6 +74,7 @@ instance HasCodec RelPath where
 
 newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ModuleKey)
 
 instance Validity ModuleKey
 
@@ -79,6 +83,7 @@ instance HasCodec ModuleKey where
 
 newtype DeclName = DeclName {declNameText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec DeclName)
 
 instance Validity DeclName
 
@@ -87,6 +92,7 @@ instance HasCodec DeclName where
 
 newtype PackageName = PackageName {packageNameText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec PackageName)
 
 instance Validity PackageName
 
@@ -98,6 +104,7 @@ instance HasCodec PackageName where
 -- tested", which is the question the obligation engine wants.
 newtype TypeHead = TypeHead {typeHeadText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec TypeHead)
 
 instance Validity TypeHead
 
@@ -108,6 +115,7 @@ instance HasCodec TypeHead where
 -- mandatory reason is unrepresentable to violate rather than checked at runtime.
 newtype NonEmptyText = NonEmptyText Text
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec NonEmptyText)
 
 instance Validity NonEmptyText where
   validate net@(NonEmptyText t) =
@@ -136,6 +144,7 @@ data Loc = Loc
     locCol :: !Int
   }
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Loc)
 
 instance Validity Loc
 
@@ -152,6 +161,7 @@ data Span = Span
     spanEnd :: !Loc
   }
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Span)
 
 instance Validity Span
 
@@ -179,6 +189,7 @@ data ScopeKey
   = ScopeOfFile !ModuleKey
   | ScopeOfDecl !ModuleKey !DeclName
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
 
 instance Validity ScopeKey
 
@@ -208,6 +219,7 @@ data ComponentKind
   | ComponentTest
   | ComponentBench
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ComponentKind)
 
 instance Validity ComponentKind
 
@@ -226,6 +238,7 @@ data ParseOutcome
   = ParsedOk
   | ParseFailed !Loc !Text
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ParseOutcome)
 
 instance Validity ParseOutcome
 
@@ -260,6 +273,7 @@ data DeclKind
   | DeclForeign
   | DeclOther
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec DeclKind)
 
 instance Validity DeclKind
 
@@ -286,6 +300,7 @@ data DeclFact = DeclFact
     declFactSpan :: !Span
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec DeclFact)
 
 instance Validity DeclFact
 
@@ -313,6 +328,7 @@ data InstanceOrigin
   | OriginDerivingVia !TypeHead
   | OriginDerivingUnspecified
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec InstanceOrigin)
 
 instance Validity InstanceOrigin
 
@@ -356,6 +372,7 @@ data InstanceFact = InstanceFact
     instanceFactScope :: !ScopeKey
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec InstanceFact)
 
 instance Validity InstanceFact
 
@@ -377,6 +394,7 @@ data CommentStyle
   | StyleHaddockNamed
   | StylePragma
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec CommentStyle)
 
 instance Validity CommentStyle
 
@@ -407,6 +425,7 @@ data Attachment
   | AttachedToExportList
   | Unattached
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Attachment)
 
 instance Validity Attachment
 
@@ -445,6 +464,7 @@ data CommentFact = CommentFact
     commentFactAttachment :: !Attachment
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec CommentFact)
 
 instance Validity CommentFact
 
@@ -462,6 +482,7 @@ data AnnotationPrecision
   | PrecisionDecl
   | PrecisionStatement !Span
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationPrecision)
 
 instance Validity AnnotationPrecision
 
@@ -493,6 +514,7 @@ data Reason
   = ReasonAdoption
   | ReasonGiven !NonEmptyText
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Reason)
 
 instance Validity Reason
 
@@ -524,6 +546,7 @@ data AnnotationFact = AnnotationFact
     annotationFactSpan :: !Span
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationFact)
 
 instance Validity AnnotationFact
 
@@ -546,6 +569,7 @@ data AnnotationProblem = AnnotationProblem
     annotationProblemMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationProblem)
 
 instance Validity AnnotationProblem
 
@@ -562,6 +586,7 @@ data TypeAppFact = TypeAppFact
     typeAppFactSpan :: !Span
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec TypeAppFact)
 
 instance Validity TypeAppFact
 
@@ -580,6 +605,7 @@ data TemplateHaskellUse
   = NoTemplateHaskell
   | UsesTemplateHaskell
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec TemplateHaskellUse)
 
 instance Validity TemplateHaskellUse
 
@@ -604,6 +630,7 @@ data ModuleFacts = ModuleFacts
     moduleFactsOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ModuleFacts)
 
 instance Validity ModuleFacts
 
@@ -628,6 +655,7 @@ data PackageRole
   = RoleMain
   | RoleGen
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec PackageRole)
 
 instance Validity PackageRole
 
@@ -638,6 +666,7 @@ instance HasCodec PackageRole where
 
 newtype FormatVersion = FormatVersion {formatVersionInt :: Int}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec FormatVersion)
 
 instance Validity FormatVersion
 
@@ -649,6 +678,7 @@ currentFormatVersion = FormatVersion 1
 
 newtype ToolVersion = ToolVersion {toolVersionText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ToolVersion)
 
 instance Validity ToolVersion
 
@@ -671,6 +701,7 @@ data PackageFacts = PackageFacts
     packageFactsModules :: ![ModuleFacts]
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec PackageFacts)
 
 instance Validity PackageFacts
 

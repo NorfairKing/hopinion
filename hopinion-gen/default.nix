@@ -1,7 +1,8 @@
-{ mkDerivation, base, containers, directory, filepath, genvalidity
-, genvalidity-containers, genvalidity-sydtest
+{ mkDerivation, base, bytestring, containers, directory, filepath
+, genvalidity, genvalidity-containers, genvalidity-sydtest
 , genvalidity-sydtest-aeson, genvalidity-text, hopinion, lib
-, QuickCheck, sydtest, sydtest-discover, text
+, ormolu, process, QuickCheck, sydtest, sydtest-discover, temporary
+, text
 }:
 mkDerivation {
   pname = "hopinion-gen";
@@ -12,9 +13,10 @@ mkDerivation {
     hopinion text
   ];
   testHaskellDepends = [
-    base containers directory filepath genvalidity-sydtest
-    genvalidity-sydtest-aeson hopinion QuickCheck sydtest text
+    base bytestring containers directory filepath genvalidity-sydtest
+    genvalidity-sydtest-aeson hopinion process QuickCheck sydtest
+    temporary text
   ];
-  testToolDepends = [ sydtest-discover ];
+  testToolDepends = [ ormolu sydtest-discover ];
   license = "unknown";
 }

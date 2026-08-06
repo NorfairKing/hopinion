@@ -13,6 +13,8 @@ module Hopinion.Run
     runPackageCommand,
     runProjectCommand,
     runModuleCommand,
+    factsForFile,
+    runModuleLayer,
     runAnnotate,
     listRules,
     explainRule,
@@ -102,8 +104,14 @@ projectReportFor expected factsList = case NE.nonEmpty (nub (sort expected)) of
 -- | One module, for an editor or for debugging the parser. The context comes
 -- from flags rather than from a cabal file, so this command never needs to
 -- discover anything.
-runModuleCommand :: FilePath -> [Text] -> ComponentKind -> IO (RunReport, [RawComment])
-runModuleCommand file extensions component = do
+runModuleCommand :: FilePath -> [Text] -> ComponentKind -> IO RunReport
+runModuleCommand file extensions component = runModuleLayer <$> factsForFile file extensions component
+
+-- | One file's facts, with the file itself standing in for the module name.
+-- Used by the module command and by the tests, so that neither reaches around
+-- the extraction path the real run uses.
+factsForFile :: FilePath -> [Text] -> ComponentKind -> IO ModuleFacts
+factsForFile file extensions component = do
   src <- readSource file
   let rp = RelPath (T.pack file)
   let input =
@@ -120,19 +128,8 @@ runModuleCommand file extensions component = do
             extractInputComponent = component
           }
   parseHaskellModule input >>= \case
-    Left (errLoc, msg) ->
-      pure
-        ( emptyReport
-            { runReportFailures =
-                [T.pack (unwords [T.unpack (relPathText (locFile errLoc)), show (locLine errLoc), T.unpack msg])]
-            },
-          []
-        )
-    Right parsed ->
-      pure
-        ( runModuleLayer (extractModuleFacts extractInput parsed),
-          parsedModuleComments parsed
-        )
+    Left (errLoc, msg) -> pure (failedModuleFacts extractInput errLoc msg)
+    Right parsed -> pure (extractModuleFacts extractInput parsed)
 
 -- | Adoption: a suppression for every current finding, with a reason that is
 -- truthful, greppable and countable, so the debt is a number that can only be

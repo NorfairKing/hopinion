@@ -5,8 +5,7 @@ module Hopinion (hopinion) where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
-import Hopinion.Comment (RawComment (..))
-import Hopinion.Facts (Loc (..), Span (..), relPathText)
+import Hopinion.Facts
 import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
@@ -30,11 +29,11 @@ hopinion = do
       emit settings =<< runPackageCommand absRoot absDir factsOut factsOnly
     DispatchProject factFiles expected -> emit settings =<< runProjectCommand factFiles expected
     DispatchModule file extensions component dump -> do
-      (report, comments) <- runModuleCommand file extensions component
+      facts <- factsForFile file extensions component
       case dump of
         NoDumpComments -> pure ()
-        DumpComments -> mapM_ (TIO.putStrLn . renderComment) comments
-      emit settings report
+        DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleFactsComments facts)
+      emit settings (runModuleLayer facts)
     DispatchListRules -> TIO.putStr listRules
     DispatchExplain rid -> TIO.putStr (explainRule rid)
 
@@ -51,14 +50,18 @@ emit settings report = do
     WithStats -> TIO.putStr (renderStats report)
   exitWith (exitCodeFor report)
 
-renderComment :: RawComment -> T.Text
-renderComment rc =
+renderComment :: CommentFact -> T.Text
+renderComment cf =
   T.concat
-    [ relPathText (locFile (spanStart (rawCommentSpan rc))),
+    [ relPathText (locFile (spanStart (commentFactSpan cf))),
       ":",
-      T.pack (show (locLine (spanStart (rawCommentSpan rc)))),
+      T.pack (show (locLine (spanStart (commentFactSpan cf)))),
       ":",
-      T.pack (show (locCol (spanStart (rawCommentSpan rc)))),
+      T.pack (show (locCol (spanStart (commentFactSpan cf)))),
       ": ",
-      T.pack (show (rawCommentText rc))
+      T.pack (show (commentFactStyle cf)),
+      " ",
+      T.pack (show (commentFactAttachment cf)),
+      " ",
+      T.pack (show (commentFactText cf))
     ]

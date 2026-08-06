@@ -1,5 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -19,6 +20,7 @@ module Hopinion.Rule.Id
 where
 
 import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -33,6 +35,7 @@ data RuleId
   | HsGenValidInGenPackage
   | TestGenValidSpecPerGenValid
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec RuleId)
 
 instance Validity RuleId
 
@@ -65,6 +68,7 @@ data Level
   | LevelPackage
   | LevelProject
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Level)
 
 instance Validity Level
 
@@ -86,6 +90,7 @@ data Class
   | ClassWarn
   | ClassRatchet
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Class)
 
 instance Validity Class
 
@@ -108,6 +113,7 @@ data GuideRef = GuideRef
     guideRefSection :: !Text
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec GuideRef)
 
 instance Validity GuideRef
 
