@@ -6,8 +6,8 @@ home-manager rule files.
 Nothing is implemented yet. This is the design and the plan, plus a corpus survey
 that grounds both in measurements from two real repositories.
 
-Working name. The directory is still `~/src/unnamed`, and renaming it is one `mv`
-whenever you want.
+Working name, so every package name, module prefix and flake output in the plan
+says `hopinion` and would need a rename together if that changes.
 
 | Document | Contents |
 |---|---|
