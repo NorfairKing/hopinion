@@ -75,7 +75,7 @@
               src = ./.;
               filter = path: type:
                 (type == "directory" || pkgs.lib.hasSuffix ".hs" (baseNameOf path))
-                && !(pkgs.lib.hasInfix "test/fixtures" (toString path));
+                  && !(pkgs.lib.hasInfix "test/fixtures" (toString path));
             };
           in
           pkgs.runCommand "hlint-check" { nativeBuildInputs = [ pkgs.haskellPackages.hlint ]; } ''
