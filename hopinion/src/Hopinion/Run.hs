@@ -117,8 +117,7 @@ runModuleCommand file extensions component = do
         ExtractInput
           { extractInputModule = ModuleKey (T.pack file),
             extractInputRelPath = rp,
-            extractInputComponent = component,
-            extractInputSource = src
+            extractInputComponent = component
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) ->
@@ -217,8 +216,7 @@ moduleFactsFor _ cm mm = do
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
-            extractInputComponent = componentModelKind cm,
-            extractInputSource = src
+            extractInputComponent = componentModelKind cm
           }
   let input =
         ParseInput

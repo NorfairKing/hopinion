@@ -28,6 +28,7 @@ import GHC.Driver.Session
   ( DynFlags,
     defaultDynFlags,
     extensionFlags,
+    xopt,
     xopt_set,
     xopt_unset,
   )
@@ -68,6 +69,9 @@ data ParseInput = ParseInput
 
 data ParsedModule = ParsedModule
   { parsedModuleAst :: !(Located (HsModule GhcPs)),
+    -- | The text the spans in here refer to, which is the module's own source
+    -- unless it uses CPP.
+    parsedModuleSource :: !Text,
     parsedModuleComments :: ![RawComment],
     parsedModuleTypeApps :: ![TypeAppFact],
     parsedModuleTemplateHaskell :: !TemplateHaskellUse,
@@ -92,20 +96,22 @@ parseHaskellModule input = do
   case eFlags of
     Left err -> pure (Left (startOfFile rp, T.pack err))
     Right flags -> do
+      let effective = if xopt LangExt.Cpp flags then blankCppDirectives src else src
       let opts = initParserOpts flags
-      let buf = SB.stringToStringBuffer src
+      let buf = SB.stringToStringBuffer effective
       let startLoc = mkRealSrcLoc (mkFastString (parseInputFile input)) 1 1
       case lexTokenStream opts buf startLoc of
         PFailed pst -> pure (Left (lexerLoc rp pst, "Failed to lex the module."))
         POk _ toks -> do
           let located = [(t, sp) | L s t <- toks, Just sp <- [toSpan rp s]]
-          case ExParser.parseFile (parseInputFile input) flags src of
+          case ExParser.parseFile (parseInputFile input) flags effective of
             PFailed pst -> pure (Left (lexerLoc rp pst, "Failed to parse the module."))
             POk _ ast ->
               pure
                 ( Right
                     ParsedModule
                       { parsedModuleAst = ast,
+                        parsedModuleSource = T.pack effective,
                         parsedModuleComments = commentsOf located,
                         parsedModuleTypeApps = typeAppsOf located,
                         parsedModuleTemplateHaskell = templateHaskellOf located,
@@ -131,6 +137,41 @@ baseDynFlags defaults = foldl apply (defaultDynFlags fakeSettings) defaults
           -- is either a typo in the cabal file or a flag with no syntactic
           -- effect, and neither is this tool's business.
           Nothing -> flags
+
+-- | hopinion never runs a C preprocessor: it has no build, so it does not know
+-- what @MIN_VERSION_foo@ expands to. Directive lines are blanked, keeping their
+-- line numbers, which leaves every branch of a conditional in the parse.
+--
+-- That over-approximates: a declaration in a branch the build never compiles
+-- is still seen. For a tool that reports what is in a file, that is the right
+-- direction to be wrong in, and it is what makes a CPP module analysable at all
+-- rather than a hard parse failure.
+blankCppDirectives :: String -> String
+blankCppDirectives = unlines . go . lines
+  where
+    go [] = []
+    go (l : ls)
+      | isDirective l =
+          let (continuation, rest) = spanContinuation l ls
+           in map (const "") (l : continuation) ++ go rest
+      | otherwise = l : go ls
+
+    spanContinuation :: String -> [String] -> ([String], [String])
+    spanContinuation prev ls
+      | endsWithBackslash prev = case ls of
+          (next : rest) ->
+            let (cs, r) = spanContinuation next rest
+             in (next : cs, r)
+          [] -> ([], [])
+      | otherwise = ([], ls)
+
+    endsWithBackslash l = case reverse l of
+      ('\\' : _) -> True
+      _ -> False
+
+    isDirective s = case dropWhile (== ' ') s of
+      ('#' : _) -> True
+      _ -> False
 
 extensionsOf :: DynFlags -> S.Set Text
 extensionsOf flags =

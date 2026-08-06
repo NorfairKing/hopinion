@@ -32,8 +32,7 @@ import qualified GHC.Types.Name.Reader as Rdr
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
-    extractInputComponent :: !ComponentKind,
-    extractInputSource :: !Text
+    extractInputComponent :: !ComponentKind
   }
 
 extractModuleFacts :: ExtractInput -> ParsedModule -> ModuleFacts
@@ -43,7 +42,7 @@ extractModuleFacts input parsed =
       decls = concatMap (declFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed)))
       ctx =
         mkCommentContext
-          (T.lines (extractInputSource input))
+          (T.lines (parsedModuleSource parsed))
           decls
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)

@@ -40,7 +40,7 @@ import Distribution.Types.Library (Library (..))
 import Distribution.Utils.Path (getSymbolicPath)
 import Hopinion.Facts
 import qualified Language.Haskell.Extension as CabalExt
-import System.Directory (doesFileExist, listDirectory)
+import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
 import System.FilePath (joinPath, makeRelative, takeDirectory, takeExtension, (</>))
 
 -- | Where the sources are, and what every reported path is relative to. The
@@ -109,15 +109,19 @@ packageDirs = go
       nested <- concat <$> mapM (go . (dir </>)) (sort subs)
       pure (if hasCabal then dir : nested else nested)
 
+    -- doesDirectoryExist rather than the negation of doesFileExist, so a broken
+    -- symlink is skipped instead of being descended into.
     isSubdirectory dir e =
       if uninteresting e
         then pure False
-        else not <$> doesFileExist (dir </> e)
+        else doesDirectoryExist (dir </> e)
 
-    -- Generated trees and build output must stay out of discovery, and so must
-    -- this repository's own planning material.
+    -- Generated trees and build output must stay out of discovery. Hidden
+    -- directories are skipped wholesale: .git, .stack-work and .direnv all hold
+    -- copies of sources that are not this repository's.
     uninteresting e =
-      e `elem` [".git", ".stack-work", "dist-newstyle", "node_modules", "plan"]
+      "." `isPrefixOf` e
+        || e `elem` ["dist-newstyle", "node_modules"]
         || "result" `isPrefixOf` e
 
 readPackageModel :: SourceRoot -> FilePath -> IO (Either Text PackageModel)
@@ -152,7 +156,7 @@ componentsOf pd =
       [(ComponentLib, libBuildInfo l, exposedModules l ++ otherModules (libBuildInfo l)) | l <- subLibraries pd],
       [(ComponentApp, buildInfo e, mainModule : otherModules (buildInfo e)) | e <- executables pd],
       [(ComponentTest, testBuildInfo t, mainModule : otherModules (testBuildInfo t)) | t <- testSuites pd],
-      [ (ComponentBench, Cabal.benchmarkBuildInfo b, otherModules (Cabal.benchmarkBuildInfo b))
+      [ (ComponentBench, Cabal.benchmarkBuildInfo b, mainModule : otherModules (Cabal.benchmarkBuildInfo b))
         | b <- benchmarks pd
       ]
     ]

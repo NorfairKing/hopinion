@@ -18,7 +18,7 @@ module Hopinion.Report
   )
 where
 
-import Data.List (sortOn)
+import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -135,32 +135,33 @@ renderLoc l =
 -- times where it should abstain looks exactly like compliance.
 renderStats :: RunReport -> Text
 renderStats report =
-  T.unlines
-    ( concat
-        [ [T.concat ["rules run: ", T.pack (show (length (runReportRulesRun report)))]],
-          [ T.concat
-              [ ruleIdText r,
-                ": ",
-                T.pack (show (count r (runReportFindings report) findingRule)),
-                " findings, ",
-                T.pack (show (count r (runReportAbstentions report) abstentionRule)),
-                " abstentions"
+  let rulesRun = nub (runReportRulesRun report)
+   in T.unlines
+        ( concat
+            [ [T.concat ["rules run: ", T.pack (show (length rulesRun))]],
+              [ T.concat
+                  [ ruleIdText r,
+                    ": ",
+                    T.pack (show (count r (runReportFindings report) findingRule)),
+                    " findings, ",
+                    T.pack (show (count r (runReportAbstentions report) abstentionRule)),
+                    " abstentions"
+                  ]
+                | r <- rulesRun
+              ],
+              [ T.concat ["  abstained ", abstentionReasonText reason, ": ", T.pack (show n)]
+                | (reason, n) <- M.toList (abstentionsByReason report)
+              ],
+              [ T.concat
+                  [ "adoption debt: ",
+                    T.pack (show (length [a | a <- runReportUnused report, annotationFactReason a == ReasonAdoption])),
+                    " unused of the ",
+                    adoptionReasonText,
+                    " kind"
+                  ]
               ]
-            | r <- runReportRulesRun report
-          ],
-          [ T.concat ["  abstained ", abstentionReasonText reason, ": ", T.pack (show n)]
-            | (reason, n) <- M.toList (abstentionsByReason report)
-          ],
-          [ T.concat
-              [ "adoption debt: ",
-                T.pack (show (length [a | a <- runReportUnused report, annotationFactReason a == ReasonAdoption])),
-                " unused of the ",
-                adoptionReasonText,
-                " kind"
-              ]
-          ]
-        ]
-    )
+            ]
+        )
   where
     count r xs f = length [x | x <- xs, f x == r]
 
