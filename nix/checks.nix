@@ -47,6 +47,11 @@ let
   '';
 in
 {
+  # The pieces are exposed as well as the whole, so that the end to end tests
+  # can drive them into their failing cases. A builder nothing can make fail on
+  # purpose is a builder nobody has watched fail.
+  inherit discoverPackages sourceOf factsFor packageCheck;
+
   # checksFor { src = ./.; } is what a consuming flake calls.
   checksFor = { src, packages ? discoverPackages src }:
     let

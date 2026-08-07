@@ -257,6 +257,31 @@ breaks, which the corpus has 1,352 of.
 The options this was chosen from, and the measurement that neither marginalia
 nor tagref notices this form, are in plan/annotation-syntax.md.
 
+## End to end tests over the Nix machinery
+
+The Haskell suite exercises the layers. `nix/e2e.nix` exercises the derivations
+that wire them together, on the same example projects, because several things
+are specific to running under Nix and invisible to `hopinion check`: eval-time
+package discovery, the source filter, `--rel-prefix` turning a store path back
+into a repository-relative one, and `--expect-packages` refusing to run on a
+fact file that was not supplied.
+
+| Check | Asserts |
+|---|---|
+| `e2e-clean-*` | Every builder a consuming flake calls passes on a clean project |
+| `e2e-discovers-every-package` | Eval-time discovery finds the packages a person would name |
+| `e2e-dirty-package-fails` | A package check fails on findings |
+| `e2e-dirty-project-fails` | The project check fails on findings |
+| `e2e-paths-are-repository-relative` | A finding names `thing/src/Thing.hs` |
+| `e2e-no-store-paths-in-findings` | No finding names a store path |
+| `e2e-withheld-facts-fail` | Withholding one package's facts names that package |
+| `e2e-no-packages-fails` | The project layer refuses to run on nothing |
+
+Half of them assert that something fails, because a builder nobody has watched
+fail is a builder that might not be able to. The first version of the harness
+made that point against itself: it read the exit status of a redirection rather
+than of the tool, so it would have passed whatever the tool did.
+
 ## Self-weeding
 
 An `[allow:...]` that has stopped being relevant fails the run. That is what makes

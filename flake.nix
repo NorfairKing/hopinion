@@ -109,7 +109,24 @@
             cabal2nix.excludes = fixtures;
           };
         };
-      } // self.lib.${system}.checksFor { src = ./.; };
+      }
+      // self.lib.${system}.checksFor {
+        src = ./.;
+        # Named rather than discovered, because the example projects the end to
+        # end tests use are packages too and are deliberately not this one's.
+        packages = [ "hopinion" "hopinion-gen" ];
+      }
+      // import ./nix/e2e.nix {
+        inherit pkgs;
+        hopinion = self.packages.${system}.default;
+        builders = self.lib.${system};
+        # The same example projects the Haskell tests use, driven through the
+        # derivations instead. One set of examples, exercised two ways.
+        examples = {
+          clean = ./hopinion-gen/test/fixtures/annotation;
+          dirty = ./hopinion-gen/test/fixtures/TestGenValidSpecPerGenValid/bad;
+        };
+      };
       devShells.${system}.default = pkgs.haskellPackages.shellFor {
         name = "hopinion-shell";
         packages = p: builtins.attrValues p.hopinionPackages;
