@@ -36,6 +36,7 @@ tooling outside `plan/` may depend on it.
 | plan/corpus.md | What the standards actually cost, measured on sydtest and nix-ci |
 | plan/modularity.md | How adding a rule stays tiny. Every rule assigned to a family |
 | plan/annotations.md | `[ok:...]` suppression annotations, and what they replace |
+| plan/annotation-syntax.md | The syntax options, measured against marginalia and tagref. Undecided |
 | plan/architecture.md | Substrate choice, the pipeline, rule identity, output contract |
 | plan/levels.md | Module, package and project levels, and how Nix caches them |
 | plan/data-model.md | The types. Everything else is a function between them |
