@@ -1,7 +1,7 @@
 # hopinion
 
-Static analysis that mechanically enforces the code review standards in the
-home-manager rule files.
+Static analysis that mechanically enforces the Haskell code review standards:
+the comment, style, testing and process guides.
 
 The bootstrap exists: the whole spine, carrying three checks, running over two
 real repositories and over itself. Everything under `plan/` is still the design
