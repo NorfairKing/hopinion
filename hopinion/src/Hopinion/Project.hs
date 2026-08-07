@@ -84,10 +84,10 @@ data PackageModel = PackageModel
     packageModelDir :: !FilePath,
     packageModelRelDir :: !RelPath,
     packageModelComponents :: ![ComponentModel],
-    -- | Trees the cabal file declares as extra source files. They hold data
+    -- | What the cabal file declares as extra source files. That is data
     -- rather than modules, so a Haskell file there is not a module that fell
     -- out of a component.
-    packageModelDataDirs :: ![FilePath]
+    packageModelDataPaths :: ![FilePath]
   }
   deriving (Show, Eq)
 
@@ -152,7 +152,7 @@ readPackageModel root cabalFile = do
                 packageModelDir = dir,
                 packageModelRelDir = relPathIn root dir,
                 packageModelComponents = components,
-                packageModelDataDirs = map (dir </>) (dataDirsOf pd)
+                packageModelDataPaths = map (dir </>) (dataPathsOf pd)
               }
         )
 
@@ -223,15 +223,21 @@ unclaimedSourceFiles :: PackageModel -> IO [FilePath]
 unclaimedSourceFiles pm = do
   let claimed = [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
   let dirs = concatMap componentModelSourceDirs (packageModelComponents pm)
-  present <- concat <$> traverse (haskellFilesUnder (packageModelDataDirs pm)) (nub dirs)
+  present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) (nub dirs)
   pure (sort (filter (`notElem` claimed) (nub present)))
+
+-- | Whether a path is, or is under, something the cabal file declares as data.
+isDataPath :: [FilePath] -> FilePath -> Bool
+isDataPath dataPaths path = any covers dataPaths
+  where
+    covers d = path == d || (d ++ "/") `isPrefixOf` path
 
 -- Two kinds of directory are somebody else's: one holding a cabal file is its
 -- own package, and one the cabal file declares as data holds data.
 haskellFilesUnder :: [FilePath] -> FilePath -> IO [FilePath]
-haskellFilesUnder dataDirs dir = do
+haskellFilesUnder dataPaths dir = do
   isDir <- doesDirectoryExist dir
-  if not isDir || dir `elem` dataDirs
+  if not isDir || isDataPath dataPaths dir
     then pure []
     else do
       entries <- listDirectory dir
@@ -244,16 +250,17 @@ haskellFilesUnder dataDirs dir = do
                   let path = dir </> e
                   sub <- doesDirectoryExist path
                   if sub
-                    then haskellFilesUnder dataDirs path
-                    else pure [path | takeExtension path `elem` [".hs", ".lhs"]]
+                    then haskellFilesUnder dataPaths path
+                    else pure [path | takeExtension path `elem` [".hs", ".lhs"], not (isDataPath dataPaths path)]
               )
               entries
 
--- | The literal directory part of each @extra-source-files@ entry, up to its
--- first glob. A package that declares a tree as data has said that what is in
--- it is not a module.
-dataDirsOf :: PackageDescription -> [FilePath]
-dataDirsOf pd =
+-- | Each @extra-source-files@ entry, up to its first glob. hpack expands a
+-- glob into the file list, so an entry is usually a whole file path and
+-- occasionally a directory prefix. Either way, a package that declares
+-- something as extra source files has said it is data rather than a module.
+dataPathsOf :: PackageDescription -> [FilePath]
+dataPathsOf pd =
   [ joinPath literal
   | entry <- extraSrcFiles pd,
     let literal = takeWhile (not . isGlob) (splitDirectories entry),

@@ -54,6 +54,12 @@ extra-source-files:
     test/fixtures/attachment/19-top-of-file.hs.golden
     test/fixtures/attachment/20-end-of-file.hs
     test/fixtures/attachment/20-end-of-file.hs.golden
+    test/fixtures/attachment/21-suppression-reason-runs-to-end-of-comment.hs
+    test/fixtures/attachment/21-suppression-reason-runs-to-end-of-comment.hs.golden
+    test/fixtures/attachment/22-suppression-reason-ended-by-empty-line.hs
+    test/fixtures/attachment/22-suppression-reason-ended-by-empty-line.hs.golden
+    test/fixtures/attachment/23-suppression-reason-then-more-comment.hs
+    test/fixtures/attachment/23-suppression-reason-then-more-comment.hs.golden
     test/fixtures/CommentBareTodo/bad.hs
     test/fixtures/CommentBareTodo/good.hs
     test/fixtures/HsGenValidInGenPackage/bad/thing-gen/src/Thing/Gen.hs

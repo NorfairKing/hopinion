@@ -127,35 +127,37 @@ commentBlocks ctx = map toBlock . group . map withTrailing
       where
         go first acc [] = [first :| reverse acc]
         go first acc (y : ys)
-          | continues (latest first acc) y = go first (y : acc) ys
+          | continues first (latest first acc) y = go first (y : acc) ys
           | otherwise = (first :| reverse acc) : go y [] ys
 
         latest first acc = case acc of
           (a : _) -> a
           [] -> first
 
-    continues :: (RawComment, Trailing) -> (RawComment, Trailing) -> Bool
-    continues (prevC, prevT) (nextC, nextT) =
+    continues ::
+      (RawComment, Trailing) ->
+      (RawComment, Trailing) ->
+      (RawComment, Trailing) ->
+      Bool
+    continues (firstC, _) (prevC, prevT) (nextC, nextT) =
       prevT == OnItsOwnLines
         && nextT == OnItsOwnLines
         && locLine (spanEnd (rawCommentSpan prevC)) + 1 == locLine (spanStart (rawCommentSpan nextC))
         && locCol (spanStart (rawCommentSpan prevC)) == locCol (spanStart (rawCommentSpan nextC))
         && commentStyleOf (rawCommentText prevC) == commentStyleOf (rawCommentText nextC)
-        && not (isSuppression (rawCommentText prevC))
         && not (isSuppression (rawCommentText nextC))
+        && not (endsSuppression firstC prevC)
 
-    -- A suppression is exactly one comment: its reason ends where the comment
-    -- ends, so the marker both starts a block and ends one.
-    --
-    -- Neither half is optional. Without the first, a suppression written under
-    -- the comment it is about is swallowed into that comment and stops being a
-    -- suppression. Without the second, the suppression swallows the comment
-    -- below it, which both corrupts the reason and takes that comment out of
-    -- sight of every rule, so it can no longer be found, suppressed or weeded.
-    --
-    -- A reason too long for one line goes in a block comment, where @-}@ ends
-    -- it for the same reason.
+    -- A suppression's marker starts a comment, so a suppression written under
+    -- the comment it is about is not swallowed into that comment.
     isSuppression t = T.isPrefixOf "[allow" (T.stripStart (commentBody t))
+
+    -- And an empty line ends one, so a suppression's reason has a terminator
+    -- and the comment written under it stays a comment that rules can still
+    -- see. Ordinary prose keeps its paragraph breaks: an empty line only ends
+    -- something when what it is ending is a suppression.
+    endsSuppression firstC prevC =
+      isSuppression (rawCommentText firstC) && T.null (commentBody (rawCommentText prevC))
 
     toBlock :: NonEmpty (RawComment, Trailing) -> CommentBlock
     toBlock grouped@((firstComment, trailing) :| _) =

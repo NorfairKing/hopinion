@@ -246,9 +246,11 @@ The sweep is mechanical in every case, since `annotate` can rewrite what
 
 The recommendation below was 2. What was chosen is 6 for the marker word and a
 fifth answer to the terminator that none of the fourteen carried: the reason
-ends where the comment ends. A `--` reason is one line; a longer one goes in a
-block comment, where `-}` ends it. It needs no new rule at all, because the
-lexer already knows where a comment stops.
+runs to the end of its comment, where a `--` comment is the whole run of `--`
+lines and an empty `--` line ends one. Closest to candidate 3, but the
+terminator is a line people already write rather than an indentation rule, and
+ordinary prose keeps its paragraph breaks because only a suppression is ended
+that way.
 
 ## Recommendation, as it stood
 

@@ -238,13 +238,21 @@ numbers are in plan/corpus.md.
 `-- [allow:RuleId] reason`, with `[allow:file:RuleId] reason` for a whole file.
 Rule ids are PascalCase and contain no colon, so the bracket can grow a second
 colon-separated field later without the id ever being where the ambiguity
-lands. The reason ends where the comment ends, so a long one goes in a block
-comment:
+lands.
+
+The reason runs to the end of its comment, and a `--` comment is the whole run
+of `--` lines, so a reason simply continues onto them. An empty `--` line ends
+one, which is what separates a reason from a comment written under it:
 
 ```haskell
-{- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
-   inside each guard would duplicate the lookup. -}
+-- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
+-- inside each guard would duplicate the lookup.
+--
+-- An ordinary comment again, which every rule can still see.
 ```
+
+Only a suppression is ended that way. Ordinary prose keeps its paragraph
+breaks, which the corpus has 1,352 of.
 
 The options this was chosen from, and the measurement that neither marginalia
 nor tagref notices this form, are in plan/annotation-syntax.md.

@@ -132,7 +132,7 @@ That is the defect banned for bare `[allow]`, arriving through the back door.
 The resolution: when one annotation suppresses more than one finding, report it.
 
 ```
-src/Tool/Resolve.hs:118: [allow:hs/one-let-per-binding] suppresses 2 findings
+src/Tool/Resolve.hs:118: [allow:HsOneLetPerBinding] suppresses 2 findings
   Place it on the statement instead, or fix one of them.
 ```
 

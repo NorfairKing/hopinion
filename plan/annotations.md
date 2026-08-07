@@ -10,7 +10,7 @@ finding, and it must say why.
 annotation  = marker , [ ":file" ] , ":" , rule-id , "]" , reason
 marker      = "[allow"
 rule-id     = as in rule-triage.md, PascalCase, exact match, no colon
-reason      = non-empty prose, ending where the comment ends
+reason      = non-empty prose, running to the end of its comment
 ```
 
 The marker must be the first thing in the comment, after the comment prefix and
@@ -22,12 +22,15 @@ not a suppression.
 resolveTarget :: Config -> Text -> Maybe Target
 ```
 
-A reason too long for one line goes in a block comment, where the closing brace
-ends it for the same reason:
+A `--` comment is the run of `--` lines, so a reason simply continues onto
+them. An empty `--` line ends the comment, which is how a reason is separated
+from a comment that follows it:
 
 ```haskell
-{- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
-   inside each guard would duplicate the lookup. -}
+-- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
+-- inside each guard would duplicate the lookup.
+--
+-- An ordinary comment again, which every rule can still see.
 resolveTarget :: Config -> Text -> Maybe Target
 ```
 
@@ -53,12 +56,11 @@ Rules to hold:
   exception with extra steps.
 - **Not inside Haddock.** A marker in a `-- |` or `-- ^` comment is an error,
   because a suppression has no business in generated documentation.
-- **The reason ends where the comment ends.** A suppression is exactly one
-  comment, so the marker both starts a comment block and ends one. Without the
-  first half a suppression written under the comment it is about is swallowed
-  into it; without the second half the suppression swallows the comment below
-  it, which corrupts the reason and takes that comment out of sight of every
-  rule, so it can no longer be found, suppressed or weeded.
+- **The reason runs to the end of its comment.** The marker starts a comment,
+  so a suppression written under the comment it is about is not swallowed into
+  it. An empty `--` line ends one, so a reason has a terminator and the comment
+  written under a suppression stays a comment that rules can still see. Only a
+  suppression is ended that way: ordinary prose keeps its paragraph breaks.
 
 ## Attachment
 
@@ -72,7 +74,7 @@ and reordering within a declaration:
 | Above a top-level declaration | That declaration and everything inside it |
 | Above a statement or binding inside a declaration | That statement |
 | Trailing on the same line | The statement on that line |
-| `[allow:file:rule-id]` anywhere in the file | The whole file |
+| `[allow:file:RuleId]` anywhere in the file | The whole file |
 
 Position-attachment is acceptable here even though comments.md bans positional
 prose, because the tool re-derives the attachment on every run. It cannot go
@@ -87,7 +89,7 @@ the finding should be reported:
 
 ```haskell
 instance ToJSON InternalCursor where
-  -- [allow:test/jsonspec-per-json-type] This never crosses a process boundary,
+  -- [allow:TestJsonspecPerJsonType] This never crosses a process boundary,
   -- it only exists for the debug endpoint's pretty printer.
 ```
 
@@ -96,7 +98,7 @@ that file's comment syntax. The tool needs a per-filetype comment prefix table,
 which is the same thing marginalia solved with `comments for <pattern>:`.
 
 ```yaml
-# [allow:hs/test-suite-naming] Renaming this suite would break the deploy job that
+# [allow:HsTestSuiteNaming] Renaming this suite would break the deploy job that
 # calls it by name. Tracked in FOO-412.
 tests:
   foo-tests:
@@ -107,7 +109,7 @@ have the repository itself as their subject. Their annotations live as comments
 in the tool's own config file, which is the only place a suppression is not
 adjacent to the code it concerns.
 
-There is deliberately no pattern or glob form. `[allow:all src/legacy/**:rule]`
+There is deliberately no pattern or glob form. `[allow:all src/legacy/**:RuleId]`
 would be an exception list wearing an annotation's clothes.
 
 ## The keystone: an unused annotation is an error
@@ -158,7 +160,7 @@ on each check, recorded in rule-triage.md as the check's confidence class:
 
 A check that cannot meet its gate does not ship at all, rather than shipping in
 a quieter mode. `CommentRestatesCode` is the one to watch: a codebase littered
-with `[allow:comment/restates-code]` is worse than the findings it suppresses.
+with `[allow:CommentRestatesCode]` is worse than the findings it suppresses.
 
 The baseline file idea is dead, and good. An auto-inserted annotation is a diff
 you review once, with a location and a blame line, where a baseline count is
@@ -187,7 +189,7 @@ with the reason left blank:
 src/Tool/Resolve.hs:118:1: hs/let-over-where
   A where clause here; prefer a let binding.
   To suppress, put this above the declaration and say why:
-    -- [allow:hs/let-over-where]
+    -- [allow:HsLetOverWhere]
 ```
 
 Nobody should have to look up a rule id, and a rule id that has to be remembered
@@ -218,13 +220,13 @@ which is the right outcome and needs no special casing beyond hiding the marker.
 ## Open questions
 
 1. Whether an empty-ish reason should be rejected beyond non-empty. A minimum
-   word count would stop `[allow:x] fine`, at the cost of being annoying. My
+   word count would stop `[allow:HsLetOverWhere] fine`, at the cost of being annoying. My
    inclination is to require only non-empty and let review catch weak reasons,
    the same way review catches a weak comment.
 2. Whether the file-scope form should be required to appear at the top of the
    file. Recommending it is probably enough.
 3. Whether a rule can opt out of being suppressible at all. `ProseNoEmdash`
-   has no legitimate exception, and `[allow:prose/no-emdash]` is more absurd than
+   has no legitimate exception, and `[allow:ProseNoEmdash]` is more absurd than
    just fixing the character. I lean toward no exemptions, on the grounds that a
    rule with no escape hatch is a rule that will eventually be wrong in a way
    nobody can route around.
