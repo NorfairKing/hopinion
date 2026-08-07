@@ -50,7 +50,7 @@ annotationsOf mk = foldr step ([], [])
           Left msg -> (facts, AnnotationProblem {annotationProblemSpan = commentFactSpan cf, annotationProblemMessage = msg} : problems)
 
 marker :: Text
-marker = "[ok"
+marker = "[allow"
 
 parseAnnotation :: ModuleKey -> CommentFact -> Either Text AnnotationFact
 parseAnnotation mk cf = do
@@ -92,7 +92,7 @@ data AnnotationReach
 
 instance Validity AnnotationReach
 
--- | @[ok:rule-id] reason@, or @[ok:file:rule-id] reason@. One rule per
+-- | @[allow:RuleId] reason@, or @[allow:file:RuleId] reason@. One rule per
 -- annotation and no comma lists, because two rules at one site means two
 -- reasons.
 splitAnnotation :: Text -> Either Text (AnnotationReach, Text, Text)
@@ -101,7 +101,7 @@ splitAnnotation t = do
   (inside, reason) <- case T.breakOn "]" afterMarker of
     (_, rest) | T.null rest -> Left "A suppression needs a closing bracket."
     (inside, rest) -> Right (inside, T.drop 1 rest)
-  body <- maybe (Left "A bare [ok] would silently absorb rules added later. Name the rule.") Right (T.stripPrefix ":" inside)
+  body <- maybe (Left "A bare [allow] would silently absorb rules added later. Name the rule.") Right (T.stripPrefix ":" inside)
   case T.stripPrefix "file:" body of
     Just rest -> pure (FileScoped, T.strip rest, reason)
     Nothing ->
@@ -180,12 +180,10 @@ applySuppression annotations findings =
 -- | Directly above the code the finding is about, below any comment already
 -- sitting there.
 --
--- Two things force this, and they pull in the same direction. Above an
--- existing comment, the annotation's reason would run on into that comment,
--- because a reason continues onto the following comment lines and nothing
--- distinguishes "the rest of my reason" from "the comment I am about". And
--- above an existing Haddock comment, ormolu inserts a blank line, which
--- detaches the annotation from what it was about.
+-- ormolu inserts a blank line between a plain comment block and a Haddock
+-- block that follows, which would detach an annotation written above one.
+-- Inserting at the finding's own line lands the annotation between an
+-- existing Haddock comment and its declaration, which ormolu leaves alone.
 insertionLineFor :: [Text] -> Span -> Int
 insertionLineFor ls sp = go (locLine (spanStart sp))
   where
@@ -204,7 +202,7 @@ annotationTextFor :: Int -> RuleId -> Text
 annotationTextFor indent ruleId' =
   T.concat
     [ T.replicate indent " ",
-      "-- [ok:",
+      "-- [allow:",
       ruleIdText ruleId',
       "] ",
       adoptionReasonText

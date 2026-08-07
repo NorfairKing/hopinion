@@ -127,12 +127,12 @@ Matching is therefore:
 
 A declaration-scoped annotation covers the whole declaration, so a second
 violation of the same rule added to that declaration later is silently suppressed.
-That is the defect banned for bare `[ok]`, arriving through the back door.
+That is the defect banned for bare `[allow]`, arriving through the back door.
 
 The resolution: when one annotation suppresses more than one finding, report it.
 
 ```
-src/Tool/Resolve.hs:118: [ok:hs/one-let-per-binding] suppresses 2 findings
+src/Tool/Resolve.hs:118: [allow:hs/one-let-per-binding] suppresses 2 findings
   Place it on the statement instead, or fix one of them.
 ```
 

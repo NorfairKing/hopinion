@@ -28,28 +28,28 @@ files supply those without putting the tool in the build path.
 Eleven rules are `project` tier. Sorted by what they need:
 
 **Six are obligations**, and they need no resolution at all, only token-level
-queries over the whole project: `instances-law-abiding`, `test-laws`,
-`genvalidspec-per-genvalid`, `jsonspec-per-json-type`,
-`roundtrip-for-serialisation`, `golden-for-external-output`. The query is "an
+queries over the whole project: `HsInstancesLawAbiding`, `TestTestLaws`,
+`TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+`TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`. The query is "an
 instance head names type `T` in package `P`, so a call `combinator @T` must
 appear in `P-gen`". Both halves are syntax.
 
-**One needs a project-wide name table**: `comment/dangling-haddock-ref` asks
+**One needs a project-wide name table**: `CommentDanglingHaddockRef` asks
 whether a Haddock `'name'` reference resolves to anything at all.
-`comment/dangling-name` and `comment/haddock-lists-callers` were in this group
+`CommentDanglingName` and `CommentHaddockListsCallers` were in this group
 until the corpus measurement moved them to the module tier, since the property
 they need is answered by the annotated declaration's own occurrence set.
 
-**Two need a project-wide declaration index**: `hs/test-describe-order` maps
+**Two need a project-wide declaration index**: `HsTestDescribeOrder` maps
 `describe` string literals to the declaration order of the corresponding source
-module. `hs/record-syntax-for-products` needs to know whether a constructor used
+module. `HsRecordSyntaxForProducts` needs to know whether a constructor used
 positionally in module B has field names in module A.
 
 **One needs a project-wide instance and constraint index**:
-`hs/classes-only-for-polymorphism` counts instances of a project-defined class
+`HsClassesOnlyForPolymorphism` counts instances of a project-defined class
 and checks whether any signature in the project carries it as a constraint.
 
-**One is pure aggregation**: `comment/copy-pasted-twin` compares normalised
+**One is pure aggregation**: `CommentCopyPastedTwin` compares normalised
 comment blocks across files.
 
 So the cross-module requirement is: every top-level name and where it is defined,
@@ -99,7 +99,7 @@ data Rule
 ```
 
 Local rules are 43, global rules are 12, the discovery rules are 16 more against
-the project model. Suppression matches findings against `[ok:...]` annotations
+the project model. Suppression matches findings against `[allow:...]` annotations
 and reports unused ones, as in annotations.md.
 
 ## Caching: Nix owns it, at package granularity
@@ -134,15 +134,15 @@ imports, re-exports and instance visibility.
 **An earlier draft of this section claimed the standards' explicit-import rule
 makes resolution nearly exact. The corpus measurement refutes that.** 43 to 48
 percent of imports in sydtest and nix-ci are fully open, and 80 to 93 percent of
-modules contain at least one. `hs/explicit-imports` is itself widely unsatisfied,
+modules contain at least one. `HsExplicitImports` is itself widely unsatisfied,
 so nothing can be built on it. See corpus.md.
 
 The response is not better resolution, it is fewer rules that need it. The two
 comment rules that depended on a project-wide name table were reformulated to be
 module-local, asking only whether the annotated declaration references the
 identifier the comment names, which its own occurrence set answers exactly. That
-leaves resolution needed only by `hs/record-syntax-for-products` and
-`hs/classes-only-for-polymorphism`, which match on constructor and class names
+leaves resolution needed only by `HsRecordSyntaxForProducts` and
+`HsClassesOnlyForPolymorphism`, which match on constructor and class names
 distinctive enough that ambiguity is rare.
 
 For those two, the design rule that keeps the approximation honest: **when
@@ -158,8 +158,8 @@ escalation in machinery, rather than a guess made now.
 
 ## The types tier
 
-Four rules need instantiated types: `hs/no-semigroup-on-text`,
-`hs/no-catch-all-own-sum`, `hs/monomorphic-over-constraints`, `hs/prefer-text`.
+Four rules need instantiated types: `HsNoSemigroupOnText`,
+`HsNoCatchAllOwnSum`, `HsMonomorphicOverConstraints`, `HsPreferText`.
 
 Design them as an enrichment: without `--hie-dir` the tool runs and states in its
 output that those four rules were skipped, so a skip is never silent. In
@@ -167,7 +167,7 @@ output that those four rules were skipped, so a skip is never silent. In
 the two-loop structure the standards already describe: the cheap loop is the
 plain binary in pre-commit, the expensive loop adds the types tier in CI.
 
-For `hs/no-semigroup-on-text` there is a cheap approximation worth having in the
+For `HsNoSemigroupOnText` there is a cheap approximation worth having in the
 first loop: flag `<>` where either operand is a string literal. Zero false
 positives, catches the common case, and the full check stays in CI. That is the
 feedback-loop doctrine applied literally: when the expensive loop catches

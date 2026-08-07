@@ -320,7 +320,7 @@ strayAnnotationsIn root pm = do
                 "This file is in no cabal component, so no suppression in it is ever judged. \
                 \Add the module to its component, or delete the file."
             }
-        | T.isInfixOf "[ok:" contents
+        | T.isInfixOf "[allow:" contents
         ]
 
     wholeFile rp =

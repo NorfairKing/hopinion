@@ -14,7 +14,7 @@ hopinion package <dir> --facts-out F  one package, and its facts
 hopinion project --facts F ...        the project layer, over facts alone
 hopinion annotate <dir>               a suppression for every current finding
 hopinion list-rules                   the registry
-hopinion explain <rule-id>            a rule's text and where it comes from
+hopinion explain <RuleId>             a rule's text and where it comes from
 ```
 
 Feedback loops are in CLAUDE.md.
@@ -35,7 +35,7 @@ tooling outside `plan/` may depend on it.
 | plan/rule-triage.md | All 125 rules, bucketed by how they can be enforced. The spec |
 | plan/corpus.md | What the standards actually cost, measured on sydtest and nix-ci |
 | plan/modularity.md | How adding a rule stays tiny. Every rule assigned to a family |
-| plan/annotations.md | `[ok:...]` suppression annotations, and what they replace |
+| plan/annotations.md | `[allow:...]` suppression annotations, and what they replace |
 | plan/annotation-syntax.md | The syntax options, measured against marginalia and tagref. Undecided |
 | plan/architecture.md | Substrate choice, the pipeline, rule identity, output contract |
 | plan/levels.md | Module, package and project levels, and how Nix caches them |
@@ -113,7 +113,7 @@ running against itself in CI.
 
 ## Loose design notes
 
-**Refactor-safety has a metamorphic formulation.** `comment/dangling-name` can be
+**Refactor-safety has a metamorphic formulation.** `CommentDanglingName` can be
 defined operationally: apply a mechanical refactor, and ask whether any comment now
 names something absent. Same predicate as the static check, and the better way to
 test it, since it generates cases from real refactors instead of hand-written
@@ -133,18 +133,18 @@ Yours to make, since they turn on preference or on things outside the repo:
    here? This is what makes the self-hosting property real rather than
    aspirational, and it is M0 work because `ruleGuide` and the golden test against
    the guides both depend on it.
-2. **Is `hs/no-semigroup-on-text` an aspiration or a refactoring project?** The
+2. **Is `HsNoSemigroupOnText` an aspiration or a refactoring project?** The
    corpus has **1,481 violations**, every sampled one genuine. Nothing in the tool
    depends on the answer, since `--annotate` handles either, but discovering this
    during adoption would be worse than deciding it now.
 3. **What does a law test look like in this stack?** `eqSpec`, `ordSpec`,
    `semigroupSpec`, `monoidSpec`, `validitySpec`: each called **zero** times across
    1030 modules, against 16 `Semigroup`/`Monoid` and 106 `Validity` instances. So
-   `hs/instances-law-abiding` has no target and cannot ship until the combinator is
+   `HsInstancesLawAbiding` has no target and cannot ship until the combinator is
    chosen. Blocked, not merely unimplemented.
 4. **Does the comment tier belong here or in marginalia**, which already parses
    comments in every repo? My reading is here, for fidelity and for mode.
-5. **Can a rule opt out of being suppressible at all?** `[ok:prose/no-emdash]` is
+5. **Can a rule opt out of being suppressible at all?** `[allow:ProseNoEmdash]` is
    more absurd than fixing the character, and at 275 findings this is concrete
    rather than theoretical.
 6. **There is no secret scanner anywhere in the documented toolchain**, though the
@@ -153,7 +153,7 @@ Yours to make, since they turn on preference or on things outside the repo:
 Mine to settle by trying things out, recorded so they are not forgotten:
 
 7. Does hlint already cover the function-equation and multi-equation forms of the
-   LambdaCase rule? If so, `hs/lambda-case` moves to bucket A.
+   LambdaCase rule? If so, `HsLambdaCase` moves to bucket A.
 8. Hand-audited false positive rates for the M4 comment rules, which decide their
    shipping class. The plan gates M4 on this.
 9. The volume of the nine rules no regular expression could survey. First job after
@@ -181,7 +181,7 @@ Mine to settle by trying things out, recorded so they are not forgotten:
 16. Whether a suppression reason should be rejected for being too thin.
     Still open. Non-empty is all that is enforced.
 17. Whether a file-scope annotation must sit at the top of its file.
-    **Settled:** no, `[ok:file:...]` reaches the whole file wherever it is
+    **Settled:** no, `[allow:file:...]` reaches the whole file wherever it is
     written, since its reach comes from its syntax rather than its attachment.
 18. Whether the `module` command's context is a file or flags.
     **Settled:** flags, so the command never has to discover anything.
@@ -233,9 +233,25 @@ numbers are in plan/corpus.md.
     format-sensitive rather than asserted invariant, because the invariance would
     be false.
 
+## Suppression syntax
+
+`-- [allow:RuleId] reason`, with `[allow:file:RuleId] reason` for a whole file.
+Rule ids are PascalCase and contain no colon, so the bracket can grow a second
+colon-separated field later without the id ever being where the ambiguity
+lands. The reason ends where the comment ends, so a long one goes in a block
+comment:
+
+```haskell
+{- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
+   inside each guard would duplicate the lookup. -}
+```
+
+The options this was chosen from, and the measurement that neither marginalia
+nor tagref notices this form, are in plan/annotation-syntax.md.
+
 ## Self-weeding
 
-An `[ok:...]` that has stopped being relevant fails the run. That is what makes
+An `[allow:...]` that has stopped being relevant fails the run. That is what makes
 on-by-default with unlimited local escapes safe, so it is worth being exact
 about every way one can stop being relevant.
 

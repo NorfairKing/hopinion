@@ -41,11 +41,15 @@ instance Validity RuleId
 allRuleIds :: [RuleId]
 allRuleIds = [minBound .. maxBound]
 
+-- | PascalCase, and no colon, so that a suppression can grow a second
+-- colon-separated field later without the id ever being where the ambiguity
+-- lands. The text is the constructor's own name, which keeps the closed enum
+-- visible at every site that names a rule.
 ruleIdText :: RuleId -> Text
 ruleIdText = \case
-  CommentBareTodo -> "comment/bare-todo"
-  HsGenValidInGenPackage -> "hs/genvalid-in-gen-package"
-  TestGenValidSpecPerGenValid -> "test/genvalidspec-per-genvalid"
+  CommentBareTodo -> "CommentBareTodo"
+  HsGenValidInGenPackage -> "HsGenValidInGenPackage"
+  TestGenValidSpecPerGenValid -> "TestGenValidSpecPerGenValid"
 
 parseRuleId :: Text -> Maybe RuleId
 parseRuleId t = lookup t [(ruleIdText r, r) | r <- allRuleIds]

@@ -48,8 +48,8 @@ lands before rule volume arrives.
 - Nix: one derivation per package, one project derivation, both wired into
   `checks`.
 - **Two rules only**, chosen to exercise both attachment paths and nothing else:
-  `hs/newtype-not-synonym` (declaration-attached, 3 findings on the corpus) and
-  `comment/bare-todo` (comment-attached, 36 findings).
+  `HsNewtypeNotSynonym` (declaration-attached, 3 findings on the corpus) and
+  `CommentBareTodo` (comment-attached, 36 findings).
 
 **Done when:** `nix flake check` passes, and `scripts/corpus-run.sh` reports
 exactly 3 and 36 findings for those two rules with zero abstentions, and
@@ -67,31 +67,31 @@ why it goes first.
 
 | Rule | Corpus findings |
 |---|---|
-| `proc/no-mocking` | 0 |
-| `hs/newtype-not-synonym` | 3 (M0) |
-| `comment/dangling-haddock-ref` | 2 |
-| `hs/preferred-libraries` | 4 |
-| `hs/lambda-case` | 6 |
-| `hs/genvalid-in-gen-package` | 7 |
-| `comment/changelog-narrative` | 16 |
-| `hs/no-custom-show-read` | 24 |
-| `comment/unchecked-claim` | 24 |
-| `comment/decorative-banner` | 31 |
-| `comment/bare-todo` | 36 (M0) |
-| `prose/no-verify-word` | 46 |
-| `prose/no-emdash` | 275 |
+| `ProcNoMocking` | 0 |
+| `HsNewtypeNotSynonym` | 3 (M0) |
+| `CommentDanglingHaddockRef` | 2 |
+| `HsPreferredLibraries` | 4 |
+| `HsLambdaCase` | 6 |
+| `HsGenvalidInGenPackage` | 7 |
+| `CommentChangelogNarrative` | 16 |
+| `HsNoCustomShowRead` | 24 |
+| `CommentUncheckedClaim` | 24 |
+| `CommentDecorativeBanner` | 31 |
+| `CommentBareTodo` | 36 (M0) |
+| `ProseNoVerifyWord` | 46 |
+| `ProseNoEmdash` | 275 |
 
 **Done when:** `nix flake check` passes and the corpus run's total for this set is
 within 20% of the survey's 474, with every divergence explained in a note. A
 divergence is expected and is information: the regex undercounted or the parser
 sees something the regex could not.
 
-`prose/no-emdash` at 275 is the outlier and may need to ship as `ratchet`. The
+`ProseNoEmdash` at 275 is the outlier and may need to ship as `ratchet`. The
 corpus run decides.
 
 ## M2: The comment fixer
 
-`comment/one-sentence-per-line` (1,418) and `comment/wrap-80` (884) are 36% of all
+`CommentOneSentencePerLine` (1,418) and `CommentWrap80` (884) are 36% of all
 adoption debt and are pure formatting. Repair them instead of annotating them.
 
 - `hopinion fix`, which reflows comment prose only. Never touches code, never
@@ -110,12 +110,12 @@ it is mechanical: a diff touching a non-comment line is a bug.
 No new machinery, so this is cheap, and it is where the standards are most
 mechanically true.
 
-`hs/stack-yaml-at-root`, `hs/package-dir-matches-name`, `hs/src-and-test-dirs`,
-`hs/app-only-main`, `hs/test-suite-naming`, `hs/spec-file-per-module`,
-`hs/hlint-bans-partial`, `hs/no-weeder-exceptions`, `hs/few-extensions`,
-`hs/no-lenses`, `loops/documented-per-project`, `nix/use-flakes`.
+`HsStackYamlAtRoot`, `HsPackageDirMatchesName`, `HsSrcAndTestDirs`,
+`HsAppOnlyMain`, `HsTestSuiteNaming`, `HsSpecFilePerModule`,
+`HsHlintBansPartial`, `HsNoWeederExceptions`, `HsFewExtensions`,
+`HsNoLenses`, `LoopsDocumentedPerProject`, `NixUseFlakes`.
 
-`hs/spec-file-per-module` carries 151 missing plus 40 orphan and ships as
+`HsSpecFilePerModule` carries 151 missing plus 40 orphan and ships as
 `ratchet`. Note that the survey only covered the 10 `<pkg>`/`<pkg>-gen` pairs, so
 the real number is higher once packages without a gen package are handled, and
 deciding what the rule means for a package that has no gen package is part of this
@@ -129,13 +129,13 @@ table of layout findings that can be read as a to-do list.
 The bulk of the comment rules, now that the fixer has removed the formatting
 noise and M1 has proved the attachment pass on easy cases.
 
-`comment/positional-reference` (224, with the comparative-use refinement from
-corpus.md), `hs/no-section-headers-in-code` (89),
-`comment/restated-literal`, `comment/argument-position`,
-`comment/dangling-name` (now module-local, see below),
-`comment/duplicates-signature`, `comment/haddock-restates-constant`,
-`comment/workaround-upstream-reason`, `hs/strict-fields`,
-`comment/haddock-lists-callers`, `comment/section-label-in-function`.
+`CommentPositionalReference` (224, with the comparative-use refinement from
+corpus.md), `HsNoSectionHeadersInCode` (89),
+`CommentRestatedLiteral`, `CommentArgumentPosition`,
+`CommentDanglingName` (now module-local, see below),
+`CommentDuplicatesSignature`, `CommentHaddockRestatesConstant`,
+`CommentWorkaroundUpstreamReason`, `HsStrictFields`,
+`CommentHaddockListsCallers`, `CommentSectionLabelInFunction`.
 
 **Done when:** `nix flake check` passes, and every rule in this set has a measured
 false positive rate on a hand-audited sample of 50 corpus findings, recorded in
@@ -148,21 +148,21 @@ what earns these rules the right to fail CI.
 
 Everything that needs the module-local declaration list and call graph.
 
-`hs/types-above-uses`, `hs/instance-adjacent-to-type`,
-`hs/instance-priority-order`, `hs/one-let-per-binding`, `hs/multiline-record`
-(754), `hs/let-over-where` (365), `hs/local-type-signatures`,
-`hs/record-field-prefix`, `hs/test-one-spec-per-file`, `hs/test-spec-topmost`,
-`test/no-test-helpers` (202), `test/exact-assertions` (119),
-`test/assert-whole-values`, `hs/where-holding-logic`, `hs/text-via-pack`,
-`hs/no-domain-bool` (70, `ratchet`).
+`HsTypesAboveUses`, `HsInstanceAdjacentToType`,
+`HsInstancePriorityOrder`, `HsOneLetPerBinding`, `HsMultilineRecord`
+(754), `HsLetOverWhere` (365), `HsLocalTypeSignatures`,
+`HsRecordFieldPrefix`, `HsTestOneSpecPerFile`, `HsTestSpecTopmost`,
+`TestNoTestHelpers` (202), `TestExactAssertions` (119),
+`TestAssertWholeValues`, `HsWhereHoldingLogic`, `HsTextViaPack`,
+`HsNoDomainBool` (70, `ratchet`).
 
 **Blocked on a measurement first.** Six of these were not surveyable by regular
 expression, so their volume is unknown. The first task of M5 is to implement the
 cheapest of them and re-run the corpus, because a rule with four thousand findings
-changes this milestone's shape. `hs/record-field-prefix` and `hs/strict-fields`
+changes this milestone's shape. `HsRecordFieldPrefix` and `HsStrictFields`
 are the two most likely to be large.
 
-`hs/order-entrypoint-first` is explicitly **not** in this milestone. It needs a
+`HsOrderEntrypointFirst` is explicitly **not** in this milestone. It needs a
 partial order over the call graph, it is the one check tempted into auto-fix, and
 it should wait until the rest of the structure tier is settled.
 
@@ -179,12 +179,12 @@ is late rather than early despite the value.
   corpus arrive through `deriving ... via`**, mostly the autodocodec idiom, so an
   engine that only understands `instance C T where` would miss most of the JSON
   instances it exists to check. See obligations.md.
-- `test/genvalidspec-per-genvalid`, `test/jsonspec-per-json-type`,
-  `test/roundtrip-for-serialisation`, `test/golden-for-external-output`,
-  `hs/instances-law-abiding`, `test/test-laws`.
-- Then the remaining project-tier rules: `hs/test-describe-order`,
-  `comment/copy-pasted-twin`, `hs/classes-only-for-polymorphism`,
-  `hs/record-syntax-for-products`.
+- `TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+  `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
+  `HsInstancesLawAbiding`, `TestTestLaws`.
+- Then the remaining project-tier rules: `HsTestDescribeOrder`,
+  `CommentCopyPastedTwin`, `HsClassesOnlyForPolymorphism`,
+  `HsRecordSyntaxForProducts`.
 
 Expected volume from the survey's instance-versus-call gaps: roughly 114 missing
 `genValidSpec` and 21 missing `jsonSpec` in nix-ci, against 1 and 1 in sydtest.
@@ -195,11 +195,11 @@ reconciled against the survey's gap estimate with every difference explained.
 
 ## M7: The types tier
 
-`hs/no-semigroup-on-text`, `hs/no-catch-all-own-sum`,
-`hs/monomorphic-over-constraints`, `hs/prefer-text`, via `.hie` files.
+`HsNoSemigroupOnText`, `HsNoCatchAllOwnSum`,
+`HsMonomorphicOverConstraints`, `HsPreferText`, via `.hie` files.
 
 Note from the survey that the cheap literal-operand approximation of
-`hs/no-semigroup-on-text` already finds 1,481 occurrences with no types at all, so
+`HsNoSemigroupOnText` already finds 1,481 occurrences with no types at all, so
 it belongs in M5 as a syntactic check and M7 only widens it. That reordering means
 M7 is smaller than architecture.md implied.
 
@@ -213,7 +213,7 @@ without `--hie-dir` states which rules it skipped.
 
 Deliberately, with the reason:
 
-- **`comment/restates-code` and `comment/test-narration`.** The heuristic core.
+- **`CommentRestatesCode` and `CommentTestNarration`.** The heuristic core.
   They need the tool to have earned trust, and they are the clearest case for a
   language model review pass rather than a linter.
 - **The Nix rules.** A Haskell tool has no business parsing Nix. Separate small
@@ -239,5 +239,5 @@ rather than during adoption.
 **Two decisions still block work**, both listed in README.md: the guide files
 moving into this repo (cheaper before M0 than after, because `ruleGuideFile` and
 the golden test against the guides are M0 work), and whether any rule may opt out
-of suppressibility (`prose/no-emdash` at 275 findings makes this concrete rather
+of suppressibility (`ProseNoEmdash` at 275 findings makes this concrete rather
 than theoretical).

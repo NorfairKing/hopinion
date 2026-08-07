@@ -28,10 +28,10 @@ spec = mapM_ splitSpec projectFixtures
 projectFixtures :: [FilePath]
 projectFixtures =
   [ "test/fixtures/annotation",
-    "test/fixtures/test~genvalidspec-per-genvalid/good",
-    "test/fixtures/test~genvalidspec-per-genvalid/bad",
-    "test/fixtures/hs~genvalid-in-gen-package/good",
-    "test/fixtures/hs~genvalid-in-gen-package/bad"
+    "test/fixtures/TestGenValidSpecPerGenValid/good",
+    "test/fixtures/TestGenValidSpecPerGenValid/bad",
+    "test/fixtures/HsGenValidInGenPackage/good",
+    "test/fixtures/HsGenValidInGenPackage/bad"
   ]
 
 splitSpec :: FilePath -> Spec

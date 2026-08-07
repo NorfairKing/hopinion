@@ -141,14 +141,21 @@ commentBlocks ctx = map toBlock . group . map withTrailing
         && locLine (spanEnd (rawCommentSpan prevC)) + 1 == locLine (spanStart (rawCommentSpan nextC))
         && locCol (spanStart (rawCommentSpan prevC)) == locCol (spanStart (rawCommentSpan nextC))
         && commentStyleOf (rawCommentText prevC) == commentStyleOf (rawCommentText nextC)
-        && not (startsSuppression (rawCommentText nextC))
+        && not (isSuppression (rawCommentText prevC))
+        && not (isSuppression (rawCommentText nextC))
 
-    -- A suppression is its own comment, so its marker always starts a block.
-    -- Without this a suppression written under the comment it is about would be
-    -- swallowed into that comment and stop being a suppression at all. Its
-    -- reason still continues onto the lines after it, which is why the marker
-    -- starts a block rather than ending one.
-    startsSuppression t = T.isPrefixOf "[ok" (T.stripStart (commentBody t))
+    -- A suppression is exactly one comment: its reason ends where the comment
+    -- ends, so the marker both starts a block and ends one.
+    --
+    -- Neither half is optional. Without the first, a suppression written under
+    -- the comment it is about is swallowed into that comment and stops being a
+    -- suppression. Without the second, the suppression swallows the comment
+    -- below it, which both corrupts the reason and takes that comment out of
+    -- sight of every rule, so it can no longer be found, suppressed or weeded.
+    --
+    -- A reason too long for one line goes in a block comment, where @-}@ ends
+    -- it for the same reason.
+    isSuppression t = T.isPrefixOf "[allow" (T.stripStart (commentBody t))
 
     toBlock :: NonEmpty (RawComment, Trailing) -> CommentBlock
     toBlock grouped@((firstComment, trailing) :| _) =

@@ -1,7 +1,11 @@
+{-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TypeApplications #-}
 
 module Hopinion.FactsSpec (spec) where
 
+import Data.Char (isAlphaNum, isUpper)
+import Data.Text (Text)
+import qualified Data.Text as T
 import Hopinion.Facts
 import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Id
@@ -17,6 +21,15 @@ spec = do
     it "round trips through its text" $
       forAllValid $ \r ->
         parseRuleId (ruleIdText r) `shouldBe` Just r
+    -- A suppression is @[allow:RuleId] reason@, and the bracket is meant to be
+    -- able to grow a second colon-separated field later. That only stays
+    -- possible while no rule id contains a colon of its own.
+    it "is PascalCase, so a rule id can never be mistaken for anything else" $
+      forAllValid $ \r ->
+        ruleIdText r `shouldSatisfy` isPascalCase
+    it "contains no colon, leaving the second colon free for later" $
+      forAllValid $ \r ->
+        ruleIdText r `shouldSatisfy` not . T.isInfixOf ":"
   describe "Level" $ do
     genValidSpec @Level
     jsonSpec @Level
@@ -115,3 +128,8 @@ spec = do
     jsonSpec @PackageFacts
   describe "GenPackage" $ genValidSpec @GenPackage
   describe "PackagePair" $ genValidSpec @PackagePair
+
+isPascalCase :: Text -> Bool
+isPascalCase t = case T.uncons t of
+  Nothing -> False
+  Just (c, rest) -> isUpper c && T.all (\x -> isAlphaNum x || x == '_') rest

@@ -8,9 +8,9 @@ finding, and it must say why.
 
 ```
 annotation  = marker , [ ":file" ] , ":" , rule-id , "]" , reason
-marker      = "[ok"
-rule-id     = as in rule-triage.md, exact match, case sensitive
-reason      = non-empty prose, continuing onto following comment lines
+marker      = "[allow"
+rule-id     = as in rule-triage.md, PascalCase, exact match, no colon
+reason      = non-empty prose, ending where the comment ends
 ```
 
 The marker must be the first thing in the comment, after the comment prefix and
@@ -18,31 +18,47 @@ optional whitespace. Prose that happens to contain the marker mid-sentence is
 not a suppression.
 
 ```haskell
--- [ok:hs/let-over-where] The guards need to see both bindings, and a let
--- inside each guard would duplicate the lookup.
+-- [allow:HsLetOverWhere] The guards need to see both bindings.
 resolveTarget :: Config -> Text -> Maybe Target
 ```
 
-`[ok:...]` does not collide with marginalia (`[check]`, `[check:file]`,
+A reason too long for one line goes in a block comment, where the closing brace
+ends it for the same reason:
+
+```haskell
+{- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
+   inside each guard would duplicate the lookup. -}
+resolveTarget :: Config -> Text -> Maybe Target
+```
+
+`[allow:...]` does not collide with marginalia (`[check]`, `[check:file]`,
 `[check:all p]`, `[check:tag n]`, `[check:ref n]`) or with tagref (`[tag:n]`,
 `[ref:n]`), and it reads in the same bracket-colon family as both.
 
-Alternatives considered: `[allow:...]` (implies granting permission, which is
-right, but longer), `[except:...]` (precise, longest), `[off:...]` (mechanical,
-says nothing about the decision having been made). `[ok:...]` reads as "this was
-looked at and it is fine", which is the review-relevant fact.
+Alternatives considered are in annotation-syntax.md, along with the measurement
+that neither other tool notices this form. `[allow:...]` says the
+review-relevant thing: permission was granted, by someone, for a reason.
 
 Rules to hold:
 
 - **One rule per annotation.** No comma lists. Two rules at one site means two
   annotations, because the reasons differ.
-- **The rule id is mandatory.** A bare `[ok]` is the exact shape of the bare
-  TODO the standards ban, and it would silently absorb rules added later.
+- **The rule id is mandatory, and PascalCase.** A bare `[allow]` is the exact
+  shape of the bare TODO the standards ban, and it would silently absorb rules
+  added later. No rule id contains a colon, so the bracket can grow a second
+  colon-separated field later without the id ever being where the ambiguity
+  lands.
 - **An unknown rule id is an error.** This catches typos and rule renames.
 - **The reason is mandatory.** A suppression with no reason is a config
   exception with extra steps.
 - **Not inside Haddock.** A marker in a `-- |` or `-- ^` comment is an error,
   because a suppression has no business in generated documentation.
+- **The reason ends where the comment ends.** A suppression is exactly one
+  comment, so the marker both starts a comment block and ends one. Without the
+  first half a suppression written under the comment it is about is swallowed
+  into it; without the second half the suppression swallows the comment below
+  it, which corrupts the reason and takes that comment out of sight of every
+  rule, so it can no longer be found, suppressed or weeded.
 
 ## Attachment
 
@@ -56,7 +72,7 @@ and reordering within a declaration:
 | Above a top-level declaration | That declaration and everything inside it |
 | Above a statement or binding inside a declaration | That statement |
 | Trailing on the same line | The statement on that line |
-| `[ok:file:rule-id]` anywhere in the file | The whole file |
+| `[allow:file:rule-id]` anywhere in the file | The whole file |
 
 Position-attachment is acceptable here even though comments.md bans positional
 prose, because the tool re-derives the attachment on every run. It cannot go
@@ -71,7 +87,7 @@ the finding should be reported:
 
 ```haskell
 instance ToJSON InternalCursor where
-  -- [ok:test/jsonspec-per-json-type] This never crosses a process boundary,
+  -- [allow:test/jsonspec-per-json-type] This never crosses a process boundary,
   -- it only exists for the debug endpoint's pretty printer.
 ```
 
@@ -80,23 +96,23 @@ that file's comment syntax. The tool needs a per-filetype comment prefix table,
 which is the same thing marginalia solved with `comments for <pattern>:`.
 
 ```yaml
-# [ok:hs/test-suite-naming] Renaming this suite would break the deploy job that
+# [allow:hs/test-suite-naming] Renaming this suite would break the deploy job that
 # calls it by name. Tracked in FOO-412.
 tests:
   foo-tests:
 ```
 
-**Repo-level findings** (`hs/stack-yaml-at-root`, and only a handful like it)
+**Repo-level findings** (`HsStackYamlAtRoot`, and only a handful like it)
 have the repository itself as their subject. Their annotations live as comments
 in the tool's own config file, which is the only place a suppression is not
 adjacent to the code it concerns.
 
-There is deliberately no pattern or glob form. `[ok:all src/legacy/**:rule]`
+There is deliberately no pattern or glob form. `[allow:all src/legacy/**:rule]`
 would be an exception list wearing an annotation's clothes.
 
 ## The keystone: an unused annotation is an error
 
-An `[ok:...]` that suppresses nothing gets reported and fails, exactly like a
+An `[allow:...]` that suppresses nothing gets reported and fails, exactly like a
 violation.
 
 This is what makes on-by-default plus unlimited local escapes safe. Suppressions
@@ -115,12 +131,12 @@ separate is what lets on-by-default survive contact with a config file.
 
 | Rule | Parameter |
 |---|---|
-| `hs/few-extensions` | The allowed extension set |
-| `hs/instance-priority-order` | The priority list (`Validity`, `NFData`, rest) |
-| `hs/preferred-libraries` | The denylist of alternatives |
+| `HsFewExtensions` | The allowed extension set |
+| `HsInstancePriorityOrder` | The priority list (`Validity`, `NFData`, rest) |
+| `HsPreferredLibraries` | The denylist of alternatives |
 | The obligation engine | Class set to required combinator table |
 | Every tier | Per-filetype comment prefixes |
-| `comment/one-sentence-per-line` | The abbreviation exclusion list |
+| `CommentOneSentencePerLine` | The abbreviation exclusion list |
 
 Config carries parameters and repo-level annotations. It carries no rule on/off
 switches, no path exclusions, and no baseline counts.
@@ -141,8 +157,8 @@ on each check, recorded in rule-triage.md as the check's confidence class:
   count the population down.
 
 A check that cannot meet its gate does not ship at all, rather than shipping in
-a quieter mode. `comment/restates-code` is the one to watch: a codebase littered
-with `[ok:comment/restates-code]` is worse than the findings it suppresses.
+a quieter mode. `CommentRestatesCode` is the one to watch: a codebase littered
+with `[allow:comment/restates-code]` is worse than the findings it suppresses.
 
 The baseline file idea is dead, and good. An auto-inserted annotation is a diff
 you review once, with a location and a blame line, where a baseline count is
@@ -171,7 +187,7 @@ with the reason left blank:
 src/Tool/Resolve.hs:118:1: hs/let-over-where
   A where clause here; prefer a let binding.
   To suppress, put this above the declaration and say why:
-    -- [ok:hs/let-over-where]
+    -- [allow:hs/let-over-where]
 ```
 
 Nobody should have to look up a rule id, and a rule id that has to be remembered
@@ -183,17 +199,17 @@ The tool's own comment checks will read these annotations, since they are
 comments. The split:
 
 - The marker token itself is invisible to the comment checks. No
-  `comment/dangling-name` complaint about a rule id.
+  `CommentDanglingName` complaint about a rule id.
 - The reason is ordinary prose and every comment rule applies to it:
-  `one-sentence-per-line`, `wrap-80`, `prose/no-emdash`, `prose/no-verify-word`,
-  `comment/positional-reference`.
+  `CommentOneSentencePerLine`, `CommentWrap80`, `ProseNoEmdash`, `ProseNoVerifyWord`,
+  `CommentPositionalReference`.
 
 So a suppression reason is held to the same standard as every other comment,
 which is the right outcome and needs no special casing beyond hiding the marker.
 
 ## To try out
 
-- That marginalia ignores `[ok:...]` cleanly rather than warning about an
+- That marginalia ignores `[allow:...]` cleanly rather than warning about an
   unrecognised bracket form.
 - That a trailing same-line annotation survives ormolu, since ormolu may move a
   trailing comment relative to the statement it follows. If it does not, drop
@@ -202,13 +218,13 @@ which is the right outcome and needs no special casing beyond hiding the marker.
 ## Open questions
 
 1. Whether an empty-ish reason should be rejected beyond non-empty. A minimum
-   word count would stop `[ok:x] fine`, at the cost of being annoying. My
+   word count would stop `[allow:x] fine`, at the cost of being annoying. My
    inclination is to require only non-empty and let review catch weak reasons,
    the same way review catches a weak comment.
 2. Whether the file-scope form should be required to appear at the top of the
    file. Recommending it is probably enough.
-3. Whether a rule can opt out of being suppressible at all. `prose/no-emdash`
-   has no legitimate exception, and `[ok:prose/no-emdash]` is more absurd than
+3. Whether a rule can opt out of being suppressible at all. `ProseNoEmdash`
+   has no legitimate exception, and `[allow:prose/no-emdash]` is more absurd than
    just fixing the character. I lean toward no exemptions, on the grounds that a
    rule with no escape hatch is a rule that will eventually be wrong in a way
    nobody can route around.

@@ -100,7 +100,7 @@ A package-group level would cache better, since an obligation only ever needs a
 pair, but twelve rules doing token queries over small fact files is not worth a
 third layer. Revisit only if the project layer shows up in a measurement.
 
-`hs/monomorphic-over-constraints` asks whether every call site instantiates a
+`HsMonomorphicOverConstraints` asks whether every call site instantiates a
 constraint at one type, and call sites live in other packages, so it is project
 level and needs types. It is the only rule in that awkward corner.
 
@@ -126,7 +126,7 @@ complaining produces spurious failures.
 
 One consequence: the project level has facts but no source, so **annotations must
 be part of the emitted facts**, with their attachment scope keys. Package-level
-extraction serialises every `[ok:...]` it finds, whether or not it names a rule
+extraction serialises every `[allow:...]` it finds, whether or not it names a rule
 that level runs.
 
 ## 5. The fact boundary is now a serialisation format
@@ -136,7 +136,7 @@ standards, which is convenient.
 
 - Facts get an autodocodec `HasCodec` instance, per the preferred-libraries rule.
 - Facts get a `jsonSpec` and roundtrip test, per `test/jsonproperty` and
-  `test/roundtrip-for-serialisation`. The tool's own rules apply to the tool.
+  `TestRoundtripForSerialisation`. The tool's own rules apply to the tool.
 - Facts get golden tests, since they are external output.
 - Facts carry a format version and the tool version.
 
@@ -153,7 +153,7 @@ needs one hard rule.
 The project level's inputs are fact files. If a fact file is missing, or has a
 mismatched format version, or covers fewer modules than the package actually
 contains, the failure mode is a silently satisfied obligation. The name table
-lacks a name so `comment/dangling-name` passes. A `jsonSpec` is not found in
+lacks a name so `CommentDanglingName` passes. A `jsonSpec` is not found in
 facts that were never produced, or worse, an obligation is not raised at all
 because the instance that creates it was in the package whose facts went missing.
 

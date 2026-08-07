@@ -1,12 +1,15 @@
 # Annotation syntax
 
-The suppression syntax is load-bearing enough to settle before the rule count
-grows. It is parsed in `Hopinion/Annotation.hs`, it forces one blocking rule in
+**Decided: `[allow:RuleId] reason`, with PascalCase rule ids that contain no
+colon, and a reason that ends where the comment ends.** annotations.md carries
+the grammar. This document is the option list it was chosen from, kept because
+the measurements in it stay useful and because the rejected options are the
+argument for the accepted one.
+
+The suppression syntax was load-bearing enough to settle before the rule count
+grew. It is parsed in `Hopinion/Annotation.hs`, it forces one blocking rule in
 `Hopinion/Comment.hs`, `annotate` writes it, fixtures pin it, and 155 instances
 of it already sit on nix-ci's `hopinion-bootstrap` branch.
-
-This document is the option list. annotations.md argues for one answer;
-everything here is a candidate against it.
 
 ## Measured constraints
 
@@ -19,7 +22,7 @@ about an unrecognised bracket. That answers the open question annotations.md
 listed under "to try out".
 
 **tagref claims** `[tag:` and `[ref:`. It ignored everything else, including
-`[ok:comment/dangling-haddock-ref]`, so a rule id ending in `ref` is safe.
+`[allow:CommentDanglingHaddockRef]`, so a rule id ending in `ref` is safe.
 
 **A pragma form costs a GHC warning.** `{-# OK ... #-}` produces
 `[-Wunrecognised-pragmas]`, which this build turns into an error. Any pragma
@@ -47,7 +50,7 @@ one with a defect in the syntax as written today. Under "the reason continues
 onto the following comment lines", this:
 
 ```haskell
--- [ok:comment/bare-todo] Because of X.
+-- [allow:CommentBareTodo] Because of X.
 -- TODO something else
 foo = ...
 ```
@@ -66,7 +69,7 @@ hard part.
 ### 1. Bracket colon, reason after (today)
 
 ```haskell
--- [ok:hs/let-over-where] The guards need to see both bindings, and a let
+-- [allow:HsLetOverWhere] The guards need to see both bindings, and a let
 -- inside each guard would duplicate the lookup.
 resolveTarget :: Config -> Text -> Maybe Target
 ```
@@ -78,7 +81,7 @@ above.
 ### 2. Bracket colon, reason inside the bracket
 
 ```haskell
--- [ok:hs/let-over-where: The guards need to see both bindings, and a let
+-- [allow:HsLetOverWhere: The guards need to see both bindings, and a let
 -- inside each guard would duplicate the lookup.]
 resolveTarget :: Config -> Text -> Maybe Target
 ```
@@ -90,7 +93,7 @@ containing `]` needs care. Confirmed to survive both other tools.
 ### 3. Bracket colon, indented continuation
 
 ```haskell
--- [ok:hs/let-over-where] The guards need to see both bindings,
+-- [allow:HsLetOverWhere] The guards need to see both bindings,
 --   and a let inside each guard would duplicate the lookup.
 -- This line is an ordinary comment again.
 resolveTarget :: Config -> Text -> Maybe Target
@@ -103,7 +106,7 @@ that reflows comments.
 ### 4. Bracket colon, one line only
 
 ```haskell
--- [ok:hs/let-over-where] The guards need both bindings.
+-- [allow:HsLetOverWhere] The guards need both bindings.
 resolveTarget :: Config -> Text -> Maybe Target
 ```
 
@@ -116,7 +119,7 @@ characters, which for the rules that need judgement is most of them.
 ```haskell
 -- The guards need to see both bindings, and a let inside each guard would
 -- duplicate the lookup.
--- [ok:hs/let-over-where]
+-- [allow:HsLetOverWhere]
 resolveTarget :: Config -> Text -> Maybe Target
 ```
 
@@ -130,7 +133,7 @@ has both a Haddock comment and a suppression.
 ### 6. Different marker word: allow
 
 ```haskell
--- [allow:hs/let-over-where: The guards need to see both bindings, and a let
+-- [allow:HsLetOverWhere: The guards need to see both bindings, and a let
 -- inside each guard would duplicate the lookup.]
 ```
 
@@ -140,7 +143,7 @@ does not: that permission is being granted, rather than a judgement recorded.
 ### 7. Different marker word: except
 
 ```haskell
--- [except:hs/let-over-where: The guards need to see both bindings.]
+-- [except:HsLetOverWhere: The guards need to see both bindings.]
 ```
 
 The most precise of the words, and the longest. Reads as what it is: an
@@ -149,7 +152,7 @@ exception to a rule that is otherwise on.
 ### 8. Different marker word: reviewed
 
 ```haskell
--- [reviewed:hs/let-over-where: The guards need to see both bindings.]
+-- [reviewed:HsLetOverWhere: The guards need to see both bindings.]
 ```
 
 Says the review-relevant fact directly. Risks reading as "this code was
@@ -158,7 +161,7 @@ reviewed" rather than "this finding was reviewed".
 ### 9. Bracket space rather than colon
 
 ```haskell
--- [ok hs/let-over-where] The guards need to see both bindings.
+-- [ok HsLetOverWhere] The guards need to see both bindings.
 ```
 
 Slightly easier to read. Leaves the bracket-colon family that the other two
@@ -169,7 +172,7 @@ and an id.
 ### 10. Doubled brackets
 
 ```haskell
--- [[ok hs/let-over-where]] The guards need to see both bindings.
+-- [[ok HsLetOverWhere]] The guards need to see both bindings.
 ```
 
 Cannot ever be confused with either other tool, by construction rather than by
@@ -179,7 +182,7 @@ to read and to type.
 ### 11. Braces
 
 ```haskell
--- {ok:hs/let-over-where} The guards need to see both bindings.
+-- {ok:HsLetOverWhere} The guards need to see both bindings.
 ```
 
 Same isolation argument as doubled brackets, less noise. Braces are already
@@ -189,7 +192,7 @@ Haskell's comment and record syntax, so it reads oddly inside a comment, and
 ### 12. Uppercase keyword, no brackets
 
 ```haskell
--- OK hs/let-over-where: The guards need to see both bindings, and a let
+-- OK HsLetOverWhere: The guards need to see both bindings, and a let
 -- inside each guard would duplicate the lookup.
 ```
 
@@ -201,9 +204,9 @@ question rather than a certainty.
 ### 13. Marker with an explicit scope word
 
 ```haskell
--- [ok:file:prose/no-emdash] This module quotes an external spec verbatim.
--- [ok:decl:hs/let-over-where] The guards need both bindings.
--- [ok:stmt:hs/one-let-per-binding] These two are one thought.
+-- [allow:file:ProseNoEmdash] This module quotes an external spec verbatim.
+-- [allow:decl:HsLetOverWhere] The guards need both bindings.
+-- [allow:stmt:HsOneLetPerBinding] These two are one thought.
 ```
 
 Makes the reach explicit at every site instead of inferring it from where the
@@ -214,10 +217,10 @@ where the comment actually is, which is a new error to report.
 ### 14. Rule id after the bracket
 
 ```haskell
--- [ok] hs/let-over-where: The guards need to see both bindings.
+-- [ok] HsLetOverWhere: The guards need to see both bindings.
 ```
 
-Keeps the marker fixed and short. But a bare `[ok]` is exactly the shape
+Keeps the marker fixed and short. But a bare `[allow]` is exactly the shape
 annotations.md bans, because it would silently absorb rules added later, and
 here it is the normal case rather than the error, so the ban stops being
 expressible.
@@ -239,9 +242,17 @@ expressible.
 The sweep is mechanical in every case, since `annotate` can rewrite what
 `annotate` wrote.
 
-## Recommendation
+## What was chosen, and why not the recommendation
 
-**2, on the current marker word.** `[ok:rule-id: reason]`.
+The recommendation below was 2. What was chosen is 6 for the marker word and a
+fifth answer to the terminator that none of the fourteen carried: the reason
+ends where the comment ends. A `--` reason is one line; a longer one goes in a
+block comment, where `-}` ends it. It needs no new rule at all, because the
+lexer already knows where a comment stops.
+
+## Recommendation, as it stood
+
+**2, on the current marker word.** `[allow:RuleId: reason]`.
 
 It keeps everything annotations.md argued for, stays inside the bracket-colon
 family the other two tools established, is measured clear of both, and it is

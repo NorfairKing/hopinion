@@ -20,12 +20,10 @@ import Test.Syd
 spec :: Spec
 spec = mapM_ ruleSpec allRuleIds
 
--- | A rule id contains a path separator and a directory name must not, so the
--- fixture directory spells it with a tilde.
+-- | The fixture directory is just the rule id, which is a plain name now that
+-- ids are PascalCase with nothing in them a directory name cannot hold.
 fixtureDirFor :: RuleId -> FilePath
-fixtureDirFor rid = "test/fixtures" </> map slashToTilde (T.unpack (ruleIdText rid))
-  where
-    slashToTilde c = if c == '/' then '~' else c
+fixtureDirFor rid = "test/fixtures" </> T.unpack (ruleIdText rid)
 
 ruleSpec :: RuleId -> Spec
 ruleSpec rid =

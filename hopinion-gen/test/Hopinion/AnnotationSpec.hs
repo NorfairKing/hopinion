@@ -22,29 +22,29 @@ annotationFixture :: FilePath
 annotationFixture = "test/fixtures/annotation"
 
 bareTodoFixture :: FilePath
-bareTodoFixture = "test/fixtures/comment~bare-todo/bad.hs"
+bareTodoFixture = "test/fixtures/CommentBareTodo/bad.hs"
 
 spec :: Spec
 spec = do
   describe "parseAnnotation" $ do
     it "rejects a bare marker with no rule" $
-      parsedRule "[ok] because" `shouldBe` Nothing
+      parsedRule "[allow] because" `shouldBe` Nothing
     it "rejects an unknown rule" $
-      parsedRule "[ok:hs/no-such-rule] because" `shouldBe` Nothing
+      parsedRule "[allow:NoSuchRule] because" `shouldBe` Nothing
     it "rejects a suppression with no reason" $
-      parsedRule "[ok:comment/bare-todo]" `shouldBe` Nothing
+      parsedRule "[allow:CommentBareTodo]" `shouldBe` Nothing
     it "rejects a comma list of rules" $
-      parsedRule "[ok:comment/bare-todo,hs/genvalid-in-gen-package] because" `shouldBe` Nothing
+      parsedRule "[allow:CommentBareTodo,HsGenValidInGenPackage] because" `shouldBe` Nothing
     it "accepts a rule and a reason" $
-      parsedRule "[ok:comment/bare-todo] because it is fine" `shouldBe` Just CommentBareTodo
+      parsedRule "[allow:CommentBareTodo] because it is fine" `shouldBe` Just CommentBareTodo
     it "records the adoption reason as its own case" $
-      fmap annotationFactReason (parsed (T.concat ["[ok:comment/bare-todo] ", adoptionReasonText]))
+      fmap annotationFactReason (parsed (T.concat ["[allow:CommentBareTodo] ", adoptionReasonText]))
         `shouldBe` Right ReasonAdoption
     it "refuses to sit in a documentation comment" $
-      fmap annotationFactRule (parsedIn StyleHaddockNext "[ok:comment/bare-todo] because")
+      fmap annotationFactRule (parsedIn StyleHaddockNext "[allow:CommentBareTodo] because")
         `shouldSatisfy` isLeft'
     it "refuses to be unattached" $
-      fmap annotationFactRule (parsedWith Unattached StyleLine "[ok:comment/bare-todo] because")
+      fmap annotationFactRule (parsedWith Unattached StyleLine "[allow:CommentBareTodo] because")
         `shouldSatisfy` isLeft'
 
   describe "applySuppression" $ do
@@ -52,11 +52,11 @@ spec = do
       let sup = applySuppression [] [todoFinding]
       suppressionRemaining sup `shouldBe` [todoFinding]
     it "reports an annotation that suppresses nothing" $
-      withParsed "[ok:comment/bare-todo] because" $ \a -> do
+      withParsed "[allow:CommentBareTodo] because" $ \a -> do
         let sup = applySuppression [a] []
         suppressionUnused sup `shouldBe` [a]
     it "reports an annotation that suppresses more than one finding" $
-      withParsed "[ok:comment/bare-todo] because" $ \a -> do
+      withParsed "[allow:CommentBareTodo] because" $ \a -> do
         let sup = applySuppression [a] [todoFinding, todoFinding]
         map snd (suppressionOverBroad sup) `shouldBe` [2]
 

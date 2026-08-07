@@ -29,8 +29,10 @@ DOCS=(README.md CLAUDE.md
 # expected to be unresolvable here.
 GUIDES='^(comments|common-issues|feedback-loops|haskell-style|marginalia|nix-ci|nix-style|process|security|tagref|testing)\.md$'
 
-# A rule id may contain digits and underscores: nix/x86_64-only.
-ID='[a-z]+/[a-z0-9_-]+'
+# A rule id is PascalCase now, so its shape alone does not distinguish it from
+# a type name. Anchoring on the area prefixes keeps the reference check able to
+# catch a typo or a rename while leaving a backticked type name alone.
+ID='(NixCi|Agent|Comment|Hs|Loops|Marg|Nix|Proc|Prose|Security|Sync|Tagref|Test)[A-Z][A-Za-z0-9_]*'
 
 # 1. Every document exists, and every intra-repo reference resolves. A document may
 # name a sibling by bare filename, so try both the root and the plan directory.
@@ -55,7 +57,7 @@ dupes=$(printf '%s\n' "$ids" | uniq -d)
 if [ -n "$dupes" ]; then fail "duplicate rule ids: $(echo "$dupes" | tr '\n' ' ')"
 else ok "rule ids are unique ($(printf '%s\n' "$ids" | wc -l) rows)"; fi
 
-malformed=$(rule_rows | rg -vN -e "^($ID|nixci/\*)$" | tr '\n' ' ')
+malformed=$(rule_rows | rg -vN -e "^($ID|NixCi\\*)$" | tr '\n' ' ')
 if [ -n "$malformed" ]; then fail "malformed rule ids: $malformed"
 else ok "all rule ids are well-formed"; fi
 

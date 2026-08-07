@@ -32,7 +32,7 @@ four things sydtest would leave completely untested:
 | `deriving ... via` instances | **161** | 16 |
 | Modules with a TH splice | **100** | 13 |
 | `GenValid` instances vs `genValidSpec` calls | 321 / 207 | 25 / 24 |
-| `comment/bare-todo` findings | 33 | 3 |
+| `CommentBareTodo` findings | 33 | 3 |
 
 Concretely, choosing sydtest would mean shipping a bootstrap in which the
 `DerivingVia` path is barely touched, the Template Haskell abstention path never
@@ -63,19 +63,19 @@ are exercised, and nothing is exercised twice.
 
 | Rule | Level | Family | nix-ci | What it proves |
 |---|---|---|---|---|
-| `comment/bare-todo` | module | F2 CommentShape | 33 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
-| `hs/genvalid-in-gen-package` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
-| `test/genvalidspec-per-genvalid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
+| `CommentBareTodo` | module | F2 CommentShape | 33 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
+| `HsGenvalidInGenPackage` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
+| `TestGenvalidspecPerGenvalid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
 
-`comment/bare-todo` is the module-level choice rather than a declaration rule
+`CommentBareTodo` is the module-level choice rather than a declaration rule
 because comment attachment is the critical path, per comment-attachment.md.
 
-`test/genvalidspec-per-genvalid` is deliberately the hardest thing in the whole
+`TestGenvalidspecPerGenvalid` is deliberately the hardest thing in the whole
 design. It is in the bootstrap because it is the only check that exercises the fact
 boundary, and a fact boundary that is not exercised is a fact boundary that is
 wrong.
 
-**`hs/genvalid-in-gen-package` reporting zero on nix-ci needs saying plainly.**
+**`HsGenvalidInGenPackage` reporting zero on nix-ci needs saying plainly.**
 nix-ci already satisfies the layout rules, so the package layer is genuinely quiet
 there. A criterion of "reports 0" would be satisfied by a check that always returns
 nothing, so the positive case comes from two other places instead: the per-rule
@@ -321,16 +321,16 @@ The bootstrap is finished when all of these pass:
    codec round trip, attachment ormolu-invariance, attachment totality over all
    1030 corpus modules, `annotate` fixed point, and split-equals-`check`.
 3. Every rule has a `good.hs` finding nothing and a `bad.hs` finding something, via
-   the generic per-rule spec. This is what pins `hs/genvalid-in-gen-package`, whose
+   the generic per-rule spec. This is what pins `HsGenvalidInGenPackage`, whose
    primary-target count is zero.
 4. `scripts/corpus-run.sh` prints per-rule findings **and abstentions** for both
    repos, and every number is either explained in corpus.md or has become a
    hopinion bug.
-5. `comment/bare-todo` reports **33** on nix-ci and **3** on sydtest, matching the
+5. `CommentBareTodo` reports **33** on nix-ci and **3** on sydtest, matching the
    survey. These are the numbers the survey measured with high confidence, so
    disagreement means the parser or the attachment is wrong.
-6. `hs/genvalid-in-gen-package` reports **0** on nix-ci and **7** on sydtest.
-7. `test/genvalidspec-per-genvalid` reports a number near 114 on nix-ci, with the
+6. `HsGenvalidInGenPackage` reports **0** on nix-ci and **7** on sydtest.
+7. `TestGenvalidspecPerGenvalid` reports a number near 114 on nix-ci, with the
    gap against the survey's estimate explained, a sampled false positive rate
    recorded, and roughly 100 modules abstained.
 8. `nix flake check` in a branch of `~/src/nix-ci` is green after
@@ -354,13 +354,13 @@ than an hour.
    This is where a `ghc-lib-parser` extension-resolution bug surfaces, and it
    surfaces cheaply.
 4. `Comment` plus the 20 attachment fixtures. No rules yet.
-5. `Rule`, `Report`, and `comment/bare-todo`. First real finding, first `--explain`.
+5. `Rule`, `Report`, and `CommentBareTodo`. First real finding, first `--explain`.
    Check it against 33 immediately.
 6. `Annotation`, then `annotate`. Fixed point on a nix-ci branch.
 7. `Facts` codecs and the `package` command writing facts. Round trip tests.
-8. `hs/genvalid-in-gen-package`. Package layer done, pinned by fixtures and by
+8. `HsGenvalidInGenPackage`. Package layer done, pinned by fixtures and by
    sydtest.
-9. `Index`, the `project` command, and `test/genvalidspec-per-genvalid`. Fact
+9. `Index`, the `project` command, and `TestGenvalidspecPerGenvalid`. Fact
    boundary done, split equivalence test live, TH abstention observable.
 10. `nix/checks.nix` and the nix-ci integration. Time the cold and warm runs.
 
@@ -381,7 +381,7 @@ Not in the bootstrap, but next, and in this order:
 2. **The nine unsurveyable rules**, measured now that a parser exists. corpus.md
    says this may reorder M5.
 3. **M1 guards**, which are cheap once the spine exists and which nix-ci will
-   exercise properly: `prose/no-emdash` alone has 206 findings there.
+   exercise properly: `ProseNoEmdash` alone has 206 findings there.
 
 ## Risks specific to the bootstrap
 

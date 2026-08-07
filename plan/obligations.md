@@ -47,7 +47,7 @@ the tool exists to surface.
 called **zero** times across 1030 modules. There are 16 `Semigroup` and `Monoid`
 instances and 106 `Validity` instances, and no law test anywhere for any of them.
 
-So `hs/instances-law-abiding` and `test/test-laws` cannot ship from M6, because
+So `HsInstancesLawAbiding` and `TestTestLaws` cannot ship from M6, because
 the obligation has no target. What a law test for `Semigroup` looks like in this
 stack is a decision, not an implementation detail, and until it is made the rule
 would demand a combinator nobody calls. Moved out of M6 and into the blocked list.

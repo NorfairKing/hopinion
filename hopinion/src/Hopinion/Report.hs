@@ -102,20 +102,20 @@ renderFinding f =
   [ T.concat [renderLoc (spanStart (findingSpan f)), ": ", ruleIdText (findingRule f)],
     T.concat ["  ", findingMessage f],
     "  To suppress, put this against the code it concerns and say why:",
-    T.concat ["    -- [ok:", ruleIdText (findingRule f), "]"]
+    T.concat ["    -- [allow:", ruleIdText (findingRule f), "]"]
   ]
 
 renderUnused :: AnnotationFact -> [Text]
 renderUnused a =
   [ T.concat [renderLoc (spanStart (annotationFactSpan a)), ": unused suppression"],
-    T.concat ["  [ok:", ruleIdText (annotationFactRule a), "] suppresses nothing. Remove it."]
+    T.concat ["  [allow:", ruleIdText (annotationFactRule a), "] suppresses nothing. Remove it."]
   ]
 
 renderOverBroad :: (AnnotationFact, Int) -> [Text]
 renderOverBroad (a, n) =
   [ T.concat
       [ renderLoc (spanStart (annotationFactSpan a)),
-        ": [ok:",
+        ": [allow:",
         ruleIdText (annotationFactRule a),
         "] suppresses ",
         T.pack (show n),

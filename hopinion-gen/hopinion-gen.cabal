@@ -54,37 +54,37 @@ extra-source-files:
     test/fixtures/attachment/19-top-of-file.hs.golden
     test/fixtures/attachment/20-end-of-file.hs
     test/fixtures/attachment/20-end-of-file.hs.golden
-    test/fixtures/comment~bare-todo/bad.hs
-    test/fixtures/comment~bare-todo/good.hs
-    test/fixtures/hs~genvalid-in-gen-package/bad/thing-gen/src/Thing/Gen.hs
-    test/fixtures/hs~genvalid-in-gen-package/bad/thing-gen/thing-gen.cabal
-    test/fixtures/hs~genvalid-in-gen-package/bad/thing/src/Thing.hs
-    test/fixtures/hs~genvalid-in-gen-package/bad/thing/thing.cabal
-    test/fixtures/hs~genvalid-in-gen-package/good/thing-gen/src/Thing/Gen.hs
-    test/fixtures/hs~genvalid-in-gen-package/good/thing-gen/thing-gen.cabal
-    test/fixtures/hs~genvalid-in-gen-package/good/thing/src/Thing.hs
-    test/fixtures/hs~genvalid-in-gen-package/good/thing/thing.cabal
+    test/fixtures/CommentBareTodo/bad.hs
+    test/fixtures/CommentBareTodo/good.hs
+    test/fixtures/HsGenValidInGenPackage/bad/thing-gen/src/Thing/Gen.hs
+    test/fixtures/HsGenValidInGenPackage/bad/thing-gen/thing-gen.cabal
+    test/fixtures/HsGenValidInGenPackage/bad/thing/src/Thing.hs
+    test/fixtures/HsGenValidInGenPackage/bad/thing/thing.cabal
+    test/fixtures/HsGenValidInGenPackage/good/thing-gen/src/Thing/Gen.hs
+    test/fixtures/HsGenValidInGenPackage/good/thing-gen/thing-gen.cabal
+    test/fixtures/HsGenValidInGenPackage/good/thing/src/Thing.hs
+    test/fixtures/HsGenValidInGenPackage/good/thing/thing.cabal
     test/fixtures/self-weeding/thing/src/Orphan.hs
     test/fixtures/self-weeding/thing/src/Thing.hs
     test/fixtures/self-weeding/thing/thing.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/bad/lonely/lonely.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/bad/lonely/src/Lonely.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing-gen/src/Thing/Gen.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing-gen/test/Main.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing-gen/test/ThingChecks.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing-gen/thing-gen.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing/src/Thing.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing/src/Thing/Spliced.hs
-    test/fixtures/test~genvalidspec-per-genvalid/bad/thing/thing.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/good/lonely/lonely.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/good/lonely/src/Lonely.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing-gen/src/Thing/Gen.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing-gen/test/Main.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing-gen/test/ThingChecks.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing-gen/thing-gen.cabal
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing/src/Thing.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing/src/Thing/Spliced.hs
-    test/fixtures/test~genvalidspec-per-genvalid/good/thing/thing.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/bad/lonely/lonely.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/bad/lonely/src/Lonely.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing-gen/src/Thing/Gen.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing-gen/test/Main.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing-gen/test/ThingChecks.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing-gen/thing-gen.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing/src/Thing.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing/src/Thing/Spliced.hs
+    test/fixtures/TestGenValidSpecPerGenValid/bad/thing/thing.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/good/lonely/lonely.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/good/lonely/src/Lonely.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing-gen/src/Thing/Gen.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing-gen/test/Main.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing-gen/test/ThingChecks.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing-gen/thing-gen.cabal
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing/src/Thing.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing/src/Thing/Spliced.hs
+    test/fixtures/TestGenValidSpecPerGenValid/good/thing/thing.cabal
 
 library
   exposed-modules:

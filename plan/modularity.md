@@ -84,7 +84,7 @@ identifier occurrence set per declaration, comments with attachment and their
 Haddock identifier references, instances with their origin, and fields with their
 strictness.
 
-That is why `hs/newtype-not-synonym` is six lines and not sixty:
+That is why `HsNewtypeNotSynonym` is six lines and not sixty:
 
 ```haskell
 check facts = findings
@@ -108,68 +108,68 @@ claim stays true as rules are added.
 
 **F1 CommentPattern** (7). A pattern list over comment text plus a message. Roughly
 3 lines each.
-`comment/changelog-narrative`, `comment/unchecked-claim`,
-`comment/positional-reference`, `comment/workaround-upstream-reason`,
-`prose/no-verify-word`, `prose/no-not-x-but-y`, `prose/no-emdash`
+`CommentChangelogNarrative`, `CommentUncheckedClaim`,
+`CommentPositionalReference`, `CommentWorkaroundUpstreamReason`,
+`ProseNoVerifyWord`, `ProseNoNotXButY`, `ProseNoEmdash`
 
 **F2 CommentShape** (5). A predicate on one comment block's text or geometry.
-`comment/wrap-80`, `comment/one-sentence-per-line`, `comment/decorative-banner`,
-`comment/commented-out-code`, `comment/bare-todo`
+`CommentWrap80`, `CommentOneSentencePerLine`, `CommentDecorativeBanner`,
+`CommentCommentedOutCode`, `CommentBareTodo`
 
 **F3 CommentVersusCode** (8). Compares a comment block against the declaration it
 is attached to. The refactor-safety family, and the one that most repays a good
 combinator.
-`comment/dangling-name`, `comment/haddock-lists-callers`,
-`comment/restated-literal`, `comment/argument-position`,
-`comment/duplicates-signature`, `comment/haddock-restates-constant`,
-`comment/restates-code`, `comment/test-narration`
+`CommentDanglingName`, `CommentHaddockListsCallers`,
+`CommentRestatedLiteral`, `CommentArgumentPosition`,
+`CommentDuplicatesSignature`, `CommentHaddockRestatesConstant`,
+`CommentRestatesCode`, `CommentTestNarration`
 
 **F4 CommentPlacement** (3). A predicate on attachment rather than on text.
-`comment/section-label-in-function`, `hs/no-section-headers-in-code`,
-`hs/strict-fields`
+`CommentSectionLabelInFunction`, `HsNoSectionHeadersInCode`,
+`HsStrictFields`
 
 **F5 DeclPredicate** (18). A predicate on one declaration. The largest family, so
 its combinator matters most.
-`hs/newtype-not-synonym`, `hs/no-custom-show-read`, `hs/multiline-record`,
-`hs/record-field-prefix`, `hs/lambda-case`, `hs/let-over-where`,
-`hs/one-let-per-binding`, `hs/local-type-signatures`, `hs/where-holding-logic`,
-`hs/no-domain-bool`, `hs/text-via-pack`, `hs/no-semigroup-on-text`,
-`hs/app-only-main`, `hs/test-one-spec-per-file`, `test/exact-assertions`,
-`test/assert-whole-values`, `test/no-test-helpers`, `test/testable-top-level`
+`HsNewtypeNotSynonym`, `HsNoCustomShowRead`, `HsMultilineRecord`,
+`HsRecordFieldPrefix`, `HsLambdaCase`, `HsLetOverWhere`,
+`HsOneLetPerBinding`, `HsLocalTypeSignatures`, `HsWhereHoldingLogic`,
+`HsNoDomainBool`, `HsTextViaPack`, `HsNoSemigroupOnText`,
+`HsAppOnlyMain`, `HsTestOneSpecPerFile`, `TestExactAssertions`,
+`TestAssertWholeValues`, `TestNoTestHelpers`, `TestTestableTopLevel`
 
 **F6 DeclOrder** (5). A relation over positions in the declaration list. One
 combinator taking a comparator covers all of them.
-`hs/types-above-uses`, `hs/instance-adjacent-to-type`,
-`hs/instance-priority-order`, `hs/test-spec-topmost`,
-`hs/order-entrypoint-first`
+`HsTypesAboveUses`, `HsInstanceAdjacentToType`,
+`HsInstancePriorityOrder`, `HsTestSpecTopmost`,
+`HsOrderEntrypointFirst`
 
 **F7 Obligation** (7). A table row. **Zero lines of code each**, per
 obligations.md.
-`test/genvalidspec-per-genvalid`, `test/jsonspec-per-json-type`,
-`test/roundtrip-for-serialisation`, `test/golden-for-external-output`,
-`test/test-laws`, `hs/instances-law-abiding`, `hs/spec-file-per-module`
+`TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+`TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
+`TestTestLaws`, `HsInstancesLawAbiding`, `HsSpecFilePerModule`
 
 **F8 Layout** (12). A predicate on the project model. No Haskell parsing.
-`hs/stack-yaml-at-root`, `hs/package-dir-matches-name`, `hs/src-and-test-dirs`,
-`hs/test-suite-naming`, `hs/genvalid-in-gen-package`, `hs/preferred-libraries`,
-`hs/no-lenses`, `proc/no-mocking`, `loops/documented-per-project`,
-`nix/use-flakes`, `nix/overlay-location`, `nix/module-naming`
+`HsStackYamlAtRoot`, `HsPackageDirMatchesName`, `HsSrcAndTestDirs`,
+`HsTestSuiteNaming`, `HsGenvalidInGenPackage`, `HsPreferredLibraries`,
+`HsNoLenses`, `ProcNoMocking`, `LoopsDocumentedPerProject`,
+`NixUseFlakes`, `NixOverlayLocation`, `NixModuleNaming`
 
 **F9 ConfigContent** (6). A predicate on a config file's contents.
-`hs/hlint-bans-partial`, `hs/no-weeder-exceptions`, `hs/few-extensions`,
-`nix/no-flake-utils`, `nix/agenix-secrets`, `nix/x86_64-only`
+`HsHlintBansPartial`, `HsNoWeederExceptions`, `HsFewExtensions`,
+`NixNoFlakeUtils`, `NixAgenixSecrets`, `NixX86_64Only`
 
 **F10 ProjectIndex** (5). Needs cross-package tables. Bespoke, around 25 lines
 each.
-`comment/dangling-haddock-ref`, `comment/copy-pasted-twin`,
-`hs/test-describe-order`, `hs/classes-only-for-polymorphism`,
-`hs/record-syntax-for-products`
+`CommentDanglingHaddockRef`, `CommentCopyPastedTwin`,
+`HsTestDescribeOrder`, `HsClassesOnlyForPolymorphism`,
+`HsRecordSyntaxForProducts`
 
 **F11 Types** (3). Needs `.hie` enrichment.
-`hs/no-catch-all-own-sum`, `hs/monomorphic-over-constraints`, `hs/prefer-text`
+`HsNoCatchAllOwnSum`, `HsMonomorphicOverConstraints`, `HsPreferText`
 
 **F0 Parent** (1). No implementation; satisfied by its subchecks.
-`comment/refactor-safe`
+`CommentRefactorSafe`
 
 ## What the distribution says
 

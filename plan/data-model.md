@@ -182,7 +182,7 @@ data Strictness = Strict | Lazy
 ```
 
 `declFactReferences` is the single most reused fact in the design. It answers
-`comment/dangling-name` without any name resolution, it feeds the module-local
+`CommentDanglingName` without any name resolution, it feeds the module-local
 call graph for the ordering rules, and it is what makes the open-import problem
 from corpus.md irrelevant to the comment tier.
 
