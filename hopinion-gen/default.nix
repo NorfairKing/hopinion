@@ -1,5 +1,5 @@
-{ mkDerivation, aeson, base, bytestring, directory, filepath
-, genvalidity, genvalidity-containers, genvalidity-sydtest
+{ mkDerivation, base, bytestring, directory, filepath, genvalidity
+, genvalidity-containers, genvalidity-sydtest
 , genvalidity-sydtest-aeson, genvalidity-text, hopinion, lib
 , ormolu, process, sydtest, sydtest-aeson, sydtest-discover
 , temporary, text
@@ -13,7 +13,7 @@ mkDerivation {
     text
   ];
   testHaskellDepends = [
-    aeson base bytestring directory filepath genvalidity-sydtest
+    base bytestring directory filepath genvalidity-sydtest
     genvalidity-sydtest-aeson hopinion process sydtest sydtest-aeson
     temporary text
   ];

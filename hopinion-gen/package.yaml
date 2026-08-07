@@ -28,7 +28,6 @@ tests:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - aeson
     - bytestring
     - directory
     - filepath

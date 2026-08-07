@@ -131,8 +131,7 @@ test-suite hopinion-test
       ormolu:ormolu
     , sydtest-discover:sydtest-discover
   build-depends:
-      aeson
-    , base >=4.7 && <5
+      base >=4.7 && <5
     , bytestring
     , directory
     , filepath
