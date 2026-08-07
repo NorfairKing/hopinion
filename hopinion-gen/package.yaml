@@ -28,6 +28,7 @@ tests:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
+    - aeson
     - bytestring
     - directory
     - filepath
@@ -37,5 +38,6 @@ tests:
     - hopinion-gen
     - process
     - sydtest
+    - sydtest-aeson
     - temporary
     - text

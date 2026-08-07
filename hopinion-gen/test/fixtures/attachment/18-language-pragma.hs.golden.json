@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "unattached"
+        },
+        "span": {
+            "end": {
+                "col": 35,
+                "file": "test/fixtures/attachment/18-language-pragma.hs",
+                "line": 1
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/18-language-pragma.hs",
+                "line": 1
+            }
+        },
+        "style": "pragma",
+        "text": "LANGUAGE OverloadedStrings"
+    }
+]

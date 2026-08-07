@@ -1,0 +1,34 @@
+[
+    {
+        "attachment": {
+            "decl": "run",
+            "kind": "statement",
+            "statement": {
+                "end": {
+                    "col": 19,
+                    "file": "test/fixtures/attachment/07-end-of-do-block.hs",
+                    "line": 5
+                },
+                "start": {
+                    "col": 1,
+                    "file": "test/fixtures/attachment/07-end-of-do-block.hs",
+                    "line": 5
+                }
+            }
+        },
+        "span": {
+            "end": {
+                "col": 27,
+                "file": "test/fixtures/attachment/07-end-of-do-block.hs",
+                "line": 6
+            },
+            "start": {
+                "col": 3,
+                "file": "test/fixtures/attachment/07-end-of-do-block.hs",
+                "line": 6
+            }
+        },
+        "style": "line",
+        "text": "Nothing follows this."
+    }
+]

@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "unattached"
+        },
+        "span": {
+            "end": {
+                "col": 31,
+                "file": "test/fixtures/attachment/11-section-between-declarations.hs",
+                "line": 6
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/11-section-between-declarations.hs",
+                "line": 6
+            }
+        },
+        "style": "line",
+        "text": "* A section header in code."
+    }
+]

@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "resolveTarget",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 25,
+                "file": "test/fixtures/attachment/15-blank-comment-line-inside-block.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/15-blank-comment-line-inside-block.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "The first paragraph.\n\nThe second paragraph."
+    }
+]

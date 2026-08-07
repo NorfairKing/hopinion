@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "file"
+        },
+        "span": {
+            "end": {
+                "col": 44,
+                "file": "test/fixtures/attachment/19-top-of-file.hs",
+                "line": 1
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/19-top-of-file.hs",
+                "line": 1
+            }
+        },
+        "style": "line",
+        "text": "Copyright notice at the top of the file."
+    }
+]

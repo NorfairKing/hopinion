@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "second",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 3,
+                "file": "test/fixtures/attachment/22-suppression-reason-ended-by-empty-line.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/22-suppression-reason-ended-by-empty-line.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "[allow:CommentBareTodo] reason\nends here\n"
+    }
+]

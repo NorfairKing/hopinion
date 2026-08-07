@@ -1,0 +1,34 @@
+[
+    {
+        "attachment": {
+            "decl": "resolveTarget",
+            "kind": "statement",
+            "statement": {
+                "end": {
+                    "col": 15,
+                    "file": "test/fixtures/attachment/12-inside-where.hs",
+                    "line": 7
+                },
+                "start": {
+                    "col": 1,
+                    "file": "test/fixtures/attachment/12-inside-where.hs",
+                    "line": 6
+                }
+            }
+        },
+        "span": {
+            "end": {
+                "col": 33,
+                "file": "test/fixtures/attachment/12-inside-where.hs",
+                "line": 6
+            },
+            "start": {
+                "col": 5,
+                "file": "test/fixtures/attachment/12-inside-where.hs",
+                "line": 6
+            }
+        },
+        "style": "line",
+        "text": "The helper does the work."
+    }
+]

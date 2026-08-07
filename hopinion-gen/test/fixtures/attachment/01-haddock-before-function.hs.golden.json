@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "resolveTarget",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 37,
+                "file": "test/fixtures/attachment/01-haddock-before-function.hs",
+                "line": 3
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/01-haddock-before-function.hs",
+                "line": 3
+            }
+        },
+        "style": "haddock-next",
+        "text": "| Documentation for the function."
+    }
+]

@@ -1,0 +1,42 @@
+[
+    {
+        "attachment": {
+            "decl": "target",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 33,
+                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
+                "line": 3
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "This comment is about target."
+    },
+    {
+        "attachment": {
+            "decl": "target",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 37,
+                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
+                "line": 4
+            }
+        },
+        "style": "block",
+        "text": "A block comment\n   whose second line is not code."
+    }
+]

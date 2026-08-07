@@ -1,0 +1,34 @@
+[
+    {
+        "attachment": {
+            "decl": "run",
+            "kind": "statement",
+            "statement": {
+                "end": {
+                    "col": 12,
+                    "file": "test/fixtures/attachment/03-above-let-in-do.hs",
+                    "line": 6
+                },
+                "start": {
+                    "col": 1,
+                    "file": "test/fixtures/attachment/03-above-let-in-do.hs",
+                    "line": 5
+                }
+            }
+        },
+        "span": {
+            "end": {
+                "col": 33,
+                "file": "test/fixtures/attachment/03-above-let-in-do.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 3,
+                "file": "test/fixtures/attachment/03-above-let-in-do.hs",
+                "line": 5
+            }
+        },
+        "style": "line",
+        "text": "The let is about to happen."
+    }
+]

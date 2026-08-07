@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "unattached"
+        },
+        "span": {
+            "end": {
+                "col": 50,
+                "file": "test/fixtures/attachment/09-between-declarations.hs",
+                "line": 6
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/09-between-declarations.hs",
+                "line": 6
+            }
+        },
+        "style": "line",
+        "text": "A comment on its own between two declarations."
+    }
+]

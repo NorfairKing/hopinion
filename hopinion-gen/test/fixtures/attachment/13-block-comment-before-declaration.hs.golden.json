@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "resolveTarget",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 23,
+                "file": "test/fixtures/attachment/13-block-comment-before-declaration.hs",
+                "line": 3
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/13-block-comment-before-declaration.hs",
+                "line": 3
+            }
+        },
+        "style": "block",
+        "text": "A block comment."
+    }
+]

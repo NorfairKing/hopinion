@@ -1,0 +1,34 @@
+[
+    {
+        "attachment": {
+            "decl": "Config",
+            "kind": "statement",
+            "statement": {
+                "end": {
+                    "col": 4,
+                    "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
+                    "line": 6
+                },
+                "start": {
+                    "col": 1,
+                    "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
+                    "line": 5
+                }
+            }
+        },
+        "span": {
+            "end": {
+                "col": 26,
+                "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 3,
+                "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
+                "line": 5
+            }
+        },
+        "style": "haddock-prev",
+        "text": "^ What it is called."
+    }
+]

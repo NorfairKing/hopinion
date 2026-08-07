@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "resolveTarget",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 43,
+                "file": "test/fixtures/attachment/06-trailing-on-last-line.hs",
+                "line": 4
+            },
+            "start": {
+                "col": 19,
+                "file": "test/fixtures/attachment/06-trailing-on-last-line.hs",
+                "line": 4
+            }
+        },
+        "style": "line",
+        "text": "The trailing comment."
+    }
+]

@@ -1,0 +1,22 @@
+[
+    {
+        "attachment": {
+            "decl": "first",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 13,
+                "file": "test/fixtures/attachment/21-suppression-reason-runs-to-end-of-comment.hs",
+                "line": 4
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/21-suppression-reason-runs-to-end-of-comment.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "[allow:CommentBareTodo] reason\nends here"
+    }
+]

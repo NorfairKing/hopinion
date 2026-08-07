@@ -1,0 +1,42 @@
+[
+    {
+        "attachment": {
+            "decl": "third",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 3,
+                "file": "test/fixtures/attachment/23-suppression-reason-then-more-comment.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/23-suppression-reason-then-more-comment.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "[allow:CommentBareTodo] reason\nends here\n"
+    },
+    {
+        "attachment": {
+            "decl": "third",
+            "kind": "decl"
+        },
+        "span": {
+            "end": {
+                "col": 16,
+                "file": "test/fixtures/attachment/23-suppression-reason-then-more-comment.hs",
+                "line": 6
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/23-suppression-reason-then-more-comment.hs",
+                "line": 6
+            }
+        },
+        "style": "line",
+        "text": "more comment"
+    }
+]

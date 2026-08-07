@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "unattached"
+        },
+        "span": {
+            "end": {
+                "col": 48,
+                "file": "test/fixtures/attachment/08-blank-line-before-declaration.hs",
+                "line": 3
+            },
+            "start": {
+                "col": 1,
+                "file": "test/fixtures/attachment/08-blank-line-before-declaration.hs",
+                "line": 3
+            }
+        },
+        "style": "line",
+        "text": "This comment is separated from what follows."
+    }
+]

@@ -1,0 +1,21 @@
+[
+    {
+        "attachment": {
+            "kind": "export-list"
+        },
+        "span": {
+            "end": {
+                "col": 21,
+                "file": "test/fixtures/attachment/25-section-on-its-own-line-in-export-list.hs",
+                "line": 4
+            },
+            "start": {
+                "col": 5,
+                "file": "test/fixtures/attachment/25-section-on-its-own-line-in-export-list.hs",
+                "line": 4
+            }
+        },
+        "style": "line",
+        "text": "* The section"
+    }
+]

@@ -1,0 +1,34 @@
+[
+    {
+        "attachment": {
+            "decl": "run",
+            "kind": "statement",
+            "statement": {
+                "end": {
+                    "col": 37,
+                    "file": "test/fixtures/attachment/05-trailing-on-let.hs",
+                    "line": 5
+                },
+                "start": {
+                    "col": 1,
+                    "file": "test/fixtures/attachment/05-trailing-on-let.hs",
+                    "line": 5
+                }
+            }
+        },
+        "span": {
+            "end": {
+                "col": 37,
+                "file": "test/fixtures/attachment/05-trailing-on-let.hs",
+                "line": 5
+            },
+            "start": {
+                "col": 13,
+                "file": "test/fixtures/attachment/05-trailing-on-let.hs",
+                "line": 5
+            }
+        },
+        "style": "line",
+        "text": "The trailing comment."
+    }
+]

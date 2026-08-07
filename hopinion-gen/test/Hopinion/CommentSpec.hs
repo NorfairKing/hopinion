@@ -17,6 +17,7 @@ import System.IO (hClose)
 import System.IO.Temp (withSystemTempFile)
 import System.Process (readProcess)
 import Test.Syd
+import Test.Syd.Aeson
 import Test.Syd.Validity
 
 attachmentFixtureDir :: FilePath
@@ -52,11 +53,18 @@ spec = do
 formatSensitive :: [FilePath]
 formatSensitive = ["07-end-of-do-block.hs"]
 
+-- | The comment facts themselves, through the codec they already have.
+--
+-- A bespoke rendering would be a second format for the same data, with its own
+-- names for every style and attachment to keep in step with the codec's. This
+-- way there is one format, and the golden doubles as a test that the codec
+-- reads back what it wrote on real modules rather than only on generated ones,
+-- which is what goldenJSONValueFile asserts.
 attachmentFixtureSpec :: FilePath -> Spec
 attachmentFixtureSpec name =
   it name $
-    goldenTextFile (attachmentFixtureDir </> name ++ ".golden") $
-      renderAttachments <$> factsForFile (attachmentFixtureDir </> name) [] ComponentLib
+    goldenJSONValueFile (attachmentFixtureDir </> name ++ ".golden.json") $
+      moduleFactsComments <$> factsForFile (attachmentFixtureDir </> name) [] ComponentLib
 
 -- | Attachment is anchored to structure rather than to layout, so reformatting
 -- must not move a comment from one subject to another, and must not lose one.
@@ -88,17 +96,3 @@ subjectOf a = case a of
   AttachedToFile -> "file"
   AttachedToExportList -> "export list"
   Unattached -> "unattached"
-
-renderAttachments :: ModuleFacts -> Text
-renderAttachments mf =
-  T.unlines
-    [ T.intercalate
-        "\t"
-        [ T.pack (show (locLine (spanStart (commentFactSpan cf)))),
-          T.pack (show (locCol (spanStart (commentFactSpan cf)))),
-          T.pack (show (commentFactStyle cf)),
-          subjectOf (commentFactAttachment cf),
-          T.pack (show (commentFactText cf))
-        ]
-    | cf <- moduleFactsComments mf
-    ]
