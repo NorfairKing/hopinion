@@ -232,6 +232,41 @@ numbers are in plan/corpus.md.
     format-sensitive rather than asserted invariant, because the invariance would
     be false.
 
+## Self-weeding
+
+An `[ok:...]` that has stopped being relevant fails the run. That is what makes
+on-by-default with unlimited local escapes safe, so it is worth being exact
+about every way one can stop being relevant.
+
+| | Reported as | Exit |
+|---|---|---|
+| It suppresses no finding | unused suppression | 2 |
+| Another suppression already answers for its finding | unused suppression | 2 |
+| It names a rule that no longer exists | suppression | 3 |
+| It names no rule, or several | suppression | 3 |
+| It has no reason | suppression | 3 |
+| It sits in a documentation comment | suppression | 3 |
+| It is attached to nothing | suppression | 3 |
+| It is in a file no cabal component claims | suppression | 3 |
+| It answers for more than one finding | informational, and it still fails on the findings | 1 |
+
+The second row is the one that is easy to miss and the reason the matcher is
+written the way it is. **Exactly one suppression answers for each finding**: the
+most precisely placed, then the nearest, then the earlier. Asking instead
+whether a suppression covers any finding at all would let a second suppression
+over the same code ride along on the first one's back forever, which is exactly
+the silent accumulation the mechanism exists to prevent.
+
+The last row is deliberately not an error, per annotations.md: a coarse
+placement is sometimes what the author wants, so it is reported rather than
+rejected.
+
+Each level judges exactly the suppressions naming its own rules, which is what
+keeps this sound without a global pass and what makes `ruleLevel` needing to be
+total load-bearing rather than decorative. One consequence: `hopinion module`
+judges only module-rule suppressions, so it is not the command that weeds.
+`check`, `package` and `project` between them cover all three levels.
+
 ## Deferred from the plan, deliberately
 
 - Fact fields no bootstrap rule reads: imports, exports, per-declaration

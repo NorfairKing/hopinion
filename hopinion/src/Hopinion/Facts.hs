@@ -697,7 +697,11 @@ data PackageFacts = PackageFacts
     -- asserts the facts cover exactly this, so a silently smaller fact file is
     -- a loud failure.
     packageFactsExpectedModules :: ![ModuleKey],
-    packageFactsModules :: ![ModuleFacts]
+    packageFactsModules :: ![ModuleFacts],
+    -- | Suppressions written in files no component claims. Nobody judges
+    -- those, so they can neither be used nor reported unused, which is the one
+    -- way a suppression can outlive its reason without anything noticing.
+    packageFactsStrayAnnotations :: ![AnnotationProblem]
   }
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec PackageFacts)
@@ -715,6 +719,7 @@ instance HasCodec PackageFacts where
         <*> requiredField "dir" "repo-relative package directory" .= packageFactsDir
         <*> requiredField "expected-modules" "the module list the cabal file declares" .= packageFactsExpectedModules
         <*> requiredField "modules" "the facts themselves" .= packageFactsModules
+        <*> requiredField "stray-annotations" "suppressions in files no component claims" .= packageFactsStrayAnnotations
 
 -- | A package with no gen package is a case the pairing type represents rather
 -- than silently drops.

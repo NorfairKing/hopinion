@@ -13,6 +13,7 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Run
 import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
+import System.Exit (ExitCode (..))
 import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
@@ -67,6 +68,43 @@ spec = do
       runReportUnused report `shouldBe` []
       runReportProblems report `shouldBe` []
 
+  -- The keystone. On-by-default with unlimited local escapes is only safe while
+  -- a suppression cannot outlive its reason, so every way one can stop being
+  -- relevant has to fail the run rather than sit there.
+  describe "self-weeding" $ do
+    it "fails the run" $ do
+      report <- runCheck (rootAt selfWeedingFixture)
+      exitCodeFor report `shouldNotBe` ExitSuccess
+
+    it "reports a suppression that answers for nothing" $ do
+      unused <- unusedLinesIn selfWeedingFixture
+      unused `shouldContain` [9]
+
+    it "reports a second suppression riding on the first one's back" $ do
+      unused <- unusedLinesIn selfWeedingFixture
+      unused `shouldContain` [5]
+
+    it "keeps the suppression that does answer for the finding" $ do
+      unused <- unusedLinesIn selfWeedingFixture
+      unused `shouldSatisfy` notElem 4
+
+    it "reports a suppression naming a rule that no longer exists" $ do
+      problems <- problemsIn selfWeedingFixture
+      problems `shouldContain` [13]
+
+    it "reports a suppression with no reason" $ do
+      problems <- problemsIn selfWeedingFixture
+      problems `shouldContain` [17]
+
+    it "reports a suppression that names no rule" $ do
+      problems <- problemsIn selfWeedingFixture
+      problems `shouldContain` [21]
+
+    it "reports a suppression in a file no component claims" $ do
+      report <- runCheck (rootAt selfWeedingFixture)
+      map (relPathText . locFile . spanStart . annotationProblemSpan) (runReportProblems report)
+        `shouldContain` ["thing/src/Orphan.hs"]
+
   describe "annotate" $
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
@@ -94,6 +132,22 @@ spec = do
         insertedAgain `shouldBe` 0
         afterSecond <- readTree project
         afterSecond `shouldBe` afterFirst
+
+selfWeedingFixture :: FilePath
+selfWeedingFixture = "test/fixtures/self-weeding"
+
+-- | The lines the suppressions that answer for nothing are written on.
+unusedLinesIn :: FilePath -> IO [Int]
+unusedLinesIn dir = do
+  report <- runCheck (rootAt dir)
+  pure (map (locLine . spanStart . annotationFactSpan) (runReportUnused report))
+
+-- | The lines the comments that meant to be suppressions and are not are
+-- written on.
+problemsIn :: FilePath -> IO [Int]
+problemsIn dir = do
+  report <- runCheck (rootAt dir)
+  pure (map (locLine . spanStart . annotationProblemSpan) (runReportProblems report))
 
 rootAt :: FilePath -> SourceRoot
 rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}

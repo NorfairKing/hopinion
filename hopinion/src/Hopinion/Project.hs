@@ -15,12 +15,13 @@ module Hopinion.Project
     ModuleModel (..),
     discoverPackages,
     readPackageModel,
+    unclaimedSourceFiles,
   )
 where
 
 import Control.Monad (filterM, forM)
 import qualified Data.ByteString as BS
-import Data.List (intercalate, isPrefixOf, sort)
+import Data.List (intercalate, isPrefixOf, nub, sort)
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -39,7 +40,7 @@ import Distribution.Utils.Path (getSymbolicPath)
 import Hopinion.Facts
 import qualified Language.Haskell.Extension as CabalExt
 import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
-import System.FilePath (joinPath, makeRelative, takeDirectory, takeExtension, (</>))
+import System.FilePath (joinPath, makeRelative, splitDirectories, takeDirectory, takeExtension, (</>))
 
 -- | Where the sources are, and what every reported path is relative to. The
 -- two differ under Nix, where a package derivation is given only its own
@@ -72,7 +73,8 @@ data ModuleModel = ModuleModel
 data ComponentModel = ComponentModel
   { componentModelKind :: !ComponentKind,
     componentModelDefaultExtensions :: ![Text],
-    componentModelModules :: ![ModuleModel]
+    componentModelModules :: ![ModuleModel],
+    componentModelSourceDirs :: ![FilePath]
   }
   deriving (Show, Eq)
 
@@ -81,7 +83,11 @@ data PackageModel = PackageModel
     packageModelRole :: !PackageRole,
     packageModelDir :: !FilePath,
     packageModelRelDir :: !RelPath,
-    packageModelComponents :: ![ComponentModel]
+    packageModelComponents :: ![ComponentModel],
+    -- | Trees the cabal file declares as extra source files. They hold data
+    -- rather than modules, so a Haskell file there is not a module that fell
+    -- out of a component.
+    packageModelDataDirs :: ![FilePath]
   }
   deriving (Show, Eq)
 
@@ -145,7 +151,8 @@ readPackageModel root cabalFile = do
                 packageModelRole = if T.isSuffixOf "-gen" name then RoleGen else RoleMain,
                 packageModelDir = dir,
                 packageModelRelDir = relPathIn root dir,
-                packageModelComponents = components
+                packageModelComponents = components,
+                packageModelDataDirs = map (dir </>) (dataDirsOf pd)
               }
         )
 
@@ -174,7 +181,8 @@ componentOf root dir (kind, bi, modules) = do
     ComponentModel
       { componentModelKind = kind,
         componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
-        componentModelModules = catMaybes found
+        componentModelModules = catMaybes found,
+        componentModelSourceDirs = sourceDirs
       }
 
 -- | @Paths_foo@ and friends are generated at build time, so they are declared
@@ -202,3 +210,54 @@ extensionText = \case
   CabalExt.EnableExtension k -> T.pack (show k)
   CabalExt.DisableExtension k -> T.pack ("No" ++ show k)
   CabalExt.UnknownExtension s -> T.pack s
+
+-- | Haskell files under a package's source directories that no component
+-- claims.
+--
+-- These are invisible to every layer, so a suppression written in one is
+-- watched by nobody: it can neither be used nor reported unused, which is
+-- exactly the silent accumulation the annotation mechanism exists to prevent.
+-- Dropping a module from a cabal file and leaving the file behind is all it
+-- takes.
+unclaimedSourceFiles :: PackageModel -> IO [FilePath]
+unclaimedSourceFiles pm = do
+  let claimed = [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
+  let dirs = concatMap componentModelSourceDirs (packageModelComponents pm)
+  present <- concat <$> traverse (haskellFilesUnder (packageModelDataDirs pm)) (nub dirs)
+  pure (sort (filter (`notElem` claimed) (nub present)))
+
+-- Two kinds of directory are somebody else's: one holding a cabal file is its
+-- own package, and one the cabal file declares as data holds data.
+haskellFilesUnder :: [FilePath] -> FilePath -> IO [FilePath]
+haskellFilesUnder dataDirs dir = do
+  isDir <- doesDirectoryExist dir
+  if not isDir || dir `elem` dataDirs
+    then pure []
+    else do
+      entries <- listDirectory dir
+      if any ((== ".cabal") . takeExtension) entries
+        then pure []
+        else
+          concat
+            <$> traverse
+              ( \e -> do
+                  let path = dir </> e
+                  sub <- doesDirectoryExist path
+                  if sub
+                    then haskellFilesUnder dataDirs path
+                    else pure [path | takeExtension path `elem` [".hs", ".lhs"]]
+              )
+              entries
+
+-- | The literal directory part of each @extra-source-files@ entry, up to its
+-- first glob. A package that declares a tree as data has said that what is in
+-- it is not a module.
+dataDirsOf :: PackageDescription -> [FilePath]
+dataDirsOf pd =
+  [ joinPath literal
+  | entry <- extraSrcFiles pd,
+    let literal = takeWhile (not . isGlob) (splitDirectories entry),
+    not (null literal)
+  ]
+  where
+    isGlob = any (`elem` ("*?[" :: String))

@@ -191,6 +191,7 @@ withPackages root act = do
 buildPackageFacts :: SourceRoot -> PackageModel -> IO PackageFacts
 buildPackageFacts root pm = do
   moduleFactsList <- concat <$> traverse (componentFacts root) (packageModelComponents pm)
+  stray <- strayAnnotationsIn root pm
   pure
     PackageFacts
       { packageFactsFormat = currentFormatVersion,
@@ -199,7 +200,8 @@ buildPackageFacts root pm = do
         packageFactsRole = packageModelRole pm,
         packageFactsDir = packageModelRelDir pm,
         packageFactsExpectedModules = map moduleFactsModule moduleFactsList,
-        packageFactsModules = moduleFactsList
+        packageFactsModules = moduleFactsList,
+        packageFactsStrayAnnotations = stray
       }
 
 componentFacts :: SourceRoot -> ComponentModel -> IO [ModuleFacts]
@@ -260,6 +262,7 @@ runPackageLayer pf =
             runReportAnnotations = annotations,
             runReportUnused = suppressionUnused sup,
             runReportOverBroad = suppressionOverBroad sup,
+            runReportProblems = packageFactsStrayAnnotations pf,
             runReportRulesRun = map ruleId (rulesAtLevel LevelPackage)
           }
 
@@ -300,3 +303,26 @@ decodeFacts bs = case JSON.eitherDecode bs of
 
 roundTrip :: PackageFacts -> Either Text PackageFacts
 roundTrip = decodeFacts . encodeFacts
+
+-- | A suppression in a file no component claims is watched by nobody, so it is
+-- reported as something the tool could not judge rather than left to rot.
+strayAnnotationsIn :: SourceRoot -> PackageModel -> IO [AnnotationProblem]
+strayAnnotationsIn root pm = do
+  files <- unclaimedSourceFiles pm
+  concat <$> traverse problemIn files
+  where
+    problemIn file = do
+      contents <- readSource file
+      pure
+        [ AnnotationProblem
+            { annotationProblemSpan = wholeFile (relPathIn root file),
+              annotationProblemMessage =
+                "This file is in no cabal component, so no suppression in it is ever judged. \
+                \Add the module to its component, or delete the file."
+            }
+        | T.isInfixOf "[ok:" contents
+        ]
+
+    wholeFile rp =
+      let l = Loc {locFile = rp, locLine = 1, locCol = 1}
+       in Span {spanStart = l, spanEnd = l}

@@ -135,15 +135,47 @@ instance Validity Suppression
 
 -- | The annotations passed in must be exactly those naming rules this level
 -- judges, so that no annotation falls between two levels.
+--
+-- Exactly one annotation answers for each finding. Asking instead whether an
+-- annotation covers any finding at all would let a second annotation over the
+-- same code ride along on the first one's back forever, which is the accumulation
+-- this mechanism exists to prevent.
 applySuppression :: [AnnotationFact] -> [Finding] -> Suppression
 applySuppression annotations findings =
   Suppression
-    { suppressionRemaining = [f | f <- findings, not (any (`suppresses` f) annotations)],
-      suppressionUnused = [a | a <- annotations, hits a == 0],
-      suppressionOverBroad = [(a, hits a) | a <- annotations, hits a > 1]
+    { suppressionRemaining = [f | f <- findings, null (responsibleFor f)],
+      suppressionUnused = [a | (i, a) <- indexed, answersFor i == 0],
+      suppressionOverBroad = [(a, answersFor i) | (i, a) <- indexed, answersFor i > 1]
     }
   where
-    hits a = length [f | f <- findings, suppresses a f]
+    indexed :: [(Int, AnnotationFact)]
+    indexed = zip [0 ..] annotations
+
+    responsibleFor :: Finding -> [Int]
+    responsibleFor f = take 1 (map fst (sortOn (rank f) [ia | ia <- indexed, suppresses (snd ia) f]))
+
+    answered :: [Int]
+    answered = concatMap responsibleFor findings
+
+    answersFor :: Int -> Int
+    answersFor i = length (filter (== i) answered)
+
+    -- The most precisely placed annotation answers for a finding, then the
+    -- nearest, then the earlier one. Any total order would make the choice
+    -- deterministic; this one makes it the annotation a reader would say the
+    -- finding belongs to.
+    rank :: Finding -> (Int, AnnotationFact) -> (Int, Int, Loc)
+    rank f (_, a) =
+      ( specificity (annotationFactPrecision a),
+        abs (locLine (spanStart (annotationFactSpan a)) - locLine (spanStart (findingSpan f))),
+        spanStart (annotationFactSpan a)
+      )
+
+    specificity :: AnnotationPrecision -> Int
+    specificity p = case p of
+      PrecisionStatement _ -> 0
+      PrecisionDecl -> 1
+      PrecisionFile -> 2
 
 -- | Directly above the code the finding is about, below any comment already
 -- sitting there.

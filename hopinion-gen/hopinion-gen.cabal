@@ -64,6 +64,9 @@ extra-source-files:
     test/fixtures/hs~genvalid-in-gen-package/good/thing-gen/thing-gen.cabal
     test/fixtures/hs~genvalid-in-gen-package/good/thing/src/Thing.hs
     test/fixtures/hs~genvalid-in-gen-package/good/thing/thing.cabal
+    test/fixtures/self-weeding/thing/src/Orphan.hs
+    test/fixtures/self-weeding/thing/src/Thing.hs
+    test/fixtures/self-weeding/thing/thing.cabal
     test/fixtures/test~genvalidspec-per-genvalid/bad/lonely/lonely.cabal
     test/fixtures/test~genvalidspec-per-genvalid/bad/lonely/src/Lonely.hs
     test/fixtures/test~genvalidspec-per-genvalid/bad/thing-gen/src/Thing/Gen.hs
