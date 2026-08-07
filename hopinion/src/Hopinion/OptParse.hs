@@ -68,17 +68,20 @@ parseSettings = withoutConfig $ do
 parseDispatch :: Parser Dispatch
 parseDispatch =
   commands
-    [ command "check" "Check a whole project in one process" parseCheck,
+    [ command "check" "Check a whole project in one process" (parseRepository DispatchCheck),
       command "module" "Check one module, for an editor or for debugging" parseModule,
       command "package" "Check one package and write its facts" parsePackage,
       command "project" "Check a project from package facts alone" parseProject,
-      command "annotate" "Insert a suppression for every current finding" parseAnnotate,
+      command "annotate" "Insert a suppression for every current finding" (parseRepository DispatchAnnotate),
       command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
       command "explain" "Print a rule's text and where it comes from" parseExplain
     ]
 
-parseCheck :: Parser Dispatch
-parseCheck = do
+-- | Both commands take a repository and nothing else. The prefix is empty
+-- because a repository is what reported paths are already relative to; only a
+-- build that sees one package's subtree in isolation needs one.
+parseRepository :: (SourceRoot -> Dispatch) -> Parser Dispatch
+parseRepository f = do
   dir <-
     setting
       [ help "The repository root",
@@ -87,19 +90,7 @@ parseCheck = do
         metavar "DIR",
         value "."
       ]
-  pure (DispatchCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
-
-parseAnnotate :: Parser Dispatch
-parseAnnotate = do
-  dir <-
-    setting
-      [ help "The repository root",
-        reader str,
-        argument,
-        metavar "DIR",
-        value "."
-      ]
-  pure (DispatchAnnotate SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
+  pure (f SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
 
 parsePackage :: Parser Dispatch
 parsePackage = do

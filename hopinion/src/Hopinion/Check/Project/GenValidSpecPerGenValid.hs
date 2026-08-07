@@ -3,6 +3,7 @@
 -- | [check:ref GenValidSpecPerGenValid]
 module Hopinion.Check.Project.GenValidSpecPerGenValid (rule) where
 
+import Data.List (partition)
 import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -37,7 +38,7 @@ check index = mconcat (map perPackage (M.elems (projectIndexPackages index)))
     perPackage :: PackageFacts -> CheckResult
     perPackage pf =
       let libModules = [m | m <- packageFactsModules pf, moduleFactsComponent m == ComponentLib]
-          (splicing, readable) = span' libModules
+          (splicing, readable) = partitionBySplicing libModules
        in mconcat (map (abstain AbstainedTemplateHaskell . moduleSpan) splicing)
             <> case testHomeOf index pf of
               NoGenPackage ->
@@ -51,11 +52,11 @@ check index = mconcat (map perPackage (M.elems (projectIndexPackages index)))
                 let tested = testedTypes (projectIndexTestModules index gen)
                  in findingsResult (concatMap (unmetIn tested) readable)
 
-    span' :: [ModuleFacts] -> ([ModuleFacts], [ModuleFacts])
-    span' ms =
-      ( [m | m <- ms, moduleFactsTemplateHaskell m == UsesTemplateHaskell],
-        [m | m <- ms, moduleFactsTemplateHaskell m == NoTemplateHaskell]
-      )
+    -- Splicing modules first, the rest second. A closed two-constructor type
+    -- means this is a partition rather than a filter and its complement.
+    partitionBySplicing :: [ModuleFacts] -> ([ModuleFacts], [ModuleFacts])
+    partitionBySplicing =
+      partition ((== UsesTemplateHaskell) . moduleFactsTemplateHaskell)
 
     unmetIn :: S.Set TypeHead -> ModuleFacts -> [Finding]
     unmetIn tested mf =
