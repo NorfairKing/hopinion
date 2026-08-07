@@ -52,11 +52,11 @@ emit settings report = do
 renderComment :: CommentFact -> T.Text
 renderComment cf =
   T.concat
-    [ relPathText (locFile (spanStart (commentFactSpan cf))),
+    [ relPathText (spanFile (commentFactSpan cf)),
       ":",
-      T.pack (show (locLine (spanStart (commentFactSpan cf)))),
+      T.pack (show (positionLine (spanStart (commentFactSpan cf)))),
       ":",
-      T.pack (show (locCol (spanStart (commentFactSpan cf)))),
+      T.pack (show (positionCol (spanStart (commentFactSpan cf)))),
       ": ",
       T.pack (show (commentFactStyle cf)),
       " ",

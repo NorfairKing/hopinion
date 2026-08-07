@@ -67,7 +67,7 @@ extractModuleFacts input parsed =
 -- | A module that did not parse still produces facts, because the project
 -- layer has to treat the failure as an error rather than as a module with no
 -- declarations.
-failedModuleFacts :: ExtractInput -> Loc -> Text -> ModuleFacts
+failedModuleFacts :: ExtractInput -> Position -> Text -> ModuleFacts
 failedModuleFacts input errLoc errMsg =
   ModuleFacts
     { moduleFactsModule = extractInputModule input,
@@ -91,14 +91,11 @@ spanOfSrcSpan :: RelPath -> SrcLoc.SrcSpan -> Span
 spanOfSrcSpan rp s = case s of
   SrcLoc.RealSrcSpan rss _ ->
     Span
-      { spanStart =
-          Loc {locFile = rp, locLine = SrcLoc.srcSpanStartLine rss, locCol = SrcLoc.srcSpanStartCol rss},
-        spanEnd =
-          Loc {locFile = rp, locLine = SrcLoc.srcSpanEndLine rss, locCol = SrcLoc.srcSpanEndCol rss}
+      { spanFile = rp,
+        spanStart = Position {positionLine = SrcLoc.srcSpanStartLine rss, positionCol = SrcLoc.srcSpanStartCol rss},
+        spanEnd = Position {positionLine = SrcLoc.srcSpanEndLine rss, positionCol = SrcLoc.srcSpanEndCol rss}
       }
-  SrcLoc.UnhelpfulSpan _ ->
-    let l = Loc {locFile = rp, locLine = 0, locCol = 0}
-     in Span {spanStart = l, spanEnd = l}
+  SrcLoc.UnhelpfulSpan _ -> wholeFileSpan rp
 
 rdrText :: Rdr.RdrName -> Text
 rdrText = T.pack . Occ.occNameString . Rdr.rdrNameOcc

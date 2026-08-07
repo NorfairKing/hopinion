@@ -5,12 +5,11 @@
             "statement": {
                 "end": {
                     "col": 12,
-                    "file": "test/fixtures/attachment/03-above-let-in-do.hs",
                     "line": 6
                 },
+                "file": "test/fixtures/attachment/03-above-let-in-do.hs",
                 "start": {
                     "col": 1,
-                    "file": "test/fixtures/attachment/03-above-let-in-do.hs",
                     "line": 5
                 }
             }
@@ -18,12 +17,11 @@
         "span": {
             "end": {
                 "col": 33,
-                "file": "test/fixtures/attachment/03-above-let-in-do.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/03-above-let-in-do.hs",
             "start": {
                 "col": 3,
-                "file": "test/fixtures/attachment/03-above-let-in-do.hs",
                 "line": 5
             }
         },

@@ -18,9 +18,10 @@ module Hopinion.Facts
     NonEmptyText,
     nonEmptyText,
     nonEmptyTextText,
-    Loc (..),
+    Position (..),
     Span (..),
     spanContains,
+    wholeFileSpan,
     ScopeKey (..),
     scopeKeyModule,
     ComponentKind (..),
@@ -139,27 +140,33 @@ instance HasCodec NonEmptyText where
         nonEmptyTextText
         codec
 
-data Loc = Loc
-  { locFile :: !RelPath,
-    locLine :: !Int,
-    locCol :: !Int
+data Position = Position
+  { positionLine :: !Int,
+    positionCol :: !Int
   }
   deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Loc)
+  deriving (FromJSON, ToJSON) via (Autodocodec Position)
 
-instance Validity Loc
+instance Validity Position
 
-instance HasCodec Loc where
+instance HasCodec Position where
   codec =
-    object "Loc" $
-      Loc
-        <$> requiredField "file" "repo-relative path" .= locFile
-        <*> requiredField "line" "one-based line" .= locLine
-        <*> requiredField "col" "one-based column" .= locCol
+    object "Position" $
+      Position
+        <$> requiredField "line" "one-based line" .= positionLine
+        <*> requiredField "col" "one-based column" .= positionCol
 
+-- | A range in one file.
+--
+-- The file is on the span rather than on each end. Both ends are always in the
+-- same file, so carrying it twice made a disagreement between them
+-- representable without making it mean anything, and it was most of what the
+-- fact files weighed: a package's facts were larger than the source they
+-- summarise, and over a third of that was one path written out again and again.
 data Span = Span
-  { spanStart :: !Loc,
-    spanEnd :: !Loc
+  { spanFile :: !RelPath,
+    spanStart :: !Position,
+    spanEnd :: !Position
   }
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec Span)
@@ -170,18 +177,23 @@ instance HasCodec Span where
   codec =
     object "Span" $
       Span
-        <$> requiredField "start" "inclusive start" .= spanStart
+        <$> requiredField "file" "repo-relative path" .= spanFile
+        <*> requiredField "start" "inclusive start" .= spanStart
         <*> requiredField "end" "exclusive end" .= spanEnd
 
--- | Containment ignores the file, since a caller only ever compares spans it
--- already knows to be in the same module.
+-- | One span inside another, in the same file.
 spanContains :: Span -> Span -> Bool
 spanContains outer inner =
-  key (spanStart outer) <= key (spanStart inner)
-    && key (spanEnd inner) <= key (spanEnd outer)
-  where
-    key :: Loc -> (Int, Int)
-    key l = (locLine l, locCol l)
+  spanFile outer == spanFile inner
+    && spanStart outer <= spanStart inner
+    && spanEnd inner <= spanEnd outer
+
+-- | A whole file, for a finding whose subject is the file rather than anything
+-- in it.
+wholeFileSpan :: RelPath -> Span
+wholeFileSpan rp =
+  let start = Position {positionLine = 1, positionCol = 1}
+   in Span {spanFile = rp, spanStart = start, spanEnd = start}
 
 -- | Coarse and portable across the fact boundary. Deliberately no
 -- statement-level variant: a portable statement address would have to be an
@@ -237,7 +249,7 @@ instance HasCodec ComponentKind where
 -- declarations.
 data ParseOutcome
   = ParsedOk
-  | ParseFailed !Loc !Text
+  | ParseFailed !Position !Text
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ParseOutcome)
 

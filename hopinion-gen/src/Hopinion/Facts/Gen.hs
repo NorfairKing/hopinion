@@ -43,7 +43,7 @@ instance GenValid NonEmptyText where
       Nothing -> genValid
   shrinkValid _ = []
 
-instance GenValid Loc
+instance GenValid Position
 
 instance GenValid Span
 

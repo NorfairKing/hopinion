@@ -4,12 +4,11 @@
         "span": {
             "end": {
                 "col": 21,
-                "file": "test/fixtures/attachment/10-section-in-export-list.hs",
                 "line": 2
             },
+            "file": "test/fixtures/attachment/10-section-in-export-list.hs",
             "start": {
                 "col": 5,
-                "file": "test/fixtures/attachment/10-section-in-export-list.hs",
                 "line": 2
             }
         },

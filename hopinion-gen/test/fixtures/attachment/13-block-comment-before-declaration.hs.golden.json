@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 23,
-                "file": "test/fixtures/attachment/13-block-comment-before-declaration.hs",
                 "line": 3
             },
+            "file": "test/fixtures/attachment/13-block-comment-before-declaration.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/13-block-comment-before-declaration.hs",
                 "line": 3
             }
         },

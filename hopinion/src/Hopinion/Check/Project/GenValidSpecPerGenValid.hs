@@ -107,5 +107,4 @@ testedTypes mfs =
 
 packageSpan :: PackageFacts -> Span
 packageSpan pf =
-  let l = Loc {locFile = packageFactsDir pf, locLine = 1, locCol = 1}
-   in Span {spanStart = l, spanEnd = l}
+  wholeFileSpan (packageFactsDir pf)

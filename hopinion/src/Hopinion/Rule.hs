@@ -123,5 +123,4 @@ scopeOfComment mk cf =
 -- subject is the module rather than anything inside it.
 moduleSpan :: ModuleFacts -> Span
 moduleSpan mf =
-  let l = Loc {locFile = moduleFactsPath mf, locLine = 1, locCol = 1}
-   in Span {spanStart = l, spanEnd = l}
+  wholeFileSpan (moduleFactsPath mf)

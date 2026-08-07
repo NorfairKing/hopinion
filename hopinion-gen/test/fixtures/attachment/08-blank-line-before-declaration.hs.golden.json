@@ -4,12 +4,11 @@
         "span": {
             "end": {
                 "col": 48,
-                "file": "test/fixtures/attachment/08-blank-line-before-declaration.hs",
                 "line": 3
             },
+            "file": "test/fixtures/attachment/08-blank-line-before-declaration.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/08-blank-line-before-declaration.hs",
                 "line": 3
             }
         },

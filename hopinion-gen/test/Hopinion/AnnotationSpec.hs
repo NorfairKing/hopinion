@@ -104,7 +104,7 @@ spec = do
 
     it "reports a suppression in a file no component claims" $ do
       report <- runCheck (rootAt selfWeedingFixture)
-      map (relPathText . locFile . spanStart . annotationProblemSpan) (runReportProblems report)
+      map (relPathText . spanFile . annotationProblemSpan) (runReportProblems report)
         `shouldContain` ["thing/src/Orphan.hs"]
 
   describe "annotate" $ do
@@ -162,14 +162,14 @@ selfWeedingFixture = "test/fixtures/self-weeding"
 unusedLinesIn :: FilePath -> IO [Int]
 unusedLinesIn dir = do
   report <- runCheck (rootAt dir)
-  pure (map (locLine . spanStart . annotationFactSpan) (runReportUnused report))
+  pure (map (positionLine . spanStart . annotationFactSpan) (runReportUnused report))
 
 -- | The lines the comments that meant to be suppressions and are not are
 -- written on.
 problemsIn :: FilePath -> IO [Int]
 problemsIn dir = do
   report <- runCheck (rootAt dir)
-  pure (map (locLine . spanStart . annotationProblemSpan) (runReportProblems report))
+  pure (map (positionLine . spanStart . annotationProblemSpan) (runReportProblems report))
 
 rootAt :: FilePath -> SourceRoot
 rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
@@ -188,8 +188,8 @@ fixtureModule = ModuleKey "Thing"
 
 spanAt :: Int -> Span
 spanAt line =
-  let l = Loc {locFile = RelPath "thing/src/Thing.hs", locLine = line, locCol = 1}
-   in Span {spanStart = l, spanEnd = l}
+  let p = Position {positionLine = line, positionCol = 1}
+   in Span {spanFile = RelPath "thing/src/Thing.hs", spanStart = p, spanEnd = p}
 
 parsed :: Text -> Either Text AnnotationFact
 parsed = parsedIn StyleLine

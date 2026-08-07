@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 26,
-                "file": "test/fixtures/attachment/16-haddock-style-change.hs",
                 "line": 3
             },
+            "file": "test/fixtures/attachment/16-haddock-style-change.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/16-haddock-style-change.hs",
                 "line": 3
             }
         },
@@ -25,12 +24,11 @@
         "span": {
             "end": {
                 "col": 26,
-                "file": "test/fixtures/attachment/16-haddock-style-change.hs",
                 "line": 4
             },
+            "file": "test/fixtures/attachment/16-haddock-style-change.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/16-haddock-style-change.hs",
                 "line": 4
             }
         },

@@ -11,20 +11,27 @@ flags.
 newtype RelPath = RelPath Text          -- always repo-relative, never absolute
 newtype ModuleKey = ModuleKey Text      -- "NixCI.Common.Slug"
 
-data Loc = Loc
-  { locFile :: !RelPath
-  , locLine :: !Int
-  , locCol :: !Int
+data Position = Position
+  { positionLine :: !Int
+  , positionCol :: !Int
   }
 
 data Span = Span
-  { spanStart :: !Loc
-  , spanEnd :: !Loc
+  { spanFile :: !RelPath
+  , spanStart :: !Position
+  , spanEnd :: !Position
   }
 ```
 
 Own types rather than `ghc-lib-parser`'s `SrcSpan`, because these are serialised
 and must not carry a GHC-version-dependent shape across the fact boundary.
+
+The file is on the span rather than on each end, which an earlier draft had the
+other way round. Both ends of a span are always in the same file, so carrying it
+twice made a disagreement between them representable without making it mean
+anything, and it was most of what the fact files weighed: nix-ci-leader's facts
+came to 2.8 MB against 1.8 MB of source, and moving the path up shrank them by
+21 percent without dropping a single fact.
 
 ## Rules
 

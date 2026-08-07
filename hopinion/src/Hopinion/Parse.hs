@@ -82,7 +82,7 @@ data ParsedModule = ParsedModule
     parsedModuleExportListSpan :: !(Maybe Span)
   }
 
-parseHaskellModule :: ParseInput -> IO (Either (Loc, Text) ParsedModule)
+parseHaskellModule :: ParseInput -> IO (Either (Position, Text) ParsedModule)
 parseHaskellModule input = do
   let rp = parseInputRelPath input
   let src = parseInputSource input
@@ -93,18 +93,18 @@ parseHaskellModule input = do
       (parseInputFile input)
       src
   case eFlags of
-    Left err -> pure (Left (startOfFile rp, T.pack err))
+    Left err -> pure (Left (startOfFile, T.pack err))
     Right flags -> do
       let effective = if xopt LangExt.Cpp flags then blankCppDirectives src else src
       let opts = initParserOpts flags
       let buf = SB.stringToStringBuffer effective
       let startLoc = mkRealSrcLoc (mkFastString (parseInputFile input)) 1 1
       case lexTokenStream opts buf startLoc of
-        PFailed pst -> pure (Left (lexerLoc rp pst, "Failed to lex the module."))
+        PFailed pst -> pure (Left (lexerPosition pst, "Failed to lex the module."))
         POk _ toks -> do
           let located = [(t, sp) | L s t <- toks, Just sp <- [toSpan rp s]]
           case ExParser.parseFile (parseInputFile input) flags effective of
-            PFailed pst -> pure (Left (lexerLoc rp pst, "Failed to parse the module."))
+            PFailed pst -> pure (Left (lexerPosition pst, "Failed to parse the module."))
             POk _ ast ->
               pure
                 ( Right
@@ -176,16 +176,15 @@ extensionsOf :: DynFlags -> S.Set Text
 extensionsOf flags =
   S.fromList (map (T.pack . show) (EnumSet.toList (extensionFlags flags) :: [LangExt.Extension]))
 
-startOfFile :: RelPath -> Loc
-startOfFile rp = Loc {locFile = rp, locLine = 1, locCol = 1}
+startOfFile :: Position
+startOfFile = Position {positionLine = 1, positionCol = 1}
 
-lexerLoc :: RelPath -> PState -> Loc
-lexerLoc rp pst =
+lexerPosition :: PState -> Position
+lexerPosition pst =
   let rsl = SrcLoc.psRealLoc (loc pst)
-   in Loc
-        { locFile = rp,
-          locLine = SrcLoc.srcLocLine rsl,
-          locCol = SrcLoc.srcLocCol rsl
+   in Position
+        { positionLine = SrcLoc.srcLocLine rsl,
+          positionCol = SrcLoc.srcLocCol rsl
         }
 
 toSpan :: RelPath -> SrcLoc.SrcSpan -> Maybe Span
@@ -196,8 +195,9 @@ toSpan rp s = case s of
 realToSpan :: RelPath -> RealSrcSpan -> Span
 realToSpan rp rss =
   Span
-    { spanStart = Loc {locFile = rp, locLine = srcSpanStartLine rss, locCol = srcSpanStartCol rss},
-      spanEnd = Loc {locFile = rp, locLine = srcSpanEndLine rss, locCol = srcSpanEndCol rss}
+    { spanFile = rp,
+      spanStart = Position {positionLine = srcSpanStartLine rss, positionCol = srcSpanStartCol rss},
+      spanEnd = Position {positionLine = srcSpanEndLine rss, positionCol = srcSpanEndCol rss}
     }
 
 commentsOf :: [(Token, Span)] -> [RawComment]
@@ -265,7 +265,7 @@ fsText = T.pack . unpackFS
 
 headerLineOf :: [(Token, Span)] -> Maybe Int
 headerLineOf toks = case [sp | (ITmodule, sp) <- toks] of
-  (sp : _) -> Just (locLine (spanStart sp))
+  (sp : _) -> Just (positionLine (spanStart sp))
   [] -> Nothing
 
 -- | From the first paren after the module header to its match. Taken from the
@@ -281,7 +281,7 @@ exportListSpanOf toks =
         ((_, openSpan) : inside) ->
           case closeOf (0 :: Int) inside of
             Nothing -> Nothing
-            Just closeSpan -> Just Span {spanStart = spanStart openSpan, spanEnd = spanEnd closeSpan}
+            Just closeSpan -> Just openSpan {spanEnd = spanEnd closeSpan}
   where
     isModule = \case
       ITmodule -> True

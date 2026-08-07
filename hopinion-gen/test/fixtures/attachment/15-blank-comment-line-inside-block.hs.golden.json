@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 25,
-                "file": "test/fixtures/attachment/15-blank-comment-line-inside-block.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/15-blank-comment-line-inside-block.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/15-blank-comment-line-inside-block.hs",
                 "line": 3
             }
         },

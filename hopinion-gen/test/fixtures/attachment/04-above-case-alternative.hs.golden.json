@@ -5,12 +5,11 @@
             "statement": {
                 "end": {
                     "col": 14,
-                    "file": "test/fixtures/attachment/04-above-case-alternative.hs",
                     "line": 6
                 },
+                "file": "test/fixtures/attachment/04-above-case-alternative.hs",
                 "start": {
                     "col": 1,
-                    "file": "test/fixtures/attachment/04-above-case-alternative.hs",
                     "line": 5
                 }
             }
@@ -18,12 +17,11 @@
         "span": {
             "end": {
                 "col": 22,
-                "file": "test/fixtures/attachment/04-above-case-alternative.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/04-above-case-alternative.hs",
             "start": {
                 "col": 3,
-                "file": "test/fixtures/attachment/04-above-case-alternative.hs",
                 "line": 5
             }
         },

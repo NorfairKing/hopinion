@@ -139,7 +139,7 @@ runAnnotate :: SourceRoot -> IO (RunReport, Int)
 runAnnotate root = do
   report <- runCheck root
   let findings = runReportFindings report
-  let files = nub (map (relPathText . locFile . spanStart . findingSpan) findings)
+  let files = nub (map (relPathText . spanFile . findingSpan) findings)
   inserted <- traverse (annotateFile root findings) files
   pure (report, sum inserted)
 
@@ -157,7 +157,7 @@ annotateFile root findings relFile = do
   -- annotate is a development command run at a repository root, where reported
   -- paths are already relative to that root.
   let path = sourceRootDir root </> T.unpack relFile
-  let mine = [f | f <- findings, relPathText (locFile (spanStart (findingSpan f))) == relFile]
+  let mine = [f | f <- findings, relPathText (spanFile (findingSpan f)) == relFile]
   raw <- BS.readFile path
   let byteLines = splitOnNewline raw
   let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
@@ -347,14 +347,10 @@ strayAnnotationsIn root pm = do
       contents <- readSource file
       pure
         [ AnnotationProblem
-            { annotationProblemSpan = wholeFile (relPathIn root file),
+            { annotationProblemSpan = wholeFileSpan (relPathIn root file),
               annotationProblemMessage =
                 "This file is in no cabal component, so no suppression in it is ever judged. \
                 \Add the module to its component, or delete the file."
             }
         | T.isInfixOf "[allow:" contents
         ]
-
-    wholeFile rp =
-      let l = Loc {locFile = rp, locLine = 1, locCol = 1}
-       in Span {spanStart = l, spanEnd = l}

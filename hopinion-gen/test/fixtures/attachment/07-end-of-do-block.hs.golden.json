@@ -5,12 +5,11 @@
             "statement": {
                 "end": {
                     "col": 19,
-                    "file": "test/fixtures/attachment/07-end-of-do-block.hs",
                     "line": 5
                 },
+                "file": "test/fixtures/attachment/07-end-of-do-block.hs",
                 "start": {
                     "col": 1,
-                    "file": "test/fixtures/attachment/07-end-of-do-block.hs",
                     "line": 5
                 }
             }
@@ -18,12 +17,11 @@
         "span": {
             "end": {
                 "col": 27,
-                "file": "test/fixtures/attachment/07-end-of-do-block.hs",
                 "line": 6
             },
+            "file": "test/fixtures/attachment/07-end-of-do-block.hs",
             "start": {
                 "col": 3,
-                "file": "test/fixtures/attachment/07-end-of-do-block.hs",
                 "line": 6
             }
         },

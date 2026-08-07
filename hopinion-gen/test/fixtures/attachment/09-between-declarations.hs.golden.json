@@ -4,12 +4,11 @@
         "span": {
             "end": {
                 "col": 50,
-                "file": "test/fixtures/attachment/09-between-declarations.hs",
                 "line": 6
             },
+            "file": "test/fixtures/attachment/09-between-declarations.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/09-between-declarations.hs",
                 "line": 6
             }
         },

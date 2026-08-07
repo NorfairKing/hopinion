@@ -4,12 +4,11 @@
         "span": {
             "end": {
                 "col": 36,
-                "file": "test/fixtures/attachment/20-end-of-file.hs",
                 "line": 6
             },
+            "file": "test/fixtures/attachment/20-end-of-file.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/20-end-of-file.hs",
                 "line": 6
             }
         },

@@ -5,12 +5,11 @@
             "statement": {
                 "end": {
                     "col": 4,
-                    "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
                     "line": 6
                 },
+                "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
                 "start": {
                     "col": 1,
-                    "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
                     "line": 5
                 }
             }
@@ -18,12 +17,11 @@
         "span": {
             "end": {
                 "col": 26,
-                "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
             "start": {
                 "col": 3,
-                "file": "test/fixtures/attachment/14-postfix-on-record-field.hs",
                 "line": 5
             }
         },

@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 38,
-                "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
                 "line": 3
             },
+            "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
                 "line": 3
             }
         },
@@ -25,12 +24,11 @@
         "span": {
             "end": {
                 "col": 23,
-                "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/02-between-signature-and-binding.hs",
                 "line": 5
             }
         },

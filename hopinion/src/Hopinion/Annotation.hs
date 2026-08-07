@@ -159,10 +159,10 @@ applySuppression annotations findings =
     -- nearest, then the earlier one. Any total order would make the choice
     -- deterministic; this one makes it the annotation a reader would say the
     -- finding belongs to.
-    rank :: Finding -> (Int, AnnotationFact) -> (Int, Int, Loc)
+    rank :: Finding -> (Int, AnnotationFact) -> (Int, Int, Position)
     rank f (_, a) =
       ( specificity (annotationFactPrecision a),
-        abs (locLine (spanStart (annotationFactSpan a)) - locLine (spanStart (findingSpan f))),
+        abs (positionLine (spanStart (annotationFactSpan a)) - positionLine (spanStart (findingSpan f))),
         spanStart (annotationFactSpan a)
       )
 
@@ -180,12 +180,12 @@ applySuppression annotations findings =
 -- Inserting at the finding's own line lands the annotation between an
 -- existing Haddock comment and its declaration, which ormolu leaves alone.
 insertionLineFor :: [Text] -> Span -> Int
-insertionLineFor ls sp = go (locLine (spanStart sp))
+insertionLineFor ls sp = go (positionLine (spanStart sp))
   where
     lineMap = M.fromList (zip [(1 :: Int) ..] ls)
     lastLine = maybe 0 fst (M.lookupMax lineMap)
     go n
-      | n > lastLine = locLine (spanStart sp)
+      | n > lastLine = positionLine (spanStart sp)
       | otherwise = case M.lookup n lineMap of
           Just line | isCommentOnly line -> go (n + 1)
           _ -> n

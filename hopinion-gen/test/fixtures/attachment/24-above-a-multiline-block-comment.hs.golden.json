@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 33,
-                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
                 "line": 3
             },
+            "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
                 "line": 3
             }
         },
@@ -25,12 +24,11 @@
         "span": {
             "end": {
                 "col": 37,
-                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
                 "line": 5
             },
+            "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
             "start": {
                 "col": 1,
-                "file": "test/fixtures/attachment/24-above-a-multiline-block-comment.hs",
                 "line": 4
             }
         },

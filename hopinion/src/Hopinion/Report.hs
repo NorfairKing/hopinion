@@ -92,13 +92,13 @@ renderFailure t = [T.concat ["hopinion: ", t]]
 
 renderProblem :: AnnotationProblem -> [Text]
 renderProblem p =
-  [ T.concat [renderLoc (spanStart (annotationProblemSpan p)), ": suppression"],
+  [ T.concat [renderLoc (annotationProblemSpan p), ": suppression"],
     T.concat ["  ", annotationProblemMessage p]
   ]
 
 renderFinding :: Finding -> [Text]
 renderFinding f =
-  [ T.concat [renderLoc (spanStart (findingSpan f)), ": ", ruleIdText (findingRule f)],
+  [ T.concat [renderLoc (findingSpan f), ": ", ruleIdText (findingRule f)],
     T.concat ["  ", findingMessage f],
     "  To suppress, put this against the code it concerns and say why:",
     T.concat ["    -- [allow:", ruleIdText (findingRule f), "]"]
@@ -106,14 +106,14 @@ renderFinding f =
 
 renderUnused :: AnnotationFact -> [Text]
 renderUnused a =
-  [ T.concat [renderLoc (spanStart (annotationFactSpan a)), ": unused suppression"],
+  [ T.concat [renderLoc (annotationFactSpan a), ": unused suppression"],
     T.concat ["  [allow:", ruleIdText (annotationFactRule a), "] suppresses nothing. Remove it."]
   ]
 
 renderOverBroad :: (AnnotationFact, Int) -> [Text]
 renderOverBroad (a, n) =
   [ T.concat
-      [ renderLoc (spanStart (annotationFactSpan a)),
+      [ renderLoc (annotationFactSpan a),
         ": [allow:",
         ruleIdText (annotationFactRule a),
         "] suppresses ",
@@ -123,14 +123,14 @@ renderOverBroad (a, n) =
     "  Place it on the statement instead, or fix one of them."
   ]
 
-renderLoc :: Loc -> Text
-renderLoc l =
+renderLoc :: Span -> Text
+renderLoc sp =
   T.concat
-    [ relPathText (locFile l),
+    [ relPathText (spanFile sp),
       ":",
-      T.pack (show (locLine l)),
+      T.pack (show (positionLine (spanStart sp))),
       ":",
-      T.pack (show (locCol l))
+      T.pack (show (positionCol (spanStart sp)))
     ]
 
 -- | Abstention counts are the measurement that says whether a rule needs more

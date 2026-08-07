@@ -83,10 +83,10 @@ mkCommentContext ls comments decls mExportList mHeaderLine =
 commentOnlyLines :: Map Int Text -> RawComment -> Set Int
 commentOnlyLines lineMap rc =
   let sp = rawCommentSpan rc
-      firstLine = locLine (spanStart sp)
-      lastLine = locLine (spanEnd sp)
-      before = T.take (locCol (spanStart sp) - 1) (lineOf firstLine)
-      after = T.drop (locCol (spanEnd sp) - 1) (lineOf lastLine)
+      firstLine = positionLine (spanStart sp)
+      lastLine = positionLine (spanEnd sp)
+      before = T.take (positionCol (spanStart sp) - 1) (lineOf firstLine)
+      after = T.drop (positionCol (spanEnd sp) - 1) (lineOf lastLine)
       lineOf n = M.findWithDefault "" n lineMap
       -- Clamped to the file. A span is only ever as long as the module it came
       -- from, but building a set from the span's own arithmetic would make the
@@ -178,8 +178,8 @@ commentBlocks ctx = map toBlock . group . map withTrailing
     continues (firstC, _) (prevC, prevT) (nextC, nextT) =
       prevT == OnItsOwnLines
         && nextT == OnItsOwnLines
-        && locLine (spanEnd (rawCommentSpan prevC)) + 1 == locLine (spanStart (rawCommentSpan nextC))
-        && locCol (spanStart (rawCommentSpan prevC)) == locCol (spanStart (rawCommentSpan nextC))
+        && positionLine (spanEnd (rawCommentSpan prevC)) + 1 == positionLine (spanStart (rawCommentSpan nextC))
+        && positionCol (spanStart (rawCommentSpan prevC)) == positionCol (spanStart (rawCommentSpan nextC))
         && commentStyleOf (rawCommentText prevC) == commentStyleOf (rawCommentText nextC)
         && not (isSuppression (rawCommentText nextC))
         && not (endsSuppression firstC prevC)
@@ -203,7 +203,8 @@ commentBlocks ctx = map toBlock . group . map withTrailing
             { commentBlockComments = cs,
               commentBlockSpan =
                 Span
-                  { spanStart = start,
+                  { spanFile = spanFile (rawCommentSpan firstComment),
+                    spanStart = start,
                     spanEnd = foldl (\acc rc -> max acc (spanEnd (rawCommentSpan rc))) start cs
                   },
               commentBlockStyle = commentStyleOf (rawCommentText firstComment),
@@ -213,8 +214,8 @@ commentBlocks ctx = map toBlock . group . map withTrailing
 
 hasCodeBefore :: CommentContext -> RawComment -> Bool
 hasCodeBefore ctx rc =
-  let l = locLine (spanStart (rawCommentSpan rc))
-      c = locCol (spanStart (rawCommentSpan rc))
+  let l = positionLine (spanStart (rawCommentSpan rc))
+      c = positionCol (spanStart (rawCommentSpan rc))
    in case lineAt ctx l of
         Nothing -> False
         Just line -> not (T.null (T.strip (T.take (c - 1) line)))
@@ -302,11 +303,11 @@ attachComments ctx rcs = map toFact (commentBlocks ctx rcs)
       Nothing -> False
       Just h -> endLine b < h
 
-    startLine b = locLine (spanStart (commentBlockSpan b))
-    endLine b = locLine (spanEnd (commentBlockSpan b))
+    startLine b = positionLine (spanStart (commentBlockSpan b))
+    endLine b = positionLine (spanEnd (commentBlockSpan b))
 
 endsOnLine :: Span -> Int -> Bool
-endsOnLine sp l = locLine (spanStart sp) == l && locLine (spanEnd sp) <= l
+endsOnLine sp l = positionLine (spanStart sp) == l && positionLine (spanEnd sp) <= l
 
 -- | The first line after @from@ that carries code. Comment-only lines are
 -- skipped, since another comment block between a comment and its subject does
@@ -339,7 +340,7 @@ blankBetween ctx from to = any isBlank [from + 1 .. to - 1]
 
 topLevelDeclStartingAt :: CommentContext -> Int -> Maybe DeclFact
 topLevelDeclStartingAt ctx l =
-  case [d | d <- commentContextDecls ctx, locLine (spanStart (declFactSpan d)) == l] of
+  case [d | d <- commentContextDecls ctx, positionLine (spanStart (declFactSpan d)) == l] of
     (d : _) -> Just d
     [] -> Nothing
 
@@ -358,21 +359,21 @@ enclosingDecl ctx l =
       [] -> Nothing
   where
     spansLine d =
-      locLine (spanStart (declFactSpan d)) <= l
-        && l <= locLine (spanEnd (declFactSpan d))
+      positionLine (spanStart (declFactSpan d)) <= l
+        && l <= positionLine (spanEnd (declFactSpan d))
 
     trailsInto d =
-      locLine (spanEnd (declFactSpan d)) < l
-        && indentOf ctx l >= locCol (spanStart (declFactSpan d))
+      positionLine (spanEnd (declFactSpan d)) < l
+        && indentOf ctx l >= positionCol (spanStart (declFactSpan d))
         && not (any (startsBetween d) (commentContextDecls ctx))
 
     startsBetween d other =
-      let start = locLine (spanStart (declFactSpan other))
-       in locLine (spanEnd (declFactSpan d)) < start && start <= l
+      let start = positionLine (spanStart (declFactSpan other))
+       in positionLine (spanEnd (declFactSpan d)) < start && start <= l
 
 declEndingBefore :: CommentContext -> Int -> Maybe DeclFact
 declEndingBefore ctx l =
-  case reverse [d | d <- commentContextDecls ctx, locLine (spanEnd (declFactSpan d)) < l] of
+  case reverse [d | d <- commentContextDecls ctx, positionLine (spanEnd (declFactSpan d)) < l] of
     (d : _) -> Just d
     [] -> Nothing
 
@@ -383,8 +384,8 @@ declEndingBefore ctx l =
 -- tree path that editing would invalidate.
 statementSpanAt :: CommentContext -> DeclFact -> Int -> Span
 statementSpanAt ctx d l =
-  let file = locFile (spanStart (declFactSpan d))
-      declEnd = locLine (spanEnd (declFactSpan d))
+  let file = spanFile (declFactSpan d)
+      declEnd = positionLine (spanEnd (declFactSpan d))
       indent = indentOf ctx l
       lastLine = go l (l + 1)
       go acc n
@@ -397,8 +398,9 @@ statementSpanAt ctx d l =
               | otherwise -> acc
       endCol = maybe 1 ((+ 1) . T.length) (lineAt ctx lastLine)
    in Span
-        { spanStart = Loc {locFile = file, locLine = firstLine, locCol = 1},
-          spanEnd = Loc {locFile = file, locLine = lastLine, locCol = endCol}
+        { spanFile = file,
+          spanStart = Position {positionLine = firstLine, positionCol = 1},
+          spanEnd = Position {positionLine = lastLine, positionCol = endCol}
         }
   where
     -- The statement starts at the top of the comment run above it, because a

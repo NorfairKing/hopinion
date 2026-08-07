@@ -57,9 +57,9 @@ spec = do
   describe "NonEmptyText" $ do
     genValidSpec @NonEmptyText
     jsonSpec @NonEmptyText
-  describe "Loc" $ do
-    genValidSpec @Loc
-    jsonSpec @Loc
+  describe "Position" $ do
+    genValidSpec @Position
+    jsonSpec @Position
   describe "Span" $ do
     genValidSpec @Span
     jsonSpec @Span

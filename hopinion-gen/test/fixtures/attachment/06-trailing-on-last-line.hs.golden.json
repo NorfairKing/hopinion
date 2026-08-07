@@ -6,12 +6,11 @@
         "span": {
             "end": {
                 "col": 43,
-                "file": "test/fixtures/attachment/06-trailing-on-last-line.hs",
                 "line": 4
             },
+            "file": "test/fixtures/attachment/06-trailing-on-last-line.hs",
             "start": {
                 "col": 19,
-                "file": "test/fixtures/attachment/06-trailing-on-last-line.hs",
                 "line": 4
             }
         },
