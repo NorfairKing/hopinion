@@ -300,3 +300,27 @@ without having measured. Changing one module re-parses one package and re-runs
 the project aggregation, and leaves the other 21 packages cached. The cold run is
 dominated by derivation setup rather than by parsing, which is the arithmetic
 that argued against a per-module derivation and still does.
+
+## Fact size
+
+The third number levels.md asked for before committing to the layout, and the
+one that was wrong. Measured on nix-ci-leader, the largest package: 248 modules,
+1.78 MB of Haskell.
+
+| | Facts | Against source |
+|---|---|---|
+| As first written | 2.80 MB | 157% |
+| File on the span rather than on each end | 2.21 MB | 124% |
+
+levels.md set the test: "if facts approach source size, the serialisation is
+carrying the AST rather than a designed summary". They exceeded it. Over a third
+of the file was one repeated path, because every location carried its own copy
+and a span has two. Both ends of a span are always in the same file, so the
+second copy was never information; it was a disagreement made representable
+without being made meaningful. Moving the path onto the span cut 21 percent
+without dropping a fact.
+
+What remains is comment text and declaration names, which is what a summary of
+comments and declarations is made of. The ratio is still above one because a
+fact file carries every comment's text as well as its position, and the corpus
+is 24 percent comment lines.
