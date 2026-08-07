@@ -64,6 +64,8 @@ extra-source-files:
     test/fixtures/attachment/23-suppression-reason-then-more-comment.hs.golden
     test/fixtures/attachment/24-above-a-multiline-block-comment.hs
     test/fixtures/attachment/24-above-a-multiline-block-comment.hs.golden
+    test/fixtures/attachment/25-section-on-its-own-line-in-export-list.hs
+    test/fixtures/attachment/25-section-on-its-own-line-in-export-list.hs.golden
     test/fixtures/CommentBareTodo/bad.hs
     test/fixtures/CommentBareTodo/good.hs
     test/fixtures/HsGenValidInGenPackage/bad/thing-gen/src/Thing/Gen.hs

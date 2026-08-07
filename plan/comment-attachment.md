@@ -39,6 +39,12 @@ indentation and no blank source line intervenes. A `--` line with no text stays
 inside the block, since the corpus has 1,352 of them and they are paragraph
 breaks rather than terminators.
 
+A suppression is the one exception, in both directions: its marker starts a
+block, and an empty `--` line ends one. That is what gives a suppression's
+reason a terminator, and it is what keeps a comment written under a suppression
+a comment that rules can still see. Ordinary prose keeps its paragraph breaks.
+See annotations.md.
+
 A trailing comment is always its own block, never joined to the block on the next
 line, because it belongs to the code on its own line.
 
@@ -51,12 +57,12 @@ and merging them would let a Haddock rule read non-Haddock prose.
 For each comment block, in this order. First match wins.
 
 1. **Inside a pragma or a string.** Not a comment. Discard.
-2. **Trailing on a line with code.** `AttachedToStatement` with the span of the
-   code on that line, or `AttachedToDecl` if that line is the whole declaration.
-3. **Inside the export list**, meaning the block's span falls between the module
+2. **Inside the export list**, meaning the block's span falls between the module
    header's opening paren and its closing paren. `AttachedToExportList`. This case
    exists solely because `-- * Section` is correct here and wrong in code, and
    corpus.md showed 172 of 261 regex hits were legitimate export-list headers.
+3. **Trailing on a line with code.** `AttachedToStatement` with the span of the
+   code on that line, or `AttachedToDecl` if that line is the whole declaration.
 4. **Immediately above a top-level declaration**, meaning the next non-blank,
    non-comment line begins that declaration and no blank line separates them.
    `AttachedToDecl`.
@@ -69,6 +75,13 @@ For each comment block, in this order. First match wins.
    statement's span.
 8. **Anything else**, including a block separated by a blank line from everything
    and a block at the end of a file. `Unattached`.
+
+Cases 2 and 3 were the other way round in the first draft, and contact with real
+code swapped them. Written the way ormolu formats an export list, a
+section header shares its line with the opening paren, so testing trailing
+first claimed it and the export-list case never fired for that shape: 18 of
+nix-ci's 106 section headers. Nothing is lost by the swap, because an export
+list holds no statement and no declaration for a trailing comment to attach to.
 
 Two rules that keep this honest:
 
@@ -171,7 +184,8 @@ form of this document:
 7. Comment at the end of a `do` block, attached to nothing below it.
 8. Comment separated by a blank line from the declaration below.
 9. Comment between two declarations, blank lines on both sides.
-10. `-- * Section` inside an export list.
+10. `-- * Section` inside an export list, on its own line and sharing the line
+    with the opening paren.
 11. `-- * Section` at column zero between declarations.
 12. Comment inside a `where` clause.
 13. Block comment `{- -}` before a declaration.

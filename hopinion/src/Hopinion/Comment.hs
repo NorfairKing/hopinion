@@ -241,8 +241,16 @@ attachComments ctx rcs = map toFact (commentBlocks ctx rcs)
     attachmentOf :: CommentBlock -> Attachment
     attachmentOf b
       | commentBlockStyle b == StylePragma = Unattached
-      | commentBlockTrailing b == TrailingCode = trailingAttachment b
+      -- The export list is tested before trailing, which is the other way
+      -- round from the case order in comment-attachment.md. Written the way
+      -- ormolu formats an export list, a section header shares its line with
+      -- the opening paren, so the trailing test claims it first and the one
+      -- constructor that exists to tell a legitimate section header from a
+      -- stray one never fires for it. Nothing is lost by the swap: an export
+      -- list holds no statement and no declaration, so a trailing comment in
+      -- one had nowhere to attach anyway.
       | insideExportList b = AttachedToExportList
+      | commentBlockTrailing b == TrailingCode = trailingAttachment b
       | beforeModuleHeader b = AttachedToFile
       | otherwise = case nextCodeLine ctx (endLine b) of
           Just next
