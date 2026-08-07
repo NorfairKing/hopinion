@@ -1,8 +1,6 @@
 [
     {
-        "attachment": {
-            "kind": "file"
-        },
+        "attachment": "file",
         "span": {
             "end": {
                 "col": 44,

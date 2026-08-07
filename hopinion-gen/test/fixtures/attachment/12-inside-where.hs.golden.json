@@ -2,7 +2,6 @@
     {
         "attachment": {
             "decl": "resolveTarget",
-            "kind": "statement",
             "statement": {
                 "end": {
                     "col": 15,

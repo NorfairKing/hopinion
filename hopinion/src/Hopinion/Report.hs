@@ -23,7 +23,6 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
 import GHC.Generics (Generic)
-import Hopinion.Annotation (adoptionReasonText)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id

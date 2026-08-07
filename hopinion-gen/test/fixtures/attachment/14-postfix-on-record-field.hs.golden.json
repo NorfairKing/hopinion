@@ -2,7 +2,6 @@
     {
         "attachment": {
             "decl": "Config",
-            "kind": "statement",
             "statement": {
                 "end": {
                     "col": 4,

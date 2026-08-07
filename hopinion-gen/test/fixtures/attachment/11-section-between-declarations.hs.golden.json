@@ -1,8 +1,6 @@
 [
     {
-        "attachment": {
-            "kind": "unattached"
-        },
+        "attachment": "unattached",
         "span": {
             "end": {
                 "col": 31,

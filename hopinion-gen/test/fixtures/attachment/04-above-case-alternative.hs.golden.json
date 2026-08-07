@@ -2,7 +2,6 @@
     {
         "attachment": {
             "decl": "describeIt",
-            "kind": "statement",
             "statement": {
                 "end": {
                     "col": 14,

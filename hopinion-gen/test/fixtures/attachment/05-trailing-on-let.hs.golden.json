@@ -2,7 +2,6 @@
     {
         "attachment": {
             "decl": "run",
-            "kind": "statement",
             "statement": {
                 "end": {
                     "col": 37,

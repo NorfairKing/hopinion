@@ -1,8 +1,7 @@
 [
     {
         "attachment": {
-            "decl": "third",
-            "kind": "decl"
+            "decl": "third"
         },
         "span": {
             "end": {
@@ -21,8 +20,7 @@
     },
     {
         "attachment": {
-            "decl": "third",
-            "kind": "decl"
+            "decl": "third"
         },
         "span": {
             "end": {

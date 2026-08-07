@@ -9,8 +9,7 @@
 -- what makes on-by-default plus unlimited local escapes safe: suppressions
 -- cannot accumulate silently.
 module Hopinion.Annotation
-  ( adoptionReasonText,
-    annotationsOf,
+  ( annotationsOf,
     parseAnnotation,
     suppresses,
     Suppression (..),
@@ -32,11 +31,6 @@ import GHC.Generics (Generic)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
-
--- | Fixed, so the adoption-debt meta-check is a pattern match rather than a
--- string comparison scattered around.
-adoptionReasonText :: Text
-adoptionReasonText = "pre-existing at adoption"
 
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than

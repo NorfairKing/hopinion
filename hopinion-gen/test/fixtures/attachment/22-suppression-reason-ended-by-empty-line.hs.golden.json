@@ -1,8 +1,7 @@
 [
     {
         "attachment": {
-            "decl": "second",
-            "kind": "decl"
+            "decl": "second"
         },
         "span": {
             "end": {

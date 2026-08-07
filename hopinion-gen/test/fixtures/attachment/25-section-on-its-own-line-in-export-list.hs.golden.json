@@ -1,8 +1,6 @@
 [
     {
-        "attachment": {
-            "kind": "export-list"
-        },
+        "attachment": "export-list",
         "span": {
             "end": {
                 "col": 21,

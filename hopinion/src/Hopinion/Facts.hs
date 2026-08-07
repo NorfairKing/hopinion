@@ -34,6 +34,8 @@ module Hopinion.Facts
     CommentFact (..),
     AnnotationPrecision (..),
     Reason (..),
+    adoptionReason,
+    adoptionReasonText,
     AnnotationFact (..),
     AnnotationProblem (..),
     TypeAppFact (..),
@@ -244,21 +246,17 @@ instance Validity ParseOutcome
 instance HasCodec ParseOutcome where
   codec =
     named "ParseOutcome" $
-      object "ParseOutcome" $
-        bimapCodec
-          ( \(mLoc, mMsg) -> case (mLoc, mMsg) of
-              (Nothing, Nothing) -> Right ParsedOk
-              (Just l, Just m) -> Right (ParseFailed l m)
-              _ -> Left "a parse failure needs both a location and a message"
-          )
-          ( \case
-              ParsedOk -> (Nothing, Nothing)
-              ParseFailed l m -> (Just l, Just m)
-          )
-          ( (,)
-              <$> optionalField "error-loc" "where the parse failed" .= fst
-              <*> optionalField "error-message" "why the parse failed" .= snd
-          )
+      dimapCodec fromFailure toFailure $
+        maybeCodec $
+          object "ParseFailed" $
+            (,)
+              <$> requiredField "loc" "where the parse failed" .= fst
+              <*> requiredField "message" "why the parse failed" .= snd
+    where
+      fromFailure = maybe ParsedOk (uncurry ParseFailed)
+      toFailure = \case
+        ParsedOk -> Nothing
+        ParseFailed l m -> Just (l, m)
 
 data DeclKind
   = DeclValue
@@ -334,32 +332,24 @@ instance Validity InstanceOrigin
 instance HasCodec InstanceOrigin where
   codec =
     named "InstanceOrigin" $
-      object "InstanceOrigin" $
-        bimapCodec
-          ( \(kind, mVia) -> case (kind :: Text, mVia) of
-              ("instance-decl", _) -> Right OriginInstanceDecl
-              ("standalone-deriving", _) -> Right OriginStandaloneDeriving
-              ("deriving-stock", _) -> Right OriginDerivingStock
-              ("deriving-newtype", _) -> Right OriginDerivingNewtype
-              ("deriving-anyclass", _) -> Right OriginDerivingAnyclass
-              ("deriving-via", Just v) -> Right (OriginDerivingVia v)
-              ("deriving-via", Nothing) -> Left "deriving-via without a representation type"
-              ("deriving-unspecified", _) -> Right OriginDerivingUnspecified
-              _ -> Left (unwords ["Unknown instance origin:", T.unpack kind])
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          ( stringConstCodec
+              ( (OriginInstanceDecl, "instance-decl")
+                  :| [ (OriginStandaloneDeriving, "standalone-deriving"),
+                       (OriginDerivingStock, "deriving-stock"),
+                       (OriginDerivingNewtype, "deriving-newtype"),
+                       (OriginDerivingAnyclass, "deriving-anyclass"),
+                       (OriginDerivingUnspecified, "deriving-unspecified")
+                     ]
+              )
           )
-          ( \case
-              OriginInstanceDecl -> ("instance-decl", Nothing)
-              OriginStandaloneDeriving -> ("standalone-deriving", Nothing)
-              OriginDerivingStock -> ("deriving-stock", Nothing)
-              OriginDerivingNewtype -> ("deriving-newtype", Nothing)
-              OriginDerivingAnyclass -> ("deriving-anyclass", Nothing)
-              OriginDerivingVia v -> ("deriving-via", Just v)
-              OriginDerivingUnspecified -> ("deriving-unspecified", Nothing)
-          )
-          ( (,)
-              <$> requiredField "kind" "which syntactic form the instance arrived in" .= fst
-              <*> optionalField "via" "the representation type of a via clause" .= snd
-          )
+          (object "OriginDerivingVia" (requiredField "via" "the representation type of a via clause"))
+    where
+      fromEither = either id OriginDerivingVia
+      toEither = \case
+        OriginDerivingVia v -> Right v
+        other -> Left other
 
 data InstanceFact = InstanceFact
   { instanceFactClass :: !Text,
@@ -428,33 +418,30 @@ data Attachment
 
 instance Validity Attachment
 
+-- | A string for the three that are only themselves, an object for the two
+-- that carry what they are about. The two shapes cannot be confused, which is
+-- what makes the choice disjoint.
 instance HasCodec Attachment where
   codec =
     named "Attachment" $
-      object "Attachment" $
-        bimapCodec
-          ( \(kind, mDecl, mSpan) -> case (kind :: Text, mDecl, mSpan) of
-              ("decl", Just d, _) -> Right (AttachedToDecl d)
-              ("decl", Nothing, _) -> Left "decl attachment without a declaration name"
-              ("statement", Just d, Just s) -> Right (AttachedToStatement d s)
-              ("statement", _, _) -> Left "statement attachment without a declaration and a span"
-              ("file", _, _) -> Right AttachedToFile
-              ("export-list", _, _) -> Right AttachedToExportList
-              ("unattached", _, _) -> Right Unattached
-              _ -> Left (unwords ["Unknown attachment:", T.unpack kind])
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          ( stringConstCodec
+              ( (AttachedToFile, "file")
+                  :| [(AttachedToExportList, "export-list"), (Unattached, "unattached")]
+              )
           )
-          ( \case
-              AttachedToDecl d -> ("decl", Just d, Nothing)
-              AttachedToStatement d s -> ("statement", Just d, Just s)
-              AttachedToFile -> ("file", Nothing, Nothing)
-              AttachedToExportList -> ("export-list", Nothing, Nothing)
-              Unattached -> ("unattached", Nothing, Nothing)
+          ( object "AttachedTo" $
+              (,)
+                <$> requiredField "decl" "the declaration it is about" .= fst
+                <*> optionalField "statement" "the statement it is about, when it is one" .= snd
           )
-          ( (,,)
-              <$> requiredField "kind" "what the comment is about" .= (\(a, _, _) -> a)
-              <*> optionalField "decl" "the declaration it is about" .= (\(_, b, _) -> b)
-              <*> optionalField "statement" "the statement it is about" .= (\(_, _, c) -> c)
-          )
+    where
+      fromEither = either id (\(d, mSpan) -> maybe (AttachedToDecl d) (AttachedToStatement d) mSpan)
+      toEither = \case
+        AttachedToDecl d -> Right (d, Nothing)
+        AttachedToStatement d s -> Right (d, Just s)
+        other -> Left other
 
 data CommentFact = CommentFact
   { commentFactSpan :: !Span,
@@ -488,24 +475,15 @@ instance Validity AnnotationPrecision
 instance HasCodec AnnotationPrecision where
   codec =
     named "AnnotationPrecision" $
-      object "AnnotationPrecision" $
-        bimapCodec
-          ( \(kind, mSpan) -> case (kind :: Text, mSpan) of
-              ("file", _) -> Right PrecisionFile
-              ("decl", _) -> Right PrecisionDecl
-              ("statement", Just s) -> Right (PrecisionStatement s)
-              ("statement", Nothing) -> Left "statement precision without a span"
-              _ -> Left (unwords ["Unknown annotation precision:", T.unpack kind])
-          )
-          ( \case
-              PrecisionFile -> ("file", Nothing)
-              PrecisionDecl -> ("decl", Nothing)
-              PrecisionStatement s -> ("statement", Just s)
-          )
-          ( (,)
-              <$> requiredField "kind" "how precisely the annotation is placed" .= fst
-              <*> optionalField "statement" "the statement it covers" .= snd
-          )
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          (stringConstCodec ((PrecisionFile, "file") :| [(PrecisionDecl, "decl")]))
+          (object "PrecisionStatement" (requiredField "statement" "the statement it covers"))
+    where
+      fromEither = either id PrecisionStatement
+      toEither = \case
+        PrecisionStatement s -> Right s
+        other -> Left other
 
 -- | Two constructors rather than a magic string, so the adoption-debt
 -- meta-check is a pattern match.
@@ -517,25 +495,23 @@ data Reason
 
 instance Validity Reason
 
+-- | Fixed, so the adoption-debt meta-check is a pattern match rather than a
+-- string comparison scattered around.
+adoptionReason :: NonEmptyText
+adoptionReason = NonEmptyText "pre-existing at adoption"
+
+adoptionReasonText :: Text
+adoptionReasonText = nonEmptyTextText adoptionReason
+
+-- | A reason is its text. The distinction the two constructors draw is which
+-- text it is, so nothing is gained by writing that distinction down twice.
 instance HasCodec Reason where
-  codec =
-    named "Reason" $
-      object "Reason" $
-        bimapCodec
-          ( \(kind, mText) -> case (kind :: Text, mText) of
-              ("adoption", _) -> Right ReasonAdoption
-              ("given", Just t) -> Right (ReasonGiven t)
-              ("given", Nothing) -> Left "a given reason with no text"
-              _ -> Left (unwords ["Unknown suppression reason:", T.unpack kind])
-          )
-          ( \case
-              ReasonAdoption -> ("adoption", Nothing)
-              ReasonGiven t -> ("given", Just t)
-          )
-          ( (,)
-              <$> requiredField "kind" "whether a person wrote this" .= fst
-              <*> optionalField "text" "what they said" .= snd
-          )
+  codec = named "Reason" (dimapCodec fromText toText codec)
+    where
+      fromText t = if t == adoptionReason then ReasonAdoption else ReasonGiven t
+      toText = \case
+        ReasonAdoption -> adoptionReason
+        ReasonGiven t -> t
 
 data AnnotationFact = AnnotationFact
   { annotationFactRule :: !RuleId,

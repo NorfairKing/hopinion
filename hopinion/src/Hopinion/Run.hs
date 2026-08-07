@@ -265,10 +265,14 @@ moduleFactsFor _ cm mm = do
 readSource :: FilePath -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
 
-runModuleLayer :: ModuleFacts -> RunReport
-runModuleLayer mf =
-  let result = mconcat [impl mf | r <- rulesAtLevel LevelModule, ImplModule impl <- [ruleImpl r]]
-      annotations = annotationsAtLevel LevelModule (moduleFactsAnnotations mf)
+-- | One level's verdict: what its rules found, with its own suppressions given
+-- the chance to answer for it.
+--
+-- The three layers differ only in what they run over and where their
+-- suppressions live, so the report is built once here.
+layerReport :: Level -> CheckResult -> [AnnotationFact] -> RunReport
+layerReport level result inScope =
+  let annotations = annotationsAtLevel level inScope
       sup = applySuppression annotations (checkResultFindings result)
    in emptyReport
         { runReportFindings = suppressionRemaining sup,
@@ -276,47 +280,43 @@ runModuleLayer mf =
           runReportAnnotations = annotations,
           runReportUnused = suppressionUnused sup,
           runReportOverBroad = suppressionOverBroad sup,
-          runReportProblems = moduleFactsAnnotationProblems mf,
-          runReportRulesRun = map ruleId (rulesAtLevel LevelModule)
+          runReportRulesRun = map ruleId (rulesAtLevel level)
         }
+
+runModuleLayer :: ModuleFacts -> RunReport
+runModuleLayer mf =
+  (layerReport LevelModule (foldMap ($ mf) moduleChecks) (moduleFactsAnnotations mf))
+    { runReportProblems = moduleFactsAnnotationProblems mf
+    }
 
 runPackageLayer :: PackageFacts -> RunReport
 runPackageLayer pf =
-  let moduleReports = map runModuleLayer (packageFactsModules pf)
-      result = mconcat [impl pf | r <- rulesAtLevel LevelPackage, ImplPackage impl <- [ruleImpl r]]
-      annotations =
-        annotationsAtLevel LevelPackage (concatMap moduleFactsAnnotations (packageFactsModules pf))
-      sup = applySuppression annotations (checkResultFindings result)
-   in mconcat moduleReports
-        <> emptyReport
-          { runReportFindings = suppressionRemaining sup,
-            runReportAbstentions = checkResultAbstentions result,
-            runReportAnnotations = annotations,
-            runReportUnused = suppressionUnused sup,
-            runReportOverBroad = suppressionOverBroad sup,
-            runReportProblems = packageFactsStrayAnnotations pf,
-            runReportRulesRun = map ruleId (rulesAtLevel LevelPackage)
-          }
+  foldMap runModuleLayer (packageFactsModules pf)
+    <> (layerReport LevelPackage (foldMap ($ pf) packageChecks) (annotationsIn pf))
+      { runReportProblems = packageFactsStrayAnnotations pf
+      }
+
+annotationsIn :: PackageFacts -> [AnnotationFact]
+annotationsIn = concatMap moduleFactsAnnotations . packageFactsModules
+
+moduleChecks :: [ModuleFacts -> CheckResult]
+moduleChecks = [impl | r <- rulesAtLevel LevelModule, ImplModule impl <- [ruleImpl r]]
+
+packageChecks :: [PackageFacts -> CheckResult]
+packageChecks = [impl | r <- rulesAtLevel LevelPackage, ImplPackage impl <- [ruleImpl r]]
+
+projectChecks :: [ProjectIndex -> CheckResult]
+projectChecks = [impl | r <- rulesAtLevel LevelProject, ImplProject impl <- [ruleImpl r]]
 
 runProjectLayer :: NonEmpty PackageName -> [PackageFacts] -> RunReport
 runProjectLayer expected factsList =
   case buildProjectIndex expected factsList of
     Left err -> emptyReport {runReportFailures = [err]}
     Right index ->
-      let result = mconcat [impl index | r <- rulesAtLevel LevelProject, ImplProject impl <- [ruleImpl r]]
-          annotations =
-            annotationsAtLevel
-              LevelProject
-              (concatMap moduleFactsAnnotations (concatMap packageFactsModules factsList))
-          sup = applySuppression annotations (checkResultFindings result)
-       in emptyReport
-            { runReportFindings = suppressionRemaining sup,
-              runReportAbstentions = checkResultAbstentions result,
-              runReportAnnotations = annotations,
-              runReportUnused = suppressionUnused sup,
-              runReportOverBroad = suppressionOverBroad sup,
-              runReportRulesRun = map ruleId (rulesAtLevel LevelProject)
-            }
+      layerReport
+        LevelProject
+        (foldMap ($ index) projectChecks)
+        (concatMap annotationsIn factsList)
 
 -- | Each level judges exactly the annotations naming its own rules, which is
 -- what keeps unused-annotation detection sound without a global pass.

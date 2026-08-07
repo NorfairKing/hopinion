@@ -1,8 +1,7 @@
 [
     {
         "attachment": {
-            "decl": "resolveTarget",
-            "kind": "decl"
+            "decl": "resolveTarget"
         },
         "span": {
             "end": {
