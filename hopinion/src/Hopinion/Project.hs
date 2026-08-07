@@ -74,6 +74,11 @@ data ComponentModel = ComponentModel
   { componentModelKind :: !ComponentKind,
     componentModelDefaultExtensions :: ![Text],
     componentModelModules :: ![ModuleModel],
+    -- | What the cabal file says the component contains, which is what the
+    -- project layer asserts the facts cover. Taken from the cabal file rather
+    -- than from what resolved, or the assertion would compare a list against
+    -- itself and a module that vanished from disk would go unnoticed.
+    componentModelDeclaredModules :: ![ModuleKey],
     componentModelSourceDirs :: ![FilePath]
   }
   deriving (Show, Eq)
@@ -156,32 +161,63 @@ readPackageModel root cabalFile = do
               }
         )
 
--- | The declared module list of every component, before any of it is resolved
--- to files on disk. @main-is@ is a file path rather than a module name in the
--- cabal file, and the module it names is always @Main@.
-componentsOf :: PackageDescription -> [(ComponentKind, BuildInfo, [CabalModule.ModuleName])]
+-- | What every component declares, before any of it is resolved to files on
+-- disk. @main-is@ is a file path rather than a module name, so it is carried
+-- separately: the module inside it is @Main@ whatever the file is called, and
+-- looking for @Main.hs@ instead would miss a suite whose main is @Spec.hs@.
+componentsOf :: PackageDescription -> [DeclaredComponent]
 componentsOf pd =
   concat
-    [ [(ComponentLib, libBuildInfo l, exposedModules l ++ otherModules (libBuildInfo l)) | Just l <- [library pd]],
-      [(ComponentLib, libBuildInfo l, exposedModules l ++ otherModules (libBuildInfo l)) | l <- subLibraries pd],
-      [(ComponentApp, buildInfo e, mainModule : otherModules (buildInfo e)) | e <- executables pd],
-      [(ComponentTest, testBuildInfo t, mainModule : otherModules (testBuildInfo t)) | t <- testSuites pd],
-      [ (ComponentBench, Cabal.benchmarkBuildInfo b, mainModule : otherModules (Cabal.benchmarkBuildInfo b))
+    [ [DeclaredComponent ComponentLib (libBuildInfo l) (libraryModules l) Nothing | Just l <- [library pd]],
+      [DeclaredComponent ComponentLib (libBuildInfo l) (libraryModules l) Nothing | l <- subLibraries pd],
+      [ DeclaredComponent ComponentApp (buildInfo e) (otherModules (buildInfo e)) (Just (modulePath e))
+      | e <- executables pd
+      ],
+      [ DeclaredComponent ComponentTest (testBuildInfo t) (otherModules (testBuildInfo t)) (mainOfTest t)
+      | t <- testSuites pd
+      ],
+      [ DeclaredComponent
+          ComponentBench
+          (Cabal.benchmarkBuildInfo b)
+          (otherModules (Cabal.benchmarkBuildInfo b))
+          (mainOfBenchmark b)
       | b <- benchmarks pd
       ]
     ]
   where
-    mainModule = CabalModule.fromString "Main"
+    libraryModules l = exposedModules l ++ otherModules (libBuildInfo l)
 
-componentOf :: SourceRoot -> FilePath -> (ComponentKind, BuildInfo, [CabalModule.ModuleName]) -> IO ComponentModel
-componentOf root dir (kind, bi, modules) = do
+    mainOfTest t = case testInterface t of
+      Cabal.TestSuiteExeV10 _ p -> Just p
+      _ -> Nothing
+
+    mainOfBenchmark b = case Cabal.benchmarkInterface b of
+      Cabal.BenchmarkExeV10 _ p -> Just p
+      _ -> Nothing
+
+data DeclaredComponent = DeclaredComponent
+  { declaredKind :: !ComponentKind,
+    declaredBuildInfo :: !BuildInfo,
+    declaredModules :: ![CabalModule.ModuleName],
+    declaredMainIs :: !(Maybe FilePath)
+  }
+
+componentOf :: SourceRoot -> FilePath -> DeclaredComponent -> IO ComponentModel
+componentOf root dir declared = do
+  let bi = declaredBuildInfo declared
+  let kind = declaredKind declared
   let sourceDirs = map (\d -> dir </> getSymbolicPath d) (hsSourceDirs bi)
-  found <- traverse (resolveModule root sourceDirs) (filter (not . isAutogen) modules)
+  let wanted = filter (not . isAutogen) (declaredModules declared)
+  found <- traverse (resolveModule root sourceDirs) wanted
+  mainModule <- traverse (resolveMain root sourceDirs) (declaredMainIs declared)
   pure
     ComponentModel
       { componentModelKind = kind,
         componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
-        componentModelModules = catMaybes found,
+        componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
+        componentModelDeclaredModules =
+          map moduleKeyOf wanted
+            ++ [ModuleKey "Main" | Just _ <- [declaredMainIs declared]],
         componentModelSourceDirs = sourceDirs
       }
 
@@ -268,3 +304,22 @@ dataPathsOf pd =
   ]
   where
     isGlob = any (`elem` ("*?[" :: String))
+
+moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
+moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))
+
+-- | The module a component's @main-is@ names, which is always @Main@ however
+-- the file is spelled.
+resolveMain :: SourceRoot -> [FilePath] -> FilePath -> IO (Maybe ModuleModel)
+resolveMain root sourceDirs mainIs = do
+  let candidates = [d </> mainIs | d <- sourceDirs]
+  existing <- filterM doesFileExist candidates
+  pure $ case existing of
+    (f : _) ->
+      Just
+        ModuleModel
+          { moduleModelKey = ModuleKey "Main",
+            moduleModelFile = f,
+            moduleModelRelPath = relPathIn root f
+          }
+    [] -> Nothing

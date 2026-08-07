@@ -1,0 +1,2 @@
+3	1	StyleLine	decl target	"This comment is about target."
+4	1	StyleBlock	decl target	"A block comment\n   whose second line is not code."

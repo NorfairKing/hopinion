@@ -23,7 +23,9 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
 spec :: Spec
-spec = mapM_ splitSpec projectFixtures
+spec = do
+  mapM_ splitSpec projectFixtures
+  absentModuleSpec
 
 projectFixtures :: [FilePath]
 projectFixtures =
@@ -66,3 +68,15 @@ writeFacts tmp root pm = do
   let name = packageNameText (packageModelName pm)
   LB.writeFile (tmp </> T.unpack name ++ ".json") (encodeFacts facts)
   pure name
+
+-- | Absent input is an error, never an empty set.
+--
+-- A module the cabal file declares and the tree does not have would otherwise
+-- vanish from the index, and every project rule would then reason over an
+-- instance table with a hole in it and find nothing wrong.
+absentModuleSpec :: Spec
+absentModuleSpec =
+  it "fails when a declared module is missing from the tree" $ do
+    let dir = "test/fixtures/absent-module"
+    report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+    runReportFailures report `shouldNotBe` []

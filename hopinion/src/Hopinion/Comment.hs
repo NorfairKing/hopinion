@@ -29,6 +29,8 @@ import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as M
+import Data.Set (Set)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
@@ -48,6 +50,11 @@ data CommentContext = CommentContext
     -- because attachment looks lines up by number far more often than it walks
     -- them.
     commentContextLines :: !(Map Int Text),
+    -- | The lines that hold nothing but comment. Taken from the comment spans
+    -- rather than guessed from the text, because the continuation lines of a
+    -- block comment start with neither @--@ nor @{-@ and would otherwise read
+    -- as code, which would move the subject of every comment above one.
+    commentContextCommentOnly :: !(Set Int),
     -- | Top-level declarations in source order.
     commentContextDecls :: ![DeclFact],
     commentContextExportList :: !(Maybe Span),
@@ -57,14 +64,43 @@ data CommentContext = CommentContext
 
 instance Validity CommentContext
 
-mkCommentContext :: [Text] -> [DeclFact] -> Maybe Span -> Maybe Int -> CommentContext
-mkCommentContext ls decls mExportList mHeaderLine =
-  CommentContext
-    { commentContextLines = M.fromList (zip [1 ..] ls),
-      commentContextDecls = decls,
-      commentContextExportList = mExportList,
-      commentContextModuleHeaderLine = mHeaderLine
-    }
+mkCommentContext :: [Text] -> [RawComment] -> [DeclFact] -> Maybe Span -> Maybe Int -> CommentContext
+mkCommentContext ls comments decls mExportList mHeaderLine =
+  let lineMap = M.fromList (zip [1 ..] ls)
+   in CommentContext
+        { commentContextLines = lineMap,
+          commentContextCommentOnly = S.unions (map (commentOnlyLines lineMap) comments),
+          commentContextDecls = decls,
+          commentContextExportList = mExportList,
+          commentContextModuleHeaderLine = mHeaderLine
+        }
+
+-- | The lines one comment leaves with nothing else on them.
+--
+-- Its first line counts only when nothing precedes the comment on it, which is
+-- what keeps a trailing comment from making its line look comment-only. Its
+-- last line counts only when nothing follows.
+commentOnlyLines :: Map Int Text -> RawComment -> Set Int
+commentOnlyLines lineMap rc =
+  let sp = rawCommentSpan rc
+      firstLine = locLine (spanStart sp)
+      lastLine = locLine (spanEnd sp)
+      before = T.take (locCol (spanStart sp) - 1) (lineOf firstLine)
+      after = T.drop (locCol (spanEnd sp) - 1) (lineOf lastLine)
+      lineOf n = M.findWithDefault "" n lineMap
+      -- Clamped to the file. A span is only ever as long as the module it came
+      -- from, but building a set from the span's own arithmetic would make the
+      -- cost of this depend on the numbers in it rather than on the file.
+      lastOfFile = maybe 0 fst (M.lookupMax lineMap)
+      interior = S.fromList [max 1 (firstLine + 1) .. min (lastLine - 1) lastOfFile]
+      withFirst = if T.null (T.strip before) then S.insert firstLine else id
+      withLast = if T.null (T.strip after) then S.insert lastLine else id
+   in if firstLine == lastLine
+        then
+          if T.null (T.strip before) && T.null (T.strip after)
+            then S.singleton firstLine
+            else S.empty
+        else withFirst (withLast interior)
 
 -- | A maximal run of comment-only lines at one indentation with no blank
 -- source line intervening. A trailing comment is always its own block, because
@@ -279,17 +315,13 @@ previousCodeLine ctx from =
     (l : _) -> Just l
     [] -> Nothing
 
--- | A line carries code when it is neither blank nor comment-only. Deciding
--- this from the text rather than from the comment list would be wrong for a
--- line whose only content is a comment, so the comment spans decide it.
+-- | A line carries code when it is neither blank nor comment-only.
 isCodeLine :: CommentContext -> Int -> Bool
 isCodeLine ctx l = case lineAt ctx l of
   Nothing -> False
   Just line ->
-    let stripped = T.strip line
-     in not (T.null stripped)
-          && not (T.isPrefixOf "--" stripped)
-          && not (T.isPrefixOf "{-" stripped)
+    not (T.null (T.strip line))
+      && not (S.member l (commentContextCommentOnly ctx))
 
 -- | Whether a blank source line falls strictly between two lines.
 blankBetween :: CommentContext -> Int -> Int -> Bool

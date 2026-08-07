@@ -8,6 +8,8 @@ name:           hopinion-gen
 version:        0.0.0
 build-type:     Simple
 extra-source-files:
+    test/fixtures/absent-module/thing/src/Thing.hs
+    test/fixtures/absent-module/thing/thing.cabal
     test/fixtures/annotation/thing-gen/src/Thing/Gen.hs
     test/fixtures/annotation/thing-gen/test/Main.hs
     test/fixtures/annotation/thing-gen/test/ThingChecks.hs
@@ -60,6 +62,8 @@ extra-source-files:
     test/fixtures/attachment/22-suppression-reason-ended-by-empty-line.hs.golden
     test/fixtures/attachment/23-suppression-reason-then-more-comment.hs
     test/fixtures/attachment/23-suppression-reason-then-more-comment.hs.golden
+    test/fixtures/attachment/24-above-a-multiline-block-comment.hs
+    test/fixtures/attachment/24-above-a-multiline-block-comment.hs.golden
     test/fixtures/CommentBareTodo/bad.hs
     test/fixtures/CommentBareTodo/good.hs
     test/fixtures/HsGenValidInGenPackage/bad/thing-gen/src/Thing/Gen.hs

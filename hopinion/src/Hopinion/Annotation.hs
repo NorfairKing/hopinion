@@ -17,7 +17,8 @@ module Hopinion.Annotation
     applySuppression,
     insertionLineFor,
     annotationTextFor,
-    insertAnnotations,
+    annotationPlan,
+    insertAt,
   )
 where
 
@@ -208,23 +209,32 @@ annotationTextFor indent ruleId' =
       adoptionReasonText
     ]
 
--- | Every finding gets a suppression at the site the report told the reader
--- about, so that running the tool again is clean and running @annotate@ again
--- is a no-op.
-insertAnnotations :: [Finding] -> [Text] -> [Text]
-insertAnnotations findings ls =
-  foldl insertOne ls (sortOn (Down . fst) (M.toList byLine))
+-- | Which lines to insert, and where, so that running the tool again is clean
+-- and running @annotate@ again is a no-op.
+--
+-- The plan is separate from applying it because the caller applies it to the
+-- file's bytes rather than to this decoded text. Deciding where to insert
+-- needs the text; splicing must not touch a byte it did not put there.
+annotationPlan :: [Finding] -> [Text] -> M.Map Int [Text]
+annotationPlan findings ls = M.mapWithKey linesFor byRule
   where
-    byLine :: M.Map Int [RuleId]
-    byLine =
+    byRule :: M.Map Int [RuleId]
+    byRule =
       M.fromListWith
         (\a b -> filter (`notElem` b) a ++ b)
         [(insertionLineFor ls (findingSpan f), [findingRule f]) | f <- findings]
 
-    insertOne :: [Text] -> (Int, [RuleId]) -> [Text]
-    insertOne acc (line, rules) =
+    lineMap = M.fromList (zip [(1 :: Int) ..] ls)
+
+    linesFor line rules =
+      let indent = maybe 0 (T.length . T.takeWhile (== ' ')) (M.lookup line lineMap)
+       in map (annotationTextFor indent) rules
+
+-- | Splice new elements in above the given one-based positions, working from
+-- the bottom so that earlier insertions do not move later ones.
+insertAt :: M.Map Int [a] -> [a] -> [a]
+insertAt plan xs = foldl insertOne xs (sortOn (Down . fst) (M.toList plan))
+  where
+    insertOne acc (line, new) =
       let (before, after) = splitAt (line - 1) acc
-          indent = case after of
-            (l : _) -> T.length (T.takeWhile (== ' ') l)
-            [] -> 0
-       in before ++ map (annotationTextFor indent) rules ++ after
+       in before ++ new ++ after

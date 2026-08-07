@@ -30,10 +30,12 @@ import Autodocodec (parseJSONViaCodec, toJSONViaCodec)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Types as JSON
 import qualified Data.ByteString as BS
+import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as LB
 import Data.List (nub, sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
+import qualified Data.Map.Strict as M
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -141,17 +143,46 @@ runAnnotate root = do
   inserted <- traverse (annotateFile root findings) files
   pure (report, sum inserted)
 
+-- | Rewriting happens on the file's bytes, not on decoded text.
+--
+-- Reading is deliberately lenient, because a byte sequence this tool cannot
+-- decode is not the same problem as a module that does not parse. Writing the
+-- decoded text back would turn that leniency into data loss: every byte the
+-- decoder replaced would be replaced on disk too. Lines are bytes between
+-- newlines whatever the encoding, so splitting there and splicing in the new
+-- lines leaves every existing byte exactly as it was, trailing newline
+-- included.
 annotateFile :: SourceRoot -> [Finding] -> Text -> IO Int
 annotateFile root findings relFile = do
   -- annotate is a development command run at a repository root, where reported
   -- paths are already relative to that root.
   let path = sourceRootDir root </> T.unpack relFile
   let mine = [f | f <- findings, relPathText (locFile (spanStart (findingSpan f))) == relFile]
-  src <- readSource path
-  let ls = T.lines src
-  let annotated = insertAnnotations mine ls
-  BS.writeFile path (TE.encodeUtf8 (T.unlines annotated))
-  pure (length annotated - length ls)
+  raw <- BS.readFile path
+  let byteLines = splitOnNewline raw
+  let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
+  let annotated = insertAt (M.map (map TE.encodeUtf8) plan) byteLines
+  BS.writeFile path (spliceLines raw annotated)
+  pure (length annotated - length byteLines)
+
+-- | The file's lines, as bytes. A trailing newline leaves no empty line after
+-- it, so that rejoining is the identity when nothing was inserted.
+splitOnNewline :: BS.ByteString -> [BS.ByteString]
+splitOnNewline bs
+  | BS.null bs = []
+  | otherwise =
+      let pieces = BS8.split '\n' bs
+       in if BS.isSuffixOf (BS8.pack "\n") bs then init' pieces else pieces
+  where
+    init' xs = take (length xs - 1) xs
+
+-- | Rejoin, keeping the original file's answer to whether it ends in a newline.
+spliceLines :: BS.ByteString -> [BS.ByteString] -> BS.ByteString
+spliceLines original ls =
+  let joined = BS8.intercalate (BS8.pack "\n") ls
+   in if BS.null original || BS.isSuffixOf (BS8.pack "\n") original
+        then BS.append joined (BS8.pack "\n")
+        else joined
 
 listRules :: Text
 listRules =
@@ -199,7 +230,8 @@ buildPackageFacts root pm = do
         packageFactsName = packageModelName pm,
         packageFactsRole = packageModelRole pm,
         packageFactsDir = packageModelRelDir pm,
-        packageFactsExpectedModules = map moduleFactsModule moduleFactsList,
+        packageFactsExpectedModules =
+          concatMap componentModelDeclaredModules (packageModelComponents pm),
         packageFactsModules = moduleFactsList,
         packageFactsStrayAnnotations = stray
       }

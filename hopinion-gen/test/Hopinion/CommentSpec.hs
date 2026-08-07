@@ -30,7 +30,7 @@ spec = do
     it "puts every comment in exactly one block, in source order" $
       forAllValid $ \ls ->
         forAllValid $ \comments -> do
-          let ctx = mkCommentContext ls [] Nothing Nothing
+          let ctx = mkCommentContext ls comments [] Nothing Nothing
           let blocks = commentBlocks ctx comments
           concatMap commentBlockComments blocks `shouldBe` comments
 

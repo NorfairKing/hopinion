@@ -2,6 +2,8 @@
 
 module Hopinion.AnnotationSpec (spec) where
 
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Char8 as BS8
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
@@ -105,7 +107,27 @@ spec = do
       map (relPathText . locFile . spanStart . annotationProblemSpan) (runReportProblems report)
         `shouldContain` ["thing/src/Orphan.hs"]
 
-  describe "annotate" $
+  describe "annotate" $ do
+    it "changes no byte it did not write, and no trailing newline" $
+      withSystemTempDirectory "hopinion-bytes" $ \tmp -> do
+        let project = tmp </> "project"
+        copyTree annotationFixture project
+        let path = project </> "thing" </> "src" </> "Bad.hs"
+        createDirectoryIfMissing True (project </> "thing" </> "src")
+        -- A byte no UTF-8 decoder can read, and no newline at the end. Reading
+        -- is lenient, so writing decoded text back would replace both.
+        BS.writeFile path (BS8.pack "module Bad where\n\n-- TODO fix this\n-- Caf\233 latin-1\nbad :: Int\nbad = 1")
+        addExposedModule (project </> "thing" </> "thing.cabal")
+
+        before' <- BS.readFile path
+        (_, inserted) <- runAnnotate (rootAt project)
+        inserted `shouldNotBe` 0
+        after' <- BS.readFile path
+
+        BS.count 233 after' `shouldBe` BS.count 233 before'
+        BS.isSuffixOf (BS8.pack "\n") after' `shouldBe` False
+        BS.isInfixOf (BS8.pack "[allow:CommentBareTodo]") after' `shouldBe` True
+
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
         let project = tmp </> "project"

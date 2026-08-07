@@ -43,6 +43,7 @@ extractModuleFacts input parsed =
       ctx =
         mkCommentContext
           (T.lines (parsedModuleSource parsed))
+          (parsedModuleComments parsed)
           decls
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)
