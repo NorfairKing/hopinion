@@ -169,9 +169,9 @@ This is also the concrete reason to prefer `ghc-lib-parser` over tree-sitter for
 this tier, beyond the general fidelity argument: Haddock style, pragma versus
 comment, and export-list boundaries are all things GHC's parser knows exactly.
 
-## Fixtures
+## Test resources
 
-The case list above is the fixture list. `hopinion-gen/test/fixtures/attachment/`
+The case list above is the resource list. `hopinion-gen/test_resources/Comment/`
 holds one module per case with a golden attachment table, which is the executable
 form of this document:
 
@@ -203,12 +203,12 @@ implementation, and 8 is the one whose behaviour most needs documenting.
 ## Property tests
 
 - **Ormolu invariance.** Attachment is unchanged by reformatting, for every
-  fixture. This is the strongest available check that attachment is anchored to
+  module in the directory. This is the strongest available check that attachment is anchored to
   structure rather than to layout.
 - **Totality.** Every comment in every corpus module gets exactly one attachment,
   and no comment is dropped. Run over all 1030 corpus modules, asserting only that
   the count of comments in equals the count of attachments out.
-- **Annotate round trip.** For every fixture finding, inserting an annotation at
+- **Annotate round trip.** For every finding, inserting an annotation at
   the position `annotate` chooses produces an annotation that attaches to and
   suppresses that finding. This closes the loop between the two consumers of
   attachment, and it is the test that would catch the class of bug where the

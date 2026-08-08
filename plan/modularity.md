@@ -16,7 +16,7 @@ factored out.
 | Haskell for a rule in an existing family | 3 to 15 lines |
 | Haskell for a rule needing bespoke logic | under 40 lines |
 | Test code per rule | **zero** |
-| Fixture files per rule | 2, one clean and one dirty |
+| Resource files per rule | 2, one clean and one dirty |
 | Central lines touched | 3, two of them demanded by the compiler |
 | Files touched outside the rule's own module | 1 |
 
@@ -199,16 +199,16 @@ The other half of "per-rule code is tiny" is that the test suite must not grow
 per rule either.
 
 One generic spec enumerates `[minBound .. maxBound] :: [RuleId]` and, for each,
-discovers `hopinion-gen/test/fixtures/<rule-id>/`, runs the rule over every
+discovers `hopinion-gen/test_resources/Rule/<RuleId>/`, runs the rule over every
 module there, and compares against a golden findings file. Adding a rule adds two
-fixture files and no test code.
+resource files and no test code.
 
 The same spec asserts the meta-properties, so they also cost nothing per rule:
 
-- Every `RuleId` has a fixture directory, or is `ImplUnimplemented` with a
+- Every `RuleId` has a resource directory, or is `ImplUnimplemented` with a
   milestone.
-- Every fixture directory names a real `RuleId`, so a renamed rule cannot leave
-  orphaned fixtures.
+- Every resource directory names a real `RuleId`, so a renamed rule cannot leave
+  orphaned resources.
 - Every rule finds nothing in its `good.hs` and something in its `bad.hs`. This
   one catches the most embarrassing possible bug, a rule that never fires, and it
   is free.
@@ -224,11 +224,12 @@ The whole procedure, for a rule in an existing family:
 1. Add the constructor to `RuleId`. The build now fails, which is the point.
 2. Write `Hopinion/Check/<Area>/<Name>.hs`, exporting only `rule`.
 3. Add one line to `ruleFor`. The build passes again.
-4. Add `fixtures/<rule-id>/good.hs` and `bad.hs`.
+4. Add `test_resources/Rule/<RuleId>/good.hs` and `bad.hs`.
 5. Run `stack test hopinion --pedantic --test-arguments "--golden-start"`.
 6. Run `scripts/corpus-run.sh` and record the finding count in corpus.md.
 
-Steps 1 and 3 are the only edits outside the rule's own module and its fixtures,
+Steps 1 and 3 are the only edits outside the rule's own module and its
+resources,
 and the compiler demands both. Step 6 is the one that decides the shipping class,
 and it is the only step that needs judgement.
 

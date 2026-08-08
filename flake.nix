@@ -34,9 +34,10 @@
     }:
     let
       system = "x86_64-linux";
-      # The fixture tree holds deliberately broken and deliberately unformatted
-      # miniature repositories, so no hook that formats or generates may see it.
-      fixtures = [ "^hopinion-gen/test/fixtures/" ];
+      # The test resources hold deliberately broken and deliberately unformatted
+      # miniature repositories, so no hook that formats or generates may see
+      # them.
+      testResources = [ "^hopinion-gen/test_resources/" ];
       pkgs = import nixpkgs {
         inherit system;
         overlays = [
@@ -75,7 +76,7 @@
               src = ./.;
               filter = path: type:
                 (type == "directory" || pkgs.lib.hasSuffix ".hs" (baseNameOf path))
-                  && !(pkgs.lib.hasInfix "test/fixtures" (toString path));
+                  && !(pkgs.lib.hasInfix "test_resources" (toString path));
             };
           in
           pkgs.runCommand "hlint-check" { nativeBuildInputs = [ pkgs.haskellPackages.hlint ]; } ''
@@ -98,33 +99,35 @@
           src = ./.;
           hooks = {
             hpack.enable = true;
-            hpack.excludes = fixtures;
+            hpack.excludes = testResources;
             ormolu.enable = true;
-            # Test fixtures encode exact layouts, which is the whole point of
-            # them, so no formatter may touch them.
-            ormolu.excludes = fixtures;
+            # The test resources encode exact layouts, which is the whole point
+            # of them, so no formatter may touch them.
+            ormolu.excludes = testResources;
             nixpkgs-fmt.enable = true;
             nixpkgs-fmt.excludes = [ ".*/default.nix" ];
             cabal2nix.enable = true;
-            cabal2nix.excludes = fixtures;
+            cabal2nix.excludes = testResources;
           };
         };
       }
       // self.lib.${system}.checksFor {
         src = ./.;
-        # Named rather than discovered, because the example projects the end to
-        # end tests use are packages too and are deliberately not this one's.
+        # Named rather than discovered, because the example repositories under
+        # hopinion-gen/test_resources are packages too and are deliberately not
+        # this one's.
         packages = [ "hopinion" "hopinion-gen" ];
       }
       // import ./nix/e2e.nix {
         inherit pkgs;
         hopinion = self.packages.${system}.default;
         builders = self.lib.${system};
-        # The same example projects the Haskell tests use, driven through the
-        # derivations instead. One set of examples, exercised two ways.
+        # Owned by Hopinion.ExampleSpec, which asserts in one process every
+        # property the checks here rest on. One set of examples, two ways of
+        # running it.
         examples = {
-          clean = ./hopinion-gen/test/fixtures/annotation;
-          dirty = ./hopinion-gen/test/fixtures/TestGenValidSpecPerGenValid/bad;
+          clean = ./hopinion-gen/test_resources/Example/clean;
+          dirty = ./hopinion-gen/test_resources/Example/dirty;
         };
       };
       devShells.${system}.default = pkgs.haskellPackages.shellFor {
@@ -133,6 +136,8 @@
         withHoogle = true;
         doBenchmark = true;
         buildInputs = with pkgs; [
+          # scripts/corpus-run.sh times its runs with it.
+          bc
           cabal-install
           git
           haskellPackages.weeder

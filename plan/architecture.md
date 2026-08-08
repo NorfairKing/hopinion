@@ -244,7 +244,7 @@ code polymorphic in a check type, so there is no class to define.
 
 1. `stack build <tool> --pedantic`
 2. `stack test <tool> --pedantic`, which is:
-   - Golden fixtures per rule: `test/fixtures/<rule-id>/{good,bad}.hs` with
+   - Golden resources per rule: `test_resources/Rule/<RuleId>/{good,bad}.hs` with
      golden findings. This is also the false positive corpus.
    - Property: findings are invariant under ormolu, for every rule not marked
      format-sensitive.
@@ -254,7 +254,7 @@ code polymorphic in a check type, so there is no class to define.
      finding spans, annotation attachment and unused-annotation detection
      together.
    - Property: `RuleId` text roundtrip.
-   - Meta: every `RuleId` is registered, and every registered rule has fixtures.
+   - Meta: every `RuleId` is registered, and every registered rule has resources.
 3. `nix flake check`, which adds the tool run against itself with the types tier
    on.
 4. The corpus run: the tool against the real repos, reporting findings and
@@ -278,7 +278,7 @@ standalone `deriving instance C T`, and `deriving` clauses in `stock`, `newtype`
 `anyclass` and `via` flavours. The autodocodec idiom the standards prescribe is
 itself a `DerivingVia` clause, so `deriving (FromJSON, ToJSON) via (Autodocodec Foo)`
 has to be understood on day one. A missed form is a silently unsatisfied
-obligation. Every form gets a golden fixture.
+obligation. Every form gets a golden.
 
 **`ghc-lib-parser` version churn** is the standing maintenance cost, roughly
 yearly. hlint and ormolu both pay it, which also means the upgrade path is

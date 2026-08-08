@@ -2,7 +2,7 @@ name: hopinion-gen
 version: 0.0.0
 
 extra-source-files:
-- test/fixtures/**/*
+- test_resources/**/*
 
 dependencies:
 - base >= 4.7 && < 5

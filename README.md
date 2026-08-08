@@ -227,9 +227,9 @@ numbers are in plan/corpus.md.
    because a span ends at the last token. Indentation is what a person reads
    there, and it is what attachment now uses.
 9. **Descending for packages stops at a package**, or a repository whose test
-   fixtures are miniature repositories has them discovered as its own packages.
+   resources are miniature repositories has them discovered as its own packages.
 10. **ormolu moves an end-of-block comment to column zero with a blank line above
-    it**, which changes what the comment is about. That fixture is marked
+    it**, which changes what the comment is about. That module is marked
     format-sensitive rather than asserted invariant, because the invariance would
     be false.
 
@@ -256,6 +256,34 @@ breaks, which the corpus has 1,352 of.
 
 The options this was chosen from, and the measurement that neither marginalia
 nor tagref notices this form, are in plan/annotation-syntax.md.
+
+## Test resources
+
+Everything the suite reads from disk lives under `hopinion-gen/test_resources/`,
+one directory per spec, named after it.
+
+| Directory | Spec | Holds |
+|---|---|---|
+| `Comment/` | `Hopinion.CommentSpec` | One module per attachment case, each beside a golden of what hopinion makes of it |
+| `Rule/<RuleId>/` | `Hopinion.RuleSpec` | Per rule, the code it must report on and the code it must not |
+| `Annotation/` | `Hopinion.AnnotationSpec` | One repository per state a suppression can be in: `suppressed`, `to-annotate`, `self-weeding` |
+| `Example/` | `Hopinion.ExampleSpec` | The `clean` and `dirty` repositories `nix/e2e.nix` drives through the derivations |
+| `Project/` | `Hopinion.ProjectSpec` | A repository declaring a module that is not there |
+
+Nothing may sit there unread, which takes a check at each level.
+`Hopinion.TestResourcesSpec` asserts that every directory names a spec that
+exists, so both a directory nobody reads and a directory whose spec was deleted
+fail. Each spec then asserts the same of its own contents: `RuleSpec` compares
+the directory listing against the rule enum, so a renamed rule cannot leave
+resources behind; `CommentSpec` runs off `scenarioDir`, so every file in the
+directory gets a test, and a golden whose module was deleted fails with it.
+
+`Example/` is the one directory two things read, and deliberately so.
+`ExampleSpec` asserts, in one process and in about a second, every property the
+Nix checks below rest on: which packages the dirty repository holds, that it
+fails at all three levels, and that the finding the path check greps for is
+where the grep looks. A change to an example fails there rather than after a Nix
+build.
 
 ## End to end tests over the Nix machinery
 

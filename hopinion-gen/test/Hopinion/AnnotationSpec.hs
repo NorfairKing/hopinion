@@ -4,9 +4,9 @@ module Hopinion.AnnotationSpec (spec) where
 
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Char8 as BS8
+import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified Data.Text.IO as TIO
 import Hopinion.Annotation
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot (..))
@@ -20,14 +20,17 @@ import System.FilePath ((</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
-annotationFixture :: FilePath
-annotationFixture = "test/fixtures/annotation"
-
-bareTodoFixture :: FilePath
-bareTodoFixture = "test/fixtures/CommentBareTodo/bad.hs"
+-- | One miniature repository per thing a suppression can be doing: answering
+-- for a finding, waiting to be written, or no longer relevant.
+resourceDir :: FilePath
+resourceDir = "test_resources/Annotation"
 
 spec :: Spec
 spec = do
+  it "has a project for each of the three states a suppression can be in" $ do
+    entries <- listDirectory resourceDir
+    sort entries `shouldBe` ["self-weeding", "suppressed", "to-annotate"]
+
   describe "parseAnnotation" $ do
     it "rejects a bare marker with no rule" $
       parsedRule "[allow] because" `shouldBe` Nothing
@@ -62,9 +65,9 @@ spec = do
         let sup = applySuppression [a] [todoFinding, todoFinding]
         map snd (suppressionOverBroad sup) `shouldBe` [2]
 
-  describe "the annotation fixture project" $ do
+  describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck (rootAt annotationFixture)
+      report <- runCheck (rootAt (resourceDir </> "suppressed"))
       runReportFailures report `shouldBe` []
       runReportFindings report `shouldBe` []
       runReportUnused report `shouldBe` []
@@ -75,50 +78,45 @@ spec = do
   -- relevant has to fail the run rather than sit there.
   describe "self-weeding" $ do
     it "fails the run" $ do
-      report <- runCheck (rootAt selfWeedingFixture)
+      report <- runCheck (rootAt selfWeeding)
       exitCodeFor report `shouldNotBe` ExitSuccess
 
     it "reports a suppression that answers for nothing" $ do
-      unused <- unusedLinesIn selfWeedingFixture
+      unused <- unusedLinesIn selfWeeding
       unused `shouldContain` [9]
 
     it "reports a second suppression riding on the first one's back" $ do
-      unused <- unusedLinesIn selfWeedingFixture
+      unused <- unusedLinesIn selfWeeding
       unused `shouldContain` [5]
 
     it "keeps the suppression that does answer for the finding" $ do
-      unused <- unusedLinesIn selfWeedingFixture
+      unused <- unusedLinesIn selfWeeding
       unused `shouldSatisfy` notElem 4
 
     it "reports a suppression naming a rule that no longer exists" $ do
-      problems <- problemsIn selfWeedingFixture
+      problems <- problemsIn selfWeeding
       problems `shouldContain` [13]
 
     it "reports a suppression with no reason" $ do
-      problems <- problemsIn selfWeedingFixture
+      problems <- problemsIn selfWeeding
       problems `shouldContain` [17]
 
     it "reports a suppression that names no rule" $ do
-      problems <- problemsIn selfWeedingFixture
+      problems <- problemsIn selfWeeding
       problems `shouldContain` [21]
 
     it "reports a suppression in a file no component claims" $ do
-      report <- runCheck (rootAt selfWeedingFixture)
+      report <- runCheck (rootAt selfWeeding)
       map (relPathText . spanFile . annotationProblemSpan) (runReportProblems report)
         `shouldContain` ["thing/src/Orphan.hs"]
 
-  describe "annotate" $ do
+  describe "to-annotate" $ do
+    -- Latin1.hs holds a byte no UTF-8 decoder can read and ends without a
+    -- newline. Reading is lenient, so writing decoded text back would replace
+    -- both.
     it "changes no byte it did not write, and no trailing newline" $
-      withSystemTempDirectory "hopinion-bytes" $ \tmp -> do
-        let project = tmp </> "project"
-        copyTree annotationFixture project
-        let path = project </> "thing" </> "src" </> "Bad.hs"
-        createDirectoryIfMissing True (project </> "thing" </> "src")
-        -- A byte no UTF-8 decoder can read, and no newline at the end. Reading
-        -- is lenient, so writing decoded text back would replace both.
-        BS.writeFile path (BS8.pack "module Bad where\n\n-- TODO fix this\n-- Caf\233 latin-1\nbad :: Int\nbad = 1")
-        addExposedModule (project </> "thing" </> "thing.cabal")
-
+      withCopyOfToAnnotate $ \project -> do
+        let path = project </> "thing" </> "src" </> "Latin1.hs"
         before' <- BS.readFile path
         (_, inserted) <- runAnnotate (rootAt project)
         inserted `shouldNotBe` 0
@@ -129,16 +127,7 @@ spec = do
         BS.isInfixOf (BS8.pack "[allow:CommentBareTodo]") after' `shouldBe` True
 
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
-      withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
-        let project = tmp </> "project"
-        copyTree annotationFixture project
-        -- The suppressed findings are already annotated, so give the tree
-        -- something to annotate.
-        createDirectoryIfMissing True (project </> "thing" </> "src")
-        copyFile bareTodoFixture (project </> "thing" </> "src" </> "Bad.hs")
-        addExposedModule (project </> "thing" </> "thing.cabal")
-        rewriteModuleHeader (project </> "thing" </> "src" </> "Bad.hs")
-
+      withCopyOfToAnnotate $ \project -> do
         before' <- runCheck (rootAt project)
         runReportFindings before' `shouldNotBe` []
 
@@ -155,8 +144,15 @@ spec = do
         afterSecond <- readTree project
         afterSecond `shouldBe` afterFirst
 
-selfWeedingFixture :: FilePath
-selfWeedingFixture = "test/fixtures/self-weeding"
+selfWeeding :: FilePath
+selfWeeding = resourceDir </> "self-weeding"
+
+-- | @annotate@ writes to the tree it is given, so it gets a copy.
+withCopyOfToAnnotate :: (FilePath -> IO ()) -> IO ()
+withCopyOfToAnnotate act = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
+  let project = tmp </> "project"
+  copyTree (resourceDir </> "to-annotate") project
+  act project
 
 -- | The lines the suppressions that answer for nothing are written on.
 unusedLinesIn :: FilePath -> IO [Int]
@@ -178,13 +174,13 @@ todoFinding :: Finding
 todoFinding =
   Finding
     { findingRule = CommentBareTodo,
-      findingScope = ScopeOfDecl fixtureModule (DeclName "loose"),
+      findingScope = ScopeOfDecl exampleModule (DeclName "loose"),
       findingSpan = spanAt 3,
       findingMessage = "a bare marker"
     }
 
-fixtureModule :: ModuleKey
-fixtureModule = ModuleKey "Thing"
+exampleModule :: ModuleKey
+exampleModule = ModuleKey "Thing"
 
 spanAt :: Int -> Span
 spanAt line =
@@ -200,7 +196,7 @@ parsedIn = parsedWith (AttachedToDecl (DeclName "loose"))
 parsedWith :: Attachment -> CommentStyle -> Text -> Either Text AnnotationFact
 parsedWith attachment style text =
   parseAnnotation
-    fixtureModule
+    exampleModule
     CommentFact
       { commentFactSpan = spanAt 1,
         commentFactStyle = style,
@@ -226,7 +222,9 @@ copyTree from to = do
       isDir <- doesDirectoryExist (from </> e)
       if isDir then copyTree (from </> e) (to </> e) else copyFile (from </> e) (to </> e)
 
-readTree :: FilePath -> IO [(FilePath, Text)]
+-- | Bytes rather than text, because one of the modules in the tree is not
+-- valid UTF-8 and staying that way is the point of the test above.
+readTree :: FilePath -> IO [(FilePath, BS.ByteString)]
 readTree dir = do
   entries <- listDirectory dir
   concat
@@ -236,20 +234,10 @@ readTree dir = do
           if isDir
             then readTree (dir </> e)
             else do
-              contents <- TIO.readFile (dir </> e)
+              contents <- BS.readFile (dir </> e)
               pure [(dir </> e, contents)]
       )
       entries
-
-addExposedModule :: FilePath -> IO ()
-addExposedModule cabalFile = do
-  contents <- TIO.readFile cabalFile
-  TIO.writeFile cabalFile (T.replace "      Thing\n" "      Thing\n      Bad\n" contents)
-
-rewriteModuleHeader :: FilePath -> IO ()
-rewriteModuleHeader path = do
-  contents <- TIO.readFile path
-  TIO.writeFile path (T.replace "module Fixture where" "module Bad where" contents)
 
 withParsed :: Text -> (AnnotationFact -> IO ()) -> IO ()
 withParsed text act = case parsed text of

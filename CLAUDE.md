@@ -16,6 +16,9 @@ In order of increasing coverage and cost. Use the first that fails.
 `./plan/scripts/check-plan.sh` after editing anything under `plan/`. When it
 fails, fix the documents rather than the check.
 
-Test fixtures under `hopinion-gen/test/fixtures/` encode exact layouts and
-deliberately broken code. No formatter or generator may touch them; the flake
-excludes them from ormolu, hpack and cabal2nix, and from hlint.
+Test resources live under `hopinion-gen/test_resources/`, one directory per
+spec: `test_resources/Comment` belongs to `Hopinion.CommentSpec`, and
+`Hopinion.TestResourcesSpec` asserts that correspondence in both directions, so
+nothing sits there unread. They encode exact layouts and deliberately broken
+code, so no formatter or generator may touch them; the flake excludes them from
+ormolu, hpack and cabal2nix, and from hlint.
