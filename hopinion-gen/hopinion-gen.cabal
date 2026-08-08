@@ -8,6 +8,7 @@ name:           hopinion-gen
 version:        0.0.0
 build-type:     Simple
 extra-source-files:
+    test_resources/Annotation/self-weeding.golden
     test_resources/Annotation/self-weeding/thing/src/Orphan.hs
     test_resources/Annotation/self-weeding/thing/src/Thing.hs
     test_resources/Annotation/self-weeding/thing/thing.cabal
@@ -17,6 +18,8 @@ extra-source-files:
     test_resources/Annotation/suppressed/thing-gen/thing-gen.cabal
     test_resources/Annotation/suppressed/thing/src/Thing.hs
     test_resources/Annotation/suppressed/thing/thing.cabal
+    test_resources/Annotation/to-annotate-Latin1.hs.golden
+    test_resources/Annotation/to-annotate-Thing.hs.golden
     test_resources/Annotation/to-annotate/thing/src/Latin1.hs
     test_resources/Annotation/to-annotate/thing/src/Thing.hs
     test_resources/Annotation/to-annotate/thing/thing.cabal
@@ -78,6 +81,7 @@ extra-source-files:
     test_resources/Example/clean/thing-gen/thing-gen.cabal
     test_resources/Example/clean/thing/src/Thing.hs
     test_resources/Example/clean/thing/thing.cabal
+    test_resources/Example/dirty.golden
     test_resources/Example/dirty/lonely/lonely.cabal
     test_resources/Example/dirty/lonely/src/Lonely.hs
     test_resources/Example/dirty/thing-gen/src/Thing/Gen.hs

@@ -23,7 +23,8 @@ spec = do
   -- A module the cabal file declares and the tree does not have would otherwise
   -- vanish from the index, and every project rule would then reason over an
   -- instance table with a hole in it and find nothing wrong.
-  it "fails when a declared module is missing from the tree" $ do
+  it "fails when a declared module is missing from the tree, naming it" $ do
     let dir = resourceDir </> "absent-module"
     report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
-    runReportFailures report `shouldNotBe` []
+    runReportFailures report
+      `shouldBe` ["Package thing declares module Vanished but its facts do not cover it"]

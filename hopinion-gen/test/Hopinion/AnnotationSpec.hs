@@ -3,7 +3,6 @@
 module Hopinion.AnnotationSpec (spec) where
 
 import qualified Data.ByteString as BS
-import qualified Data.ByteString.Char8 as BS8
 import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -21,7 +20,8 @@ import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
 -- | One miniature repository per thing a suppression can be doing: answering
--- for a finding, waiting to be written, or no longer relevant.
+-- for a finding, waiting to be written, or no longer relevant. Each one beside
+-- the golden of what the tool makes of it.
 resourceDir :: FilePath
 resourceDir = "test_resources/Annotation"
 
@@ -29,102 +29,117 @@ spec :: Spec
 spec = do
   it "has a project for each of the three states a suppression can be in" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["self-weeding", "suppressed", "to-annotate"]
+    sort entries
+      `shouldBe` [ "self-weeding",
+                   "self-weeding.golden",
+                   "suppressed",
+                   "to-annotate",
+                   "to-annotate-Latin1.hs.golden",
+                   "to-annotate-Thing.hs.golden"
+                 ]
 
   describe "parseAnnotation" $ do
     it "rejects a bare marker with no rule" $
-      parsedRule "[allow] because" `shouldBe` Nothing
+      parsed "[allow] because"
+        `shouldBe` Left "A bare [allow] would silently absorb rules added later. Name the rule."
     it "rejects an unknown rule" $
-      parsedRule "[allow:NoSuchRule] because" `shouldBe` Nothing
+      parsed "[allow:NoSuchRule] because"
+        `shouldBe` Left "Unknown rule id: NoSuchRule"
     it "rejects a suppression with no reason" $
-      parsedRule "[allow:CommentBareTodo]" `shouldBe` Nothing
+      parsed "[allow:CommentBareTodo]"
+        `shouldBe` Left "A suppression with no reason is a config exception with extra steps."
     it "rejects a comma list of rules" $
-      parsedRule "[allow:CommentBareTodo,HsGenValidInGenPackage] because" `shouldBe` Nothing
-    it "accepts a rule and a reason" $
-      parsedRule "[allow:CommentBareTodo] because it is fine" `shouldBe` Just CommentBareTodo
-    it "records the adoption reason as its own case" $
-      fmap annotationFactReason (parsed (T.concat ["[allow:CommentBareTodo] ", adoptionReasonText]))
-        `shouldBe` Right ReasonAdoption
+      parsed "[allow:CommentBareTodo,HsGenValidInGenPackage] because"
+        `shouldBe` Left "One rule per annotation: two rules at one site means two reasons."
     it "refuses to sit in a documentation comment" $
-      fmap annotationFactRule (parsedIn StyleHaddockNext "[allow:CommentBareTodo] because")
-        `shouldSatisfy` isLeft'
+      parsedIn StyleHaddockNext "[allow:CommentBareTodo] because"
+        `shouldBe` Left "A suppression has no business in generated documentation."
     it "refuses to be unattached" $
-      fmap annotationFactRule (parsedWith Unattached StyleLine "[allow:CommentBareTodo] because")
-        `shouldSatisfy` isLeft'
+      parsedWith Unattached StyleLine "[allow:CommentBareTodo] because"
+        `shouldBe` Left "This suppression is not attached to anything. Move it against the code it concerns."
+    it "accepts a rule and a reason" $ do
+      reason <- givenReason "because it is fine"
+      parsed "[allow:CommentBareTodo] because it is fine"
+        `shouldBe` Right
+          AnnotationFact
+            { annotationFactRule = CommentBareTodo,
+              annotationFactScope = ScopeOfDecl exampleModule (DeclName "loose"),
+              annotationFactPrecision = PrecisionDecl,
+              annotationFactReason = ReasonGiven reason,
+              annotationFactSpan = spanAt 1
+            }
+    it "records the adoption reason as its own case" $
+      parsed (T.concat ["[allow:CommentBareTodo] ", adoptionReasonText])
+        `shouldBe` Right
+          AnnotationFact
+            { annotationFactRule = CommentBareTodo,
+              annotationFactScope = ScopeOfDecl exampleModule (DeclName "loose"),
+              annotationFactPrecision = PrecisionDecl,
+              annotationFactReason = ReasonAdoption,
+              annotationFactSpan = spanAt 1
+            }
 
   describe "applySuppression" $ do
-    it "leaves an unannotated finding alone" $ do
-      let sup = applySuppression [] [todoFinding]
-      suppressionRemaining sup `shouldBe` [todoFinding]
+    it "leaves an unannotated finding alone" $
+      applySuppression [] [todoFinding]
+        `shouldBe` Suppression
+          { suppressionRemaining = [todoFinding],
+            suppressionUnused = [],
+            suppressionOverBroad = []
+          }
     it "reports an annotation that suppresses nothing" $
-      withParsed "[allow:CommentBareTodo] because" $ \a -> do
-        let sup = applySuppression [a] []
-        suppressionUnused sup `shouldBe` [a]
+      withParsed "[allow:CommentBareTodo] because" $ \a ->
+        applySuppression [a] []
+          `shouldBe` Suppression
+            { suppressionRemaining = [],
+              suppressionUnused = [a],
+              suppressionOverBroad = []
+            }
     it "reports an annotation that suppresses more than one finding" $
-      withParsed "[allow:CommentBareTodo] because" $ \a -> do
-        let sup = applySuppression [a] [todoFinding, todoFinding]
-        map snd (suppressionOverBroad sup) `shouldBe` [2]
+      withParsed "[allow:CommentBareTodo] because" $ \a ->
+        applySuppression [a] [todoFinding, todoFinding]
+          `shouldBe` Suppression
+            { suppressionRemaining = [],
+              suppressionUnused = [],
+              suppressionOverBroad = [(a, 2)]
+            }
 
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
       report <- runCheck (rootAt (resourceDir </> "suppressed"))
-      runReportFailures report `shouldBe` []
-      runReportFindings report `shouldBe` []
-      runReportUnused report `shouldBe` []
-      runReportProblems report `shouldBe` []
+      complaintsIn report `shouldBe` emptyReport
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
   -- a suppression cannot outlive its reason, so every way one can stop being
   -- relevant has to fail the run rather than sit there.
+  --
+  -- The golden is the list of ways: each one appears in it against the line
+  -- that provoked it, and the one suppression in that module which does answer
+  -- for a finding is the one absent from it.
   describe "self-weeding" $ do
+    -- Exit 3 rather than merely non-zero: a broken suppression is the tool
+    -- being unable to judge, which is a different thing from a finding, and a
+    -- caller has to be able to tell them apart.
     it "fails the run" $ do
       report <- runCheck (rootAt selfWeeding)
-      exitCodeFor report `shouldNotBe` ExitSuccess
+      exitCodeFor report `shouldBe` ExitFailure 3
 
-    it "reports a suppression that answers for nothing" $ do
-      unused <- unusedLinesIn selfWeeding
-      unused `shouldContain` [9]
-
-    it "reports a second suppression riding on the first one's back" $ do
-      unused <- unusedLinesIn selfWeeding
-      unused `shouldContain` [5]
-
-    it "keeps the suppression that does answer for the finding" $ do
-      unused <- unusedLinesIn selfWeeding
-      unused `shouldSatisfy` notElem 4
-
-    it "reports a suppression naming a rule that no longer exists" $ do
-      problems <- problemsIn selfWeeding
-      problems `shouldContain` [13]
-
-    it "reports a suppression with no reason" $ do
-      problems <- problemsIn selfWeeding
-      problems `shouldContain` [17]
-
-    it "reports a suppression that names no rule" $ do
-      problems <- problemsIn selfWeeding
-      problems `shouldContain` [21]
-
-    it "reports a suppression in a file no component claims" $ do
-      report <- runCheck (rootAt selfWeeding)
-      map (relPathText . spanFile . annotationProblemSpan) (runReportProblems report)
-        `shouldContain` ["thing/src/Orphan.hs"]
+    it "reports every suppression that has stopped being relevant" $
+      goldenTextFile (resourceDir </> "self-weeding.golden") (renderedReportFor selfWeeding)
 
   describe "to-annotate" $ do
-    -- Latin1.hs holds a byte no UTF-8 decoder can read and ends without a
-    -- newline. Reading is lenient, so writing decoded text back would replace
-    -- both.
-    it "changes no byte it did not write, and no trailing newline" $
-      withCopyOfToAnnotate $ \project -> do
-        let path = project </> "thing" </> "src" </> "Latin1.hs"
-        before' <- BS.readFile path
-        (_, inserted) <- runAnnotate (rootAt project)
-        inserted `shouldNotBe` 0
-        after' <- BS.readFile path
+    -- Both goldens are of files annotate wrote, so between them they say what
+    -- it does to a module: where it puts the annotation relative to an existing
+    -- comment, and that it leaves every other byte alone. Latin1.hs holds a
+    -- byte no UTF-8 decoder can read and ends without a newline, and reading is
+    -- lenient, so writing decoded text back would replace both.
+    it "annotates a module without disturbing the comment above the code" $
+      goldenByteStringFile (resourceDir </> "to-annotate-Thing.hs.golden") $
+        annotatedFile ("thing" </> "src" </> "Thing.hs")
 
-        BS.count 233 after' `shouldBe` BS.count 233 before'
-        BS.isSuffixOf (BS8.pack "\n") after' `shouldBe` False
-        BS.isInfixOf (BS8.pack "[allow:CommentBareTodo]") after' `shouldBe` True
+    it "changes no byte it did not write, and adds no trailing newline" $
+      goldenByteStringFile (resourceDir </> "to-annotate-Latin1.hs.golden") $
+        annotatedFile ("thing" </> "src" </> "Latin1.hs")
 
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withCopyOfToAnnotate $ \project -> do
@@ -132,12 +147,11 @@ spec = do
         runReportFindings before' `shouldNotBe` []
 
         (_, inserted) <- runAnnotate (rootAt project)
-        inserted `shouldNotBe` 0
+        inserted `shouldBe` length (runReportFindings before')
         afterFirst <- readTree project
 
         clean <- runCheck (rootAt project)
-        runReportFindings clean `shouldBe` []
-        runReportFailures clean `shouldBe` []
+        complaintsIn clean `shouldBe` emptyReport
 
         (_, insertedAgain) <- runAnnotate (rootAt project)
         insertedAgain `shouldBe` 0
@@ -147,25 +161,39 @@ spec = do
 selfWeeding :: FilePath
 selfWeeding = resourceDir </> "self-weeding"
 
+-- | Everything a run has to complain about, with the counts and inventories
+-- that are true of a clean run too left out, so that "nothing to complain
+-- about" is one assertion against 'emptyReport' rather than a field at a time.
+complaintsIn :: RunReport -> RunReport
+complaintsIn report =
+  report
+    { runReportAbstentions = [],
+      runReportAnnotations = [],
+      runReportRulesRun = []
+    }
+
+-- | What a person would see, which is what the goldens are of.
+renderedReportFor :: FilePath -> IO Text
+renderedReportFor dir = do
+  report <- runCheck (rootAt dir)
+  sources <- sourcesForReport [rootAt dir] report
+  pure (renderReport sources report)
+
+-- | One file of the to-annotate project after a pass of @annotate@ over a copy
+-- of it.
+annotatedFile :: FilePath -> IO BS.ByteString
+annotatedFile relFile = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
+  let project = tmp </> "project"
+  copyTree (resourceDir </> "to-annotate") project
+  _ <- runAnnotate (rootAt project)
+  BS.readFile (project </> relFile)
+
 -- | @annotate@ writes to the tree it is given, so it gets a copy.
 withCopyOfToAnnotate :: (FilePath -> IO ()) -> IO ()
 withCopyOfToAnnotate act = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
   let project = tmp </> "project"
   copyTree (resourceDir </> "to-annotate") project
   act project
-
--- | The lines the suppressions that answer for nothing are written on.
-unusedLinesIn :: FilePath -> IO [Int]
-unusedLinesIn dir = do
-  report <- runCheck (rootAt dir)
-  pure (map (positionLine . spanStart . annotationFactSpan) (runReportUnused report))
-
--- | The lines the comments that meant to be suppressions and are not are
--- written on.
-problemsIn :: FilePath -> IO [Int]
-problemsIn dir = do
-  report <- runCheck (rootAt dir)
-  pure (map (positionLine . spanStart . annotationProblemSpan) (runReportProblems report))
 
 rootAt :: FilePath -> SourceRoot
 rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
@@ -187,6 +215,12 @@ spanAt line =
   let p = Position {positionLine = line, positionCol = 1}
    in Span {spanFile = RelPath "thing/src/Thing.hs", spanStart = p, spanEnd = p}
 
+-- | The reasons here are written as literals, so a failure is a test that
+-- spells an empty one rather than anything about the tool.
+givenReason :: Text -> IO NonEmptyText
+givenReason t =
+  maybe (expectationFailure (unwords ["Empty reason in this spec:", T.unpack t])) pure (nonEmptyText t)
+
 parsed :: Text -> Either Text AnnotationFact
 parsed = parsedIn StyleLine
 
@@ -204,14 +238,6 @@ parsedWith attachment style text =
         commentFactAttachment = attachment
       }
 
-parsedRule :: Text -> Maybe RuleId
-parsedRule t = either (const Nothing) (Just . annotationFactRule) (parsed t)
-
-isLeft' :: Either a b -> Bool
-isLeft' e = case e of
-  Left _ -> True
-  Right _ -> False
-
 copyTree :: FilePath -> FilePath -> IO ()
 copyTree from to = do
   createDirectoryIfMissing True to
@@ -223,7 +249,7 @@ copyTree from to = do
       if isDir then copyTree (from </> e) (to </> e) else copyFile (from </> e) (to </> e)
 
 -- | Bytes rather than text, because one of the modules in the tree is not
--- valid UTF-8 and staying that way is the point of the test above.
+-- valid UTF-8 and staying that way is the point of the goldens above.
 readTree :: FilePath -> IO [(FilePath, BS.ByteString)]
 readTree dir = do
   entries <- listDirectory dir

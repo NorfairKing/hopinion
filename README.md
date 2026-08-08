@@ -301,8 +301,8 @@ one directory per spec, named after it.
 |---|---|---|
 | `Comment/` | `Hopinion.CommentSpec` | One module per attachment case, each beside a golden of what hopinion makes of it |
 | `Rule/<RuleId>/` | `Hopinion.RuleSpec` | Per rule, the code it must report on and the code it must not |
-| `Annotation/` | `Hopinion.AnnotationSpec` | One repository per state a suppression can be in: `suppressed`, `to-annotate`, `self-weeding` |
-| `Example/` | `Hopinion.ExampleSpec` | The `clean` and `dirty` repositories `nix/e2e.nix` drives through the derivations |
+| `Annotation/` | `Hopinion.AnnotationSpec` | One repository per state a suppression can be in: `suppressed`, `to-annotate`, `self-weeding`, each beside the golden of what the tool makes of it |
+| `Example/` | `Hopinion.ExampleSpec` | The `clean` and `dirty` repositories `nix/e2e.nix` drives through the derivations, and the golden of the dirty one |
 | `Project/` | `Hopinion.ProjectSpec` | A repository declaring a module that is not there |
 | `Report/` | `Hopinion.ReportSpec` | A repository with one of every kind of report, and the goldens of how they render |
 
@@ -374,6 +374,12 @@ the silent accumulation the mechanism exists to prevent.
 The last row is deliberately not an error, per annotations.md: a coarse
 placement is sometimes what the author wants, so it is reported rather than
 rejected.
+
+Six of these rows meet in one repository,
+`hopinion-gen/test_resources/Annotation/self-weeding`, and what the tool says
+about it is a golden beside it. That is the table above made checkable: each row
+appears in the golden against the line that provoked it, and the one suppression
+in that module which does answer for a finding is the one absent from it.
 
 Each level judges exactly the suppressions naming its own rules, which is what
 keeps this sound without a global pass and what makes `ruleLevel` needing to be
