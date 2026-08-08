@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | The output contract.
@@ -16,80 +16,196 @@
 -- reports with nothing under them.
 module Hopinion.Report
   ( RunReport (..),
+    Complaints (..),
+    RunStats (..),
     emptyReport,
+    complaintsReport,
+    failedReport,
+    statsReport,
+    isClean,
     SourceMap (..),
     emptySourceMap,
     reportFiles,
     renderReport,
     printReport,
     renderStats,
-    exitCodeFor,
+    encodeReport,
+    decodeReport,
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.Aeson as JSON
+import qualified Data.Aeson.Types as JSON
+import qualified Data.ByteString.Lazy as LB
 import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
+import Data.Set (Set)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import Data.Validity
+import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
+import Hopinion.Annotation (OverBroad (..))
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (ruleFor)
 import Prettyprinter (defaultLayoutOptions, layoutPretty, unAnnotate)
 import Prettyprinter.Render.Text (renderStrict)
-import System.Exit (ExitCode (..))
 import System.IO (Handle, hIsTerminalDevice)
 
-data RunReport = RunReport
-  { runReportFindings :: ![Finding],
-    runReportAbstentions :: ![Abstention],
-    -- | Every suppression the level that produced this report judged, which is
-    -- what makes the adoption debt a number that can only be paid down.
-    runReportAnnotations :: ![AnnotationFact],
-    runReportUnused :: ![AnnotationFact],
-    runReportOverBroad :: ![(AnnotationFact, Int)],
-    runReportProblems :: ![AnnotationProblem],
+-- | Everything a run has to complain about. A clean run is 'mempty', which is
+-- the whole of what 'isClean' has to ask.
+--
+-- Separate from 'RunStats' because the two answer different questions and a
+-- caller almost always wants one of them: a wrapper deciding whether to fail
+-- reads only this, and reading a count by mistake cannot happen.
+data Complaints = Complaints
+  { complaintsFindings :: ![Finding],
+    complaintsUnused :: ![AnnotationFact],
+    complaintsOverBroad :: ![OverBroad],
+    complaintsProblems :: ![AnnotationProblem],
     -- | What stopped the tool from being able to tell, as opposed to what is
-    -- wrong with the code. A caller must be able to tell those apart.
-    runReportFailures :: ![Text],
-    runReportRulesRun :: ![RuleId]
+    -- wrong with the code. Both fail a run, and a reader must be able to tell
+    -- them apart, which is what the rendering does.
+    complaintsFailures :: ![Text]
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Complaints)
+
+instance Validity Complaints
+
+instance Semigroup Complaints where
+  a <> b =
+    Complaints
+      { complaintsFindings = complaintsFindings a ++ complaintsFindings b,
+        complaintsUnused = complaintsUnused a ++ complaintsUnused b,
+        complaintsOverBroad = complaintsOverBroad a ++ complaintsOverBroad b,
+        complaintsProblems = complaintsProblems a ++ complaintsProblems b,
+        complaintsFailures = complaintsFailures a ++ complaintsFailures b
+      }
+
+instance Monoid Complaints where
+  mempty =
+    Complaints
+      { complaintsFindings = [],
+        complaintsUnused = [],
+        complaintsOverBroad = [],
+        complaintsProblems = [],
+        complaintsFailures = []
+      }
+
+instance HasCodec Complaints where
+  codec =
+    object "Complaints" $
+      Complaints
+        <$> optionalFieldWithOmittedDefault "findings" [] "code the rules reported on" .= complaintsFindings
+        <*> optionalFieldWithOmittedDefault "unused" [] "suppressions that answer for nothing" .= complaintsUnused
+        <*> optionalFieldWithOmittedDefault "over-broad" [] "suppressions answering for more than one finding" .= complaintsOverBroad
+        <*> optionalFieldWithOmittedDefault "problems" [] "comments that meant to be suppressions and are not" .= complaintsProblems
+        <*> optionalFieldWithOmittedDefault "failures" [] "what stopped the tool from being able to tell" .= complaintsFailures
+
+-- | What the run counted, which is as true of a clean run as of a dirty one.
+data RunStats = RunStats
+  { runStatsAbstentions :: ![Abstention],
+    -- | Every suppression the level that produced this report judged, which is
+    -- what makes the adoption debt a number that can only be paid down.
+    runStatsAnnotations :: ![AnnotationFact],
+    -- | A set rather than a list: the layers below produce this once per module
+    -- per rule, and only the distinct rules were ever wanted.
+    runStatsRulesRun :: !(Set RuleId)
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec RunStats)
+
+instance Validity RunStats
+
+instance Semigroup RunStats where
+  a <> b =
+    RunStats
+      { runStatsAbstentions = runStatsAbstentions a ++ runStatsAbstentions b,
+        runStatsAnnotations = runStatsAnnotations a ++ runStatsAnnotations b,
+        runStatsRulesRun = S.union (runStatsRulesRun a) (runStatsRulesRun b)
+      }
+
+instance Monoid RunStats where
+  mempty =
+    RunStats
+      { runStatsAbstentions = [],
+        runStatsAnnotations = [],
+        runStatsRulesRun = S.empty
+      }
+
+instance HasCodec RunStats where
+  codec =
+    object "RunStats" $
+      RunStats
+        <$> optionalFieldWithOmittedDefault "abstentions" [] "where a rule could not tell" .= runStatsAbstentions
+        <*> optionalFieldWithOmittedDefault "annotations" [] "every suppression this level judged" .= runStatsAnnotations
+        <*> optionalFieldWithOmittedDefault "rules-run" S.empty "which rules ran" .= runStatsRulesRun
+
+data RunReport = RunReport
+  { runReportComplaints :: !Complaints,
+    runReportStats :: !RunStats
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec RunReport)
 
 instance Validity RunReport
 
 instance Semigroup RunReport where
   a <> b =
     RunReport
-      { runReportFindings = runReportFindings a ++ runReportFindings b,
-        runReportAbstentions = runReportAbstentions a ++ runReportAbstentions b,
-        runReportAnnotations = runReportAnnotations a ++ runReportAnnotations b,
-        runReportUnused = runReportUnused a ++ runReportUnused b,
-        runReportOverBroad = runReportOverBroad a ++ runReportOverBroad b,
-        runReportProblems = runReportProblems a ++ runReportProblems b,
-        runReportFailures = runReportFailures a ++ runReportFailures b,
-        runReportRulesRun = runReportRulesRun a ++ runReportRulesRun b
+      { runReportComplaints = runReportComplaints a <> runReportComplaints b,
+        runReportStats = runReportStats a <> runReportStats b
       }
 
 instance Monoid RunReport where
   mempty = emptyReport
 
+instance HasCodec RunReport where
+  codec =
+    object "RunReport" $
+      RunReport
+        <$> requiredField "complaints" "what the run has to complain about" .= runReportComplaints
+        <*> requiredField "stats" "what the run counted" .= runReportStats
+
 emptyReport :: RunReport
-emptyReport =
-  RunReport
-    { runReportFindings = [],
-      runReportAbstentions = [],
-      runReportAnnotations = [],
-      runReportUnused = [],
-      runReportOverBroad = [],
-      runReportProblems = [],
-      runReportFailures = [],
-      runReportRulesRun = []
-    }
+emptyReport = RunReport {runReportComplaints = mempty, runReportStats = mempty}
+
+complaintsReport :: Complaints -> RunReport
+complaintsReport c = emptyReport {runReportComplaints = c}
+
+statsReport :: RunStats -> RunReport
+statsReport s = emptyReport {runReportStats = s}
+
+-- | The only question a caller deciding whether to fail has to ask. A run with
+-- nothing to complain about is one whose complaints are 'mempty', so this
+-- cannot go stale when a kind of complaint is added.
+isClean :: RunReport -> Bool
+isClean report = runReportComplaints report == mempty
+
+-- | A report that is nothing but the tool saying it could not do its job.
+failedReport :: Text -> RunReport
+failedReport t = complaintsReport mempty {complaintsFailures = [t]}
+
+-- | Reports cross a process boundary the same way facts do, and for the same
+-- reason: the layer that produces one is not the layer that decides what it
+-- means.
+encodeReport :: RunReport -> LB.ByteString
+encodeReport = JSON.encode . toJSONViaCodec
+
+decodeReport :: LB.ByteString -> Either Text RunReport
+decodeReport bs = case JSON.eitherDecode bs of
+  Left err -> Left (T.pack err)
+  Right value -> case JSON.parseEither parseJSONViaCodec value of
+    Left err -> Left (T.pack err)
+    Right report -> Right report
 
 -- | The text of every file a report points into, which is what turns a
 -- position into something a reader can look at.
@@ -104,17 +220,18 @@ emptySourceMap = SourceMap M.empty
 -- | The files a caller has to read for 'renderReport' to have anything to show.
 reportFiles :: RunReport -> [RelPath]
 reportFiles report =
-  nub
-    ( map
-        spanFile
-        ( concat
-            [ map findingSpan (runReportFindings report),
-              map annotationFactSpan (runReportUnused report),
-              map (annotationFactSpan . fst) (runReportOverBroad report),
-              map annotationProblemSpan (runReportProblems report)
-            ]
+  let complaints = runReportComplaints report
+   in nub
+        ( map
+            spanFile
+            ( concat
+                [ map findingSpan (complaintsFindings complaints),
+                  map annotationFactSpan (complaintsUnused complaints),
+                  map (annotationFactSpan . overBroadAnnotation) (complaintsOverBroad complaints),
+                  map annotationProblemSpan (complaintsProblems complaints)
+                ]
+            )
         )
-    )
 
 -- | Deterministic and free of escape sequences, which is both what a test can
 -- assert on and what belongs in a build log.
@@ -160,13 +277,14 @@ diagnosticFor (SourceMap sources) report =
 -- the suppressions written about it.
 reportsIn :: RunReport -> [D.Report String]
 reportsIn report =
-  concat
-    [ map failureReport (runReportFailures report),
-      map problemReport (runReportProblems report),
-      map findingReport (sortOn findingSpan (runReportFindings report)),
-      map unusedReport (runReportUnused report),
-      map overBroadReport (runReportOverBroad report)
-    ]
+  let complaints = runReportComplaints report
+   in concat
+        [ map failureReport (complaintsFailures complaints),
+          map problemReport (complaintsProblems complaints),
+          map findingReport (sortOn findingSpan (complaintsFindings complaints)),
+          map unusedReport (complaintsUnused complaints),
+          map overBroadReport (complaintsOverBroad complaints)
+        ]
 
 -- | A caller must be able to tell "the code is bad" from "the tool could not
 -- tell", so a failure carries no position: there is no code to point at.
@@ -210,19 +328,21 @@ unusedReport a =
     [(positionOf (annotationFactSpan a), D.This "nothing here is reported")]
     [D.Hint "Remove it. A suppression that has outlived its reason is worse than no suppression."]
 
-overBroadReport :: (AnnotationFact, Int) -> D.Report String
-overBroadReport (a, n) =
-  D.Err
-    (Just "OVER_BROAD_SUPPRESSION")
-    ( unwords
-        [ concat ["[allow:", T.unpack (ruleIdText (annotationFactRule a)), "]"],
-          "suppresses",
-          show n,
-          "findings at once."
-        ]
-    )
-    [(positionOf (annotationFactSpan a), D.This "this suppression")]
-    [D.Hint "Place it on the statement instead, or fix one of them."]
+overBroadReport :: OverBroad -> D.Report String
+overBroadReport ob =
+  let a = overBroadAnnotation ob
+      n = overBroadCount ob
+   in D.Err
+        (Just "OVER_BROAD_SUPPRESSION")
+        ( unwords
+            [ concat ["[allow:", T.unpack (ruleIdText (annotationFactRule a)), "]"],
+              "suppresses",
+              show n,
+              "findings at once."
+            ]
+        )
+        [(positionOf (annotationFactSpan a), D.This "this suppression")]
+        [D.Hint "Place it on the statement instead, or fix one of them."]
 
 -- | GHC's end column is one past the last character, which is exactly what
 -- diagnose underlines up to.
@@ -239,26 +359,27 @@ positionOf sp =
 -- times where it should abstain looks exactly like compliance.
 renderStats :: RunReport -> Text
 renderStats report =
-  let rulesRun = nub (runReportRulesRun report)
+  let stats = runReportStats report
+      complaints = runReportComplaints report
    in T.unlines
         ( concat
-            [ [T.concat ["rules run: ", T.pack (show (length rulesRun))]],
+            [ [T.concat ["rules run: ", T.pack (show (S.size (runStatsRulesRun stats)))]],
               [ T.concat
                   [ ruleIdText r,
                     ": ",
-                    T.pack (show (count r (runReportFindings report) findingRule)),
+                    T.pack (show (count r (complaintsFindings complaints) findingRule)),
                     " findings, ",
-                    T.pack (show (count r (runReportAbstentions report) abstentionRule)),
+                    T.pack (show (count r (runStatsAbstentions stats) abstentionRule)),
                     " abstentions"
                   ]
-              | r <- rulesRun
+              | r <- S.toList (runStatsRulesRun stats)
               ],
               [ T.concat ["  abstained ", abstentionReasonText reason, ": ", T.pack (show n)]
-              | (reason, n) <- M.toList (abstentionsByReason report)
+              | (reason, n) <- M.toList (abstentionsByReason stats)
               ],
               [ T.concat
                   [ "adoption debt: ",
-                    T.pack (show (length [a | a <- runReportAnnotations report, annotationFactReason a == ReasonAdoption])),
+                    T.pack (show (length [a | a <- runStatsAnnotations stats, annotationFactReason a == ReasonAdoption])),
                     " suppressions with the reason ",
                     adoptionReasonText
                   ]
@@ -268,15 +389,6 @@ renderStats report =
   where
     count r xs f = length [x | x <- xs, f x == r]
 
-abstentionsByReason :: RunReport -> M.Map AbstentionReason Int
-abstentionsByReason report =
-  M.fromListWith (+) [(abstentionReason a, 1 :: Int) | a <- runReportAbstentions report]
-
--- | A caller must be able to tell "the code is bad" from "the tool could not
--- tell", because those want different responses in CI.
-exitCodeFor :: RunReport -> ExitCode
-exitCodeFor report
-  | not (null (runReportFailures report)) || not (null (runReportProblems report)) = ExitFailure 3
-  | not (null (runReportFindings report)) = ExitFailure 1
-  | not (null (runReportUnused report)) = ExitFailure 2
-  | otherwise = ExitSuccess
+abstentionsByReason :: RunStats -> M.Map AbstentionReason Int
+abstentionsByReason stats =
+  M.fromListWith (+) [(abstentionReason a, 1 :: Int) | a <- runStatsAbstentions stats]

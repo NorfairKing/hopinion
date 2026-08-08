@@ -209,10 +209,10 @@ is GHC's format so that editors and CI already know how to parse it, plus the
 paste-ready annotation described in annotations.md. `--json` emits the same
 findings structurally for anything that wants to consume them.
 
-Exit codes distinguish the cases that matter to a caller: no findings, findings,
-unused annotations, and the tool failing to run (a parse error, a missing fact
-file, a version mismatch). A caller must be able to tell "the code is bad" from
-"the tool could not tell", because those want different responses in CI.
+Superseded. There are two exit codes and not four, and the distinctions that
+matter to a caller live in the report rather than in a number: a command either
+produces a report and succeeds, or judges one and fails. Losing a report with
+the derivation that would have failed is what the split avoids.
 
 `--explain <rule-id>` prints the rule text and the guide file it comes from.
 `--list-rules` prints the registry with each rule's level and class. Both fall

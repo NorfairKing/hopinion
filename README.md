@@ -13,9 +13,23 @@ hopinion module <file>                one module, for an editor
 hopinion package <dir> --facts-out F  one package, and its facts
 hopinion project --facts F ...        the project layer, over facts alone
 hopinion annotate <dir>               a suppression for every current finding
+hopinion judge <report dir> ...       fail if any of those reports has anything in it
 hopinion list-rules                   the registry
 hopinion explain <RuleId>             a rule's text and where it comes from
 ```
+
+Every command either **produces** a report or **judges** one, and only judging
+can fail. `package` and `project` write theirs to `--report-out DIR`, as
+`report.json` for a later command and `report.txt` for a person, and succeed
+whatever is in it. That is what keeps a report readable: a derivation that fails
+takes its output with it, so a checker that failed by failing would be a checker
+whose report you cannot read. `check` and `module` are the interactive commands
+and decide for themselves, because a person running one wants the shell to know
+the answer.
+
+There are two exit codes, 0 and 1, and which kind of complaint it was lives in
+the report where it can be read rather than in a number that has to be looked
+up.
 
 Feedback loops are in CLAUDE.md.
 
@@ -335,17 +349,22 @@ fact file that was not supplied.
 |---|---|
 | `e2e-clean-*` | Every builder a consuming flake calls passes on a clean project |
 | `e2e-discovers-every-package` | Eval-time discovery finds the packages a person would name |
-| `e2e-dirty-package-fails` | A package check fails on findings |
-| `e2e-dirty-project-fails` | The project check fails on findings |
+| `e2e-dirty-report-is-readable` | The report of a dirty project is a build that succeeded |
+| `e2e-dirty-package-is-judged-failing` | Judging that report fails |
+| `e2e-dirty-project-is-judged-failing` | Judging the project's report fails |
 | `e2e-paths-are-repository-relative` | A finding names `thing/src/Thing.hs` |
 | `e2e-no-store-paths-in-findings` | No finding names a store path |
 | `e2e-withheld-facts-fail` | Withholding one package's facts names that package |
-| `e2e-no-packages-fails` | The project layer refuses to run on nothing |
+| `e2e-no-packages-is-judged-failing` | The project layer refuses to conclude anything from nothing |
+| `e2e-wrong-source-mapping-is-a-complaint` | A `--source` that maps nothing is reported, not shrugged off |
 
-Half of them assert that something fails, because a builder nobody has watched
-fail is a builder that might not be able to. The first version of the harness
-made that point against itself: it read the exit status of a redirection rather
-than of the tool, so it would have passed whatever the tool did.
+The assertions come in pairs, because the shape under test is that producing a
+report always succeeds and only judging one fails: the report of a dirty project
+is built and read, and the judgement over it is watched failing. A builder
+nobody has watched fail is a builder that might not be able to. The first
+version of the harness made that point against itself: it read the exit status
+of a redirection rather than of the tool, so it would have passed whatever the
+tool did.
 
 ## Self-weeding
 
@@ -353,17 +372,17 @@ An `[allow:...]` that has stopped being relevant fails the run. That is what mak
 on-by-default with unlimited local escapes safe, so it is worth being exact
 about every way one can stop being relevant.
 
-| | Reported as | Exit |
-|---|---|---|
-| It suppresses no finding | unused suppression | 2 |
-| Another suppression already answers for its finding | unused suppression | 2 |
-| It names a rule that no longer exists | suppression | 3 |
-| It names no rule, or several | suppression | 3 |
-| It has no reason | suppression | 3 |
-| It sits in a documentation comment | suppression | 3 |
-| It is attached to nothing | suppression | 3 |
-| It is in a file no cabal component claims | suppression | 3 |
-| It answers for more than one finding | informational, and it still fails on the findings | 1 |
+| | Reported as |
+|---|---|
+| It suppresses no finding | an unused suppression |
+| Another suppression already answers for its finding | an unused suppression |
+| It names a rule that no longer exists | a broken suppression |
+| It names no rule, or several | a broken suppression |
+| It has no reason | a broken suppression |
+| It sits in a documentation comment | a broken suppression |
+| It is attached to nothing | a broken suppression |
+| It is in a file no cabal component claims | a broken suppression |
+| It answers for more than one finding | an over-broad suppression, and the findings it answers for stay suppressed |
 
 The second row is the one that is easy to miss and the reason the matcher is
 written the way it is. **Exactly one suppression answers for each finding**: the

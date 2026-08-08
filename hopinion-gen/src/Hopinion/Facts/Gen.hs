@@ -8,8 +8,11 @@ import Data.GenValidity
 import Data.GenValidity.Containers ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
+import Hopinion.Annotation (OverBroad)
 import Hopinion.Comment (RawComment)
 import Hopinion.Facts
+import Hopinion.Report (Complaints, RunReport, RunStats)
+import Hopinion.Rule (Abstention, AbstentionReason, Finding)
 import Hopinion.Rule.Id
 
 instance GenValid RawComment
@@ -92,3 +95,17 @@ instance GenValid PackageFacts
 instance GenValid GenPackage
 
 instance GenValid PackagePair
+
+instance GenValid Finding
+
+instance GenValid AbstentionReason
+
+instance GenValid Abstention
+
+instance GenValid OverBroad
+
+instance GenValid Complaints
+
+instance GenValid RunStats
+
+instance GenValid RunReport

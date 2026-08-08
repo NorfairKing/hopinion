@@ -133,13 +133,13 @@ subdirectoriesOf dir = do
 findingsInModule :: RuleId -> FilePath -> IO [Finding]
 findingsInModule rid path = do
   report <- runModuleCommand path [] ComponentLib
-  pure [f | f <- runReportFindings report, findingRule f == rid]
+  pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
 findingsInProject :: RuleId -> FilePath -> IO [Finding]
 findingsInProject rid dir = do
   report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
-  runReportFailures report `shouldBe` []
-  pure [f | f <- runReportFindings report, findingRule f == rid]
+  complaintsFailures (runReportComplaints report) `shouldBe` []
+  pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
 -- | The property that keeps the split honest: running a project rule through
 -- fact files on disk must find exactly what running it in one process finds.
@@ -159,7 +159,7 @@ splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
     Right models -> do
       names <- mapM (writeFacts tmp root) models
       throughFiles <- runProjectCommand [tmp </> T.unpack n ++ ".json" | n <- names] names
-      runReportFailures throughFiles `shouldBe` []
+      complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
       projectLevelFindings throughFiles `shouldBe` projectLevelFindings inOneProcess
 
 projectLevelFindings :: RunReport -> [Finding]
@@ -167,7 +167,7 @@ projectLevelFindings report =
   sortOn
     (\f -> (findingSpan f, ruleIdText (findingRule f), findingMessage f))
     [ f
-    | f <- runReportFindings report,
+    | f <- complaintsFindings (runReportComplaints report),
       ruleLevel (ruleFor (findingRule f)) == LevelProject
     ]
 

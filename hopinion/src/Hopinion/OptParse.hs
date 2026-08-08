@@ -35,10 +35,11 @@ data Stats
 
 data Dispatch
   = DispatchCheck !SourceRoot
-  | DispatchPackage !SourceRoot !FilePath !(Maybe FilePath) !FactsOnly
-  | DispatchProject ![FilePath] ![Text] ![SourceRoot]
+  | DispatchPackage !SourceRoot !FilePath !(Maybe FilePath) !(Maybe FilePath) !FactsOnly
+  | DispatchProject ![FilePath] ![Text] ![SourceRoot] !(Maybe FilePath)
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
   | DispatchAnnotate !SourceRoot
+  | DispatchJudge ![FilePath]
   | DispatchListRules
   | DispatchExplain !RuleId
 
@@ -73,6 +74,7 @@ parseDispatch =
       command "package" "Check one package and write its facts" parsePackage,
       command "project" "Check a project from package facts alone" parseProject,
       command "annotate" "Insert a suppression for every current finding" (parseRepository DispatchAnnotate),
+      command "judge" "Fail if any of these reports has something to answer for" parseJudge,
       command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
       command "explain" "Print a rule's text and where it comes from" parseExplain
     ]
@@ -119,10 +121,42 @@ parsePackage = do
         long "facts-only",
         value AlsoCheck
       ]
-  pure (DispatchPackage root dir factsOut factsOnly)
+  reportOut <- parseReportOut
+  pure (DispatchPackage root dir factsOut reportOut factsOnly)
+
+-- | Producing commands succeed whatever they find, so the report has to go
+-- somewhere a later command can judge and a person can read.
+parseReportOut :: Parser (Maybe FilePath)
+parseReportOut =
+  optional
+    ( setting
+        [ help "A directory to write this run's report to, as data and as text",
+          reader str,
+          option,
+          long "report-out",
+          metavar "DIR"
+        ]
+    )
+
+parseJudge :: Parser Dispatch
+parseJudge = do
+  dirs <-
+    many
+      ( setting
+          [ help "A report directory, as written by --report-out",
+            reader str,
+            argument,
+            metavar "DIR"
+          ]
+      )
+  pure (DispatchJudge dirs)
 
 parseProject :: Parser Dispatch
 parseProject = do
+  -- Read before the rest so that this block ends in a bind that is not also
+  -- the last argument, which is the shape hlint asks to be written with <$>
+  -- and ApplicativeDo cannot express.
+  reportOut <- parseReportOut
   factFiles <-
     many
       ( setting
@@ -155,7 +189,7 @@ parseProject = do
             metavar "PREFIX=DIR"
           ]
       )
-  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)) sources)
+  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)) sources reportOut)
 
 sourceRootOf :: String -> Maybe SourceRoot
 sourceRootOf s = case break (== '=') s of

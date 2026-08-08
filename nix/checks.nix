@@ -1,5 +1,10 @@
 # The reusable check builders. Consumable by another flake, which is what makes
 # adopting hopinion in a repository an additive change of about fifteen lines.
+#
+# Every derivation here either produces a report or judges one, and only the
+# judging one can fail. A derivation that fails takes its output with it, so a
+# checker that failed by failing would be a checker whose report you cannot
+# read; producing and judging are split so the report survives either way.
 { pkgs, hopinion }:
 let
   inherit (pkgs) lib runCommand;
@@ -27,8 +32,9 @@ let
       || lib.hasSuffix ".cabal" path;
   };
 
-  # Facts never fail on findings: the project layer needs them even for a
-  # package whose own checks are red.
+  # Facts alone, for the project layer to read. Separate from the report below
+  # because the project layer needs a package's facts even when that package has
+  # something to answer for.
   factsFor = src: name: runCommand "${name}-hopinion-facts" { } ''
     ${hopinion}/bin/hopinion package \
       --root ${sourceOf src name} \
@@ -38,11 +44,33 @@ let
       ${sourceOf src name}
   '';
 
-  packageCheck = src: name: runCommand "${name}-hopinion" { } ''
+  packageReport = src: name: runCommand "${name}-hopinion-report" { } ''
     ${hopinion}/bin/hopinion package \
       --root ${sourceOf src name} \
       --rel-prefix ${name} \
+      --report-out $out \
       ${sourceOf src name}
+  '';
+
+  # The sources are passed as well as the facts, so that a project finding is
+  # shown against the code like every other finding. That costs nothing in
+  # rebuilds: a fact file already changes whenever its package's sources do, so
+  # this derivation was already rerun exactly as often.
+  #
+  # The expected package list is passed explicitly, so a missing fact file is a
+  # loud failure rather than a silently smaller check.
+  projectReport = src: packages: runCommand "hopinion-project-report" { } ''
+    ${hopinion}/bin/hopinion project \
+      ${lib.concatMapStringsSep " " (n: "--facts ${factsFor src n}") packages} \
+      ${lib.concatMapStringsSep " " (n: "--source ${n}=${sourceOf src n}") packages} \
+      --expect-packages ${lib.concatStringsSep "," packages} \
+      --report-out $out
+  '';
+
+  # The only derivation that can fail, and it holds no work of its own: every
+  # report it reads is already built and already readable.
+  judge = name: reports: runCommand name { } ''
+    ${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}
     touch $out
   '';
 in
@@ -50,28 +78,19 @@ in
   # The pieces are exposed as well as the whole, so that the end to end tests
   # can drive them into their failing cases. A builder nothing can make fail on
   # purpose is a builder nobody has watched fail.
-  inherit discoverPackages sourceOf factsFor packageCheck;
+  inherit discoverPackages sourceOf factsFor packageReport projectReport judge;
 
   # checksFor { src = ./.; } is what a consuming flake calls.
   checksFor = { src, packages ? discoverPackages src }:
     let
-      facts = map (factsFor src) packages;
+      reports =
+        map (packageReport src) packages
+        ++ [ (projectReport src packages) ];
     in
-    lib.listToAttrs (map (n: lib.nameValuePair "hopinion-${n}" (packageCheck src n)) packages)
+    lib.listToAttrs
+      (map (n: lib.nameValuePair "hopinion-report-${n}" (packageReport src n)) packages)
     // {
-      # The expected package list is passed explicitly, so a missing fact file
-      # is a loud failure rather than a silently smaller check.
-      #
-      # The sources are passed as well as the facts, so that a project finding
-      # is shown against the code like every other finding. That costs nothing
-      # in rebuilds: a fact file already changes whenever its package's sources
-      # do, so this derivation was already rerun exactly as often.
-      hopinion-project = runCommand "hopinion-project" { } ''
-        ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (f: "--facts ${f}") facts} \
-          ${lib.concatMapStringsSep " " (n: "--source ${n}=${sourceOf src n}") packages} \
-          --expect-packages ${lib.concatStringsSep "," packages}
-        touch $out
-      '';
+      hopinion-project-report = projectReport src packages;
+      hopinion = judge "hopinion" reports;
     };
 }

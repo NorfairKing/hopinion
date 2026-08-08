@@ -26,5 +26,5 @@ spec = do
   it "fails when a declared module is missing from the tree, naming it" $ do
     let dir = resourceDir </> "absent-module"
     report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
-    runReportFailures report
+    complaintsFailures (runReportComplaints report)
       `shouldBe` ["Package thing declares module Vanished but its facts do not cover it"]

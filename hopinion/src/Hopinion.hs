@@ -1,5 +1,10 @@
 {-# LANGUAGE OverloadedStrings #-}
 
+-- | The commands, and the one place that decides what an exit code means.
+--
+-- There are two of those, and only two: a command either produces a report or
+-- judges one. Producing succeeds whatever is in the report, so that the report
+-- survives as an artifact to look at; judging is what fails.
 module Hopinion (hopinion) where
 
 import qualified Data.Text as T
@@ -10,7 +15,7 @@ import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Run
 import System.Directory (makeAbsolute)
-import System.Exit (exitWith)
+import System.Exit (ExitCode (..), exitWith)
 import System.IO (hSetEncoding, stderr, stdout, utf8)
 
 hopinion :: IO ()
@@ -24,18 +29,26 @@ hopinion = do
   case settingDispatch settings of
     DispatchCheck root -> do
       absRoot <- absolutise root
-      emit settings [absRoot] =<< runCheck absRoot
+      report <- emit settings [absRoot] Nothing =<< runCheck absRoot
+      -- The development loop is a decider, because a person running it wants
+      -- the shell to know the answer.
+      exitWith (verdict report)
     DispatchAnnotate root -> do
       absRoot <- absolutise root
       (report, inserted) <- runAnnotate absRoot
       TIO.putStrLn (T.pack (unwords ["Inserted", show inserted, "suppressions."]))
-      emit settings [absRoot] report {runReportFindings = []}
-    DispatchPackage root dir factsOut factsOnly -> do
+      _ <- emit settings [absRoot] Nothing (statsReport (runReportStats report))
+      pure ()
+    DispatchPackage root dir factsOut reportOut factsOnly -> do
       absRoot <- absolutise root
       absDir <- makeAbsolute dir
-      emit settings [absRoot] =<< runPackageCommand absRoot absDir factsOut factsOnly
-    DispatchProject factFiles expected sources ->
-      emit settings sources =<< runProjectCommand factFiles expected
+      report <- runPackageCommand absRoot absDir factsOut factsOnly
+      _ <- emit settings [absRoot] reportOut report
+      pure ()
+    DispatchProject factFiles expected sources reportOut -> do
+      report <- runProjectCommand factFiles expected
+      _ <- emit settings sources reportOut report
+      pure ()
     DispatchModule file extensions component dump -> do
       facts <- factsForFile file extensions component
       case dump of
@@ -43,25 +56,53 @@ hopinion = do
         DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleFactsComments facts)
       -- The module command reports paths exactly as it was given them, so the
       -- working directory is what they are relative to.
-      emit settings [SourceRoot {sourceRootDir = ".", sourceRootPrefix = ""}] (runModuleLayer facts)
+      let root = SourceRoot {sourceRootDir = ".", sourceRootPrefix = ""}
+      report <- emit settings [root] Nothing (runModuleLayer facts)
+      exitWith (verdict report)
+    DispatchJudge dirs -> do
+      results <- traverse readReportFrom dirs
+      case sequence results of
+        Left err -> do
+          TIO.hPutStrLn stderr (T.concat ["hopinion: ", err])
+          exitWith (ExitFailure 1)
+        Right reports -> do
+          mapM_ (TIO.hPutStr stderr . snd) reports
+          exitWith (verdict (mconcat (map fst reports)))
     DispatchListRules -> TIO.putStr listRules
     DispatchExplain rid -> TIO.putStr (explainRule rid)
+
+-- | One code for "there is something to answer for" and one for "there is not".
+-- Which kind of complaint it is belongs in the report, where it can be read,
+-- rather than in a number that has to be looked up.
+verdict :: RunReport -> ExitCode
+verdict report = if isClean report then ExitSuccess else ExitFailure 1
 
 absolutise :: SourceRoot -> IO SourceRoot
 absolutise root = do
   dir <- makeAbsolute (sourceRootDir root)
   pure root {sourceRootDir = dir}
 
--- | Findings go to stderr, as a compiler's do, so that a caller capturing the
+-- | Say what was found, write it where it was asked for, and hand back what was
+-- actually said, which is the report to judge.
+--
+-- Reading the sources can add complaints of its own, so the report that goes
+-- out is not always the report that came in, and judging the one that came in
+-- would miss them.
+--
+-- Findings go to stderr, as a compiler's do, so that a caller capturing the
 -- tool's ordinary output gets the statistics and not the diagnostics.
-emit :: Settings -> [SourceRoot] -> RunReport -> IO ()
-emit settings roots report = do
-  sources <- sourcesForReport roots report
+emit :: Settings -> [SourceRoot] -> Maybe FilePath -> RunReport -> IO RunReport
+emit settings roots reportOut incoming = do
+  (sources, missing) <- sourcesForReport roots incoming
+  let report = incoming <> complaintsReport missing
   printReport stderr sources report
   case settingStats settings of
     NoStats -> pure ()
     WithStats -> TIO.putStr (renderStats report)
-  exitWith (exitCodeFor report)
+  case reportOut of
+    Nothing -> pure ()
+    Just dir -> writeReportTo dir sources report
+  pure report
 
 renderComment :: CommentFact -> T.Text
 renderComment cf =

@@ -14,7 +14,6 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Run
 import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
-import System.Exit (ExitCode (..))
 import System.FilePath (makeRelative, takeExtension, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
@@ -100,13 +99,13 @@ spec = do
           `shouldBe` Suppression
             { suppressionRemaining = [],
               suppressionUnused = [],
-              suppressionOverBroad = [(a, 2)]
+              suppressionOverBroad = [OverBroad {overBroadAnnotation = a, overBroadCount = 2}]
             }
 
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
       report <- runCheck (rootAt (resourceDir </> "suppressed"))
-      complaintsIn report `shouldBe` emptyReport
+      runReportComplaints report `shouldBe` mempty
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
   -- a suppression cannot outlive its reason, so every way one can stop being
@@ -121,7 +120,7 @@ spec = do
     -- caller has to be able to tell them apart.
     it "fails the run" $ do
       report <- runCheck (rootAt selfWeeding)
-      exitCodeFor report `shouldBe` ExitFailure 3
+      isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
       goldenTextFile (resourceDir </> "self-weeding.golden") (renderedReportFor selfWeeding)
@@ -145,14 +144,14 @@ spec = do
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withCopyOfToAnnotate $ \project -> do
         before' <- runCheck (rootAt project)
-        runReportFindings before' `shouldNotBe` []
+        complaintsFindings (runReportComplaints before') `shouldNotBe` []
 
         (_, inserted) <- runAnnotate (rootAt project)
-        inserted `shouldBe` length (runReportFindings before')
+        inserted `shouldBe` length (complaintsFindings (runReportComplaints before'))
         afterFirst <- readTree project
 
         clean <- runCheck (rootAt project)
-        complaintsIn clean `shouldBe` emptyReport
+        runReportComplaints clean `shouldBe` mempty
 
         (_, insertedAgain) <- runAnnotate (rootAt project)
         insertedAgain `shouldBe` 0
@@ -162,23 +161,12 @@ spec = do
 selfWeeding :: FilePath
 selfWeeding = resourceDir </> "self-weeding"
 
--- | Everything a run has to complain about, with the counts and inventories
--- that are true of a clean run too left out, so that "nothing to complain
--- about" is one assertion against 'emptyReport' rather than a field at a time.
-complaintsIn :: RunReport -> RunReport
-complaintsIn report =
-  report
-    { runReportAbstentions = [],
-      runReportAnnotations = [],
-      runReportRulesRun = []
-    }
-
 -- | What a person would see, which is what the goldens are of.
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   report <- runCheck (rootAt dir)
-  sources <- sourcesForReport [rootAt dir] report
-  pure (renderReport sources report)
+  (sources, missing) <- sourcesForReport [rootAt dir] report
+  pure (renderReport sources (report <> complaintsReport missing))
 
 toAnnotate :: FilePath
 toAnnotate = resourceDir </> "to-annotate"

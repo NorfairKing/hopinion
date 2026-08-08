@@ -36,7 +36,7 @@ spec = do
   describe "clean" $
     it "passes every check, which is what the Nix builders assert of it" $ do
       report <- runCheck (rootAt (resourceDir </> "clean"))
-      complaintsIn report `shouldBe` emptyReport
+      runReportComplaints report `shouldBe` mempty
 
   describe "dirty" $ do
     -- The Nix check compares eval-time discovery against this same list, so it
@@ -55,8 +55,8 @@ spec = do
     -- whatever the tool did.
     it "fails at every level" $ do
       report <- runCheck (rootAt (resourceDir </> "dirty"))
-      runReportFailures report `shouldBe` []
-      sort (nub (map (ruleLevel . ruleFor . findingRule) (runReportFindings report)))
+      complaintsFailures (runReportComplaints report) `shouldBe` []
+      sort (nub (map (ruleLevel . ruleFor . findingRule) (complaintsFindings (runReportComplaints report))))
         `shouldBe` [LevelModule, LevelPackage, LevelProject]
 
     -- The golden is where the file name the Nix path check greps for is
@@ -64,22 +64,11 @@ spec = do
     it "reports what the Nix checks read back" $
       goldenTextFile (resourceDir </> "dirty.golden") (renderedReportFor (resourceDir </> "dirty"))
 
--- | Everything a run has to complain about, with the counts and inventories
--- that are true of a clean run too left out, so that "nothing to complain
--- about" is one assertion against 'emptyReport' rather than a field at a time.
-complaintsIn :: RunReport -> RunReport
-complaintsIn report =
-  report
-    { runReportAbstentions = [],
-      runReportAnnotations = [],
-      runReportRulesRun = []
-    }
-
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   report <- runCheck (rootAt dir)
-  sources <- sourcesForReport [rootAt dir] report
-  pure (renderReport sources report)
+  (sources, missing) <- sourcesForReport [rootAt dir] report
+  pure (renderReport sources (report <> complaintsReport missing))
 
 rootAt :: FilePath -> SourceRoot
 rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}

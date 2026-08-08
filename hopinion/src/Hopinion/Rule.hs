@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -23,6 +23,9 @@ module Hopinion.Rule
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
+import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Data.Validity
 import GHC.Generics (Generic)
@@ -39,8 +42,18 @@ data Finding = Finding
     findingMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Finding)
 
 instance Validity Finding
+
+instance HasCodec Finding where
+  codec =
+    object "Finding" $
+      Finding
+        <$> requiredField "rule" "the rule that produced it" .= findingRule
+        <*> requiredField "scope" "what it is about, portably" .= findingScope
+        <*> requiredField "span" "where it is" .= findingSpan
+        <*> requiredField "message" "what is wrong" .= findingMessage
 
 data AbstentionReason
   = AbstainedTemplateHaskell
@@ -48,8 +61,20 @@ data AbstentionReason
   | AbstainedUnparsedModule
   | AbstainedPreprocessedModule
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AbstentionReason)
 
 instance Validity AbstentionReason
+
+instance HasCodec AbstentionReason where
+  codec =
+    named "AbstentionReason" $
+      stringConstCodec
+        ( (AbstainedTemplateHaskell, "template-haskell")
+            :| [ (AbstainedNoGenPackage, "no-gen-package"),
+                 (AbstainedUnparsedModule, "unparsed-module"),
+                 (AbstainedPreprocessedModule, "preprocessed-module")
+               ]
+        )
 
 abstentionReasonText :: AbstentionReason -> Text
 abstentionReasonText = \case
@@ -66,8 +91,17 @@ data Abstention = Abstention
     abstentionReason :: !AbstentionReason
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Abstention)
 
 instance Validity Abstention
+
+instance HasCodec Abstention where
+  codec =
+    object "Abstention" $
+      Abstention
+        <$> requiredField "rule" "the rule that abstained" .= abstentionRule
+        <*> requiredField "span" "what it abstained about" .= abstentionSpan
+        <*> requiredField "reason" "why it could not tell" .= abstentionReason
 
 data CheckResult = CheckResult
   { checkResultFindings :: ![Finding],

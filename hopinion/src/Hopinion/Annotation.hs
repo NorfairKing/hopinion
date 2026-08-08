@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | Suppression annotations: parsing them, matching them against findings,
@@ -12,6 +12,7 @@ module Hopinion.Annotation
   ( annotationsOf,
     parseAnnotation,
     suppresses,
+    OverBroad (..),
     Suppression (..),
     applySuppression,
     insertionLineFor,
@@ -21,6 +22,8 @@ module Hopinion.Annotation
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sortOn)
 import qualified Data.Map.Strict as M
 import Data.Ord (Down (..))
@@ -115,6 +118,26 @@ suppresses a f =
       PrecisionDecl -> annotationFactScope a == findingScope f
       PrecisionStatement sp -> spanContains sp (findingSpan f)
 
+-- | A suppression answering for more than one finding, and for how many.
+--
+-- A record rather than a pair, so that neither end can be read for the other
+-- and the count has a name saying what it counts.
+data OverBroad = OverBroad
+  { overBroadAnnotation :: !AnnotationFact,
+    overBroadCount :: !Int
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec OverBroad)
+
+instance Validity OverBroad
+
+instance HasCodec OverBroad where
+  codec =
+    object "OverBroad" $
+      OverBroad
+        <$> requiredField "annotation" "the suppression" .= overBroadAnnotation
+        <*> requiredField "count" "how many findings it answers for" .= overBroadCount
+
 data Suppression = Suppression
   { suppressionRemaining :: ![Finding],
     -- | Reported and failing, exactly like a violation.
@@ -122,7 +145,7 @@ data Suppression = Suppression
     -- | A coarse annotation absorbing several findings is not an error, but it
     -- is the mechanism by which annotations quietly swallow new violations, so
     -- it is reported.
-    suppressionOverBroad :: ![(AnnotationFact, Int)]
+    suppressionOverBroad :: ![OverBroad]
   }
   deriving stock (Show, Eq, Generic)
 
@@ -140,7 +163,11 @@ applySuppression annotations findings =
   Suppression
     { suppressionRemaining = [f | f <- findings, null (responsibleFor f)],
       suppressionUnused = [a | (i, a) <- indexed, answersFor i == 0],
-      suppressionOverBroad = [(a, answersFor i) | (i, a) <- indexed, answersFor i > 1]
+      suppressionOverBroad =
+        [ OverBroad {overBroadAnnotation = a, overBroadCount = answersFor i}
+        | (i, a) <- indexed,
+          answersFor i > 1
+        ]
     }
   where
     indexed :: [(Int, AnnotationFact)]

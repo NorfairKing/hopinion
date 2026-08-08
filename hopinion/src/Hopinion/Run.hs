@@ -24,6 +24,8 @@ module Hopinion.Run
     encodeFacts,
     decodeFacts,
     sourcesForReport,
+    writeReportTo,
+    readReportFrom,
   )
 where
 
@@ -34,11 +36,13 @@ import qualified Data.Aeson.Types as JSON
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as LB
+import Data.Either (lefts, rights)
 import Data.List (nub, sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map.Strict as M
-import Data.Maybe (catMaybes, mapMaybe)
+import Data.Maybe (mapMaybe)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -53,7 +57,7 @@ import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
-import System.Directory (doesFileExist)
+import System.Directory (createDirectoryIfMissing, doesFileExist)
 import System.FilePath ((</>))
 
 -- | Whether this run exists to produce facts for a later layer. The project
@@ -72,7 +76,7 @@ runCheck root =
     -- Through the codec and back, so that a project rule reading a fact
     -- extraction does not serialise fails here rather than in CI.
     case traverse roundTrip factsList of
-      Left err -> pure emptyReport {runReportFailures = [err]}
+      Left err -> pure (failedReport err)
       Right roundTripped -> do
         let packageReports = map runPackageLayer roundTripped
         let expected = map packageFactsName roundTripped
@@ -82,8 +86,8 @@ runPackageCommand :: SourceRoot -> FilePath -> Maybe FilePath -> FactsOnly -> IO
 runPackageCommand root dir mFactsOut factsOnly = do
   eModels <- discoverPackages root dir
   case eModels of
-    Left err -> pure emptyReport {runReportFailures = [err]}
-    Right [] -> pure emptyReport {runReportFailures = [T.pack (unwords ["No cabal file under", dir])]}
+    Left err -> pure (failedReport err)
+    Right [] -> pure (failedReport (T.pack (unwords ["No cabal file under", dir])))
     Right (pm : _) -> do
       facts <- buildPackageFacts root pm
       case mFactsOut of
@@ -97,13 +101,13 @@ runProjectCommand :: [FilePath] -> [Text] -> IO RunReport
 runProjectCommand factFiles expectedNames = do
   contents <- traverse LB.readFile factFiles
   case traverse decodeFacts contents of
-    Left err -> pure emptyReport {runReportFailures = [err]}
+    Left err -> pure (failedReport err)
     Right factsList ->
       pure (projectReportFor (map PackageName expectedNames) factsList)
 
 projectReportFor :: [PackageName] -> [PackageFacts] -> RunReport
 projectReportFor expected factsList = case NE.nonEmpty (nub (sort expected)) of
-  Nothing -> emptyReport {runReportFailures = ["The project layer was given no packages to expect."]}
+  Nothing -> failedReport "The project layer was given no packages to expect."
   Just neExpected -> runProjectLayer neExpected factsList
 
 -- | One module, for an editor or for debugging the parser. The context comes
@@ -142,7 +146,7 @@ factsForFile file extensions component = do
 runAnnotate :: SourceRoot -> IO (RunReport, Int)
 runAnnotate root = do
   report <- runCheck root
-  let findings = runReportFindings report
+  let findings = complaintsFindings (runReportComplaints report)
   let files = nub (map (relPathText . spanFile . findingSpan) findings)
   inserted <- traverse (annotateFile root findings) files
   pure (report, sum inserted)
@@ -220,7 +224,7 @@ withPackages :: SourceRoot -> ([PackageModel] -> IO RunReport) -> IO RunReport
 withPackages root act = do
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
-    Left err -> pure emptyReport {runReportFailures = [err]}
+    Left err -> pure (failedReport err)
     Right models -> act models
 
 buildPackageFacts :: SourceRoot -> PackageModel -> IO PackageFacts
@@ -272,22 +276,70 @@ moduleFactsFor _ cm mm = do
 readSource :: FilePath -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
 
+-- | A report as an artifact: the data for a later command to judge, and the
+-- rendering for a person to read.
+--
+-- The rendering is written here rather than by whatever judges it, because
+-- rendering needs the source and this is the layer that has it.
+-- | Encoded here rather than through a text handle, because a report is drawn
+-- with box-drawing characters and a Nix build runs under the C locale, where
+-- writing one through the locale encoding fails outright.
+writeReportTo :: FilePath -> SourceMap -> RunReport -> IO ()
+writeReportTo dir sources report = do
+  createDirectoryIfMissing True dir
+  LB.writeFile (dir </> reportDataFile) (encodeReport report)
+  BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport sources report))
+
+readReportFrom :: FilePath -> IO (Either Text (RunReport, Text))
+readReportFrom dir = do
+  contents <- LB.readFile (dir </> reportDataFile)
+  case decodeReport contents of
+    Left err -> pure (Left (T.pack (unwords [dir ++ ":", T.unpack err])))
+    Right report -> do
+      rendered <- TE.decodeUtf8 <$> BS.readFile (dir </> reportTextFile)
+      pure (Right (report, rendered))
+
+reportDataFile :: FilePath
+reportDataFile = "report.json"
+
+reportTextFile :: FilePath
+reportTextFile = "report.txt"
+
 -- | The source of every file the report points into, so that findings can be
--- shown against the code rather than only located.
+-- shown against the code rather than only located, and a complaint for every
+-- file the roots given do not account for.
 --
 -- One root per package, because the project layer runs on fact files whose
 -- paths are repository-relative while the sources it is given are per-package
--- subtrees. A path no root claims, or a file no longer on disk, is left out:
--- the report is still worth printing without its snippet.
-sourcesForReport :: [SourceRoot] -> RunReport -> IO SourceMap
-sourcesForReport roots report =
-  SourceMap . M.fromList . catMaybes <$> traverse readOne (reportFiles report)
+-- subtrees. Getting that mapping wrong used to mean a report with nothing under
+-- it and nobody the wiser, which is the same silent degradation the fact-file
+-- check exists to prevent, one flag over. So it is a complaint, and the report
+-- carries it.
+sourcesForReport :: [SourceRoot] -> RunReport -> IO (SourceMap, Complaints)
+sourcesForReport roots report = do
+  found <- traverse readOne (reportFiles report)
+  pure
+    ( SourceMap (M.fromList (rights found)),
+      mempty {complaintsFailures = lefts found}
+    )
   where
     readOne rp = do
       existing <- filterM doesFileExist (mapMaybe (`sourceFileIn` rp) roots)
       case existing of
-        [] -> pure Nothing
-        (path : _) -> Just . (,) rp <$> readSource path
+        [] ->
+          pure
+            ( Left
+                ( T.pack
+                    ( unwords
+                        [ "No source for",
+                          T.unpack (relPathText rp) ++ ",",
+                          "so it cannot be shown against its code.",
+                          "Pass --source PREFIX=DIR for the package it is in."
+                        ]
+                    )
+                )
+            )
+        (path : _) -> Right . (,) rp <$> readSource path
 
 -- | One level's verdict: what its rules found, with its own suppressions given
 -- the chance to answer for it.
@@ -298,20 +350,28 @@ layerReport :: Level -> CheckResult -> [AnnotationFact] -> RunReport
 layerReport level result inScope =
   let annotations = annotationsAtLevel level inScope
       sup = applySuppression annotations (checkResultFindings result)
-   in emptyReport
-        { runReportFindings = suppressionRemaining sup,
-          runReportAbstentions = checkResultAbstentions result,
-          runReportAnnotations = annotations,
-          runReportUnused = suppressionUnused sup,
-          runReportOverBroad = suppressionOverBroad sup,
-          runReportRulesRun = map ruleId (rulesAtLevel level)
+   in RunReport
+        { runReportComplaints =
+            mempty
+              { complaintsFindings = suppressionRemaining sup,
+                complaintsUnused = suppressionUnused sup,
+                complaintsOverBroad = suppressionOverBroad sup
+              },
+          runReportStats =
+            RunStats
+              { runStatsAbstentions = checkResultAbstentions result,
+                runStatsAnnotations = annotations,
+                runStatsRulesRun = S.fromList (map ruleId (rulesAtLevel level))
+              }
         }
 
 runModuleLayer :: ModuleFacts -> RunReport
 runModuleLayer mf =
-  (layerReport LevelModule (resultFor (moduleFactsOutcome mf)) (moduleFactsAnnotations mf))
-    { runReportProblems = moduleFactsAnnotationProblems mf
-    }
+  let report = layerReport LevelModule (resultFor (moduleFactsOutcome mf)) (moduleFactsAnnotations mf)
+   in report
+        { runReportComplaints =
+            (runReportComplaints report) {complaintsProblems = moduleFactsAnnotationProblems mf}
+        }
   where
     resultFor = \case
       ParsedOk -> foldMap ($ mf) moduleChecks
@@ -337,10 +397,12 @@ runModuleLayer mf =
 
 runPackageLayer :: PackageFacts -> RunReport
 runPackageLayer pf =
-  foldMap runModuleLayer (packageFactsModules pf)
-    <> (layerReport LevelPackage (foldMap ($ pf) packageChecks) (annotationsIn pf))
-      { runReportProblems = packageFactsStrayAnnotations pf
-      }
+  let report = layerReport LevelPackage (foldMap ($ pf) packageChecks) (annotationsIn pf)
+   in foldMap runModuleLayer (packageFactsModules pf)
+        <> report
+          { runReportComplaints =
+              (runReportComplaints report) {complaintsProblems = packageFactsStrayAnnotations pf}
+          }
 
 annotationsIn :: PackageFacts -> [AnnotationFact]
 annotationsIn = concatMap moduleFactsAnnotations . packageFactsModules
@@ -357,7 +419,7 @@ projectChecks = [impl | r <- rulesAtLevel LevelProject, ImplProject impl <- [rul
 runProjectLayer :: NonEmpty PackageName -> [PackageFacts] -> RunReport
 runProjectLayer expected factsList =
   case buildProjectIndex expected factsList of
-    Left err -> emptyReport {runReportFailures = [err]}
+    Left err -> failedReport err
     Right index ->
       layerReport
         LevelProject
