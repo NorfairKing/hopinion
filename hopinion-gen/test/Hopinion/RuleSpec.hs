@@ -1,12 +1,14 @@
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | One spec for every rule, so that adding a rule adds resources and no test
--- code. It also carries the meta-properties, which therefore cost nothing per
--- rule either.
+-- code, and one test for every resource, so that adding a case adds a file and
+-- no test code either. It also carries the meta-properties, which therefore
+-- cost nothing per rule.
 module Hopinion.RuleSpec (spec) where
 
 import qualified Data.ByteString.Lazy as LB
-import Data.List (sort, sortOn)
+import Data.List (isPrefixOf, nub, sort, sortOn)
 import qualified Data.Text as T
 import Hopinion.Facts
 import Hopinion.Project
@@ -15,8 +17,8 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
 import Hopinion.Run
-import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
-import System.FilePath ((</>))
+import System.Directory (doesDirectoryExist, listDirectory)
+import System.FilePath (takeFileName, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
@@ -25,6 +27,26 @@ import Test.Syd
 -- nothing in them a directory name cannot hold.
 resourceDir :: FilePath
 resourceDir = "test_resources/Rule"
+
+-- | What a resource in a rule's directory is for: code the rule must stay quiet
+-- about, or code it must report on. A name that says neither is an error, so
+-- nothing can sit in a rule's directory without a test over it.
+data ResourceCase
+  = CleanCase
+  | DirtyCase
+  deriving stock (Show, Eq, Ord)
+
+caseOf :: FilePath -> Maybe ResourceCase
+caseOf name
+  | "good" `isPrefixOf` name = Just CleanCase
+  | "bad" `isPrefixOf` name = Just DirtyCase
+  | otherwise = Nothing
+
+-- | Whether this rule's level makes the layered path meaningful over the same
+-- resources.
+data SplitCheck
+  = SplitIsUnderTest
+  | SplitIsNotUnderTest
 
 spec :: Spec
 spec = do
@@ -40,51 +62,84 @@ ruleSpec :: RuleId -> Spec
 ruleSpec rid =
   describe (T.unpack (ruleIdText rid)) $ do
     let dir = resourceDir </> T.unpack (ruleIdText rid)
+
+    -- A rule with only clean resources would pass while never firing, and a
+    -- rule with only dirty ones would pass while firing on everything, so both
+    -- have to be there. Written as one assertion over the whole listing, so a
+    -- resource named for neither fails here rather than sitting unread.
+    it "has a clean case and a dirty one, and nothing else" $ do
+      entries <- listDirectory dir
+      sort (nub (map caseOf entries)) `shouldBe` [Just CleanCase, Just DirtyCase]
+
     case ruleLevel (ruleFor rid) of
-      LevelModule -> do
-        it "finds nothing in its good module" $ do
-          fs <- moduleFindings rid (dir </> "good.hs")
-          fs `shouldBe` []
-        it "finds something in its bad module" $ do
-          fs <- moduleFindings rid (dir </> "bad.hs")
-          fs `shouldNotBe` []
-      LevelPackage -> do
-        it "finds nothing in its good project" $ do
-          fs <- projectFindings rid (dir </> "good")
-          fs `shouldBe` []
-        it "finds something in its bad project" $ do
-          fs <- projectFindings rid (dir </> "bad")
-          fs `shouldNotBe` []
-      LevelProject -> do
-        it "finds nothing in its good project" $ do
-          fs <- projectFindings rid (dir </> "good")
-          fs `shouldBe` []
-        it "finds something in its bad project" $ do
-          fs <- projectFindings rid (dir </> "bad")
-          fs `shouldNotBe` []
-        it "finds the same in its good project through fact files" $
-          splitAgrees (dir </> "good")
-        it "finds the same in its bad project through fact files" $
-          splitAgrees (dir </> "bad")
+      LevelModule -> scenarioDir dir (moduleScenario rid)
+      LevelPackage -> projectScenarios rid dir SplitIsNotUnderTest
+      LevelProject -> projectScenarios rid dir SplitIsUnderTest
 
-moduleFindings :: RuleId -> FilePath -> IO [Finding]
-moduleFindings rid path = do
-  exists <- doesFileExist path
-  if exists
-    then do
-      report <- runModuleCommand path [] ComponentLib
-      pure [f | f <- runReportFindings report, findingRule f == rid]
-    else expectationFailure (unwords ["Missing resource", path])
+moduleScenario :: RuleId -> FilePath -> Spec
+moduleScenario rid path =
+  case caseOf (takeFileName path) of
+    Just CleanCase ->
+      it "reports nothing" $ do
+        fs <- findingsInModule rid path
+        fs `shouldBe` []
+    Just DirtyCase ->
+      it "reports something" $ do
+        fs <- findingsInModule rid path
+        fs `shouldNotBe` []
+    Nothing ->
+      it
+        "is named for what it is a case of"
+        (expectationFailure (unwords ["Neither a good nor a bad case:", path]) :: IO ())
 
-projectFindings :: RuleId -> FilePath -> IO [Finding]
-projectFindings rid dir = do
+-- | A rule above the module level needs a whole repository per case rather than
+-- a module, and @scenarioDir@ enumerates files, so the enumeration is here.
+projectScenarios :: RuleId -> FilePath -> SplitCheck -> Spec
+projectScenarios rid dir splitCheck = do
+  entries <- runIO (subdirectoriesOf dir)
+  mapM_ (projectScenario rid dir splitCheck) entries
+
+projectScenario :: RuleId -> FilePath -> SplitCheck -> FilePath -> Spec
+projectScenario rid dir splitCheck entry =
+  describe entry $ do
+    let project = dir </> entry
+    case caseOf entry of
+      Just CleanCase ->
+        it "reports nothing" $ do
+          fs <- findingsInProject rid project
+          fs `shouldBe` []
+      Just DirtyCase ->
+        it "reports something" $ do
+          fs <- findingsInProject rid project
+          fs `shouldNotBe` []
+      Nothing ->
+        it
+          "is named for what it is a case of"
+          (expectationFailure (unwords ["Neither a good nor a bad case:", project]) :: IO ())
+
+    case splitCheck of
+      SplitIsNotUnderTest -> pure ()
+      SplitIsUnderTest ->
+        it "reports the same through fact files as in one process" (splitAgrees project)
+
+-- | Empty rather than an exception when the directory is absent, so that a rule
+-- whose resources are missing fails the listing test above with a message
+-- rather than taking the whole suite down at definition time.
+subdirectoriesOf :: FilePath -> IO [FilePath]
+subdirectoriesOf dir = do
   exists <- doesDirectoryExist dir
-  if exists
-    then do
-      report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
-      runReportFailures report `shouldBe` []
-      pure [f | f <- runReportFindings report, findingRule f == rid]
-    else expectationFailure (unwords ["Missing resource", dir])
+  if exists then sort <$> listDirectory dir else pure []
+
+findingsInModule :: RuleId -> FilePath -> IO [Finding]
+findingsInModule rid path = do
+  report <- runModuleCommand path [] ComponentLib
+  pure [f | f <- runReportFindings report, findingRule f == rid]
+
+findingsInProject :: RuleId -> FilePath -> IO [Finding]
+findingsInProject rid dir = do
+  report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+  runReportFailures report `shouldBe` []
+  pure [f | f <- runReportFindings report, findingRule f == rid]
 
 -- | The property that keeps the split honest: running a project rule through
 -- fact files on disk must find exactly what running it in one process finds.

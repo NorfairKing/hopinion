@@ -224,7 +224,9 @@ The whole procedure, for a rule in an existing family:
 1. Add the constructor to `RuleId`. The build now fails, which is the point.
 2. Write `Hopinion/Check/<Area>/<Name>.hs`, exporting only `rule`.
 3. Add one line to `ruleFor`. The build passes again.
-4. Add `test_resources/Rule/<RuleId>/good.hs` and `bad.hs`.
+4. Add `test_resources/Rule/<RuleId>/good.hs` and `bad.hs`. A `scenarioDir`
+   runs one test per file, so a further case is a further file named `good*` or
+   `bad*`, and still no test code.
 5. Run `stack test hopinion --pedantic --test-arguments "--golden-start"`.
 6. Run `scripts/corpus-run.sh` and record the finding count in corpus.md.
 

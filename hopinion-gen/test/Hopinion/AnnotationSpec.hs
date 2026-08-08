@@ -15,7 +15,7 @@ import Hopinion.Rule.Id
 import Hopinion.Run
 import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.Exit (ExitCode (..))
-import System.FilePath ((</>))
+import System.FilePath (makeRelative, takeExtension, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
@@ -34,8 +34,7 @@ spec = do
                    "self-weeding.golden",
                    "suppressed",
                    "to-annotate",
-                   "to-annotate-Latin1.hs.golden",
-                   "to-annotate-Thing.hs.golden"
+                   "to-annotate.golden"
                  ]
 
   describe "parseAnnotation" $ do
@@ -128,18 +127,20 @@ spec = do
       goldenTextFile (resourceDir </> "self-weeding.golden") (renderedReportFor selfWeeding)
 
   describe "to-annotate" $ do
-    -- Both goldens are of files annotate wrote, so between them they say what
-    -- it does to a module: where it puts the annotation relative to an existing
-    -- comment, and that it leaves every other byte alone. Latin1.hs holds a
-    -- byte no UTF-8 decoder can read and ends without a newline, and reading is
-    -- lenient, so writing decoded text back would replace both.
-    it "annotates a module without disturbing the comment above the code" $
-      goldenByteStringFile (resourceDir </> "to-annotate-Thing.hs.golden") $
-        annotatedFile ("thing" </> "src" </> "Thing.hs")
-
-    it "changes no byte it did not write, and adds no trailing newline" $
-      goldenByteStringFile (resourceDir </> "to-annotate-Latin1.hs.golden") $
-        annotatedFile ("thing" </> "src" </> "Latin1.hs")
+    -- The golden is the annotated tree, module for module, so between them the
+    -- goldens say what annotate does to a module: where it puts the annotation
+    -- relative to an existing comment, and that it leaves every other byte
+    -- alone. Latin1.hs holds a byte no UTF-8 decoder can read and ends without
+    -- a newline, and reading is lenient, so writing decoded text back would
+    -- replace both. Hence bytes rather than text.
+    scenarioDirRecur toAnnotate $ \path ->
+      if takeExtension path == ".hs"
+        then
+          it "is annotated as its golden says" $
+            goldenByteStringFile (goldenFor path) (annotatedFile path)
+        else
+          it "is the cabal file that makes this a project" $
+            takeExtension path `shouldBe` ".cabal"
 
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withCopyOfToAnnotate $ \project -> do
@@ -179,20 +180,26 @@ renderedReportFor dir = do
   sources <- sourcesForReport [rootAt dir] report
   pure (renderReport sources report)
 
--- | One file of the to-annotate project after a pass of @annotate@ over a copy
--- of it.
+toAnnotate :: FilePath
+toAnnotate = resourceDir </> "to-annotate"
+
+-- | The goldens mirror the project they are of, so a module and the golden of
+-- its annotated self sit at the same place in two trees.
+goldenFor :: FilePath -> FilePath
+goldenFor path = resourceDir </> "to-annotate.golden" </> makeRelative toAnnotate path
+
+-- | One module of the to-annotate project after a pass of @annotate@ over a
+-- copy of it.
 annotatedFile :: FilePath -> IO BS.ByteString
-annotatedFile relFile = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
-  let project = tmp </> "project"
-  copyTree (resourceDir </> "to-annotate") project
+annotatedFile path = withCopyOfToAnnotate $ \project -> do
   _ <- runAnnotate (rootAt project)
-  BS.readFile (project </> relFile)
+  BS.readFile (project </> makeRelative toAnnotate path)
 
 -- | @annotate@ writes to the tree it is given, so it gets a copy.
-withCopyOfToAnnotate :: (FilePath -> IO ()) -> IO ()
+withCopyOfToAnnotate :: (FilePath -> IO a) -> IO a
 withCopyOfToAnnotate act = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
   let project = tmp </> "project"
-  copyTree (resourceDir </> "to-annotate") project
+  copyTree toAnnotate project
   act project
 
 rootAt :: FilePath -> SourceRoot

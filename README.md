@@ -300,8 +300,9 @@ one directory per spec, named after it.
 | Directory | Spec | Holds |
 |---|---|---|
 | `Comment/` | `Hopinion.CommentSpec` | One module per attachment case, each beside a golden of what hopinion makes of it |
-| `Rule/<RuleId>/` | `Hopinion.RuleSpec` | Per rule, the code it must report on and the code it must not |
+| `Rule/<RuleId>/` | `Hopinion.RuleSpec` | Per rule, `good*` cases it must stay quiet about and `bad*` cases it must report on |
 | `Annotation/` | `Hopinion.AnnotationSpec` | One repository per state a suppression can be in: `suppressed`, `to-annotate`, `self-weeding`, each beside the golden of what the tool makes of it |
+| `Annotation/to-annotate.golden/` | `Hopinion.AnnotationSpec` | The same tree after `annotate`, module for module |
 | `Example/` | `Hopinion.ExampleSpec` | The `clean` and `dirty` repositories `nix/e2e.nix` drives through the derivations, and the golden of the dirty one |
 | `Project/` | `Hopinion.ProjectSpec` | A repository declaring a module that is not there |
 | `Report/` | `Hopinion.ReportSpec` | A repository with one of every kind of report, and the goldens of how they render |
