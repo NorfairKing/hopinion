@@ -17,6 +17,9 @@
         - DeriveAnyClass
         - DerivingVia
         - StandaloneDeriving
+        # For path's mkRelFile, which is how a path literal is checked at
+        # compile time rather than parsed at runtime and hoped about.
+        - TemplateHaskell
 
 # Partial functions are banned by default. Every one of these throws on an
 # input the type permits, which is the class of bug the standards exist to

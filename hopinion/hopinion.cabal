@@ -44,10 +44,13 @@ library
     , ghc-lib-parser
     , ghc-lib-parser-ex
     , opt-env-conf
+    , path
+    , path-io
     , prettyprinter
     , text
     , validity
     , validity-containers
+    , validity-path
     , validity-text
   default-language: Haskell2010
 

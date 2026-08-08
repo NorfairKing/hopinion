@@ -15,6 +15,7 @@ import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Rule (Abstention, AbstentionReason, Finding)
 import Hopinion.Run
+import Path.IO (resolveDir')
 import System.Directory (listDirectory)
 import System.FilePath ((</>))
 import Test.Syd
@@ -64,9 +65,9 @@ spec = do
 
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (resourceDir </> "every-kind.golden") $ do
-      let dir = resourceDir </> "repo"
-      report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
-      (sources, missing) <- sourcesForReport [SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}] report
+      root <- rootAt (resourceDir </> "repo")
+      report <- runCheck root
+      (sources, missing) <- sourcesForReport [root] report
       pure (renderReport sources (report <> complaintsReport missing))
 
   -- A failure is what the tool could not do rather than what is wrong with the
@@ -76,3 +77,10 @@ spec = do
       renderReport
         emptySourceMap
         (failedReport "No facts for expected package lonely.")
+
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}

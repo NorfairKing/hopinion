@@ -10,11 +10,10 @@ import qualified Data.Text.IO as TIO
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Facts.Gen ()
-import Hopinion.Run (factsForFile)
+import Hopinion.Run (factsForFile, factsForSource)
+import Path (parseRelFile)
 import System.Directory (doesFileExist)
 import System.FilePath (dropExtension, takeExtension, takeExtensions, takeFileName)
-import System.IO (hClose)
-import System.IO.Temp (withSystemTempFile)
 import System.Process (readProcess)
 import Test.Syd
 import Test.Syd.Aeson
@@ -37,7 +36,8 @@ spec = do
           let blocks = commentBlocks ctx comments
           concatMap commentBlockComments blocks `shouldBe` comments
 
-  scenarioDir resourceDir $ \path ->
+  scenarioDir resourceDir $ \path -> do
+    relFile <- runIO (parseRelFile path)
     if takeExtension path == ".hs"
       then do
         -- The comment facts themselves, through the codec they already have. A
@@ -49,7 +49,7 @@ spec = do
         -- asserts.
         it "attaches every comment to what the golden says" $
           goldenJSONValueFile (path ++ ".golden.json") $
-            moduleFactsComments <$> factsForFile path [] ComponentLib
+            moduleFactsComments <$> factsForFile relFile [] ComponentLib
 
         -- Attachment is anchored to structure rather than to layout, so
         -- reformatting must not move a comment from one subject to another, and
@@ -60,13 +60,10 @@ spec = do
         -- which changes the comment without changing what it is about.
         unless (takeFileName path `elem` formatSensitive) $
           it "attaches the same way after ormolu" $ do
-            before' <- subjects <$> factsForFile path [] ComponentLib
+            before' <- subjects <$> factsForFile relFile [] ComponentLib
             original <- TIO.readFile path
             formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
-            after' <- withSystemTempFile "hopinion-ormolu.hs" $ \tmp h -> do
-              hClose h
-              TIO.writeFile tmp formatted
-              subjects <$> factsForFile tmp [] ComponentLib
+            after' <- subjects <$> factsForSource (RelPath relFile) [] ComponentLib formatted
             after' `shouldBe` before'
       else
         -- Nothing else belongs here, so a stray file fails rather than sitting

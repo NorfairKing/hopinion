@@ -237,7 +237,7 @@ reportFiles report =
 -- assert on and what belongs in a build log.
 renderReport :: SourceMap -> RunReport -> Text
 renderReport sources report =
-  if null (reportsIn report) then "" else rendered
+  if isClean report then "" else rendered
   where
     rendered =
       T.snoc
@@ -255,7 +255,7 @@ renderReport sources report =
 -- a log and would be the bulk of any golden of it.
 printReport :: Handle -> SourceMap -> RunReport -> IO ()
 printReport handle sources report
-  | null (reportsIn report) = pure ()
+  | isClean report = pure ()
   | otherwise = do
       isTerminal <- hIsTerminalDevice handle
       if isTerminal
@@ -263,8 +263,8 @@ printReport handle sources report
         else TIO.hPutStr handle (renderReport sources report)
 
 diagnosticFor :: SourceMap -> RunReport -> D.Diagnostic String
-diagnosticFor (SourceMap sources) report =
-  foldl' D.addReport withFiles (reportsIn report)
+diagnosticFor sm@(SourceMap sources) report =
+  foldl' D.addReport withFiles (reportsIn sm report)
   where
     withFiles =
       foldl'
@@ -275,15 +275,15 @@ diagnosticFor (SourceMap sources) report =
 -- | Everything the run has to say, in the order a reader wants it: what the
 -- tool could not do, then what is wrong with the code, then what is wrong with
 -- the suppressions written about it.
-reportsIn :: RunReport -> [D.Report String]
-reportsIn report =
+reportsIn :: SourceMap -> RunReport -> [D.Report String]
+reportsIn sources report =
   let complaints = runReportComplaints report
    in concat
         [ map failureReport (complaintsFailures complaints),
-          map problemReport (complaintsProblems complaints),
-          map findingReport (sortOn findingSpan (complaintsFindings complaints)),
-          map unusedReport (complaintsUnused complaints),
-          map overBroadReport (complaintsOverBroad complaints)
+          map (problemReport sources) (complaintsProblems complaints),
+          map (findingReport sources) (sortOn findingSpan (complaintsFindings complaints)),
+          map (unusedReport sources) (complaintsUnused complaints),
+          map (overBroadReport sources) (complaintsOverBroad complaints)
         ]
 
 -- | A caller must be able to tell "the code is bad" from "the tool could not
@@ -291,26 +291,26 @@ reportsIn report =
 failureReport :: Text -> D.Report String
 failureReport t = D.Err (Just "HOPINION_FAILED") (T.unpack t) [] []
 
-problemReport :: AnnotationProblem -> D.Report String
-problemReport p =
+problemReport :: SourceMap -> AnnotationProblem -> D.Report String
+problemReport sources p =
   D.Err
     (Just "BROKEN_SUPPRESSION")
     (T.unpack (annotationProblemMessage p))
-    [(positionOf (annotationProblemSpan p), D.This "this suppression")]
+    [(positionOf sources (annotationProblemSpan p), D.This "this suppression")]
     []
 
 -- | The rule id is the code, because it is also what a reader has to type to
 -- suppress the finding. The line from the standards goes under the marker, so
 -- that the answer to "says who" is next to the code rather than in a document
 -- nobody opens.
-findingReport :: Finding -> D.Report String
-findingReport f =
+findingReport :: SourceMap -> Finding -> D.Report String
+findingReport sources f =
   let rule = ruleFor (findingRule f)
       rid = T.unpack (ruleIdText (findingRule f))
    in D.Err
         (Just rid)
         (T.unpack (findingMessage f))
-        [(positionOf (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
+        [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
         [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
           D.Hint
             ( unwords
@@ -320,16 +320,16 @@ findingReport f =
             )
         ]
 
-unusedReport :: AnnotationFact -> D.Report String
-unusedReport a =
+unusedReport :: SourceMap -> AnnotationFact -> D.Report String
+unusedReport sources a =
   D.Err
     (Just "UNUSED_SUPPRESSION")
     (concat ["[allow:", T.unpack (ruleIdText (annotationFactRule a)), "] suppresses nothing."])
-    [(positionOf (annotationFactSpan a), D.This "nothing here is reported")]
+    [(positionOf sources (annotationFactSpan a), D.This "nothing here is reported")]
     [D.Hint "Remove it. A suppression that has outlived its reason is worse than no suppression."]
 
-overBroadReport :: OverBroad -> D.Report String
-overBroadReport ob =
+overBroadReport :: SourceMap -> OverBroad -> D.Report String
+overBroadReport sources ob =
   let a = overBroadAnnotation ob
       n = overBroadCount ob
    in D.Err
@@ -341,18 +341,37 @@ overBroadReport ob =
               "findings at once."
             ]
         )
-        [(positionOf (annotationFactSpan a), D.This "this suppression")]
+        [(positionOf sources (annotationFactSpan a), D.This "this suppression")]
         [D.Hint "Place it on the statement instead, or fix one of them."]
 
 -- | GHC's end column is one past the last character, which is exactly what
 -- diagnose underlines up to.
-positionOf :: Span -> D.Position
-positionOf sp =
+--
+-- A span that starts and ends in the same place underlines nothing, and renders
+-- as a marker with nothing under it. That is what a whole-file span is, and what
+-- it means is the first line, so it is widened to cover that line. Doing it here
+-- rather than where the span is made keeps the reported position honest: the
+-- line length is a property of the source, which only the renderer has.
+positionOf :: SourceMap -> Span -> D.Position
+positionOf sources sp =
   D.Position
     { D.begin = (positionLine (spanStart sp), positionCol (spanStart sp)),
-      D.end = (positionLine (spanEnd sp), positionCol (spanEnd sp)),
+      D.end =
+        if spanStart sp == spanEnd sp
+          then (positionLine (spanStart sp), endOfLine sources (spanFile sp) (positionLine (spanStart sp)))
+          else (positionLine (spanEnd sp), positionCol (spanEnd sp)),
       D.file = T.unpack (relPathText (spanFile sp))
     }
+
+-- | One past the last character of a line, or one past the start when the line
+-- is not there to measure.
+endOfLine :: SourceMap -> RelPath -> Int -> Int
+endOfLine (SourceMap sources) rp line =
+  case M.lookup rp sources of
+    Nothing -> 2
+    Just contents -> case drop (line - 1) (T.lines contents) of
+      (l : _) -> T.length l + 1
+      [] -> 2
 
 -- | Abstention counts are the measurement that says whether a rule needs more
 -- machinery, so they are output rather than a log line. A rule abstaining zero

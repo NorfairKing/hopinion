@@ -12,6 +12,7 @@ library:
   dependencies:
   - genvalidity
   - genvalidity-containers
+  - genvalidity-path
   - genvalidity-text
   - hopinion
   - text
@@ -35,6 +36,8 @@ tests:
     - genvalidity-sydtest-aeson
     - hopinion
     - hopinion-gen
+    - path
+    - path-io
     - process
     - sydtest
     - sydtest-aeson

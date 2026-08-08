@@ -20,6 +20,7 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
 import Hopinion.Run
+import Path.IO (resolveDir')
 import System.Directory (listDirectory)
 import System.FilePath ((</>))
 import Test.Syd
@@ -35,7 +36,7 @@ spec = do
 
   describe "clean" $
     it "passes every check, which is what the Nix builders assert of it" $ do
-      report <- runCheck (rootAt (resourceDir </> "clean"))
+      report <- runCheck =<< rootAt (resourceDir </> "clean")
       runReportComplaints report `shouldBe` mempty
 
   describe "dirty" $ do
@@ -43,7 +44,8 @@ spec = do
     -- is stated here too rather than only there.
     it "holds the three packages discovery must find" $ do
       let dir = resourceDir </> "dirty"
-      eModels <- discoverPackages (rootAt dir) dir
+      root <- rootAt dir
+      eModels <- discoverPackages root (sourceRootDir root)
       case eModels of
         Left err -> expectationFailure (T.unpack err)
         Right models ->
@@ -54,7 +56,7 @@ spec = do
     -- levels, so an example that lost a level would leave one of them green
     -- whatever the tool did.
     it "fails at every level" $ do
-      report <- runCheck (rootAt (resourceDir </> "dirty"))
+      report <- runCheck =<< rootAt (resourceDir </> "dirty")
       complaintsFailures (runReportComplaints report) `shouldBe` []
       sort (nub (map (ruleLevel . ruleFor . findingRule) (complaintsFindings (runReportComplaints report))))
         `shouldBe` [LevelModule, LevelPackage, LevelProject]
@@ -66,9 +68,14 @@ spec = do
 
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
-  report <- runCheck (rootAt dir)
-  (sources, missing) <- sourcesForReport [rootAt dir] report
+  root <- rootAt dir
+  report <- runCheck root
+  (sources, missing) <- sourcesForReport [root] report
   pure (renderReport sources (report <> complaintsReport missing))
 
-rootAt :: FilePath -> SourceRoot
-rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}

@@ -11,6 +11,8 @@
 -- turn a mismatch into a loud failure rather than to read old facts.
 module Hopinion.Facts
   ( RelPath (..),
+    relPathText,
+    parseRelPath,
     ModuleKey (..),
     DeclName (..),
     PackageName (..),
@@ -61,18 +63,38 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
 import Data.Validity.Containers ()
+import Data.Validity.Path ()
 import Data.Validity.Text ()
 import GHC.Generics (Generic)
 import Hopinion.Rule.Id
+import Path (File, Path, Rel, parseRelFile, toFilePath)
 
-newtype RelPath = RelPath {relPathText :: Text}
+-- | A file, always inside the repository under analysis, never absolute and
+-- never a directory.
+--
+-- Typed rather than textual because every path in a fact is joined out of two
+-- halves, and doing that with strings produced things like @hopinion/.@ that
+-- name nothing and render as nothing. A package directory can no longer be
+-- passed where a file is wanted, which is the mistake that produced it.
+newtype RelPath = RelPath {relPathFile :: Path Rel File}
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec RelPath)
 
 instance Validity RelPath
 
+relPathText :: RelPath -> Text
+relPathText = T.pack . toFilePath . relPathFile
+
+parseRelPath :: Text -> Maybe RelPath
+parseRelPath t = RelPath <$> parseRelFile (T.unpack t)
+
 instance HasCodec RelPath where
-  codec = named "RelPath" (dimapCodec RelPath relPathText codec)
+  codec =
+    named "RelPath" $
+      bimapCodec
+        (maybe (Left "not a repository-relative file path") Right . parseRelPath)
+        relPathText
+        codec
 
 newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
@@ -687,7 +709,9 @@ data PackageFacts = PackageFacts
     packageFactsTool :: !ToolVersion,
     packageFactsName :: !PackageName,
     packageFactsRole :: !PackageRole,
-    packageFactsDir :: !RelPath,
+    -- | The cabal file, which is a real file to point a reader at where the
+    -- directory it sits in is not.
+    packageFactsCabal :: !RelPath,
     -- | What the cabal file says the package contains. The project layer
     -- asserts the facts cover exactly this, so a silently smaller fact file is
     -- a loud failure.
@@ -711,7 +735,7 @@ instance HasCodec PackageFacts where
         <*> requiredField "tool-version" "the tool that produced these" .= packageFactsTool
         <*> requiredField "name" "the package name" .= packageFactsName
         <*> requiredField "role" "whether this is a gen package" .= packageFactsRole
-        <*> requiredField "dir" "repo-relative package directory" .= packageFactsDir
+        <*> requiredField "cabal" "repo-relative path of the package's cabal file" .= packageFactsCabal
         <*> requiredField "expected-modules" "the module list the cabal file declares" .= packageFactsExpectedModules
         <*> requiredField "modules" "the facts themselves" .= packageFactsModules
         <*> requiredField "stray-annotations" "suppressions in files no component claims" .= packageFactsStrayAnnotations

@@ -14,6 +14,7 @@ module Hopinion.Run
     runProjectCommand,
     runModuleCommand,
     factsForFile,
+    factsForSource,
     runModuleLayer,
     runAnnotate,
     listRules,
@@ -57,7 +58,9 @@ import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
-import System.Directory (createDirectoryIfMissing, doesFileExist)
+import Path (Abs, Dir, File, Path, Rel, toFilePath)
+import Path.IO (doesFileExist)
+import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 
 -- | Whether this run exists to produce facts for a later layer. The project
@@ -82,12 +85,12 @@ runCheck root =
         let expected = map packageFactsName roundTripped
         pure (mconcat packageReports <> projectReportFor expected roundTripped)
 
-runPackageCommand :: SourceRoot -> FilePath -> Maybe FilePath -> FactsOnly -> IO RunReport
+runPackageCommand :: SourceRoot -> Path Abs Dir -> Maybe FilePath -> FactsOnly -> IO RunReport
 runPackageCommand root dir mFactsOut factsOnly = do
   eModels <- discoverPackages root dir
   case eModels of
     Left err -> pure (failedReport err)
-    Right [] -> pure (failedReport (T.pack (unwords ["No cabal file under", dir])))
+    Right [] -> pure (failedReport (T.pack (unwords ["No cabal file under", toFilePath dir])))
     Right (pm : _) -> do
       facts <- buildPackageFacts root pm
       case mFactsOut of
@@ -113,16 +116,22 @@ projectReportFor expected factsList = case NE.nonEmpty (nub (sort expected)) of
 -- | One module, for an editor or for debugging the parser. The context comes
 -- from flags rather than from a cabal file, so this command never needs to
 -- discover anything.
-runModuleCommand :: FilePath -> [Text] -> ComponentKind -> IO RunReport
+runModuleCommand :: Path Rel File -> [Text] -> ComponentKind -> IO RunReport
 runModuleCommand file extensions component = runModuleLayer <$> factsForFile file extensions component
 
 -- | One file's facts, with the file itself standing in for the module name.
 -- Used by the module command and by the tests, so that neither reaches around
 -- the extraction path the real run uses.
-factsForFile :: FilePath -> [Text] -> ComponentKind -> IO ModuleFacts
+factsForFile :: Path Rel File -> [Text] -> ComponentKind -> IO ModuleFacts
 factsForFile file extensions component = do
-  src <- readSource file
-  let rp = RelPath (T.pack file)
+  src <- readSource (toFilePath file)
+  factsForSource (RelPath file) extensions component src
+
+-- | The same, over source that is not on disk, which is what asking "would this
+-- reformatted module attach its comments the same way" needs.
+factsForSource :: RelPath -> [Text] -> ComponentKind -> Text -> IO ModuleFacts
+factsForSource rp extensions component src = do
+  let file = T.unpack (relPathText rp)
   let input =
         ParseInput
           { parseInputFile = file,
@@ -132,7 +141,7 @@ factsForFile file extensions component = do
           }
   let extractInput =
         ExtractInput
-          { extractInputModule = ModuleKey (T.pack file),
+          { extractInputModule = ModuleKey (relPathText rp),
             extractInputRelPath = rp,
             extractInputComponent = component
           }
@@ -147,7 +156,7 @@ runAnnotate :: SourceRoot -> IO (RunReport, Int)
 runAnnotate root = do
   report <- runCheck root
   let findings = complaintsFindings (runReportComplaints report)
-  let files = nub (map (relPathText . spanFile . findingSpan) findings)
+  let files = nub (map (spanFile . findingSpan) findings)
   inserted <- traverse (annotateFile root findings) files
   pure (report, sum inserted)
 
@@ -160,18 +169,20 @@ runAnnotate root = do
 -- newlines whatever the encoding, so splitting there and splicing in the new
 -- lines leaves every existing byte exactly as it was, trailing newline
 -- included.
-annotateFile :: SourceRoot -> [Finding] -> Text -> IO Int
-annotateFile root findings relFile = do
-  -- annotate is a development command run at a repository root, where reported
-  -- paths are already relative to that root.
-  let path = sourceRootDir root </> T.unpack relFile
-  let mine = [f | f <- findings, relPathText (spanFile (findingSpan f)) == relFile]
-  raw <- BS.readFile path
-  let byteLines = splitOnNewline raw
-  let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
-  let annotated = insertAt (M.map (map TE.encodeUtf8) plan) byteLines
-  BS.writeFile path (spliceLines raw annotated)
-  pure (length annotated - length byteLines)
+annotateFile :: SourceRoot -> [Finding] -> RelPath -> IO Int
+annotateFile root findings relFile =
+  -- annotate is a development command run at a repository root, so every
+  -- reported path is one this root can resolve.
+  case sourceFileIn root relFile of
+    Nothing -> pure 0
+    Just path -> do
+      let mine = [f | f <- findings, spanFile (findingSpan f) == relFile]
+      raw <- BS.readFile (toFilePath path)
+      let byteLines = splitOnNewline raw
+      let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
+      let annotated = insertAt (M.map (map TE.encodeUtf8) plan) byteLines
+      BS.writeFile (toFilePath path) (spliceLines raw annotated)
+      pure (length annotated - length byteLines)
 
 -- | The file's lines, as bytes. A trailing newline leaves no empty line after
 -- it, so that rejoining is the identity when nothing was inserted.
@@ -237,7 +248,7 @@ buildPackageFacts root pm = do
         packageFactsTool = currentToolVersion,
         packageFactsName = packageModelName pm,
         packageFactsRole = packageModelRole pm,
-        packageFactsDir = packageModelRelDir pm,
+        packageFactsCabal = packageModelCabal pm,
         packageFactsExpectedModules =
           concatMap componentModelDeclaredModules (packageModelComponents pm),
         packageFactsModules = moduleFactsList,
@@ -258,10 +269,10 @@ moduleFactsFor _ cm mm = do
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleFacts extractInput)
     HaskellSource -> do
-      src <- readSource (moduleModelFile mm)
+      src <- readSource (toFilePath (moduleModelFile mm))
       let input =
             ParseInput
-              { parseInputFile = moduleModelFile mm,
+              { parseInputFile = toFilePath (moduleModelFile mm),
                 parseInputRelPath = moduleModelRelPath mm,
                 parseInputDefaultExtensions = componentModelDefaultExtensions cm,
                 parseInputSource = T.unpack src
@@ -339,7 +350,7 @@ sourcesForReport roots report = do
                     )
                 )
             )
-        (path : _) -> Right . (,) rp <$> readSource path
+        (path : _) -> Right . (,) rp <$> readSource (toFilePath path)
 
 -- | One level's verdict: what its rules found, with its own suppressions given
 -- the chance to answer for it.
@@ -449,13 +460,13 @@ roundTrip = decodeFacts . encodeFacts
 strayAnnotationsIn :: SourceRoot -> PackageModel -> IO [AnnotationProblem]
 strayAnnotationsIn root pm = do
   files <- unclaimedSourceFiles pm
-  concat <$> traverse problemIn files
+  concat <$> traverse problemIn [(rp, f) | f <- files, Just rp <- [relPathIn root f]]
   where
-    problemIn file = do
-      contents <- readSource file
+    problemIn (rp, file) = do
+      contents <- readSource (toFilePath file)
       pure
         [ AnnotationProblem
-            { annotationProblemSpan = wholeFileSpan (relPathIn root file),
+            { annotationProblemSpan = wholeFileSpan rp,
               annotationProblemMessage =
                 "This file is in no cabal component, so no suppression in it is ever judged. \
                 \Add the module to its component, or delete the file."

@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TemplateHaskell #-}
 
 module Hopinion.AnnotationSpec (spec) where
 
@@ -13,6 +14,8 @@ import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Run
+import Path (mkRelFile)
+import Path.IO (resolveDir')
 import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.FilePath (makeRelative, takeExtension, (</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -104,7 +107,7 @@ spec = do
 
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck (rootAt (resourceDir </> "suppressed"))
+      report <- runCheck =<< rootAt (resourceDir </> "suppressed")
       runReportComplaints report `shouldBe` mempty
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
@@ -115,11 +118,10 @@ spec = do
   -- that provoked it, and the one suppression in that module which does answer
   -- for a finding is the one absent from it.
   describe "self-weeding" $ do
-    -- Exit 3 rather than merely non-zero: a broken suppression is the tool
-    -- being unable to judge, which is a different thing from a finding, and a
-    -- caller has to be able to tell them apart.
+    -- What kind of complaint it is lives in the golden below; here it is only
+    -- that there is one, which is what a wrapper deciding whether to fail asks.
     it "fails the run" $ do
-      report <- runCheck (rootAt selfWeeding)
+      report <- runCheck =<< rootAt selfWeeding
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
@@ -143,17 +145,17 @@ spec = do
 
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withCopyOfToAnnotate $ \project -> do
-        before' <- runCheck (rootAt project)
+        before' <- runCheck =<< rootAt project
         complaintsFindings (runReportComplaints before') `shouldNotBe` []
 
-        (_, inserted) <- runAnnotate (rootAt project)
+        (_, inserted) <- runAnnotate =<< rootAt project
         inserted `shouldBe` length (complaintsFindings (runReportComplaints before'))
         afterFirst <- readTree project
 
-        clean <- runCheck (rootAt project)
+        clean <- runCheck =<< rootAt project
         runReportComplaints clean `shouldBe` mempty
 
-        (_, insertedAgain) <- runAnnotate (rootAt project)
+        (_, insertedAgain) <- runAnnotate =<< rootAt project
         insertedAgain `shouldBe` 0
         afterSecond <- readTree project
         afterSecond `shouldBe` afterFirst
@@ -164,8 +166,9 @@ selfWeeding = resourceDir </> "self-weeding"
 -- | What a person would see, which is what the goldens are of.
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
-  report <- runCheck (rootAt dir)
-  (sources, missing) <- sourcesForReport [rootAt dir] report
+  root <- rootAt dir
+  report <- runCheck root
+  (sources, missing) <- sourcesForReport [root] report
   pure (renderReport sources (report <> complaintsReport missing))
 
 toAnnotate :: FilePath
@@ -180,7 +183,7 @@ goldenFor path = resourceDir </> "to-annotate.golden" </> makeRelative toAnnotat
 -- copy of it.
 annotatedFile :: FilePath -> IO BS.ByteString
 annotatedFile path = withCopyOfToAnnotate $ \project -> do
-  _ <- runAnnotate (rootAt project)
+  _ <- runAnnotate =<< rootAt project
   BS.readFile (project </> makeRelative toAnnotate path)
 
 -- | @annotate@ writes to the tree it is given, so it gets a copy.
@@ -190,8 +193,12 @@ withCopyOfToAnnotate act = withSystemTempDirectory "hopinion-annotate" $ \tmp ->
   copyTree toAnnotate project
   act project
 
-rootAt :: FilePath -> SourceRoot
-rootAt dir = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}
 
 todoFinding :: Finding
 todoFinding =
@@ -208,7 +215,12 @@ exampleModule = ModuleKey "Thing"
 spanAt :: Int -> Span
 spanAt line =
   let p = Position {positionLine = line, positionCol = 1}
-   in Span {spanFile = RelPath "thing/src/Thing.hs", spanStart = p, spanEnd = p}
+   in Span {spanFile = exampleFile, spanStart = p, spanEnd = p}
+
+-- | A path spelled out here rather than parsed, so that a spec asserting on a
+-- span is not also asserting that the parser works.
+exampleFile :: RelPath
+exampleFile = RelPath $(mkRelFile "thing/src/Thing.hs")
 
 -- | The reasons here are written as literals, so a failure is a test that
 -- spells an empty one rather than anything about the tool.

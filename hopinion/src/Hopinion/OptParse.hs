@@ -8,6 +8,7 @@ module Hopinion.OptParse
     Dispatch (..),
     Stats (..),
     DumpComments (..),
+    RawSourceRoot (..),
     getSettings,
   )
 where
@@ -15,7 +16,6 @@ where
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Facts (ComponentKind (..))
-import Hopinion.Project (SourceRoot (..))
 import Hopinion.Rule.Id (RuleId, parseRuleId)
 import Hopinion.Run (FactsOnly (..))
 import OptEnvConf
@@ -33,12 +33,21 @@ data Stats
   | WithStats
   deriving stock (Show, Eq)
 
+-- | A source root as it was typed, before anything has looked at the disk.
+-- Resolving it to an absolute directory is IO, and a parser is not the place
+-- for that, so the command layer does it.
+data RawSourceRoot = RawSourceRoot
+  { rawSourceRootDir :: !FilePath,
+    rawSourceRootPrefix :: !(Maybe FilePath)
+  }
+  deriving stock (Show, Eq)
+
 data Dispatch
-  = DispatchCheck !SourceRoot
-  | DispatchPackage !SourceRoot !FilePath !(Maybe FilePath) !(Maybe FilePath) !FactsOnly
-  | DispatchProject ![FilePath] ![Text] ![SourceRoot] !(Maybe FilePath)
+  = DispatchCheck !RawSourceRoot
+  | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) !(Maybe FilePath) !FactsOnly
+  | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath)
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
-  | DispatchAnnotate !SourceRoot
+  | DispatchAnnotate !RawSourceRoot
   | DispatchJudge ![FilePath]
   | DispatchListRules
   | DispatchExplain !RuleId
@@ -82,7 +91,7 @@ parseDispatch =
 -- | Both commands take a repository and nothing else. The prefix is empty
 -- because a repository is what reported paths are already relative to; only a
 -- build that sees one package's subtree in isolation needs one.
-parseRepository :: (SourceRoot -> Dispatch) -> Parser Dispatch
+parseRepository :: (RawSourceRoot -> Dispatch) -> Parser Dispatch
 parseRepository f = do
   dir <-
     setting
@@ -92,7 +101,7 @@ parseRepository f = do
         metavar "DIR",
         value "."
       ]
-  pure (f SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""})
+  pure (f RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = Nothing})
 
 parsePackage :: Parser Dispatch
 parsePackage = do
@@ -191,10 +200,10 @@ parseProject = do
       )
   pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)) sources reportOut)
 
-sourceRootOf :: String -> Maybe SourceRoot
+sourceRootOf :: String -> Maybe RawSourceRoot
 sourceRootOf s = case break (== '=') s of
   (_, "") -> Nothing
-  (prefix, _ : dir) -> Just SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
+  (prefix, _ : dir) -> Just RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = Just prefix}
 
 parseModule :: Parser Dispatch
 parseModule = do
@@ -233,7 +242,7 @@ parseModule = do
       ]
   pure (DispatchModule file (map T.pack extensions) component dump)
 
-parseSourceRoot :: Parser SourceRoot
+parseSourceRoot :: Parser RawSourceRoot
 parseSourceRoot = do
   dir <-
     setting
@@ -253,7 +262,7 @@ parseSourceRoot = do
         metavar "DIR",
         value ""
       ]
-  pure SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
+  pure RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = if null prefix then Nothing else Just prefix}
 
 componentKindOf :: String -> Maybe ComponentKind
 componentKindOf s =

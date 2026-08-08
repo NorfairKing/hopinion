@@ -21,9 +21,9 @@ module Hopinion.Project
   )
 where
 
-import Control.Monad (filterM, forM)
+import Control.Monad (filterM)
 import qualified Data.ByteString as BS
-import Data.List (intercalate, isPrefixOf, nub, sort, stripPrefix)
+import Data.List (intercalate, isPrefixOf, nub, sort)
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -41,45 +41,60 @@ import Distribution.Types.Library (Library (..))
 import Distribution.Utils.Path (getSymbolicPath)
 import Hopinion.Facts
 import qualified Language.Haskell.Extension as CabalExt
-import System.Directory (doesDirectoryExist, doesFileExist, listDirectory)
-import System.FilePath (joinPath, makeRelative, splitDirectories, takeDirectory, takeExtension, (</>))
+import Path
+  ( Abs,
+    Dir,
+    File,
+    Path,
+    Rel,
+    dirname,
+    fileExtension,
+    parent,
+    parseRelDir,
+    parseRelFile,
+    stripProperPrefix,
+    toFilePath,
+    (</>),
+  )
+import Path.IO (doesDirExist, doesFileExist, listDir)
+import qualified System.FilePath as FP
 
 -- | Where the sources are, and what every reported path is relative to. The
 -- two differ under Nix, where a package derivation is given only its own
 -- subtree and its paths still have to read as repository-relative.
+--
+-- 'Nothing' for the prefix rather than an empty one, because a repository is
+-- what reported paths are already relative to and @.@ is not a prefix: joining
+-- one in produced paths like @hopinion/.@ back when this was two strings.
 data SourceRoot = SourceRoot
-  { sourceRootDir :: !FilePath,
-    sourceRootPrefix :: !FilePath
+  { sourceRootDir :: !(Path Abs Dir),
+    sourceRootPrefix :: !(Maybe (Path Rel Dir))
   }
   deriving (Show, Eq)
 
-relPathIn :: SourceRoot -> FilePath -> RelPath
-relPathIn root f =
-  RelPath
-    ( T.pack
-        ( case sourceRootPrefix root of
-            "" -> makeRelative (sourceRootDir root) f
-            p -> p </> makeRelative (sourceRootDir root) f
-        )
-    )
+-- | What to call a file the tool read, in a report or a fact.
+--
+-- 'Nothing' when the file is not under this root at all, which is a caller
+-- mistake rather than a fact about the code.
+relPathIn :: SourceRoot -> Path Abs File -> Maybe RelPath
+relPathIn root f = do
+  inside <- stripProperPrefix (sourceRootDir root) f
+  pure (RelPath (maybe inside (</> inside) (sourceRootPrefix root)))
 
 -- | The inverse of 'relPathIn': where to read the file a reported path names.
 --
 -- 'Nothing' when the path is outside this root, which is the ordinary case for
 -- a run given one root per package: each path belongs to exactly one of them.
-sourceFileIn :: SourceRoot -> RelPath -> Maybe FilePath
+sourceFileIn :: SourceRoot -> RelPath -> Maybe (Path Abs File)
 sourceFileIn root rp =
-  let parts = splitDirectories (T.unpack (relPathText rp))
-   in case splitDirectories (sourceRootPrefix root) of
-        [] -> Just (sourceRootDir root </> joinPath parts)
-        prefix -> case stripPrefix prefix parts of
-          Nothing -> Nothing
-          Just rest -> Just (sourceRootDir root </> joinPath rest)
+  case sourceRootPrefix root of
+    Nothing -> Just (sourceRootDir root </> relPathFile rp)
+    Just prefix -> (sourceRootDir root </>) <$> stripProperPrefix prefix (relPathFile rp)
 
 data ModuleModel = ModuleModel
   { moduleModelKey :: !ModuleKey,
     -- | Absolute, for reading.
-    moduleModelFile :: !FilePath,
+    moduleModelFile :: !(Path Abs File),
     -- | Repo-relative, for every fact and finding.
     moduleModelRelPath :: !RelPath,
     moduleModelSource :: !ModuleSource
@@ -102,74 +117,72 @@ data ComponentModel = ComponentModel
     -- than from what resolved, or the assertion would compare a list against
     -- itself and a module that vanished from disk would go unnoticed.
     componentModelDeclaredModules :: ![ModuleKey],
-    componentModelSourceDirs :: ![FilePath]
+    componentModelSourceDirs :: ![Path Abs Dir]
   }
   deriving (Show, Eq)
 
 data PackageModel = PackageModel
   { packageModelName :: !PackageName,
     packageModelRole :: !PackageRole,
-    packageModelDir :: !FilePath,
-    packageModelRelDir :: !RelPath,
+    packageModelDir :: !(Path Abs Dir),
+    -- | The cabal file, which is a real file to point a reader at where the
+    -- directory it sits in is not.
+    packageModelCabal :: !RelPath,
     packageModelComponents :: ![ComponentModel],
     -- | What the cabal file declares as extra source files. That is data
     -- rather than modules, so a Haskell file there is not a module that fell
     -- out of a component.
-    packageModelDataPaths :: ![FilePath]
+    packageModelDataPaths :: ![Path Abs Dir]
   }
   deriving (Show, Eq)
 
 -- | Every directory holding a @.cabal@ file, in name order so that a run is
 -- reproducible.
-discoverPackages :: SourceRoot -> FilePath -> IO (Either Text [PackageModel])
+discoverPackages :: SourceRoot -> Path Abs Dir -> IO (Either Text [PackageModel])
 discoverPackages root from = do
-  dirs <- packageDirs from
-  models <- forM (sort dirs) $ \dir -> do
-    entries <- listDirectory dir
-    case sort [dir </> e | e <- entries, takeExtension e == ".cabal"] of
-      (cabalFile : _) -> Just <$> readPackageModel root cabalFile
-      [] -> pure Nothing
-  pure (sequence (catMaybes models))
+  cabalFiles <- packageCabalFiles from
+  sequence <$> traverse (readPackageModel root) cabalFiles
 
-packageDirs :: FilePath -> IO [FilePath]
-packageDirs = go
+-- | The cabal file of every package under a directory, in name order so that a
+-- run is reproducible. A directory with more than one is read through the first,
+-- which is what cabal itself would refuse to do and nothing here has to decide.
+packageCabalFiles :: Path Abs Dir -> IO [Path Abs File]
+packageCabalFiles = go
   where
     -- Descending stops at a package: cabal packages do not nest, so anything
     -- below one is that package's own material. Without this, a package whose
     -- test resources are themselves little repositories would have them
     -- discovered as packages of the repository under analysis.
     go dir = do
-      entries <- listDirectory dir
-      if any ((== ".cabal") . takeExtension) entries
-        then pure [dir]
-        else do
-          subs <- filterM (isSubdirectory dir) entries
-          concat <$> mapM (go . (dir </>)) (sort subs)
+      (subs, files) <- listDir dir
+      case sort (filter isCabalFile files) of
+        (cabalFile : _) -> pure [cabalFile]
+        [] -> concat <$> traverse go (sort (filter interesting subs))
 
-    -- doesDirectoryExist rather than the negation of doesFileExist, so a broken
-    -- symlink is skipped instead of being descended into.
-    isSubdirectory dir e =
-      if uninteresting e
-        then pure False
-        else doesDirectoryExist (dir </> e)
+    isCabalFile f = fileExtension f == Just ".cabal"
 
     -- Generated trees and build output must stay out of discovery. Hidden
     -- directories are skipped wholesale: .git, .stack-work and .direnv all hold
     -- copies of sources that are not this repository's.
-    uninteresting e =
-      "." `isPrefixOf` e
-        || e `elem` ["dist-newstyle", "node_modules"]
-        || "result" `isPrefixOf` e
+    interesting d =
+      let name = FP.dropTrailingPathSeparator (toFilePath (dirname d))
+       in not
+            ( "." `isPrefixOf` name
+                || name `elem` ["dist-newstyle", "node_modules"]
+                || "result" `isPrefixOf` name
+            )
 
-readPackageModel :: SourceRoot -> FilePath -> IO (Either Text PackageModel)
+readPackageModel :: SourceRoot -> Path Abs File -> IO (Either Text PackageModel)
 readPackageModel root cabalFile = do
-  contents <- BS.readFile cabalFile
-  case snd (runParseResult (parseGenericPackageDescription contents)) of
-    Left (_, errs) ->
-      pure (Left (T.pack (unwords ["Failed to parse", cabalFile, ":", show errs])))
-    Right gpd -> do
+  contents <- BS.readFile (toFilePath cabalFile)
+  case (snd (runParseResult (parseGenericPackageDescription contents)), relPathIn root cabalFile) of
+    (_, Nothing) ->
+      pure (Left (T.pack (unwords ["Outside the source root:", toFilePath cabalFile])))
+    (Left (_, errs), _) ->
+      pure (Left (T.pack (unwords ["Failed to parse", toFilePath cabalFile, ":", show errs])))
+    (Right gpd, Just relCabal) -> do
       let pd = flattenPackageDescription gpd
-      let dir = takeDirectory cabalFile
+      let dir = parent cabalFile
       let name = T.pack (Cabal.unPackageName (Cabal.pkgName (package pd)))
       components <- traverse (componentOf root dir) (componentsOf pd)
       pure
@@ -178,7 +191,7 @@ readPackageModel root cabalFile = do
               { packageModelName = PackageName name,
                 packageModelRole = if T.isSuffixOf "-gen" name then RoleGen else RoleMain,
                 packageModelDir = dir,
-                packageModelRelDir = relPathIn root dir,
+                packageModelCabal = relCabal,
                 packageModelComponents = components,
                 packageModelDataPaths = map (dir </>) (dataPathsOf pd)
               }
@@ -225,11 +238,11 @@ data DeclaredComponent = DeclaredComponent
     declaredMainIs :: !(Maybe FilePath)
   }
 
-componentOf :: SourceRoot -> FilePath -> DeclaredComponent -> IO ComponentModel
+componentOf :: SourceRoot -> Path Abs Dir -> DeclaredComponent -> IO ComponentModel
 componentOf root dir declared = do
   let bi = declaredBuildInfo declared
   let kind = declaredKind declared
-  let sourceDirs = map (\d -> dir </> getSymbolicPath d) (hsSourceDirs bi)
+  let sourceDirs = [dir </> d | Just d <- map (parseRelDir . getSymbolicPath) (hsSourceDirs bi)]
   let wanted = filter (not . isAutogen) (declaredModules declared)
   found <- traverse (resolveModule root sourceDirs) wanted
   mainModule <- traverse (resolveMain root sourceDirs) (declaredMainIs declared)
@@ -249,26 +262,33 @@ componentOf root dir declared = do
 isAutogen :: CabalModule.ModuleName -> Bool
 isAutogen m = "Paths_" `isPrefixOf` intercalate "." (CabalModule.components m)
 
-resolveModule :: SourceRoot -> [FilePath] -> CabalModule.ModuleName -> IO (Maybe ModuleModel)
+resolveModule :: SourceRoot -> [Path Abs Dir] -> CabalModule.ModuleName -> IO (Maybe ModuleModel)
 resolveModule root sourceDirs m = do
-  let relative = joinPath (CabalModule.components m)
-  let candidatesWith exts = [d </> relative ++ ext | d <- sourceDirs, ext <- exts]
+  let relative = FP.joinPath (CabalModule.components m)
+  let candidatesWith exts =
+        [ d </> rel
+        | d <- sourceDirs,
+          ext <- exts,
+          Just rel <- [parseRelFile (relative ++ ext)]
+        ]
   haskell <- filterM doesFileExist (candidatesWith haskellExtensions)
   preprocessed <- filterM doesFileExist (candidatesWith preprocessorExtensions)
   -- Haskell first: a package may ship both, in which case the checked-in
   -- module is the one to read.
   pure $ case (haskell, preprocessed) of
-    (f : _, _) -> Just (modelFor HaskellSource f)
-    ([], f : _) -> Just (modelFor PreprocessedSource f)
+    (f : _, _) -> modelFor HaskellSource f
+    ([], f : _) -> modelFor PreprocessedSource f
     ([], []) -> Nothing
   where
-    modelFor source f =
-      ModuleModel
-        { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
-          moduleModelFile = f,
-          moduleModelRelPath = relPathIn root f,
-          moduleModelSource = source
-        }
+    modelFor source f = do
+      rp <- relPathIn root f
+      pure
+        ModuleModel
+          { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
+            moduleModelFile = f,
+            moduleModelRelPath = rp,
+            moduleModelSource = source
+          }
 
 haskellExtensions :: [String]
 haskellExtensions = [".hs", ".lhs"]
@@ -293,74 +313,83 @@ extensionText = \case
 -- exactly the silent accumulation the annotation mechanism exists to prevent.
 -- Dropping a module from a cabal file and leaving the file behind is all it
 -- takes.
-unclaimedSourceFiles :: PackageModel -> IO [FilePath]
+unclaimedSourceFiles :: PackageModel -> IO [Path Abs File]
 unclaimedSourceFiles pm = do
   let claimed = [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
   let dirs = concatMap componentModelSourceDirs (packageModelComponents pm)
   present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) (nub dirs)
   pure (sort (filter (`notElem` claimed) (nub present)))
 
--- | Whether a path is, or is under, something the cabal file declares as data.
-isDataPath :: [FilePath] -> FilePath -> Bool
-isDataPath dataPaths path = any covers dataPaths
+-- | Whether a directory is, or is under, something the cabal file declares as
+-- data.
+isDataPath :: [Path Abs Dir] -> Path Abs Dir -> Bool
+isDataPath dataPaths dir = any (\d -> d == dir || isProperPrefixOf d dir) dataPaths
   where
-    covers d = path == d || (d ++ "/") `isPrefixOf` path
+    isProperPrefixOf d x = case stripProperPrefix d x of
+      Just _ -> True
+      Nothing -> False
 
 -- Two kinds of directory are somebody else's: one holding a cabal file is its
 -- own package, and one the cabal file declares as data holds data.
-haskellFilesUnder :: [FilePath] -> FilePath -> IO [FilePath]
-haskellFilesUnder dataPaths dir = do
-  isDir <- doesDirectoryExist dir
-  if not isDir || isDataPath dataPaths dir
-    then pure []
-    else do
-      entries <- listDirectory dir
-      if any ((== ".cabal") . takeExtension) entries
+-- A source directory a cabal file declares need not exist, so absence is a
+-- normal answer here rather than an error.
+haskellFilesUnder :: [Path Abs Dir] -> Path Abs Dir -> IO [Path Abs File]
+haskellFilesUnder dataPaths dir
+  | isDataPath dataPaths dir = pure []
+  | otherwise = do
+      there <- doesDirExist dir
+      if not there
         then pure []
-        else
-          concat
-            <$> traverse
-              ( \e -> do
-                  let path = dir </> e
-                  sub <- doesDirectoryExist path
-                  if sub
-                    then haskellFilesUnder dataPaths path
-                    else pure [path | takeExtension path `elem` [".hs", ".lhs"], not (isDataPath dataPaths path)]
-              )
-              entries
+        else do
+          (subs, files) <- listDir dir
+          if any (\f -> fileExtension f == Just ".cabal") files
+            then pure []
+            else do
+              deeper <- traverse (haskellFilesUnder dataPaths) subs
+              pure (filter isHaskellSource files ++ concat deeper)
+  where
+    isHaskellSource f = fileExtension f `elem` map Just haskellExtensions
 
--- | Each @extra-source-files@ entry, up to its first glob. hpack expands a
--- glob into the file list, so an entry is usually a whole file path and
--- occasionally a directory prefix. Either way, a package that declares
--- something as extra source files has said it is data rather than a module.
-dataPathsOf :: PackageDescription -> [FilePath]
+-- | Each @extra-source-files@ entry, up to its first glob, and only the
+-- directory part of it. hpack expands a glob into the file list, so an entry is
+-- usually a whole file path and occasionally a directory prefix. Either way, a
+-- package that declares something as extra source files has said it is data
+-- rather than a module, and it is the directory that has to be skipped.
+dataPathsOf :: PackageDescription -> [Path Rel Dir]
 dataPathsOf pd =
-  [ joinPath literal
+  [ dir
   | entry <- extraSrcFiles pd,
-    let literal = takeWhile (not . isGlob) (splitDirectories entry),
-    not (null literal)
+    let literal = takeWhile (not . isGlob) (FP.splitDirectories entry),
+    not (null literal),
+    Just dir <- [parseRelDir (FP.joinPath (dropLast literal))]
   ]
   where
     isGlob = any (`elem` ("*?[" :: String))
+
+    -- The last component of a literal prefix is a file when the entry named one
+    -- and a directory when the glob was cut before it. Dropping it costs a
+    -- little precision and keeps the type honest: what is skipped is a subtree.
+    dropLast xs = take (length xs - 1) xs
 
 moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
 moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))
 
 -- | The module a component's @main-is@ names, which is always @Main@ however
 -- the file is spelled.
-resolveMain :: SourceRoot -> [FilePath] -> FilePath -> IO (Maybe ModuleModel)
+resolveMain :: SourceRoot -> [Path Abs Dir] -> FilePath -> IO (Maybe ModuleModel)
 resolveMain root sourceDirs mainIs = do
-  let candidates = [d </> mainIs | d <- sourceDirs]
+  let candidates = [d </> rel | d <- sourceDirs, Just rel <- [parseRelFile mainIs]]
   existing <- filterM doesFileExist candidates
   pure $ case existing of
-    (f : _) ->
-      Just
+    (f : _) -> do
+      rp <- relPathIn root f
+      pure
         ModuleModel
           { moduleModelKey = ModuleKey "Main",
             moduleModelFile = f,
-            moduleModelRelPath = relPathIn root f,
+            moduleModelRelPath = rp,
             moduleModelSource =
-              if takeExtension f `elem` preprocessorExtensions
+              if fileExtension f `elem` map Just preprocessorExtensions
                 then PreprocessedSource
                 else HaskellSource
           }

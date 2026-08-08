@@ -6,6 +6,7 @@ module Hopinion.Facts.Gen () where
 
 import Data.GenValidity
 import Data.GenValidity.Containers ()
+import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)

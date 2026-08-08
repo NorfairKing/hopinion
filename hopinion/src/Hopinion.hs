@@ -14,7 +14,8 @@ import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Run
-import System.Directory (makeAbsolute)
+import Path (parseRelDir, parseRelFile)
+import Path.IO (resolveDir')
 import System.Exit (ExitCode (..), exitWith)
 import System.IO (hSetEncoding, stderr, stdout, utf8)
 
@@ -41,23 +42,30 @@ hopinion = do
       pure ()
     DispatchPackage root dir factsOut reportOut factsOnly -> do
       absRoot <- absolutise root
-      absDir <- makeAbsolute dir
+      absDir <- resolveDir' dir
       report <- runPackageCommand absRoot absDir factsOut factsOnly
       _ <- emit settings [absRoot] reportOut report
       pure ()
     DispatchProject factFiles expected sources reportOut -> do
+      roots <- traverse absolutise sources
       report <- runProjectCommand factFiles expected
-      _ <- emit settings sources reportOut report
+      _ <- emit settings roots reportOut report
       pure ()
     DispatchModule file extensions component dump -> do
-      facts <- factsForFile file extensions component
+      relFile <- parseRelFile file
+      facts <- factsForFile relFile extensions component
       case dump of
         NoDumpComments -> pure ()
         DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleFactsComments facts)
       -- The module command reports paths exactly as it was given them, so the
       -- working directory is what they are relative to.
-      let root = SourceRoot {sourceRootDir = ".", sourceRootPrefix = ""}
-      report <- emit settings [root] Nothing (runModuleLayer facts)
+      root <- resolveDir' "."
+      report <-
+        emit
+          settings
+          [SourceRoot {sourceRootDir = root, sourceRootPrefix = Nothing}]
+          Nothing
+          (runModuleLayer facts)
       exitWith (verdict report)
     DispatchJudge dirs -> do
       results <- traverse readReportFrom dirs
@@ -77,10 +85,14 @@ hopinion = do
 verdict :: RunReport -> ExitCode
 verdict report = if isClean report then ExitSuccess else ExitFailure 1
 
-absolutise :: SourceRoot -> IO SourceRoot
-absolutise root = do
-  dir <- makeAbsolute (sourceRootDir root)
-  pure root {sourceRootDir = dir}
+-- | Resolve a source root as typed against the working directory, which is the
+-- one place that turns what a person wrote into a path the rest of the tool can
+-- join and compare.
+absolutise :: RawSourceRoot -> IO SourceRoot
+absolutise raw = do
+  dir <- resolveDir' (rawSourceRootDir raw)
+  prefix <- traverse parseRelDir (rawSourceRootPrefix raw)
+  pure SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
 
 -- | Say what was found, write it where it was asked for, and hand back what was
 -- actually said, which is the report to judge.

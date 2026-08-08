@@ -15,6 +15,8 @@ library:
   - diagnose
   - directory
   - filepath
+  - path
+  - path-io
   - ghc-lib-parser
   - ghc-lib-parser-ex
   - opt-env-conf
@@ -22,6 +24,7 @@ library:
   - text
   - validity
   - validity-containers
+  - validity-path
   - validity-text
 
 executables:

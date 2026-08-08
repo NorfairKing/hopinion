@@ -7,10 +7,10 @@
 ─────╯
 
 [error BROKEN_SUPPRESSION]: This file is in no cabal component, so no suppression in it is ever judged. Add the module to its component, or delete the file.
-     ╭──▶ thing/src/Stray.hs@1:1-1:1
+     ╭──▶ thing/src/Stray.hs@1:1-1:19
      │
    1 │ module Stray where
-     •  
+     • ┬─────────────────
      • ╰╸ this suppression
 ─────╯
 

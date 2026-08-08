@@ -2,9 +2,11 @@
 
 module Hopinion.ProjectSpec (spec) where
 
+import Data.List (sort)
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Run
+import Path.IO (resolveDir')
 import System.Directory (listDirectory)
 import System.FilePath ((</>))
 import Test.Syd
@@ -16,7 +18,15 @@ spec :: Spec
 spec = do
   it "has a project for each way discovery can be given something it cannot read" $ do
     entries <- listDirectory resourceDir
-    entries `shouldBe` ["absent-module"]
+    sort entries `shouldBe` ["absent-module", "absent-source-dir"]
+
+  -- A cabal file may declare a source directory that is not there, and
+  -- sydtest does. Walking it for unclaimed modules used to be an exception
+  -- rather than an empty answer, which killed the run.
+  it "reads a package whose cabal file declares a source directory that is not there" $ do
+    let dir = resourceDir </> "absent-source-dir"
+    report <- runCheck =<< rootAt dir
+    runReportComplaints report `shouldBe` mempty
 
   -- Absent input is an error, never an empty set.
   --
@@ -25,6 +35,13 @@ spec = do
   -- instance table with a hole in it and find nothing wrong.
   it "fails when a declared module is missing from the tree, naming it" $ do
     let dir = resourceDir </> "absent-module"
-    report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+    report <- runCheck =<< rootAt dir
     complaintsFailures (runReportComplaints report)
       `shouldBe` ["Package thing declares module Vanished but its facts do not cover it"]
+
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}

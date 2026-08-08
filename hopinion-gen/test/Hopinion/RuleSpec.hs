@@ -17,6 +17,8 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
 import Hopinion.Run
+import Path (parseRelFile)
+import Path.IO (resolveDir')
 import System.Directory (doesDirectoryExist, listDirectory)
 import System.FilePath (takeFileName, (</>))
 import System.IO.Temp (withSystemTempDirectory)
@@ -132,12 +134,13 @@ subdirectoriesOf dir = do
 
 findingsInModule :: RuleId -> FilePath -> IO [Finding]
 findingsInModule rid path = do
-  report <- runModuleCommand path [] ComponentLib
+  relFile <- parseRelFile path
+  report <- runModuleCommand relFile [] ComponentLib
   pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
 findingsInProject :: RuleId -> FilePath -> IO [Finding]
 findingsInProject rid dir = do
-  report <- runCheck SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+  report <- runCheck =<< rootAt dir
   complaintsFailures (runReportComplaints report) `shouldBe` []
   pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
@@ -151,9 +154,9 @@ findingsInProject rid dir = do
 -- remembering to add it anywhere.
 splitAgrees :: FilePath -> IO ()
 splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
-  let root = SourceRoot {sourceRootDir = dir, sourceRootPrefix = ""}
+  root <- rootAt dir
   inOneProcess <- runCheck root
-  eModels <- discoverPackages root dir
+  eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
     Left err -> expectationFailure (T.unpack err)
     Right models -> do
@@ -177,3 +180,10 @@ writeFacts tmp root pm = do
   let name = packageNameText (packageModelName pm)
   LB.writeFile (tmp </> T.unpack name ++ ".json") (encodeFacts facts)
   pure name
+
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}

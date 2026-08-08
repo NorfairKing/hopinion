@@ -106,6 +106,8 @@ testedTypes mfs =
       typeAppFactFunction ta == obligationCombinator
     ]
 
+-- | The package's cabal file, which is where a reader would look for the gen
+-- package that is not there.
 packageSpan :: PackageFacts -> Span
 packageSpan pf =
-  wholeFileSpan (packageFactsDir pf)
+  wholeFileSpan (packageFactsCabal pf)
