@@ -52,8 +52,9 @@ let
   projectCheckOf = src: packages:
     let
       facts = map (builders.factsFor src) packages;
+      sources = map (n: "--source ${n}=${builders.sourceOf src n}") packages;
     in
-    "${hopinion}/bin/hopinion project ${lib.concatMapStringsSep " " (f: "--facts ${f}") facts} --expect-packages ${lib.concatStringsSep "," packages}";
+    "${hopinion}/bin/hopinion project ${lib.concatMapStringsSep " " (f: "--facts ${f}") facts} ${lib.concatStringsSep " " sources} --expect-packages ${lib.concatStringsSep "," packages}";
 
   # Every check of a project that is clean must pass, under the real builders a
   # consuming flake calls.
@@ -91,8 +92,11 @@ cleanChecks // {
       "thing/src/Thing.hs"
       dirtyPackageFails;
 
+  # Anywhere in the line, not only at the start of one: a finding's path is
+  # indented inside its report, so anchoring would make this pass on any
+  # output at all.
   e2e-no-store-paths-in-findings = runCommand "e2e-no-store-paths-in-findings" { } ''
-    if grep -q '^/nix/store' ${dirtyPackageFails}; then
+    if grep -q '/nix/store' ${dirtyPackageFails}; then
       echo "A finding named a store path:"
       cat ${dirtyPackageFails}
       exit 1

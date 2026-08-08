@@ -46,6 +46,7 @@ data AbstentionReason
   = AbstainedTemplateHaskell
   | AbstainedNoGenPackage
   | AbstainedUnparsedModule
+  | AbstainedPreprocessedModule
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
 
 instance Validity AbstentionReason
@@ -55,6 +56,7 @@ abstentionReasonText = \case
   AbstainedTemplateHaskell -> "the module splices, so its instance set is not knowable from the source"
   AbstainedNoGenPackage -> "the package has no gen package, so there is nowhere for the test to live"
   AbstainedUnparsedModule -> "the module did not parse"
+  AbstainedPreprocessedModule -> "the module's source is a preprocessor input, so there is no Haskell to read"
 
 -- | Abstentions are a first-class output rather than a log line: a silently
 -- absent abstention looks exactly like compliance.

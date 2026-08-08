@@ -1,4 +1,5 @@
 {-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | Folding package facts into the tables the project layer reads.
@@ -86,8 +87,10 @@ buildProjectIndex expected factsList = do
         (m : _) -> Left (T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleFactsModule m)), "failed to parse"]))
 
     isParseFailure :: ParseOutcome -> Bool
-    isParseFailure ParsedOk = False
-    isParseFailure (ParseFailed _ _) = True
+    isParseFailure = \case
+      ParsedOk -> False
+      NotHaskellSource -> False
+      ParseFailed _ _ -> True
 
 -- | The modules of a package's test components, which is where an obligation's
 -- combinator call has to appear.

@@ -5,8 +5,12 @@ with final.haskell.lib;
   hopinionRelease = justStaticExecutables final.haskellPackages.hopinion;
 
   haskellPackages = prev.haskellPackages.override (old: {
-    overrides = final.lib.composeExtensions (old.overrides or (_: _: { })) (self: _:
+    overrides = final.lib.composeExtensions (old.overrides or (_: _: { })) (self: super:
       let
+        # Its upper bound on text predates GHC 9.10's, which is the only thing
+        # marking it broken. Nothing else about it minds.
+        diagnose = doJailbreak (dontCheck (unmarkBroken super.diagnose));
+
         hopinionPkg = name:
           buildStrictly (overrideCabal
             (self.callPackage (../${name}) { })
@@ -32,7 +36,7 @@ with final.haskell.lib;
         };
       in
       {
-        inherit hopinionPackages;
+        inherit hopinionPackages diagnose;
       } // hopinionPackages
     );
   });

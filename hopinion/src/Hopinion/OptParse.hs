@@ -36,7 +36,7 @@ data Stats
 data Dispatch
   = DispatchCheck !SourceRoot
   | DispatchPackage !SourceRoot !FilePath !(Maybe FilePath) !FactsOnly
-  | DispatchProject ![FilePath] ![Text]
+  | DispatchProject ![FilePath] ![Text] ![SourceRoot]
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
   | DispatchAnnotate !SourceRoot
   | DispatchListRules
@@ -141,7 +141,26 @@ parseProject = do
         long "expect-packages",
         metavar "NAMES"
       ]
-  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)))
+  -- Facts carry repository-relative paths and the sources under Nix are
+  -- per-package subtrees, so showing a finding against its code needs both
+  -- halves of that mapping. Optional: without it the findings still print,
+  -- with the position but no snippet.
+  sources <-
+    many
+      ( setting
+          [ help "Where a package's sources are, as PREFIX=DIR, so that findings can be shown against the code",
+            reader (maybeReader sourceRootOf),
+            option,
+            long "source",
+            metavar "PREFIX=DIR"
+          ]
+      )
+  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)) sources)
+
+sourceRootOf :: String -> Maybe SourceRoot
+sourceRootOf s = case break (== '=') s of
+  (_, "") -> Nothing
+  (prefix, _ : dir) -> Just SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
 
 parseModule :: Parser Dispatch
 parseModule = do

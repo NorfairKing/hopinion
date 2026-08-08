@@ -38,11 +38,13 @@ library
     , base >=4.7 && <5
     , bytestring
     , containers
+    , diagnose
     , directory
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
     , opt-env-conf
+    , prettyprinter
     , text
     , validity
     , validity-containers

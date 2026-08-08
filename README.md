@@ -3,7 +3,7 @@
 Static analysis that mechanically enforces the Haskell code review standards:
 the comment, style, testing and process guides.
 
-The bootstrap exists: the whole spine, carrying three checks, running over two
+The bootstrap exists: the whole spine, carrying three checks, running over three
 real repositories and over itself. Everything under `plan/` is still the design
 and the plan for the other 77 rules, plus the corpus survey that grounds both.
 
@@ -33,7 +33,7 @@ tooling outside `plan/` may depend on it.
 | plan/bootstrap.md | **Start here.** The concrete M0: every piece of infra, three checks, wired into nix-ci |
 | plan/plan.md | Milestones M0 to M7, each with a completion criterion |
 | plan/rule-triage.md | All 125 rules, bucketed by how they can be enforced. The spec |
-| plan/corpus.md | What the standards actually cost, measured on sydtest and nix-ci |
+| plan/corpus.md | What the standards actually cost, measured on sydtest, nix-ci and centjes |
 | plan/modularity.md | How adding a rule stays tiny. Every rule assigned to a family |
 | plan/annotations.md | `[allow:...]` suppression annotations, and what they replace |
 | plan/annotation-syntax.md | The syntax options, measured against marginalia and tagref. Undecided |
@@ -257,6 +257,41 @@ breaks, which the corpus has 1,352 of.
 The options this was chosen from, and the measurement that neither marginalia
 nor tagref notices this form, are in plan/annotation-syntax.md.
 
+## What a finding looks like
+
+Findings are rendered with [diagnose](https://hackage.haskell.org/package/diagnose),
+against the code they are about:
+
+```
+[error CommentBareTodo]: A bare TODO. Reference an issue or a URL, or do it.
+     ╭──▶ thing/src/Thing.hs@3:1-3:39
+     │
+   3 │ -- TODO a finding nothing answers for.
+     • ┬─────────────────────────────────────
+     • ╰╸ A bare TODO: do it, reference an issue, or say concretely what is missing
+     •
+     │ Note: From comments.md. A TODO needs an issue reference or a URL saying where the follow-up is tracked.
+     │ Hint: To suppress, put this against the code it concerns and say why: -- [allow:CommentBareTodo] <reason>
+─────╯
+```
+
+Four things are deliberate. The code is the rule id, because it is also what
+has to be typed to suppress the finding. The marker carries the line from the
+standards, so the answer to "says who" is next to the code rather than in a
+document nobody opens. The hint carries the exact annotation to paste, because
+whether the suppression mechanism gets used depends on it being in front of the
+reader at the moment they decide to suppress. And it goes to stderr, as a
+compiler's diagnostics do, so `--stats` stays capturable on its own.
+
+Showing the code means having the code, which the project layer does not: it
+runs on fact files alone. `hopinion project` therefore takes `--source
+PREFIX=DIR` per package, which `nix/checks.nix` passes. That costs nothing in
+rebuilds, since a fact file already changes whenever its package's sources do.
+
+Every one of these renderings is pinned as a golden file under
+`hopinion-gen/test_resources/Report/`, so a change to what a person sees is a
+change to a reviewable artifact.
+
 ## Test resources
 
 Everything the suite reads from disk lives under `hopinion-gen/test_resources/`,
@@ -269,6 +304,7 @@ one directory per spec, named after it.
 | `Annotation/` | `Hopinion.AnnotationSpec` | One repository per state a suppression can be in: `suppressed`, `to-annotate`, `self-weeding` |
 | `Example/` | `Hopinion.ExampleSpec` | The `clean` and `dirty` repositories `nix/e2e.nix` drives through the derivations |
 | `Project/` | `Hopinion.ProjectSpec` | A repository declaring a module that is not there |
+| `Report/` | `Hopinion.ReportSpec` | A repository with one of every kind of report, and the goldens of how they render |
 
 Nothing may sit there unread, which takes a check at each level.
 `Hopinion.TestResourcesSpec` asserts that every directory names a spec that

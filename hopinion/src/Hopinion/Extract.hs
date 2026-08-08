@@ -11,6 +11,7 @@ module Hopinion.Extract
   ( ExtractInput (..),
     extractModuleFacts,
     failedModuleFacts,
+    preprocessedModuleFacts,
     instanceDeclName,
   )
 where
@@ -68,7 +69,14 @@ extractModuleFacts input parsed =
 -- layer has to treat the failure as an error rather than as a module with no
 -- declarations.
 failedModuleFacts :: ExtractInput -> Position -> Text -> ModuleFacts
-failedModuleFacts input errLoc errMsg =
+failedModuleFacts input errLoc errMsg = (emptyModuleFacts input) {moduleFactsOutcome = ParseFailed errLoc errMsg}
+
+-- | A module that is declared and present but holds no Haskell to read.
+preprocessedModuleFacts :: ExtractInput -> ModuleFacts
+preprocessedModuleFacts input = (emptyModuleFacts input) {moduleFactsOutcome = NotHaskellSource}
+
+emptyModuleFacts :: ExtractInput -> ModuleFacts
+emptyModuleFacts input =
   ModuleFacts
     { moduleFactsModule = extractInputModule input,
       moduleFactsPath = extractInputRelPath input,
@@ -81,7 +89,7 @@ failedModuleFacts input errLoc errMsg =
       moduleFactsAnnotationProblems = [],
       moduleFactsTypeApps = [],
       moduleFactsTemplateHaskell = NoTemplateHaskell,
-      moduleFactsOutcome = ParseFailed errLoc errMsg
+      moduleFactsOutcome = ParsedOk
     }
 
 spanOfLocated :: RelPath -> LHsDecl GhcPs -> Span

@@ -59,12 +59,17 @@ in
     in
     lib.listToAttrs (map (n: lib.nameValuePair "hopinion-${n}" (packageCheck src n)) packages)
     // {
-      # Takes fact outputs and never source, so its input set stays small. The
-      # expected package list is passed explicitly, so a missing fact file is a
-      # loud failure rather than a silently smaller check.
+      # The expected package list is passed explicitly, so a missing fact file
+      # is a loud failure rather than a silently smaller check.
+      #
+      # The sources are passed as well as the facts, so that a project finding
+      # is shown against the code like every other finding. That costs nothing
+      # in rebuilds: a fact file already changes whenever its package's sources
+      # do, so this derivation was already rerun exactly as often.
       hopinion-project = runCommand "hopinion-project" { } ''
         ${hopinion}/bin/hopinion project \
           ${lib.concatMapStringsSep " " (f: "--facts ${f}") facts} \
+          ${lib.concatMapStringsSep " " (n: "--source ${n}=${sourceOf src n}") packages} \
           --expect-packages ${lib.concatStringsSep "," packages}
         touch $out
       '';

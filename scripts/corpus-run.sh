@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 
 REPOS=("$@")
 if [ "${#REPOS[@]}" -eq 0 ]; then
-  REPOS=(/home/syd/src/nix-ci9 /home/syd/src/sydtest .)
+  REPOS=(/home/syd/src/nix-ci9 /home/syd/src/sydtest /home/syd/src/centjes .)
 fi
 
 HOPINION="${HOPINION:-}"
@@ -37,10 +37,10 @@ for repo in "${REPOS[@]}"; do
 
   # Findings by rule, and abstentions by reason, both from --stats so that a
   # silently absent abstention is visible rather than mistaken for compliance.
-  printf '%s\n' "$out" | grep -E '^(rules run|[a-z]+/[a-z0-9_-]+:|  abstained|adoption debt)'
+  printf '%s\n' "$out" | grep -E '^(rules run|[A-Za-z]+: [0-9]+ findings|  abstained|adoption debt)'
 
-  failures=$(printf '%s\n' "$out" | grep -c '^hopinion: ' || true)
-  unused=$(printf '%s\n' "$out" | grep -c ': unused suppression$' || true)
+  failures=$(printf '%s\n' "$out" | grep -c '^\[error HOPINION_FAILED\]' || true)
+  unused=$(printf '%s\n' "$out" | grep -c '^\[error UNUSED_SUPPRESSION\]' || true)
   echo "tool failures: $failures"
   echo "unused suppressions: $unused"
   echo "exit code: $status"

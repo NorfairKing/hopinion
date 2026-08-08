@@ -10,9 +10,11 @@
 module Hopinion.Project
   ( SourceRoot (..),
     relPathIn,
+    sourceFileIn,
     PackageModel (..),
     ComponentModel (..),
     ModuleModel (..),
+    ModuleSource (..),
     discoverPackages,
     readPackageModel,
     unclaimedSourceFiles,
@@ -21,7 +23,7 @@ where
 
 import Control.Monad (filterM, forM)
 import qualified Data.ByteString as BS
-import Data.List (intercalate, isPrefixOf, nub, sort)
+import Data.List (intercalate, isPrefixOf, nub, sort, stripPrefix)
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -61,13 +63,34 @@ relPathIn root f =
         )
     )
 
+-- | The inverse of 'relPathIn': where to read the file a reported path names.
+--
+-- 'Nothing' when the path is outside this root, which is the ordinary case for
+-- a run given one root per package: each path belongs to exactly one of them.
+sourceFileIn :: SourceRoot -> RelPath -> Maybe FilePath
+sourceFileIn root rp =
+  let parts = splitDirectories (T.unpack (relPathText rp))
+   in case splitDirectories (sourceRootPrefix root) of
+        [] -> Just (sourceRootDir root </> joinPath parts)
+        prefix -> case stripPrefix prefix parts of
+          Nothing -> Nothing
+          Just rest -> Just (sourceRootDir root </> joinPath rest)
+
 data ModuleModel = ModuleModel
   { moduleModelKey :: !ModuleKey,
     -- | Absolute, for reading.
     moduleModelFile :: !FilePath,
     -- | Repo-relative, for every fact and finding.
-    moduleModelRelPath :: !RelPath
+    moduleModelRelPath :: !RelPath,
+    moduleModelSource :: !ModuleSource
   }
+  deriving (Show, Eq)
+
+-- | Whether the file behind a declared module is Haskell to read or a
+-- preprocessor input to abstain on.
+data ModuleSource
+  = HaskellSource
+  | PreprocessedSource
   deriving (Show, Eq)
 
 data ComponentModel = ComponentModel
@@ -113,7 +136,7 @@ packageDirs = go
   where
     -- Descending stops at a package: cabal packages do not nest, so anything
     -- below one is that package's own material. Without this, a package whose
-    -- test fixtures are themselves little repositories would have them
+    -- test resources are themselves little repositories would have them
     -- discovered as packages of the repository under analysis.
     go dir = do
       entries <- listDirectory dir
@@ -229,17 +252,32 @@ isAutogen m = "Paths_" `isPrefixOf` intercalate "." (CabalModule.components m)
 resolveModule :: SourceRoot -> [FilePath] -> CabalModule.ModuleName -> IO (Maybe ModuleModel)
 resolveModule root sourceDirs m = do
   let relative = joinPath (CabalModule.components m)
-  let candidates = [d </> relative ++ ext | d <- sourceDirs, ext <- [".hs", ".lhs"]]
-  existing <- filterM doesFileExist candidates
-  pure $ case existing of
-    (f : _) ->
-      Just
-        ModuleModel
-          { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
-            moduleModelFile = f,
-            moduleModelRelPath = relPathIn root f
-          }
-    [] -> Nothing
+  let candidatesWith exts = [d </> relative ++ ext | d <- sourceDirs, ext <- exts]
+  haskell <- filterM doesFileExist (candidatesWith haskellExtensions)
+  preprocessed <- filterM doesFileExist (candidatesWith preprocessorExtensions)
+  -- Haskell first: a package may ship both, in which case the checked-in
+  -- module is the one to read.
+  pure $ case (haskell, preprocessed) of
+    (f : _, _) -> Just (modelFor HaskellSource f)
+    ([], f : _) -> Just (modelFor PreprocessedSource f)
+    ([], []) -> Nothing
+  where
+    modelFor source f =
+      ModuleModel
+        { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
+          moduleModelFile = f,
+          moduleModelRelPath = relPathIn root f,
+          moduleModelSource = source
+        }
+
+haskellExtensions :: [String]
+haskellExtensions = [".hs", ".lhs"]
+
+-- | alex, happy and hsc2hs inputs. The module they declare is real and its
+-- source is generated at build time, so it is neither a Haskell module to read
+-- nor a module that vanished from the tree.
+preprocessorExtensions :: [String]
+preprocessorExtensions = [".x", ".y", ".hsc", ".chs"]
 
 extensionText :: CabalExt.Extension -> Text
 extensionText = \case
@@ -320,6 +358,10 @@ resolveMain root sourceDirs mainIs = do
         ModuleModel
           { moduleModelKey = ModuleKey "Main",
             moduleModelFile = f,
-            moduleModelRelPath = relPathIn root f
+            moduleModelRelPath = relPathIn root f,
+            moduleModelSource =
+              if takeExtension f `elem` preprocessorExtensions
+                then PreprocessedSource
+                else HaskellSource
           }
     [] -> Nothing

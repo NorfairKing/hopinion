@@ -250,6 +250,10 @@ instance HasCodec ComponentKind where
 data ParseOutcome
   = ParsedOk
   | ParseFailed !Position !Text
+  | -- | The module is real and its source is not Haskell: a preprocessor
+    -- generates it at build time. Neither a parse failure nor a module that
+    -- vanished, so it must be neither reported nor silently dropped.
+    NotHaskellSource
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ParseOutcome)
 
@@ -258,17 +262,20 @@ instance Validity ParseOutcome
 instance HasCodec ParseOutcome where
   codec =
     named "ParseOutcome" $
-      dimapCodec fromFailure toFailure $
-        maybeCodec $
-          object "ParseFailed" $
-            (,)
-              <$> requiredField "loc" "where the parse failed" .= fst
-              <*> requiredField "message" "why the parse failed" .= snd
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          (stringConstCodec ((ParsedOk, "ok") :| [(NotHaskellSource, "not-haskell-source")]))
+          ( object "ParseFailed" $
+              (,)
+                <$> requiredField "loc" "where the parse failed" .= fst
+                <*> requiredField "message" "why the parse failed" .= snd
+          )
     where
-      fromFailure = maybe ParsedOk (uncurry ParseFailed)
-      toFailure = \case
-        ParsedOk -> Nothing
-        ParseFailed l m -> Just (l, m)
+      fromEither = either id (uncurry ParseFailed)
+      toEither = \case
+        ParsedOk -> Left ParsedOk
+        NotHaskellSource -> Left NotHaskellSource
+        ParseFailed l m -> Right (l, m)
 
 data DeclKind
   = DeclValue

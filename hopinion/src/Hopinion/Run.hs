@@ -23,10 +23,12 @@ module Hopinion.Run
     runProjectLayer,
     encodeFacts,
     decodeFacts,
+    sourcesForReport,
   )
 where
 
 import Autodocodec (parseJSONViaCodec, toJSONViaCodec)
+import Control.Monad (filterM)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Types as JSON
 import qualified Data.ByteString as BS
@@ -36,6 +38,7 @@ import Data.List (nub, sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map.Strict as M
+import Data.Maybe (catMaybes, mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -50,6 +53,7 @@ import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
+import System.Directory (doesFileExist)
 import System.FilePath ((</>))
 
 -- | Whether this run exists to produce facts for a later layer. The project
@@ -241,29 +245,49 @@ componentFacts root cm = traverse (moduleFactsFor root cm) (componentModelModule
 
 moduleFactsFor :: SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleFacts
 moduleFactsFor _ cm mm = do
-  src <- readSource (moduleModelFile mm)
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm
           }
-  let input =
-        ParseInput
-          { parseInputFile = moduleModelFile mm,
-            parseInputRelPath = moduleModelRelPath mm,
-            parseInputDefaultExtensions = componentModelDefaultExtensions cm,
-            parseInputSource = T.unpack src
-          }
-  parseHaskellModule input >>= \case
-    Left (errLoc, msg) -> pure (failedModuleFacts extractInput errLoc msg)
-    Right parsed -> pure (extractModuleFacts extractInput parsed)
+  case moduleModelSource mm of
+    PreprocessedSource -> pure (preprocessedModuleFacts extractInput)
+    HaskellSource -> do
+      src <- readSource (moduleModelFile mm)
+      let input =
+            ParseInput
+              { parseInputFile = moduleModelFile mm,
+                parseInputRelPath = moduleModelRelPath mm,
+                parseInputDefaultExtensions = componentModelDefaultExtensions cm,
+                parseInputSource = T.unpack src
+              }
+      parseHaskellModule input >>= \case
+        Left (errLoc, msg) -> pure (failedModuleFacts extractInput errLoc msg)
+        Right parsed -> pure (extractModuleFacts extractInput parsed)
 
 -- | Lenient decoding, because a byte sequence this tool cannot decode is not
 -- the same problem as a module that does not parse, and conflating them would
 -- make the parse-failure signal useless.
 readSource :: FilePath -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
+
+-- | The source of every file the report points into, so that findings can be
+-- shown against the code rather than only located.
+--
+-- One root per package, because the project layer runs on fact files whose
+-- paths are repository-relative while the sources it is given are per-package
+-- subtrees. A path no root claims, or a file no longer on disk, is left out:
+-- the report is still worth printing without its snippet.
+sourcesForReport :: [SourceRoot] -> RunReport -> IO SourceMap
+sourcesForReport roots report =
+  SourceMap . M.fromList . catMaybes <$> traverse readOne (reportFiles report)
+  where
+    readOne rp = do
+      existing <- filterM doesFileExist (mapMaybe (`sourceFileIn` rp) roots)
+      case existing of
+        [] -> pure Nothing
+        (path : _) -> Just . (,) rp <$> readSource path
 
 -- | One level's verdict: what its rules found, with its own suppressions given
 -- the chance to answer for it.
@@ -285,9 +309,31 @@ layerReport level result inScope =
 
 runModuleLayer :: ModuleFacts -> RunReport
 runModuleLayer mf =
-  (layerReport LevelModule (foldMap ($ mf) moduleChecks) (moduleFactsAnnotations mf))
+  (layerReport LevelModule (resultFor (moduleFactsOutcome mf)) (moduleFactsAnnotations mf))
     { runReportProblems = moduleFactsAnnotationProblems mf
     }
+  where
+    resultFor = \case
+      ParsedOk -> foldMap ($ mf) moduleChecks
+      -- A module that did not parse is the project layer's error to report,
+      -- and running rules over its empty facts would find nothing and mean
+      -- nothing.
+      ParseFailed _ _ -> abstainAll AbstainedUnparsedModule
+      -- Compliance and "nothing to read" look identical in a finding count, so
+      -- a module nobody can read says so once per rule.
+      NotHaskellSource -> abstainAll AbstainedPreprocessedModule
+    abstainAll reason =
+      CheckResult
+        { checkResultFindings = [],
+          checkResultAbstentions =
+            [ Abstention
+                { abstentionRule = ruleId r,
+                  abstentionSpan = moduleSpan mf,
+                  abstentionReason = reason
+                }
+            | r <- rulesAtLevel LevelModule
+            ]
+        }
 
 runPackageLayer :: PackageFacts -> RunReport
 runPackageLayer pf =
