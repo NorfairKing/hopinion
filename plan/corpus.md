@@ -304,6 +304,61 @@ package and therefore its own test home. Sampled by hand: `SourceSpan`,
 `Commented` and `Import` have `GenValid` instances there and no `genValidSpec`
 anywhere in the repository, against eleven types in the same module that do.
 
+## Is the fact layer earning its keep
+
+levels.md set three numbers to measure before trusting the split, and named the
+threshold for the third: "if facts approach source size, the serialisation is
+carrying the AST rather than a designed summary, and the project layer stops
+being cheap." Measured, on the current tool:
+
+| Package | Facts | Source | Ratio |
+|---|---|---|---|
+| nix-ci-common | 510 KB | 271 KB | 1.88 |
+| nix-ci-leader | 2,205 KB | 1,800 KB | 1.22 |
+| nix-ci-worker | 267 KB | 182 KB | 1.46 |
+| nix-ci-cache | 379 KB | 265 KB | 1.42 |
+
+Facts are larger than the source they summarise, everywhere. The threshold is
+not approached, it is passed.
+
+**Half of a fact file is spans, and a quarter of it is one path.**
+nix-ci-leader's facts hold 8,345 spans taking 1,083 KB, 49 percent of the file.
+Of that, 520 KB is the `file` field, 23 percent of the whole file, and there are
+248 distinct paths among those 8,345 spans. Every span inside a module names
+that module's own file, over and over. The redundancy is also a representable
+disagreement: nothing stops a span inside one module's facts from naming
+another module's file.
+
+**The unit of caching costs more to produce than the whole uncached job.**
+
+| | |
+|---|---|
+| `hopinion check` over all of nix-ci, one process | 4.1s |
+| One package's facts derivation, cold, for nix-ci-leader | 5.4s |
+
+nix-ci-leader is 248 of nix-ci's 789 modules, so about a third of the work. In
+one process that share costs a bit over a second. As a derivation it costs 5.4,
+and asking Nix whether a derivation is up to date is not free either.
+
+So at this size the split is all cost. That is not an argument that levels.md
+was wrong, because the argument there was about soundness and about scale: a
+hand-rolled cache can go stale and a Nix one cannot, and a corpus large enough
+for a full run to take a minute would be a different calculation. It is an
+argument that the size where the trade pays has not been reached, and that the
+tool is carrying a serialisation format, a version stamp, a completeness
+assertion, a source mapping and a split-agreement property for a job that takes
+four seconds to do outright.
+
+Three things could follow, and which one is a decision rather than a
+measurement:
+
+1. **Drop the fact boundary.** One derivation per repository running `check`.
+   Everything the boundary needs stops existing.
+2. **Keep it and slim it.** Hoisting the path off spans inside a module removes
+   about a quarter, and makes a span that names the wrong file unrepresentable.
+3. **Keep it as it is**, on the bet that the corpus grows and the 80 remaining
+   rules make a full run much slower than four seconds.
+
 ## False positive rate
 
 Audited by hand: 7 of the 33 `CommentBareTodo` findings on nix-ci, drawn across
