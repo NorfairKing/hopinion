@@ -384,6 +384,12 @@ Haskell abstentions where it reported none: the fact store and the two rule
 modules that own tables all use persistent's quasi-quoter, so three of its own
 modules generate code. That is the rule working, not a regression.
 
+Those three are also the first abstentions to be discharged rather than lived
+with. Given hopinion's own `.hie` files, all three go away, since what those
+quasiquotes generate mentions no class an obligation is about. The corpus run
+above does not pass any, so its numbers are the source-only ones and are
+unchanged; generated-code.md has the measurement and what it cost to get.
+
 Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
 the derivation name so that every timed run is a real build. Without the first,
 the cache upload is counted as build time: the number first written here was

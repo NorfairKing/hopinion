@@ -76,6 +76,7 @@ ObligationTemplateHaskell
     component ComponentKind
     file RelPath
     use TemplateHaskellUse
+    mentionsClass GeneratedMention
     Primary package module
     deriving Show Eq
 |]
@@ -125,7 +126,13 @@ carry pkg ctx = do
               obligationTemplateHaskellModule = name,
               obligationTemplateHaskellComponent = component,
               obligationTemplateHaskellFile = moduleContextPath ctx,
-              obligationTemplateHaskellUse = use
+              obligationTemplateHaskellUse = use,
+              -- Asked here rather than at the join, because this is the only
+              -- place the compiler's answer about this module is in hand. What
+              -- crosses the fact boundary is the verdict, which is three
+              -- constructors, and not the thousands of names behind it.
+              obligationTemplateHaskellMentionsClass =
+                generatedMentionOf obligationClass (moduleContextCompiledNames ctx)
             }
   case moduleContextTemplateHaskell ctx of
     NoTemplateHaskell -> pure ()
@@ -195,7 +202,11 @@ perPackage pairs pkg = do
         [Asc ObligationMadeModule, Asc ObligationMadeOrdinal]
   role <- packageRoleOf pkg
   let generatingAbstentions =
-        mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- generating]
+        mconcat
+          [ abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s))
+          | s <- generating,
+            couldGenerateAnInstance s
+          ]
   rest <- case testHome pairs pkg role of
     -- The obligation would fire at every instance in a package with nowhere to
     -- put the test, so report the missing container once instead, against the
@@ -216,6 +227,19 @@ perPackage pairs pkg = do
           then findingsResult (map findingFor unmet)
           else mconcat [abstain AbstainedSplicingTestSuite (spanOf m) | m <- unmet]
   pure (generatingAbstentions <> rest)
+
+-- | Whether this module's generated code could hold an instance of the class,
+-- which is the whole of what the abstention claims.
+--
+-- The compiler's answer discharges it when there is one. A name that occurs
+-- nowhere in the compiled module was generated nowhere in it, so a module whose
+-- splices never mention the class is a module whose instances are all written
+-- down, and reading it needs no abstention at all.
+couldGenerateAnInstance :: ObligationTemplateHaskell -> Bool
+couldGenerateAnInstance s = case obligationTemplateHaskellMentionsClass s of
+  GeneratedMentionUnread -> True
+  GeneratedMentionPossible -> True
+  GeneratedMentionImpossible -> False
 
 -- | Every module of one component that uses Template Haskell at all, which is
 -- what threatens the set of instances the component declares: a quasiquote

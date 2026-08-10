@@ -139,7 +139,7 @@ findingsInModule rid path = do
 
 findingsInProject :: RuleId -> FilePath -> IO [Finding]
 findingsInProject rid dir = do
-  report <- runCheck =<< rootAt dir
+  report <- runCheck noHieDirectories =<< rootAt dir
   complaintsFailures (runReportComplaints report) `shouldBe` []
   pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
@@ -154,7 +154,7 @@ findingsInProject rid dir = do
 splitAgrees :: FilePath -> IO ()
 splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
   root <- rootAt dir
-  inOneProcess <- runCheck root
+  inOneProcess <- runCheck noHieDirectories root
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
     Left err -> expectationFailure (T.unpack err)
@@ -175,7 +175,7 @@ writeOne tmp root pm = do
   let dir = tmp </> T.unpack name
   createDirectoryIfMissing True dir
   absDir <- resolveDir' (toFilePath (packageModelDir pm))
-  report <- runPackageCommand root absDir (Just dir)
+  report <- runPackageCommand noHieDirectories root absDir (Just dir)
   (sources, _) <- sourcesForReport [root] report
   writeReportTo dir sources report
   pure name

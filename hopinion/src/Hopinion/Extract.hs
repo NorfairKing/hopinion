@@ -33,7 +33,11 @@ import Hopinion.Parse
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
-    extractInputComponent :: !ComponentKind
+    extractInputComponent :: !ComponentKind,
+    -- | What the compiler saw in this module, when a build supplied it. Read
+    -- only for a module that generates code, since it is the only thing that
+    -- asks.
+    extractInputCompiledNames :: !CompiledNames
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
@@ -62,6 +66,7 @@ extractModuleContext input parsed =
           moduleContextAnnotationProblems = annotationProblems,
           moduleContextTypeApps = parsedModuleTypeApps parsed,
           moduleContextTemplateHaskell = parsedModuleTemplateHaskell parsed,
+          moduleContextCompiledNames = extractInputCompiledNames input,
           moduleContextOutcome = ParsedOk
         }
 
@@ -89,6 +94,7 @@ emptyModuleContext input =
       moduleContextAnnotationProblems = [],
       moduleContextTypeApps = [],
       moduleContextTemplateHaskell = NoTemplateHaskell,
+      moduleContextCompiledNames = CompiledNamesUnread,
       moduleContextOutcome = ParsedOk
     }
 

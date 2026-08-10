@@ -173,51 +173,29 @@ again.
 
 ### Seeing what the splice generates
 
-Abstaining is a floor, not the goal. Turning a rule off for 113 modules is the
-thing the tool exists to avoid, so the ways out are worth writing down even
-though none is in the bootstrap. They divide by whether they need a build, and
-that is the whole of the design question, because hopinion deliberately has no
-build: it reads source and nothing else, which is what makes it fast, hermetic
-and able to run on a tree that does not compile.
+Abstaining is a floor, not the goal, and turning a rule off for 113 modules is
+the thing the tool exists to avoid. The made side no longer has to: given a
+build's `.hie` files it asks the compiler whether the class could have been
+generated at all, and abstains only when the answer is yes. generated-code.md
+has what each of GHC's artifacts can answer, why it is `.hie` and not the splice
+dump, and what the coupling costs.
 
-**Without a build.** Read the known DSLs as text. `persistLowerCase` is a
-documented entity syntax, and its block names every type it will generate an
-instance for, so the entity names are recoverable by parsing the quasiquote body.
-That is 9 blocks in the corpus and the whole of the `PersistEntity` gap. It
-generalises badly, since each quoter needs its own reader, and it is exact for
-the one that matters most. Recorded above as out of scope, and it is the first
-thing to reach for.
+Two things it does not cover, kept here because they belong to this engine:
 
-**With a build, as an optional input.** GHC already knows the answer and will
-write it down:
+**Reading the known DSLs as text**, which needs no build at all.
+`persistLowerCase` is a documented entity syntax, and its block names every type
+it will generate an instance for, so the entity names are recoverable by parsing
+the quasiquote body. That is 9 blocks in the corpus and the whole of the
+`PersistEntity` gap. It generalises badly, since each quoter needs its own
+reader, and it is exact for the one that matters most.
 
-| | Gives | Misses |
-|---|---|---|
-| `ghc --show-iface Foo.hi` | every instance in the module, generated ones included | calls, which no interface file records |
-| `-ddump-splices -ddump-to-file` | a rendered copy of what each splice produced, so both sides | nothing, but see below |
-| `-fwrite-ide-info` | the typechecked tree with source spans | generated code has no source span to point at |
-
-The interface file is exactly what the made side needs and nothing the met side
-needs. The splice dump covers both, at the cost of being pretty-printed output
-rather than source: names come out qualified, layout is GHC's, and the result is
-not always re-parseable by the same parser that reads the module. A finding
-derived from it also has nowhere to point except the splice, which is the right
-place to report it anyway.
-
-The shape this has to take is an optional input rather than a dependency: a flag
-naming a directory of dumps, which the Nix layer can wire from a project's own
-build where one exists, with the abstention staying exactly as it is whenever the
-input is absent. That keeps the no-build guarantee for the default path and gives
-full fidelity to a project that already compiles under Nix, which every project
-in the corpus does.
-
-**Assume the generated code hides nothing.** The third option, and the costs are
-asymmetric enough to be worth stating rather than dismissing. On the made side it
-produces false negatives, which are silent, and silence is the failure this
-family of rules exists to prevent. On the met side it produces false positives,
-which are loud, annotatable, and no worse than the rule's existing lossiness
-about calls made through a helper. So it is defensible on the met side and not on
-the made side, and it is what the met side already does for quasiquotes.
+**Assuming the generated code hides nothing**, which is the option to state
+rather than dismiss, because the costs are asymmetric. On the made side it
+produces false negatives, and silence is the failure this family exists to
+prevent. On the met side it produces false positives, which are loud,
+annotatable, and no worse than the rule's existing lossiness about calls made
+through a helper. So it is defensible on the met side and not on the made side,
+and it is what the met side already does for quasiquotes.
 
 ## Package pairing
 

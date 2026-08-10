@@ -56,6 +56,7 @@ tooling outside `plan/` may depend on it.
 | plan/data-model.md | The types. Everything else is a function between them |
 | plan/comment-attachment.md | The critical path. What a comment is about |
 | plan/obligations.md | The engine that finds missing code rather than bad code |
+| plan/generated-code.md | Reading what Template Haskell generated, so a rule need not switch itself off |
 
 Documents inside `plan/` reference each other by bare filename.
 
@@ -214,6 +215,15 @@ met by the absence of a call from a whole test suite, and generated code there
 can make the call, so an unmet obligation is downgraded to an abstention when the
 gen package's test suite splices. See obligations.md.
 
+**The abstention is a floor, not the answer.** Given a build's `.hie` files, via
+`--hie-directory` or the `checksWithArtifactsFor` builder, hopinion asks the
+compiler what a module really generated and abstains only where the answer is
+"something that could be one of these". On hopinion's own three generating
+modules that is three abstentions down to none: they quasiquote a persistent
+schema, which mentions no class an obligation is about. See generated-code.md
+for what each of GHC's three artifacts can and cannot answer, and why it is
+`.hie` rather than `-ddump-splices`.
+
 ## What the bootstrap settled
 
 Answers that came from contact with real code rather than from argument. The
@@ -364,6 +374,7 @@ fact file that was not supplied.
 | `e2e-withheld-facts-fail` | Withholding one package's facts names that package |
 | `e2e-no-packages-is-judged-failing` | The project layer refuses to conclude anything from nothing |
 | `e2e-wrong-source-mapping-is-a-complaint` | A `--source` that maps nothing is reported, not shrugged off |
+| `e2e-artifacts-discharge-abstentions` | A build's `.hie` files change the answer, so a check that reads none of them fails |
 
 The assertions come in pairs, because the shape under test is that producing a
 report always succeeds and only judging one fails: the report of a dirty project

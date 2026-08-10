@@ -42,11 +42,11 @@ data RawSourceRoot = RawSourceRoot
   deriving stock (Show, Eq)
 
 data Dispatch
-  = DispatchCheck !RawSourceRoot
-  | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath)
+  = DispatchCheck !RawSourceRoot ![FilePath]
+  | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) ![FilePath]
   | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath)
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
-  | DispatchAnnotate !RawSourceRoot
+  | DispatchAnnotate !RawSourceRoot ![FilePath]
   | DispatchJudge ![FilePath]
   | DispatchListRules
   | DispatchExplain !RuleId
@@ -87,11 +87,13 @@ parseDispatch =
       command "explain" "Print a rule's text and where it comes from" parseExplain
     ]
 
--- | Both commands take a repository and nothing else. The prefix is empty
--- because a repository is what reported paths are already relative to; only a
--- build that sees one package's subtree in isolation needs one.
-parseRepository :: (RawSourceRoot -> Dispatch) -> Parser Dispatch
+-- | Both commands take a repository and the artifacts of building it, if there
+-- are any. The prefix is empty because a repository is what reported paths are
+-- already relative to; only a build that sees one package's subtree in
+-- isolation needs one.
+parseRepository :: (RawSourceRoot -> [FilePath] -> Dispatch) -> Parser Dispatch
 parseRepository f = do
+  hieDirs <- parseHieDirectories
   dir <-
     setting
       [ help "The repository root",
@@ -100,11 +102,12 @@ parseRepository f = do
         metavar "DIR",
         value "."
       ]
-  pure (f RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = Nothing})
+  pure (f RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = Nothing} hieDirs)
 
 parsePackage :: Parser Dispatch
 parsePackage = do
   out <- parseReportOut
+  hieDirs <- parseHieDirectories
   root <- parseSourceRoot
   dir <-
     setting
@@ -113,7 +116,22 @@ parsePackage = do
         argument,
         metavar "DIR"
       ]
-  pure (DispatchPackage root dir out)
+  pure (DispatchPackage root dir out hieDirs)
+
+-- | Where a build put its @.hie@ output, so that a rule can ask what a splice
+-- generated instead of abstaining for it. hopinion has no build of its own, so
+-- this is always optional and its absence is never an error.
+parseHieDirectories :: Parser [FilePath]
+parseHieDirectories =
+  many
+    ( setting
+        [ help "A directory of .hie files, as a build with -fwrite-ide-info leaves behind",
+          reader str,
+          option,
+          long "hie-directory",
+          metavar "DIR"
+        ]
+    )
 
 -- | Producing commands succeed whatever they find, so what they produced has to
 -- go somewhere a later command can read and a person can look at: the facts, the

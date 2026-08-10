@@ -26,6 +26,7 @@ library:
   - resourcet
   - path-io
   - ghc-lib-parser
+  - hopinion-hie
   - ghc-lib-parser-ex
   - opt-env-conf
   - prettyprinter

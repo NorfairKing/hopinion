@@ -10,7 +10,7 @@
 # The shape under test is that producing a report always succeeds and only
 # judging one fails. So the assertions come in pairs: the report of a dirty
 # project is built and read, and the judgement over it is watched failing.
-{ pkgs, hopinion, builders, examples }:
+{ pkgs, hopinion, builders, examples, generatingPackage }:
 let
   inherit (pkgs) lib runCommand;
 
@@ -146,6 +146,57 @@ cleanChecks // {
       '';
     in
     expectFailure "e2e-no-packages-is-judged-failing" (judgeOf [ empty ]);
+
+  # The artifact path, watched changing the answer.
+  #
+  # Nothing else here can catch it going wrong. A --hie-directory holding no
+  # file this run recognises is indistinguishable, in every report, from a run
+  # given no directory at all: both abstain. So the two runs are made over the
+  # same package and their abstentions compared, and a check that reads nothing
+  # fails here rather than passing quietly forever.
+  #
+  # The subject is a real package that generates code, which hopinion's own is:
+  # it quasiquotes a persistent schema, which mentions no class any obligation
+  # is about.
+  e2e-artifacts-discharge-abstentions =
+    let
+      name = generatingPackage.pname;
+      src = builders.sourceDirOf name generatingPackage.src;
+      # The abstention is the project phase's, so both runs go all the way
+      # through it, which is also the path the check builders take.
+      facts = hieDirs: builders.packageOutputFor { inherit name src hieDirs; };
+      # The redirect is part of the command and not a line after it. An
+      # interpolated script spans lines, so a redirect written outside it lands
+      # on its own line and captures nothing, which is a green test that read an
+      # empty file.
+      statsInto = file: hieDirs: ''
+        ${hopinion}/bin/hopinion project \
+          --package ${facts hieDirs} \
+          --source ${name}=${src} \
+          --expect-packages ${name} \
+          --out ${file}-out \
+          --stats 2>/dev/null > ${file}
+      '';
+    in
+    runCommand "e2e-artifacts-discharge-abstentions" { } ''
+      ${statsInto "without.txt" [ ]}
+      ${statsInto "with.txt" [ (builders.addHieOutput generatingPackage).hie ]}
+
+      without=$(grep -c 'abstained the module generates code' without.txt || true)
+      with=$(grep -c 'abstained the module generates code' with.txt || true)
+
+      if [ "$without" = 0 ]; then
+        echo "The source-only run abstained for no module, so this asserts nothing."
+        cat without.txt
+        exit 1
+      fi
+      if [ "$with" != 0 ]; then
+        echo "The run with .hie files abstained anyway, so they were not read."
+        cat with.txt
+        exit 1
+      fi
+      touch $out
+    '';
 
   # A source mapping that names nothing is the same silent degradation as a
   # missing fact file, one flag over, so it is a complaint rather than a quiet

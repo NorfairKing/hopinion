@@ -16,6 +16,7 @@ library
       Hopinion.Check.Package.GenValidInGenPackage
       Hopinion.Check.Project.GenValidSpecPerGenValid
       Hopinion.Comment
+      Hopinion.Compiled
       Hopinion.Extract
       Hopinion.Facts
       Hopinion.OptParse
@@ -44,6 +45,7 @@ library
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
+    , hopinion-hie
     , http-api-data
     , monad-logger
     , mtl

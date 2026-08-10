@@ -32,6 +32,7 @@ with final.haskell.lib;
 
         hopinionPackages = {
           hopinion = hopinionPkg "hopinion";
+          hopinion-hie = hopinionPkg "hopinion-hie";
           hopinion-gen = hopinionPkg "hopinion-gen";
         };
       in

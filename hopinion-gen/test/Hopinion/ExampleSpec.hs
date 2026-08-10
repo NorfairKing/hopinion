@@ -36,7 +36,7 @@ spec = do
 
   describe "clean" $
     it "passes every check, which is what the Nix builders assert of it" $ do
-      report <- runCheck =<< rootAt (resourceDir </> "clean")
+      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "clean")
       runReportComplaints report `shouldBe` mempty
 
   describe "dirty" $ do
@@ -56,7 +56,7 @@ spec = do
     -- levels, so an example that lost a level would leave one of them green
     -- whatever the tool did.
     it "fails at every level" $ do
-      report <- runCheck =<< rootAt (resourceDir </> "dirty")
+      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "dirty")
       complaintsFailures (runReportComplaints report) `shouldBe` []
       sort (nub (map (ruleLevel . ruleFor . findingRule) (complaintsFindings (runReportComplaints report))))
         `shouldBe` [LevelModule, LevelPackage, LevelProject]
@@ -69,7 +69,7 @@ spec = do
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
-  report <- runCheck root
+  report <- runCheck noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
   pure (renderReport sources (report <> complaintsReport missing))
 

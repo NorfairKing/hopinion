@@ -107,7 +107,7 @@ spec = do
 
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck =<< rootAt (resourceDir </> "suppressed")
+      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "suppressed")
       runReportComplaints report `shouldBe` mempty
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
@@ -121,7 +121,7 @@ spec = do
     -- What kind of complaint it is lives in the golden below; here it is only
     -- that there is one, which is what a wrapper deciding whether to fail asks.
     it "fails the run" $ do
-      report <- runCheck =<< rootAt selfWeeding
+      report <- runCheck noHieDirectories =<< rootAt selfWeeding
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
@@ -145,17 +145,17 @@ spec = do
 
     it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
       withCopyOfToAnnotate $ \project -> do
-        before' <- runCheck =<< rootAt project
+        before' <- runCheck noHieDirectories =<< rootAt project
         complaintsFindings (runReportComplaints before') `shouldNotBe` []
 
-        (_, inserted) <- runAnnotate =<< rootAt project
+        (_, inserted) <- runAnnotate noHieDirectories =<< rootAt project
         inserted `shouldBe` length (complaintsFindings (runReportComplaints before'))
         afterFirst <- readTree project
 
-        clean <- runCheck =<< rootAt project
+        clean <- runCheck noHieDirectories =<< rootAt project
         runReportComplaints clean `shouldBe` mempty
 
-        (_, insertedAgain) <- runAnnotate =<< rootAt project
+        (_, insertedAgain) <- runAnnotate noHieDirectories =<< rootAt project
         insertedAgain `shouldBe` 0
         afterSecond <- readTree project
         afterSecond `shouldBe` afterFirst
@@ -167,7 +167,7 @@ selfWeeding = resourceDir </> "self-weeding"
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
-  report <- runCheck root
+  report <- runCheck noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
   pure (renderReport sources (report <> complaintsReport missing))
 
@@ -183,7 +183,7 @@ goldenFor path = resourceDir </> "to-annotate.golden" </> makeRelative toAnnotat
 -- copy of it.
 annotatedFile :: FilePath -> IO BS.ByteString
 annotatedFile path = withCopyOfToAnnotate $ \project -> do
-  _ <- runAnnotate =<< rootAt project
+  _ <- runAnnotate noHieDirectories =<< rootAt project
   BS.readFile (project </> makeRelative toAnnotate path)
 
 -- | @annotate@ writes to the tree it is given, so it gets a copy.

@@ -44,6 +44,9 @@ module Hopinion.Facts
     AnnotationProblem (..),
     TypeAppFact (..),
     TemplateHaskellUse (..),
+    CompiledNames (..),
+    GeneratedMention (..),
+    generatedMentionOf,
     ModuleContext (..),
     PackageRole (..),
     GenPackage (..),
@@ -67,6 +70,7 @@ import Data.Bifunctor (first)
 import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Set (Set)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -670,6 +674,50 @@ instance HasCodec TemplateHaskellUse where
             :| [(UsesQuasiQuotes, "quasiquotes"), (UsesSplices, "splices")]
         )
 
+-- | Every name the compiler saw in a module, when the module's @.hie@ file was
+-- read, which is only ever for a module that generates code and only ever when
+-- a build supplied one.
+--
+-- Unread and empty are different answers and must not be conflated: an empty
+-- set says the compiler saw no names at all, which discharges every question
+-- asked of it, and unread says nothing.
+data CompiledNames
+  = CompiledNamesUnread
+  | CompiledNames !(Set Text)
+  deriving stock (Show, Eq, Generic)
+
+instance Validity CompiledNames
+
+-- | Whether code a module generates could mention a given name.
+--
+-- The whole use of reading a @.hie@ file, and the shape is forced by what one
+-- keeps. A splice's expansion arrives flattened into a set of names, so the set
+-- over-approximates what was generated: a name may be there because a
+-- constraint or a helper mentions it. Its absence is therefore conclusive and
+-- its presence is not, which is exactly the asymmetry an abstention needs.
+data GeneratedMention
+  = GeneratedMentionUnread
+  | GeneratedMentionPossible
+  | GeneratedMentionImpossible
+  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec GeneratedMention)
+
+instance Validity GeneratedMention
+
+instance HasCodec GeneratedMention where
+  codec =
+    named "GeneratedMention" $
+      stringConstCodec
+        ( (GeneratedMentionUnread, "unread")
+            :| [(GeneratedMentionPossible, "possible"), (GeneratedMentionImpossible, "impossible")]
+        )
+
+generatedMentionOf :: Text -> CompiledNames -> GeneratedMention
+generatedMentionOf name = \case
+  CompiledNamesUnread -> GeneratedMentionUnread
+  CompiledNames names ->
+    if S.member name names then GeneratedMentionPossible else GeneratedMentionImpossible
+
 -- | Everything the parser saw about one module.
 --
 -- Never serialised, and that is the point: a rule that reads one runs in the
@@ -689,6 +737,7 @@ data ModuleContext = ModuleContext
     moduleContextAnnotationProblems :: ![AnnotationProblem],
     moduleContextTypeApps :: ![TypeAppFact],
     moduleContextTemplateHaskell :: !TemplateHaskellUse,
+    moduleContextCompiledNames :: !CompiledNames,
     moduleContextOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)
@@ -770,6 +819,15 @@ instance PersistField PackageRole where
 instance PersistFieldSql PackageRole where
   sqlType _ = SqlString
 
+instance PersistField GeneratedMention where
+  toPersistValue = toPersistValue . generatedMentionText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a generated mention") Right (parseGeneratedMention t)
+
+instance PersistFieldSql GeneratedMention where
+  sqlType _ = SqlString
+
 instance PersistField TemplateHaskellUse where
   toPersistValue = toPersistValue . templateHaskellUseText
   fromPersistValue v = do
@@ -830,3 +888,13 @@ templateHaskellUseText = \case
 parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
 parseTemplateHaskellUse t =
   lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]
+
+generatedMentionText :: GeneratedMention -> Text
+generatedMentionText = \case
+  GeneratedMentionUnread -> "unread"
+  GeneratedMentionPossible -> "possible"
+  GeneratedMentionImpossible -> "impossible"
+
+parseGeneratedMention :: Text -> Maybe GeneratedMention
+parseGeneratedMention t =
+  lookup t [(generatedMentionText m, m) | m <- [minBound .. maxBound]]

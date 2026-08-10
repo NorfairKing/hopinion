@@ -22,7 +22,7 @@ SURVEY=$P/corpus/survey.tsv
 # survive the eventual deletion of plan/. Everything else is planning material.
 DOCS=(README.md CLAUDE.md
       $P/rule-triage.md $P/annotations.md $P/annotation-syntax.md $P/architecture.md $P/levels.md
-      $P/data-model.md $P/comment-attachment.md $P/obligations.md $P/corpus.md
+      $P/data-model.md $P/comment-attachment.md $P/obligations.md $P/generated-code.md $P/corpus.md
       $P/plan.md $P/modularity.md $P/bootstrap.md)
 
 # The standards live in home-manager, not in this repo, so references to them are

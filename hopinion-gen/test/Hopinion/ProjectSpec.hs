@@ -25,7 +25,7 @@ spec = do
   -- rather than an empty answer, which killed the run.
   it "reads a package whose cabal file declares a source directory that is not there" $ do
     let dir = resourceDir </> "absent-source-dir"
-    report <- runCheck =<< rootAt dir
+    report <- runCheck noHieDirectories =<< rootAt dir
     runReportComplaints report `shouldBe` mempty
 
   -- Absent input is an error, never an empty set.
@@ -35,7 +35,7 @@ spec = do
   -- instance table with a hole in it and find nothing wrong.
   it "fails when a declared module is missing from the tree, naming it" $ do
     let dir = resourceDir </> "absent-module"
-    report <- runCheck =<< rootAt dir
+    report <- runCheck noHieDirectories =<< rootAt dir
     complaintsFailures (runReportComplaints report)
       `shouldBe` ["Package thing declares module Vanished but its facts do not cover it"]
 

@@ -32,17 +32,80 @@ let
       || lib.hasSuffix ".cabal" path;
   };
 
+  # A package's sources as a directory.
+  #
+  # A package set holds them either as one or as the sdist tarball that building
+  # from an sdist replaces them with, and which of the two is a property of how
+  # the set was built rather than anything hopinion should know about.
+  sourceDirOf = name: src: runCommand "${name}-hopinion-sources" { } ''
+    if [ -d ${src} ]
+    then ln -s ${src} $out
+    else
+      mkdir -p $out
+      tar -xzf ${src} -C $out --strip-components=1
+    fi
+  '';
+
+  # The same package with the .hie files its own compilation produced kept in an
+  # extra output, which is what lets a rule ask what a splice generated instead
+  # of abstaining for it.
+  #
+  # Optimisation is off because nothing here wants the code, and the .hie files
+  # are the same either way.
+  addHieOutput = pkg:
+    (pkgs.haskell.lib.overrideCabal pkg (old: {
+      configureFlags = (old.configureFlags or [ ]) ++ [
+        "--ghc-options=-fwrite-ide-info"
+        "--ghc-options=-O0"
+        "--ghc-options=-fignore-interface-pragmas"
+        "--ghc-options=-fomit-interface-pragmas"
+      ];
+      # Cabal will not be told to write the .hie files into $hie directly, since
+      # a configure flag is not expanded against the output variables, so they
+      # are collected afterwards from wherever it put them.
+      #
+      # Rooted where a module's own path starts, and not where Cabal happened to
+      # put them, because a module is looked up here by its name: @A.B.C@ is
+      # @A/B/C.hie@. Cabal writes one such tree per component, so the trees are
+      # merged.
+      #
+      # Moved and not copied. They are this build's own output, nothing reads
+      # them where they were, and a symlink into a build directory that is about
+      # to be deleted would dangle.
+      postBuild = (old.postBuild or "") + ''
+        mkdir -p $hie
+        find . -type d -name hie -path '*extra-compilation-artifacts*' | while read -r artifacts
+        do
+          ( cd "$artifacts"
+            find . -name '*.hie' | while read -r found
+            do
+              mkdir -p "$hie/$(dirname "$found")"
+              mv "$found" "$hie/$found"
+            done
+          )
+        done
+      '';
+    })).overrideAttrs (old: {
+      outputs = (old.outputs or [ ]) ++ [ "hie" ];
+    });
+
   # One derivation per package, producing both halves at once: the findings its
   # own modules already yielded, and the facts the rules that can see further
   # asked to carry. There is no separate facts-only build, because this one
   # succeeds whatever it found.
-  packageOutput = src: name: runCommand "${name}-hopinion" { } ''
+  packageOutputFor = { name, src, hieDirs ? [ ] }: runCommand "${name}-hopinion" { } ''
     ${hopinion}/bin/hopinion package \
-      --root ${sourceOf src name} \
+      --root ${src} \
       --rel-prefix ${name} \
+      ${lib.concatMapStringsSep " " (d: "--hie-directory ${d}") hieDirs} \
       --out $out \
-      ${sourceOf src name}
+      ${src}
   '';
+
+  packageOutput = src: name: packageOutputFor {
+    inherit name;
+    src = sourceOf src name;
+  };
 
   # The sources are passed as well as the packages, so that a project finding is
   # shown against the code like every other finding. That costs nothing in
@@ -51,13 +114,16 @@ let
   #
   # The expected package list is passed explicitly, so a missing package is a
   # loud failure rather than a silently smaller check.
-  projectOutput = src: packages: runCommand "hopinion-project" { } ''
+  projectOutputFor = subjects: runCommand "hopinion-project" { } ''
     ${hopinion}/bin/hopinion project \
-      ${lib.concatMapStringsSep " " (n: "--package ${packageOutput src n}") packages} \
-      ${lib.concatMapStringsSep " " (n: "--source ${n}=${sourceOf src n}") packages} \
-      --expect-packages ${lib.concatStringsSep "," packages} \
+      ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor s}") subjects} \
+      ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
+      --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
       --out $out
   '';
+
+  projectOutput = src: packages:
+    projectOutputFor (map (n: { name = n; src = sourceOf src n; }) packages);
 
   # The only derivation that can fail, and it holds no work of its own: what it
   # reads is already built and already readable.
@@ -65,21 +131,46 @@ let
     ${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " outputs}
     touch $out
   '';
+
+  # What every entry point below produces, over packages that have already been
+  # reduced to a name, a source and whatever artifacts there are.
+  checksOver = subjects:
+    lib.listToAttrs
+      (map (s: lib.nameValuePair "hopinion-output-${s.name}" (packageOutputFor s)) subjects)
+    // {
+      hopinion-project-output = projectOutputFor subjects;
+      # The project output is the union of everything, so judging it is judging
+      # the lot.
+      hopinion = judge "hopinion" [ (projectOutputFor subjects) ];
+    };
 in
 {
   # The pieces are exposed as well as the whole, so that the end to end tests
   # can drive them into their failing cases. A builder nothing can make fail on
   # purpose is a builder nobody has watched fail.
-  inherit discoverPackages sourceOf packageOutput projectOutput judge;
+  inherit discoverPackages sourceOf sourceDirOf addHieOutput packageOutput packageOutputFor projectOutput judge checksOver;
 
   # checksFor { src = ./.; } is what a consuming flake calls.
   checksFor = { src, packages ? discoverPackages src }:
-    lib.listToAttrs
-      (map (n: lib.nameValuePair "hopinion-output-${n}" (packageOutput src n)) packages)
-    // {
-      hopinion-project-output = projectOutput src packages;
-      # The project output is the union of everything, so judging it is judging
-      # the lot.
-      hopinion = judge "hopinion" [ (projectOutput src packages) ];
-    };
+    checksOver (map (n: { name = n; src = sourceOf src n; }) packages);
+
+  # checksWithArtifactsFor { haskellPackages = pkgs.haskellPackages; packages = [ "foo" "foo-gen" ]; }
+  # is the same check with the compiler's answers in hand.
+  #
+  # One package set gives both halves: a package's own source is what hopinion
+  # reads, and that package built with -fwrite-ide-info is what tells it what a
+  # splice generated. Taking the two from one set is what makes the reader and
+  # the compiler that wrote the files agree on a version by construction.
+  #
+  # The cost is a build, which is the whole difference from checksFor: the
+  # source-only form needs none and abstains for every module that generates
+  # code.
+  checksWithArtifactsFor = { haskellPackages, packages }:
+    checksOver (map
+      (n: {
+        name = n;
+        src = sourceDirOf n haskellPackages.${n}.src;
+        hieDirs = [ (addHieOutput haskellPackages.${n}).hie ];
+      })
+      packages);
 }

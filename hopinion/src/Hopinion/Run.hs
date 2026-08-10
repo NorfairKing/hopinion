@@ -9,6 +9,8 @@
 -- catching a fact that a project rule needs and extraction does not serialise.
 module Hopinion.Run
   ( runCheck,
+    HieDirectories (..),
+    noHieDirectories,
     runPackageCommand,
     runProjectCommand,
     runModuleCommand,
@@ -48,6 +50,7 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
 import Database.Persist.Sql (Migration)
 import Hopinion.Annotation
+import Hopinion.Compiled
 import Hopinion.Extract
 import Hopinion.Facts
 import Hopinion.Parse
@@ -70,19 +73,19 @@ storeMigrations = ruleMigrations allRules
 --
 -- One store with nowhere to put it, so the phases run over exactly the code the
 -- layered path runs over, and the two can be asserted to agree.
-runCheck :: SourceRoot -> IO RunReport
-runCheck root =
+runCheck :: HieDirectories -> SourceRoot -> IO RunReport
+runCheck hieDirs root =
   withPackages root $ \models ->
     withMemoryStore storeMigrations $ do
       writeMeta
-      moduleReports <- traverse (writePackage root) models
+      moduleReports <- traverse (writePackage hieDirs root) models
       names <- packageNames
       packageReports <- traverse runPackagePhase names
       projectReport <- projectReportFor names
       pure (mconcat moduleReports <> mconcat packageReports <> projectReport)
 
-runPackageCommand :: SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
-runPackageCommand root dir mOut = do
+runPackageCommand :: HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
+runPackageCommand hieDirs root dir mOut = do
   eModels <- discoverPackages root dir
   case eModels of
     Left err -> pure (failedReport err)
@@ -91,7 +94,7 @@ runPackageCommand root dir mOut = do
       traverse_ (createDirectoryIfMissing True) mOut
       withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
         writeMeta
-        moduleReport <- writePackage root pm
+        moduleReport <- writePackage hieDirs root pm
         packageReport <- runPackagePhase (packageModelName pm)
         pure (moduleReport <> packageReport)
 
@@ -146,7 +149,11 @@ factsForSource rp extensions component src = do
         ExtractInput
           { extractInputModule = ModuleKey (relPathText rp),
             extractInputRelPath = rp,
-            extractInputComponent = component
+            extractInputComponent = component,
+            -- The module command is given a file and no build, so there is
+            -- nothing to look up and nothing that asks: every rule it runs is a
+            -- module rule.
+            extractInputCompiledNames = CompiledNamesUnread
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
@@ -155,9 +162,9 @@ factsForSource rp extensions component src = do
 -- | Adoption: a suppression for every current finding, with a reason that is
 -- truthful, greppable and countable, so the debt is a number that can only be
 -- paid down.
-runAnnotate :: SourceRoot -> IO (RunReport, Int)
-runAnnotate root = do
-  report <- runCheck root
+runAnnotate :: HieDirectories -> SourceRoot -> IO (RunReport, Int)
+runAnnotate hieDirs root = do
+  report <- runCheck hieDirs root
   let findings = complaintsFindings (runReportComplaints report)
   let files = nub (map (spanFile . findingSpan) findings)
   inserted <- traverse (annotateFile root findings) files
@@ -250,9 +257,9 @@ withPackages root act = do
 -- | One package, read once: the module phase over every module in it, writing
 -- what the later phases need into the store and returning what the module rules
 -- already found.
-writePackage :: SourceRoot -> PackageModel -> Query RunReport
-writePackage root pm = do
-  contexts <- liftIO (concat <$> traverse (componentContexts root) (packageModelComponents pm))
+writePackage :: HieDirectories -> SourceRoot -> PackageModel -> Query RunReport
+writePackage hieDirs root pm = do
+  contexts <- liftIO (concat <$> traverse (componentContexts hieDirs root) (packageModelComponents pm))
   stray <- liftIO (strayAnnotationsIn root pm)
   writePackageEnvelope
     pkg
@@ -274,16 +281,17 @@ writePackage root pm = do
         (moduleContextAnnotations ctx)
       mapM_ (\r -> carryOf r pkg ctx) allRules
 
-componentContexts :: SourceRoot -> ComponentModel -> IO [ModuleContext]
-componentContexts root cm = traverse (moduleContextFor root cm) (componentModelModules cm)
+componentContexts :: HieDirectories -> SourceRoot -> ComponentModel -> IO [ModuleContext]
+componentContexts hieDirs root cm = traverse (moduleContextFor hieDirs root cm) (componentModelModules cm)
 
-moduleContextFor :: SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleContext
-moduleContextFor _ cm mm = do
+moduleContextFor :: HieDirectories -> SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleContext
+moduleContextFor hieDirs _ cm mm = do
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
-            extractInputComponent = componentModelKind cm
+            extractInputComponent = componentModelKind cm,
+            extractInputCompiledNames = CompiledNamesUnread
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -298,7 +306,15 @@ moduleContextFor _ cm mm = do
               }
       parseHaskellModule input >>= \case
         Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
-        Right parsed -> pure (extractModuleContext extractInput parsed)
+        Right parsed -> do
+          -- Only a module that generates code has anything to learn from the
+          -- compiler, and reading a .hie file per module of a repository would
+          -- cost more than the whole run does.
+          compiled <- case parsedModuleTemplateHaskell parsed of
+            NoTemplateHaskell -> pure CompiledNamesUnread
+            UsesQuasiQuotes -> compiledNamesFor hieDirs (moduleModelKey mm)
+            UsesSplices -> compiledNamesFor hieDirs (moduleModelKey mm)
+          pure (extractModuleContext extractInput {extractInputCompiledNames = compiled} parsed)
 
 -- | Lenient decoding, because a byte sequence this tool cannot decode is not
 -- the same problem as a module that does not parse, and conflating them would

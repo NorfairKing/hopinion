@@ -66,7 +66,7 @@ spec = do
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (resourceDir </> "every-kind.golden") $ do
       root <- rootAt (resourceDir </> "repo")
-      report <- runCheck root
+      report <- runCheck noHieDirectories root
       (sources, missing) <- sourcesForReport [root] report
       pure (renderReport sources (report <> complaintsReport missing))
 

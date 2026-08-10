@@ -118,6 +118,18 @@
         # this one's.
         packages = [ "hopinion" "hopinion-gen" ];
       }
+      // {
+        # The same check with the compiler's answers in hand, which is the only
+        # place the artifact path is exercised end to end. hopinion's own three
+        # generating modules are the subject: they quasiquote a persistent
+        # schema, which mentions no class any obligation is about, so this
+        # abstains where the source-only check above cannot.
+        hopinion-with-artifacts =
+          (self.lib.${system}.checksWithArtifactsFor {
+            inherit (pkgs) haskellPackages;
+            packages = [ "hopinion" "hopinion-hie" "hopinion-gen" ];
+          }).hopinion;
+      }
       // import ./nix/e2e.nix {
         inherit pkgs;
         hopinion = self.packages.${system}.default;
@@ -129,6 +141,9 @@
           clean = ./hopinion-gen/test_resources/Example/clean;
           dirty = ./hopinion-gen/test_resources/Example/dirty;
         };
+        # A real package that generates code, for the one check that has to
+        # watch the compiler's answers change the answer.
+        generatingPackage = pkgs.haskellPackages.hopinion;
       };
       devShells.${system}.default = pkgs.haskellPackages.shellFor {
         name = "hopinion-shell";

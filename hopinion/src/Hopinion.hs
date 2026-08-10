@@ -28,22 +28,22 @@ hopinion = do
   hSetEncoding stderr utf8
   settings <- getSettings
   case settingDispatch settings of
-    DispatchCheck root -> do
+    DispatchCheck root hieDirs -> do
       absRoot <- absolutise root
-      report <- emit settings [absRoot] Nothing =<< runCheck absRoot
+      report <- emit settings [absRoot] Nothing =<< runCheck (HieDirectories hieDirs) absRoot
       -- The development loop is a decider, because a person running it wants
       -- the shell to know the answer.
       exitWith (verdict report)
-    DispatchAnnotate root -> do
+    DispatchAnnotate root hieDirs -> do
       absRoot <- absolutise root
-      (report, inserted) <- runAnnotate absRoot
+      (report, inserted) <- runAnnotate (HieDirectories hieDirs) absRoot
       TIO.putStrLn (T.pack (unwords ["Inserted", show inserted, "suppressions."]))
       _ <- emit settings [absRoot] Nothing (statsReport (runReportStats report))
       pure ()
-    DispatchPackage root dir out -> do
+    DispatchPackage root dir out hieDirs -> do
       absRoot <- absolutise root
       absDir <- resolveDir' dir
-      report <- runPackageCommand absRoot absDir out
+      report <- runPackageCommand (HieDirectories hieDirs) absRoot absDir out
       _ <- emit settings [absRoot] out report
       pure ()
     DispatchProject packageDirs expected sources out -> do
