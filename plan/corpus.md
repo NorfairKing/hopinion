@@ -410,11 +410,45 @@ work balance. Over nix-ci:
 | `-N4` | 2.60s |
 | `-N4 -A64m` | 2.62s |
 
-So the executable asks for `-N4`. A bigger allocation area buys nothing on top,
-which says the cost is the collections themselves rather than their frequency.
+A bigger allocation area buys nothing on top, which says the cost is the
+collections themselves rather than their frequency.
+
+Then the reading was made parallel, since modules do not depend on each other
+and reading them is the whole of a run. In as many chunks as there are
+capabilities rather than one thread per module: a thread per module is a parse
+per module in flight, and the residency of a run becomes the residency of a
+repository. It did not move: 175 MB against 180 MB.
+
+| | Wall clock |
+|---|---|
+| Sequential, `-N4` | 2.50s |
+| Parallel, `-N2` | 1.88s |
+| Parallel, `-N4` | 1.51s |
+| Parallel, `-N8` | 1.36s |
+| Parallel, `-N16` | 1.35s |
+
+So the executable asks for `-N8`, where the two pull against each other evenly:
+more capabilities read faster and collect slower, and past eight the two cancel.
+Together with the runtime change that is 3.85s to 1.40s, a little under a third
+of what it was.
 
 What is left to attack is what is being collected. Reading nix-ci's 7.7 MB of
-source allocates 13.1 GB, about 1,700 bytes per byte of source.
+source allocates 13.1 GB, about 1,700 bytes per byte of source, and parallelism
+did not change that number at all. Where it goes, over the same modules:
+
+| | |
+|---|---|
+| Reading the bytes and unpacking them | 0.42s |
+| Lexing | 0.95s |
+| Parsing | 2.21s |
+| Both, which is what hopinion does | 3.05s |
+
+**The separate lexing pass costs about a third of the front end, and it stays.**
+It is what comments, type applications and Template Haskell use are read from,
+which is 23 rules and the whole annotation mechanism, and bootstrap.md's second
+finding is why: exact-print annotations answer "where must this be reprinted",
+not "what is this about". A third of the front end is what that fidelity costs,
+and now it is a measured price rather than an assumed one.
 
 Since the facts moved into SQLite, hopinion itself reports three Template
 Haskell abstentions where it reported none: the fact store and the two rule

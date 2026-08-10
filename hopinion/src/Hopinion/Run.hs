@@ -31,6 +31,8 @@ module Hopinion.Run
   )
 where
 
+import Control.Concurrent (getNumCapabilities)
+import Control.Concurrent.Async (mapConcurrently)
 import Control.Monad (filterM)
 import Control.Monad.IO.Class (liftIO)
 import qualified Data.ByteString as BS
@@ -265,7 +267,7 @@ withPackages root act = do
 -- want all of them.
 writePackage :: HieDirectories -> SourceRoot -> PackageModel -> Query (RunReport, CompiledModules)
 writePackage hieDirs root pm = do
-  contexts <- liftIO (concat <$> traverse (componentContexts root) (packageModelComponents pm))
+  contexts <- liftIO (readModules root (packageModelComponents pm))
   -- One deferred read per module, shared by all three scopes, so a module some
   -- rule asks about is read once for the lot of them and a module nothing asks
   -- about is never opened.
@@ -300,8 +302,32 @@ writePackage hieDirs root pm = do
         (moduleContextAnnotations ctx)
       mapM_ (\r -> carryOf r pkg ctx) allRules
 
-componentContexts :: SourceRoot -> ComponentModel -> IO [ModuleContext]
-componentContexts root cm = traverse (moduleContextFor root cm) (componentModelModules cm)
+-- | Every module of every component, read in parallel.
+--
+-- Reading a module is the whole cost of a run and modules do not depend on each
+-- other, so this is the one place worth spending cores on. The store is not
+-- touched here: what comes back is written afterwards, in one thread, in the
+-- order the modules were declared in.
+--
+-- In as many chunks as there are capabilities rather than one thread per
+-- module, because a thread per module means a parse per module in flight and
+-- the residency of a run becomes the residency of a repository. Contiguous
+-- chunks, so that concatenating them is the order they were in.
+readModules :: SourceRoot -> [ComponentModel] -> IO [ModuleContext]
+readModules root components = do
+  capabilities <- getNumCapabilities
+  let work = [(cm, mm) | cm <- components, mm <- componentModelModules cm]
+  concat <$> mapConcurrently (traverse (uncurry (moduleContextFor root))) (chunksOf capabilities work)
+
+-- | Into at most @n@ contiguous pieces, as evenly as the length allows.
+chunksOf :: Int -> [a] -> [[a]]
+chunksOf n xs
+  | n <= 1 = [xs]
+  | otherwise =
+      let size = max 1 ((length xs + n - 1) `div` n)
+          go [] = []
+          go ys = let (here, rest) = splitAt size ys in here : go rest
+       in go xs
 
 moduleContextFor :: SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleContext
 moduleContextFor _ cm mm = do

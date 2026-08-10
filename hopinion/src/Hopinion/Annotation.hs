@@ -15,6 +15,7 @@ module Hopinion.Annotation
     OverBroad (..),
     Suppression (..),
     applySuppression,
+    linesByNumber,
     insertionLineFor,
     annotationTextFor,
     annotationPlan,
@@ -161,7 +162,7 @@ instance Validity Suppression
 applySuppression :: [AnnotationFact] -> [Finding] -> Suppression
 applySuppression annotations findings =
   Suppression
-    { suppressionRemaining = [f | f <- findings, null (responsibleFor f)],
+    { suppressionRemaining = [f | (f, Nothing) <- answered],
       suppressionUnused = [a | (i, a) <- indexed, answersFor i == 0],
       suppressionOverBroad =
         [ OverBroad {overBroadAnnotation = a, overBroadCount = answersFor i}
@@ -173,14 +174,22 @@ applySuppression annotations findings =
     indexed :: [(Int, AnnotationFact)]
     indexed = zip [0 ..] annotations
 
-    responsibleFor :: Finding -> [Int]
-    responsibleFor f = take 1 (map fst (sortOn (rank f) [ia | ia <- indexed, suppresses (snd ia) f]))
+    responsibleFor :: Finding -> Maybe Int
+    responsibleFor f = case sortOn (rank f) [ia | ia <- indexed, suppresses (snd ia) f] of
+      ((i, _) : _) -> Just i
+      [] -> Nothing
 
-    answered :: [Int]
-    answered = concatMap responsibleFor findings
+    -- Which annotation answers for each finding, worked out once. Both of the
+    -- other two answers are counts of this, and asking again per finding and
+    -- then again per annotation is the same answer for the product of the work.
+    answered :: [(Finding, Maybe Int)]
+    answered = [(f, responsibleFor f) | f <- findings]
+
+    counts :: M.Map Int Int
+    counts = M.fromListWith (+) [(i, 1 :: Int) | (_, Just i) <- answered]
 
     answersFor :: Int -> Int
-    answersFor i = length (filter (== i) answered)
+    answersFor i = M.findWithDefault 0 i counts
 
     -- The most precisely placed annotation answers for a finding, then the
     -- nearest, then the earlier one. Any total order would make the choice
@@ -206,10 +215,14 @@ applySuppression annotations findings =
 -- block that follows, which would detach an annotation written above one.
 -- Inserting at the finding's own line lands the annotation between an
 -- existing Haddock comment and its declaration, which ormolu leaves alone.
-insertionLineFor :: [Text] -> Span -> Int
-insertionLineFor ls sp = go (positionLine (spanStart sp))
+-- | The file's lines by number, which both of the things below want and
+-- neither wants to build per finding.
+linesByNumber :: [Text] -> M.Map Int Text
+linesByNumber ls = M.fromList (zip [(1 :: Int) ..] ls)
+
+insertionLineFor :: M.Map Int Text -> Span -> Int
+insertionLineFor lineMap sp = go (positionLine (spanStart sp))
   where
-    lineMap = M.fromList (zip [(1 :: Int) ..] ls)
     lastLine = maybe 0 fst (M.lookupMax lineMap)
     go n
       | n > lastLine = positionLine (spanStart sp)
@@ -243,9 +256,9 @@ annotationPlan findings ls = M.mapWithKey linesFor byRule
     byRule =
       M.fromListWith
         (\a b -> filter (`notElem` b) a ++ b)
-        [(insertionLineFor ls (findingSpan f), [findingRule f]) | f <- findings]
+        [(insertionLineFor lineMap (findingSpan f), [findingRule f]) | f <- findings]
 
-    lineMap = M.fromList (zip [(1 :: Int) ..] ls)
+    lineMap = linesByNumber ls
 
     linesFor line rules =
       let indent = maybe 0 (T.length . T.takeWhile (== ' ')) (M.lookup line lineMap)

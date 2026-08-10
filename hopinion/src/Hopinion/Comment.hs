@@ -317,11 +317,16 @@ nextCodeLine ctx from =
     (l : _) -> Just l
     [] -> Nothing
 
+-- | Walked from the line rather than filtered from the file, because the answer
+-- is almost always the line above and building the list to find it costs the
+-- whole file every time.
 previousCodeLine :: CommentContext -> Int -> Maybe Int
-previousCodeLine ctx from =
-  case [l | l <- reverse [1 .. from - 1], isCodeLine ctx l] of
-    (l : _) -> Just l
-    [] -> Nothing
+previousCodeLine ctx from = go (from - 1)
+  where
+    go l
+      | l < 1 = Nothing
+      | isCodeLine ctx l = Just l
+      | otherwise = go (l - 1)
 
 -- | A line carries code when it is neither blank nor comment-only.
 isCodeLine :: CommentContext -> Int -> Bool
@@ -353,22 +358,24 @@ enclosingDecl :: CommentContext -> Int -> Maybe DeclFact
 enclosingDecl ctx l =
   case [d | d <- commentContextDecls ctx, spansLine d] of
     (d : _) -> Just d
-    [] -> case reverse [d | d <- commentContextDecls ctx, trailsInto d] of
-      (d : _) -> Just d
-      [] -> Nothing
+    [] -> case reverse [d | d <- commentContextDecls ctx, startsAtOrBefore d] of
+      (d : _) | trailsInto d -> Just d
+      _ -> Nothing
   where
     spansLine d =
       positionLine (spanStart (declFactSpan d)) <= l
         && l <= positionLine (spanEnd (declFactSpan d))
 
+    startsAtOrBefore d = positionLine (spanStart (declFactSpan d)) <= l
+
+    -- Only the last declaration starting at or before the line can be the one
+    -- this line trails into: top-level declarations do not overlap and are in
+    -- source order, so any earlier one has that later declaration starting
+    -- between its end and this line. Asking that of every declaration, as this
+    -- did, is the same answer for the square of the work.
     trailsInto d =
       positionLine (spanEnd (declFactSpan d)) < l
         && indentOf ctx l >= positionCol (spanStart (declFactSpan d))
-        && not (any (startsBetween d) (commentContextDecls ctx))
-
-    startsBetween d other =
-      let start = positionLine (spanStart (declFactSpan other))
-       in positionLine (spanEnd (declFactSpan d)) < start && start <= l
 
 declEndingBefore :: CommentContext -> Int -> Maybe DeclFact
 declEndingBefore ctx l =

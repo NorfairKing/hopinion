@@ -23,8 +23,9 @@ where
 
 import Control.Monad (filterM)
 import qualified Data.ByteString as BS
-import Data.List (intercalate, isPrefixOf, nub, sort)
+import Data.List (intercalate, isPrefixOf, sort)
 import Data.Maybe (catMaybes)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Distribution.ModuleName as CabalModule
@@ -345,10 +346,10 @@ extensionText = \case
 -- takes.
 unclaimedSourceFiles :: PackageModel -> IO [Path Abs File]
 unclaimedSourceFiles pm = do
-  let claimed = [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
-  let dirs = concatMap componentModelSourceDirs (packageModelComponents pm)
-  present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) (nub dirs)
-  pure (sort (filter (`notElem` claimed) (nub present)))
+  let claimed = S.fromList [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
+  let dirs = S.toList (S.fromList (concatMap componentModelSourceDirs (packageModelComponents pm)))
+  present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) dirs
+  pure (S.toAscList (S.difference (S.fromList present) claimed))
 
 -- | Whether a directory is, or is under, something the cabal file declares as
 -- data.

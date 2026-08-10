@@ -47,6 +47,7 @@ library
   build-depends:
       Cabal-syntax
     , aeson
+    , async
     , autodocodec
     , base >=4.7 && <5
     , bytestring
@@ -83,7 +84,7 @@ executable hopinion
       Paths_hopinion
   hs-source-dirs:
       app
-  ghc-options: -threaded -rtsopts -with-rtsopts=-N4
+  ghc-options: -threaded -rtsopts -with-rtsopts=-N8
   build-depends:
       base >=4.7 && <5
     , hopinion
