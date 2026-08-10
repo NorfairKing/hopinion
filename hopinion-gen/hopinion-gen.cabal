@@ -179,9 +179,11 @@ test-suite hopinion-test
   other-modules:
       Hopinion.AnnotationSpec
       Hopinion.CommentSpec
+      Hopinion.CompiledSpec
       Hopinion.DeferredSpec
       Hopinion.ExampleSpec
       Hopinion.FactsSpec
+      Hopinion.HieSpec
       Hopinion.ProjectSpec
       Hopinion.ReportSpec
       Hopinion.RuleSpec
@@ -196,12 +198,14 @@ test-suite hopinion-test
   build-depends:
       base >=4.7 && <5
     , bytestring
+    , containers
     , directory
     , filepath
     , genvalidity-sydtest
     , genvalidity-sydtest-aeson
     , hopinion
     , hopinion-gen
+    , hopinion-hie
     , path
     , path-io
     , process

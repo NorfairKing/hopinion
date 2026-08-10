@@ -13,6 +13,7 @@ module Hopinion.Compiled
     compiledModulesFor,
     compiledModuleOf,
     couldGenerateMentionOf,
+    sameSourceFile,
   )
 where
 
@@ -25,7 +26,7 @@ import Hopinion.Deferred
 import Hopinion.Facts
 import Hopinion.Hie (readCompiledModule)
 import System.Directory (doesFileExist)
-import System.FilePath (joinPath, (<.>), (</>))
+import System.FilePath (joinPath, splitDirectories, (<.>), (</>))
 
 -- | Where a build collected its @.hie@ output, if a build was involved at all.
 --
@@ -95,6 +96,23 @@ couldGenerateMentionOf name mk compiled = do
     Nothing -> True
     Just c -> S.member name (compiledModuleNames c)
 
+-- | Whether a @.hie@ file's source is the file a module was read from.
+--
+-- Compared by trailing path components, because the two are relative to
+-- different things: GHC records the path it was handed, which cabal makes
+-- relative to the package, and a module here is named relative to the
+-- repository. So they must agree as far back as the shorter one goes.
+--
+-- A build that hands the compiler an absolute path therefore matches nothing,
+-- since the directory it built in has no relation to the repository. That reads
+-- as "nothing known about this module", which is the safe direction and the
+-- same answer as having no @.hie@ file at all.
+sameSourceFile :: FilePath -> RelPath -> Bool
+sameSourceFile compiled rp =
+  and (zipWith (==) (backwards compiled) (backwards (T.unpack (relPathText rp))))
+  where
+    backwards = reverse . filter (/= ".") . splitDirectories
+
 -- | Where a module's file is, by the layout @-hiedir@ writes: @A.B.C@ is
 -- @A\/B\/C.hie@ under one of the directories.
 --
@@ -117,7 +135,7 @@ lookUp (HieDirectories dirs) mk rp = go dirs
     isTheModule :: CompiledModule -> Bool
     isTheModule compiled =
       compiledModuleName compiled == moduleKeyText mk
-        && T.isSuffixOf (T.pack (compiledModuleFile compiled)) (relPathText rp)
+        && sameSourceFile (compiledModuleFile compiled) rp
 
     go :: [FilePath] -> IO (Maybe CompiledModule)
     go [] = pure Nothing

@@ -31,11 +31,13 @@ tests:
     - -with-rtsopts=-N
     dependencies:
     - bytestring
+    - containers
     - directory
     - filepath
     - genvalidity-sydtest
     - genvalidity-sydtest-aeson
     - hopinion
+    - hopinion-hie
     - hopinion-gen
     - path
     - path-io
