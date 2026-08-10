@@ -338,6 +338,11 @@ one directory per spec, named after it.
 | `Project/` | `Hopinion.ProjectSpec` | A repository declaring a module that is not there, and one declaring a source directory that is not there |
 | `Report/` | `Hopinion.ReportSpec` | A repository with one of every kind of report, and the goldens of how they render |
 
+A spec may have no directory: `DeferredSpec`, `CompiledSpec` and `HieSpec` are
+about behaviour with nothing on disk to point at, and `HieSpec` compiles its
+fixture with the `ghc` that built the suite, because what it tests is what a
+compiler makes of a module.
+
 Nothing may sit there unread, which takes a check at each level.
 `Hopinion.TestResourcesSpec` asserts that every directory names a spec that
 exists, so both a directory nobody reads and a directory whose spec was deleted

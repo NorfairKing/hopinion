@@ -59,6 +59,33 @@ generated file. That is the same complexity that makes incremental haskell.nix
 builds hard, and it is not worth it while a full package run is a few hundred
 milliseconds.
 
+**Asked again, and answered no twice over.** Enumerating a package's `.hs` files
+at evaluation time is easy: `builtins.readDir` finds them without reading a cabal
+file at all. What cannot be had that way is which component claims each file and
+what its `default-extensions` are, and both change what the parser does. Those
+live in the cabal file, and parsing a cabal file in Nix means
+import-from-derivation, which this layer is written to avoid.
+
+The arithmetic has also moved the wrong way for it. Reading a module is now
+parallel across cores, so nix-ci's 789 modules take 1.4 seconds in one process,
+while asking Nix for 789 derivations costs about 0.4 seconds each, or five
+minutes of asking for one and a half seconds of work. Per-module derivations
+would need the per-derivation cost to fall by two orders of magnitude before the
+granularity paid for itself.
+
+### Every store carries every rule's tables
+
+A store is migrated for the envelope and for every rule that brought a schema,
+whether or not that rule writes anything into it, and that is what keeps merging
+two stores and querying one rule-agnostic: `mergeStore` asks the other database
+what tables it has and copies them, and knows no rule's schema at all.
+
+The cost is per store opened, which is once per package derivation and once for
+the project. Measured with three rules, by opening a store, running every
+migration and concluding nothing: **5 milliseconds**. Against a per-derivation
+overhead of about 400 milliseconds it does not register, and it is worth
+re-measuring at twenty rules rather than pre-empting now.
+
 ## 2. The module level should not be a plugin, for caching reasons
 
 This is the argument that settles it, and it is specifically a caching argument.
