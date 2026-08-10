@@ -379,6 +379,27 @@ another module's file.
 | One package's output, built, for nix-ci-leader | 2.01s |
 | `hopinion check` over all of nix-ci, one process | 3.85s |
 
+## Where the time goes
+
+The 3.85s above was a third garbage collection nobody asked for. The executable
+asked the runtime for `-N`, which is every core, and the work is sequential, so
+the only thing all those capabilities did was collect in parallel: 6.0s of CPU
+in generation 1 to save two tenths of a second of elapsed time, at 31 percent
+work balance. Over nix-ci:
+
+| Runtime | Wall clock |
+|---|---|
+| `-N`, on 64 cores | 3.85s |
+| `-N1` | 2.83s |
+| `-N4` | 2.60s |
+| `-N4 -A64m` | 2.62s |
+
+So the executable asks for `-N4`. A bigger allocation area buys nothing on top,
+which says the cost is the collections themselves rather than their frequency.
+
+What is left to attack is what is being collected. Reading nix-ci's 7.7 MB of
+source allocates 13.1 GB, about 1,700 bytes per byte of source.
+
 Since the facts moved into SQLite, hopinion itself reports three Template
 Haskell abstentions where it reported none: the fact store and the two rule
 modules that own tables all use persistent's quasi-quoter, so three of its own

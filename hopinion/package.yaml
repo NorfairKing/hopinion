@@ -44,6 +44,10 @@ executables:
     ghc-options:
     - -threaded
     - -rtsopts
-    - -with-rtsopts=-N
+    # Four, not every core. The work is sequential, so -N only ever buys
+    # parallel GC, and on a 64-core machine it spends 6 seconds of CPU to save
+    # two tenths of a second of collection: 3.85s of wall clock against 2.60s at
+    # -N4 over nix-ci. corpus.md has the measurements.
+    - -with-rtsopts=-N4
     dependencies:
     - hopinion
