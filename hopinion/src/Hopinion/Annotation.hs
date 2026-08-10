@@ -38,7 +38,7 @@ import Hopinion.Rule.Id
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than
 -- ignored.
-annotationsOf :: ModuleKey -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
+annotationsOf :: ModuleRef -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
 annotationsOf mk = foldr step ([], [])
   where
     step cf (facts, problems)
@@ -50,7 +50,7 @@ annotationsOf mk = foldr step ([], [])
 marker :: Text
 marker = "[allow"
 
-parseAnnotation :: ModuleKey -> CommentFact -> Either Text AnnotationFact
+parseAnnotation :: ModuleRef -> CommentFact -> Either Text AnnotationFact
 parseAnnotation mk cf = do
   assertNotHaddock
   (fileScoped, ruleText', reason) <- splitAnnotation (T.stripStart (commentFactText cf))

@@ -37,7 +37,7 @@ spec = do
     let dir = resourceDir </> "absent-module"
     report <- runCheck noHieDirectories =<< rootAt dir
     complaintsFailures (runReportComplaints report)
-      `shouldBe` ["Package thing declares module Vanished but its facts do not cover it"]
+      `shouldBe` ["Package thing declares module Vanished in lib but its facts do not cover it"]
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

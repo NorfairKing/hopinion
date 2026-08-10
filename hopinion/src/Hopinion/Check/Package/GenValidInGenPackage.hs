@@ -37,15 +37,16 @@ share
   [persistLowerCase|
 GeneratorFact
     package PackageName
+    component ComponentName
     module ModuleKey
-    component ComponentKind
+    kind ComponentKind
     file RelPath
     startLine Int
     startCol Int
     endLine Int
     endCol Int
     decl DeclName
-    Primary package module
+    Primary package component module
     deriving Show Eq
 |]
 
@@ -74,11 +75,12 @@ carry pkg ctx =
     (i : _) ->
       let sp = instanceFactSpan i
        in repsert
-            (GeneratorFactKey pkg (moduleContextModule ctx))
+            (GeneratorFactKey pkg (moduleContextComponentName ctx) (moduleContextModule ctx))
             GeneratorFact
               { generatorFactPackage = pkg,
+                generatorFactComponent = moduleContextComponentName ctx,
                 generatorFactModule = moduleContextModule ctx,
-                generatorFactComponent = moduleContextComponent ctx,
+                generatorFactKind = moduleContextComponent ctx,
                 generatorFactFile = spanFile sp,
                 generatorFactStartLine = positionLine (spanStart sp),
                 generatorFactStartCol = positionCol (spanStart sp),
@@ -104,7 +106,7 @@ findings pkg _ = do
     _ -> do
       rows <-
         selectList
-          [GeneratorFactPackage ==. pkg, GeneratorFactComponent ==. ComponentLib]
+          [GeneratorFactPackage ==. pkg, GeneratorFactKind ==. ComponentLib]
           [Asc GeneratorFactModule]
       pure (findingsResult (map (findingFor . entityVal) rows))
 
@@ -112,7 +114,13 @@ findingFor :: GeneratorFact -> Finding
 findingFor g =
   Finding
     { findingRule = HsGenValidInGenPackage,
-      findingScope = ScopeOfDecl (generatorFactModule g) (generatorFactDecl g),
+      findingScope =
+        ScopeOfDecl
+          ModuleRef
+            { moduleRefComponent = generatorFactComponent g,
+              moduleRefModule = generatorFactModule g
+            }
+          (generatorFactDecl g),
       findingSpan =
         Span
           { spanFile = generatorFactFile g,

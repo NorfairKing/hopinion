@@ -25,7 +25,7 @@ check mf =
   findingsResult
     [ Finding
         { findingRule = CommentBareTodo,
-          findingScope = scopeOfComment (moduleContextModule mf) cf,
+          findingScope = scopeOfComment (moduleContextRef mf) cf,
           findingSpan = commentFactSpan cf,
           findingMessage = "A bare TODO. Reference an issue or a URL, or do it."
         }

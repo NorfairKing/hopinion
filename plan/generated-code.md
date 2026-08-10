@@ -270,3 +270,10 @@ those repositories with this flake.
   splices.
 - Anything in a package that is not built, which under this scheme is anything
   outside the package set that was passed, test components included.
+- A module called `Main` in a package that has more than one of them. Cabal
+  writes each component's `Main.hie` under its own directory and the collection
+  merges them into one tree, so only one survives. The reader checks the source
+  path GHC recorded against the module's own path, so the survivor is read for
+  the component it belongs to and the others read as nothing: wrong answers are
+  not possible, and completeness for those modules waits until the collection is
+  component-aware. Nothing reads a `Main`'s compiled data today.

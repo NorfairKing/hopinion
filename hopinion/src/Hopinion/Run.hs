@@ -119,7 +119,7 @@ runProjectCommand hieDirs packageDirs expectedNames mOut = do
         -- from the merged facts. That is also what keeps this path and the
         -- one-process path asking about the same set.
         outcomes <- storedOutcomes
-        compiled <- liftIO (compiledModulesFor hieDirs [mk | (_, mk, _) <- outcomes])
+        compiled <- liftIO (compiledModulesFor hieDirs [(mk, rp) | (_, _, mk, rp, _) <- outcomes])
         projectReport <- projectReportFor (map PackageName expectedNames) compiled
         pure (mconcat (map fst reports) <> projectReport)
 
@@ -158,7 +158,10 @@ factsForSource rp extensions component src = do
         ExtractInput
           { extractInputModule = ModuleKey (relPathText rp),
             extractInputRelPath = rp,
-            extractInputComponent = component
+            extractInputComponent = component,
+            -- The module command is given a file rather than a package, so
+            -- there is no cabal file to say which component claims it.
+            extractInputComponentName = ComponentName "lib"
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
@@ -266,13 +269,16 @@ writePackage hieDirs root pm = do
   -- One deferred read per module, shared by all three scopes, so a module some
   -- rule asks about is read once for the lot of them and a module nothing asks
   -- about is never opened.
-  compiled <- liftIO (compiledModulesFor hieDirs (map moduleContextModule contexts))
+  compiled <- liftIO (compiledModulesFor hieDirs [(moduleContextModule ctx, moduleContextPath ctx) | ctx <- contexts])
   stray <- liftIO (strayAnnotationsIn root pm)
   writePackageEnvelope
     pkg
     (packageModelRole pm)
     (packageModelCabal pm)
-    (concatMap componentModelDeclaredModules (packageModelComponents pm))
+    [ (componentModelName c, m)
+    | c <- packageModelComponents pm,
+      m <- componentModelDeclaredModules c
+    ]
   mapM_ writeContext contexts
   moduleReports <-
     liftIO (traverse (\ctx -> flip runModuleLayer ctx <$> compiledForModuleLayer compiled ctx) contexts)
@@ -286,6 +292,7 @@ writePackage hieDirs root pm = do
     writeContext ctx = do
       writeModuleEnvelope
         pkg
+        (moduleContextComponentName ctx)
         (moduleContextModule ctx)
         (moduleContextPath ctx)
         (moduleContextComponent ctx)
@@ -302,7 +309,8 @@ moduleContextFor _ cm mm = do
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
-            extractInputComponent = componentModelKind cm
+            extractInputComponent = componentModelKind cm,
+            extractInputComponentName = componentModelName cm
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -496,7 +504,10 @@ storeProblems expected = do
   present <- packageNames
   meta <- metaOf
   outcomes <- storedOutcomes
-  covered <- traverse (\p -> (,) p . map storedModuleName <$> modulesOf p) present
+  -- By component, not by module name: every component with a @main-is@
+  -- declares a module called Main, and covering one of them is not covering
+  -- the others.
+  covered <- traverse (\p -> (,) p . map (\m -> (storedModuleComponent m, storedModuleName m)) <$> modulesOf p) present
   declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
   pure
     ( concat
@@ -515,15 +526,17 @@ storeProblems expected = do
                     T.unpack (packageNameText p),
                     "declares module",
                     T.unpack (moduleKeyText m),
+                    "in",
+                    T.unpack (componentNameText c),
                     "but its facts do not cover it"
                   ]
               )
           | (p, ms) <- declared,
-            m <- ms,
-            m `notElem` concat [there | (q, there) <- covered, q == p]
+            (c, m) <- ms,
+            (c, m) `notElem` concat [there | (q, there) <- covered, q == p]
           ],
           [ T.pack (unwords ["Module", T.unpack (moduleKeyText m), "failed to parse"])
-          | (_, m, ParseFailed _ _) <- outcomes
+          | (_, _, m, _, ParseFailed _ _) <- outcomes
           ]
         ]
     )

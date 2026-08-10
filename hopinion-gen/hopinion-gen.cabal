@@ -146,6 +146,12 @@ extra-source-files:
     test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing-gen/thing-gen.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing/src/Thing.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing/thing.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing-gen/testa/Main.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing-gen/testb/Main.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing/src/Thing.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing/thing.cabal
 
 library
   exposed-modules:

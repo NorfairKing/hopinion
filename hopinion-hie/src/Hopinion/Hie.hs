@@ -57,6 +57,12 @@ import GHC.Unit.Module (moduleName, moduleNameString)
 -- carries them yet.
 data CompiledModule = CompiledModule
   { compiledModuleName :: !Text,
+    -- | The source file GHC compiled, as GHC was given it. Not a repository
+    -- path: a build sees one package at a time, so this is relative to that
+    -- package. It is here because a module name does not identify a module.
+    -- Every component with a @main-is@ has one called @Main@, and two of them
+    -- are told apart by the file they came from and by nothing else.
+    compiledModuleFile :: !FilePath,
     compiledModuleNames :: !(Set Text)
   }
   deriving (Show, Eq, Generic)
@@ -76,6 +82,7 @@ readCompiledModule path = do
     let compiled =
           CompiledModule
             { compiledModuleName = T.pack (moduleNameString (moduleName (hie_module file))),
+              compiledModuleFile = hie_hs_file file,
               compiledModuleNames = S.unions (map namesOf (M.elems (getAsts (hie_asts file))))
             }
     -- Forced here so that a file this compiler cannot read fails inside the

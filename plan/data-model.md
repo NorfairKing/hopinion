@@ -122,10 +122,21 @@ two serve different purposes. See comment-attachment.md for why both are needed.
 ## Scope keys
 
 ```haskell
+data ModuleRef = ModuleRef !ComponentName !ModuleKey
+
 data ScopeKey
-  = ScopeOfFile !ModuleKey
-  | ScopeOfDecl !ModuleKey !DeclName
+  = ScopeOfFile !ModuleRef
+  | ScopeOfDecl !ModuleRef !DeclName
 ```
+
+A module is named by its component as well as by itself, because a module name
+is not an identity. Every component with a `main-is` has one called `Main`, so a
+package with an executable and a test suite has two and a package with four test
+suites has four. Eighteen packages in the corpus have more than one. Naming only
+the module lets a suppression written against `main` in one test suite answer
+for a finding about `main` in another, and lets one component's facts overwrite
+another's, which is what the two-test-suite case under
+`test_resources/Rule/TestGenValidSpecPerGenValid` exists to catch.
 
 Deliberately only two constructors, and deliberately no statement-level variant.
 Statement-level annotation matching happens at the module level where real spans

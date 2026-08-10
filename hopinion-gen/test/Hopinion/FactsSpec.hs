@@ -63,12 +63,18 @@ spec = do
   describe "Span" $ do
     genValidSpec @Span
     jsonSpec @Span
+  describe "ModuleRef" $ do
+    genValidSpec @ModuleRef
+    jsonSpec @ModuleRef
   describe "ScopeKey" $ do
     genValidSpec @ScopeKey
     jsonSpec @ScopeKey
   describe "ComponentKind" $ do
     genValidSpec @ComponentKind
     jsonSpec @ComponentKind
+  describe "ComponentName" $ do
+    genValidSpec @ComponentName
+    jsonSpec @ComponentName
   describe "ParseOutcome" $ do
     genValidSpec @ParseOutcome
     jsonSpec @ParseOutcome

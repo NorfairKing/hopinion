@@ -59,9 +59,14 @@ instance Monoid CompiledModules where
   mempty = CompiledModules M.empty
 
 -- | Every one of these modules, ready to be asked about and not yet looked for.
-compiledModulesFor :: HieDirectories -> [ModuleKey] -> IO CompiledModules
+--
+-- A module is named by its key and by the file it came from, because the key
+-- alone does not identify it: a package with four test suites has four modules
+-- called @Main@, in four files, and only one of them is the one being asked
+-- about.
+compiledModulesFor :: HieDirectories -> [(ModuleKey, RelPath)] -> IO CompiledModules
 compiledModulesFor dirs mks =
-  CompiledModules . M.fromList <$> traverse (\mk -> (,) mk <$> defer (lookUp dirs mk)) mks
+  CompiledModules . M.fromList <$> traverse (\(mk, rp) -> (,) mk <$> defer (lookUp dirs mk rp)) mks
 
 -- | Asking, which is what reads the file, the first time anything asks.
 compiledModuleOf :: ModuleKey -> CompiledModules -> IO (Maybe CompiledModule)
@@ -74,11 +79,22 @@ compiledModuleOf mk (CompiledModules m) = maybe (pure Nothing) demand (M.lookup 
 -- not hold this module belongs to another package, a file another compiler
 -- wrote cannot be read, and a file that turns out to be a different module is a
 -- layout that lied.
-lookUp :: HieDirectories -> ModuleKey -> IO (Maybe CompiledModule)
-lookUp (HieDirectories dirs) mk = go dirs
+--
+-- The file it came from is checked as well as the module it declares, so that a
+-- @Main.hie@ belonging to one test suite is not read as another's. GHC records
+-- the path it was given, which is relative to the package, against a path here
+-- that is relative to the repository, so one ends the other. That is also what
+-- makes a stale tree read as nothing rather than as the wrong module.
+lookUp :: HieDirectories -> ModuleKey -> RelPath -> IO (Maybe CompiledModule)
+lookUp (HieDirectories dirs) mk rp = go dirs
   where
     relative :: FilePath
     relative = joinPath (map T.unpack (T.splitOn "." (moduleKeyText mk))) <.> "hie"
+
+    isTheModule :: CompiledModule -> Bool
+    isTheModule compiled =
+      compiledModuleName compiled == moduleKeyText mk
+        && T.isSuffixOf (T.pack (compiledModuleFile compiled)) (relPathText rp)
 
     go :: [FilePath] -> IO (Maybe CompiledModule)
     go [] = pure Nothing
@@ -91,7 +107,4 @@ lookUp (HieDirectories dirs) mk = go dirs
           result <- readCompiledModule path
           case result of
             Left _ -> go rest
-            Right compiled ->
-              if compiledModuleName compiled == moduleKeyText mk
-                then pure (Just compiled)
-                else go rest
+            Right compiled -> if isTheModule compiled then pure (Just compiled) else go rest

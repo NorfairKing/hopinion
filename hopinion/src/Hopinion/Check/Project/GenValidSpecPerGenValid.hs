@@ -52,9 +52,10 @@ share
   [persistLowerCase|
 ObligationMade
     package PackageName
+    component ComponentName
     module ModuleKey
     ordinal Int
-    component ComponentKind
+    kind ComponentKind
     file RelPath
     startLine Int
     startCol Int
@@ -62,25 +63,27 @@ ObligationMade
     endCol Int
     decl DeclName
     typeHead TypeHead
-    Primary package module ordinal
+    Primary package component module ordinal
     deriving Show Eq
 
 ObligationMet
     package PackageName
+    component ComponentName
     module ModuleKey
     ordinal Int
-    component ComponentKind
+    kind ComponentKind
     typeHead TypeHead
-    Primary package module ordinal
+    Primary package component module ordinal
     deriving Show Eq
 
 ObligationTemplateHaskell
     package PackageName
+    component ComponentName
     module ModuleKey
-    component ComponentKind
+    kind ComponentKind
     file RelPath
     use TemplateHaskellUse
-    Primary package module
+    Primary package component module
     deriving Show Eq
 |]
 
@@ -123,11 +126,12 @@ carry pkg ctx = do
   let record :: TemplateHaskellUse -> Carry
       record use =
         repsert
-          (ObligationTemplateHaskellKey pkg name)
+          (ObligationTemplateHaskellKey pkg component name)
           ObligationTemplateHaskell
             { obligationTemplateHaskellPackage = pkg,
-              obligationTemplateHaskellModule = name,
               obligationTemplateHaskellComponent = component,
+              obligationTemplateHaskellModule = name,
+              obligationTemplateHaskellKind = kind,
               obligationTemplateHaskellFile = moduleContextPath ctx,
               obligationTemplateHaskellUse = use
             }
@@ -137,17 +141,19 @@ carry pkg ctx = do
     UsesSplices -> record UsesSplices
   where
     name = moduleContextModule ctx
-    component = moduleContextComponent ctx
+    component = moduleContextComponentName ctx
+    kind = moduleContextComponent ctx
 
     made (i, inst) =
       let sp = instanceFactSpan inst
        in repsert
-            (ObligationMadeKey pkg name i)
+            (ObligationMadeKey pkg component name i)
             ObligationMade
               { obligationMadePackage = pkg,
+                obligationMadeComponent = component,
                 obligationMadeModule = name,
                 obligationMadeOrdinal = i,
-                obligationMadeComponent = component,
+                obligationMadeKind = kind,
                 obligationMadeFile = spanFile sp,
                 obligationMadeStartLine = positionLine (spanStart sp),
                 obligationMadeStartCol = positionCol (spanStart sp),
@@ -159,12 +165,13 @@ carry pkg ctx = do
 
     met (i, th) =
       repsert
-        (ObligationMetKey pkg name i)
+        (ObligationMetKey pkg component name i)
         ObligationMet
           { obligationMetPackage = pkg,
+            obligationMetComponent = component,
             obligationMetModule = name,
             obligationMetOrdinal = i,
-            obligationMetComponent = component,
+            obligationMetKind = kind,
             obligationMetTypeHead = th
           }
 
@@ -195,7 +202,7 @@ perPackage compiled pairs pkg = do
   made <-
     map entityVal
       <$> selectList
-        [ObligationMadePackage ==. pkg, ObligationMadeComponent ==. ComponentLib]
+        [ObligationMadePackage ==. pkg, ObligationMadeKind ==. ComponentLib]
         [Asc ObligationMadeModule, Asc ObligationMadeOrdinal]
   role <- packageRoleOf pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
@@ -250,10 +257,10 @@ couldGenerateAnInstance compiled s = do
 -- generates instances as readily as a splice does, and @persistLowerCase@ is
 -- the corpus's commonest source of instances nothing can see.
 templateHaskellModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
-templateHaskellModulesOf pkg component =
+templateHaskellModulesOf pkg kind =
   map entityVal
     <$> selectList
-      [ObligationTemplateHaskellPackage ==. pkg, ObligationTemplateHaskellComponent ==. component]
+      [ObligationTemplateHaskellPackage ==. pkg, ObligationTemplateHaskellKind ==. kind]
       [Asc ObligationTemplateHaskellModule]
 
 -- | Only the modules that splice, which is what threatens the conclusion that a
@@ -268,11 +275,11 @@ templateHaskellModulesOf pkg component =
 -- the corpus repositories, including ones confirmed by hand as genuinely
 -- untested. corpus.md carries the counts.
 splicingModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
-splicingModulesOf pkg component =
+splicingModulesOf pkg kind =
   map entityVal
     <$> selectList
       [ ObligationTemplateHaskellPackage ==. pkg,
-        ObligationTemplateHaskellComponent ==. component,
+        ObligationTemplateHaskellKind ==. kind,
         ObligationTemplateHaskellUse ==. UsesSplices
       ]
       [Asc ObligationTemplateHaskellModule]
@@ -283,7 +290,7 @@ splicingModulesOf pkg component =
 testedTypes :: PackageName -> Query (S.Set TypeHead)
 testedTypes gen =
   S.fromList . map (obligationMetTypeHead . entityVal)
-    <$> selectList [ObligationMetPackage ==. gen, ObligationMetComponent ==. ComponentTest] []
+    <$> selectList [ObligationMetPackage ==. gen, ObligationMetKind ==. ComponentTest] []
 
 -- | Where the test satisfying an obligation from this package must live. A gen
 -- package tests itself; a main package is tested by its gen package, and a main
@@ -307,7 +314,13 @@ findingFor :: ObligationMade -> Finding
 findingFor m =
   Finding
     { findingRule = TestGenValidSpecPerGenValid,
-      findingScope = ScopeOfDecl (obligationMadeModule m) (obligationMadeDecl m),
+      findingScope =
+        ScopeOfDecl
+          ModuleRef
+            { moduleRefComponent = obligationMadeComponent m,
+              moduleRefModule = obligationMadeModule m
+            }
+          (obligationMadeDecl m),
       findingSpan = spanOf m,
       findingMessage =
         T.pack

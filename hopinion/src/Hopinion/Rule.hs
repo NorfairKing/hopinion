@@ -244,7 +244,7 @@ data Rule = Rule
 -- | The scope an annotation about this comment would have to name. A comment
 -- inside a declaration is about that declaration as far as the portable scope
 -- key is concerned; statement precision is recovered from the span.
-scopeOfComment :: ModuleKey -> CommentFact -> ScopeKey
+scopeOfComment :: ModuleRef -> CommentFact -> ScopeKey
 scopeOfComment mk cf =
   case commentFactAttachment cf of
     AttachedToDecl d -> ScopeOfDecl mk d

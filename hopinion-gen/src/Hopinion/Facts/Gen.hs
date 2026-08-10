@@ -52,6 +52,10 @@ instance GenValid Position
 
 instance GenValid Span
 
+instance GenValid ComponentName
+
+instance GenValid ModuleRef
+
 instance GenValid ScopeKey
 
 instance GenValid ComponentKind

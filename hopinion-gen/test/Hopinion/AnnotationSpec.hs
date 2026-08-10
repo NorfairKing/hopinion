@@ -209,8 +209,8 @@ todoFinding =
       findingMessage = "a bare marker"
     }
 
-exampleModule :: ModuleKey
-exampleModule = ModuleKey "Thing"
+exampleModule :: ModuleRef
+exampleModule = ModuleRef {moduleRefComponent = ComponentName "lib", moduleRefModule = ModuleKey "Thing"}
 
 spanAt :: Int -> Span
 spanAt line =

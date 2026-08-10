@@ -25,9 +25,11 @@ module Hopinion.Facts
     Span (..),
     spanContains,
     wholeFileSpan,
+    ModuleRef (..),
     ScopeKey (..),
     scopeKeyModule,
     ComponentKind (..),
+    ComponentName (..),
     ParseOutcome (..),
     DeclKind (..),
     DeclFact (..),
@@ -46,6 +48,7 @@ module Hopinion.Facts
     TemplateHaskellUse (..),
     CompiledModule (..),
     ModuleContext (..),
+    moduleContextRef,
     PackageRole (..),
     GenPackage (..),
     PackagePair (..),
@@ -154,6 +157,24 @@ instance Validity PackageName
 instance HasCodec PackageName where
   codec = named "PackageName" (dimapCodec PackageName packageNameText codec)
 
+-- | A component's own name, as the cabal file spells it: @lib@ for a library,
+-- and the declared name for a sub-library, executable, test suite or benchmark.
+--
+-- What makes a module identifiable. A module name does not: every @main-is@
+-- component has a module called @Main@, so a package with an executable and a
+-- test suite has two of them, and a package with four test suites has four.
+-- They are different files with different contents, and keying anything on the
+-- module name alone lets one of them stand in for the others.
+newtype ComponentName = ComponentName {componentNameText :: Text}
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
+  deriving (FromJSON, ToJSON) via (Autodocodec ComponentName)
+
+instance Validity ComponentName
+
+instance HasCodec ComponentName where
+  codec = named "ComponentName" (dimapCodec ComponentName componentNameText codec)
+
 -- | The head type constructor, applied arguments dropped. Matching on the head
 -- answers "is this type tested at all" rather than "is this instantiation
 -- tested", which is the question the obligation engine wants.
@@ -252,15 +273,36 @@ wholeFileSpan rp =
 -- | Coarse and portable across the fact boundary. Deliberately no
 -- statement-level variant: a portable statement address would have to be an
 -- index path into a syntax tree, which breaks under editing.
+-- | Which module, in which component.
+--
+-- Both halves, because a module name is not an identity: every component with a
+-- @main-is@ has one called @Main@, so a suppression written against @main@ in
+-- one test suite would otherwise answer for a finding about @main@ in another.
+data ModuleRef = ModuleRef
+  { moduleRefComponent :: !ComponentName,
+    moduleRefModule :: !ModuleKey
+  }
+  deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ModuleRef)
+
+instance Validity ModuleRef
+
+instance HasCodec ModuleRef where
+  codec =
+    object "ModuleRef" $
+      ModuleRef
+        <$> requiredField "component" "the component that claims it" .= moduleRefComponent
+        <*> requiredField "module" "the module's own name" .= moduleRefModule
+
 data ScopeKey
-  = ScopeOfFile !ModuleKey
-  | ScopeOfDecl !ModuleKey !DeclName
+  = ScopeOfFile !ModuleRef
+  | ScopeOfDecl !ModuleRef !DeclName
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
 
 instance Validity ScopeKey
 
-scopeKeyModule :: ScopeKey -> ModuleKey
+scopeKeyModule :: ScopeKey -> ModuleRef
 scopeKeyModule = \case
   ScopeOfFile m -> m
   ScopeOfDecl m _ -> m
@@ -672,6 +714,14 @@ instance HasCodec TemplateHaskellUse where
             :| [(UsesQuasiQuotes, "quasiquotes"), (UsesSplices, "splices")]
         )
 
+-- | Which module this is, in which component, which is what a scope names.
+moduleContextRef :: ModuleContext -> ModuleRef
+moduleContextRef ctx =
+  ModuleRef
+    { moduleRefComponent = moduleContextComponentName ctx,
+      moduleRefModule = moduleContextModule ctx
+    }
+
 -- | Everything the parser saw about one module.
 --
 -- Never serialised, and that is the point: a rule that reads one runs in the
@@ -682,6 +732,9 @@ data ModuleContext = ModuleContext
   { moduleContextModule :: !ModuleKey,
     moduleContextPath :: !RelPath,
     moduleContextComponent :: !ComponentKind,
+    -- | Which component, by name, so that two modules GHC both calls Main are
+    -- two modules here as well.
+    moduleContextComponentName :: !ComponentName,
     moduleContextExtensions :: !(Set Text),
     -- | Source order, and that order is data rather than incidental.
     moduleContextDecls :: ![DeclFact],

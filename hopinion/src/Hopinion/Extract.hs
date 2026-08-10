@@ -33,13 +33,15 @@ import Hopinion.Parse
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
-    extractInputComponent :: !ComponentKind
+    extractInputComponent :: !ComponentKind,
+    extractInputComponentName :: !ComponentName
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
 extractModuleContext input parsed =
   let rp = extractInputRelPath input
       mk = extractInputModule input
+      ref = ModuleRef {moduleRefComponent = extractInputComponentName input, moduleRefModule = mk}
       decls = concatMap (declFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed)))
       ctx =
         mkCommentContext
@@ -49,14 +51,15 @@ extractModuleContext input parsed =
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)
       attached = attachComments ctx (parsedModuleComments parsed)
-      (annotations, annotationProblems) = annotationsOf mk attached
+      (annotations, annotationProblems) = annotationsOf ref attached
    in ModuleContext
         { moduleContextModule = mk,
           moduleContextPath = rp,
           moduleContextComponent = extractInputComponent input,
+          moduleContextComponentName = extractInputComponentName input,
           moduleContextExtensions = parsedModuleExtensions parsed,
           moduleContextDecls = decls,
-          moduleContextInstances = concatMap (instanceFactsOf rp mk) (hsmodDecls (unLoc (parsedModuleAst parsed))),
+          moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
           moduleContextComments = attached,
           moduleContextAnnotations = annotations,
           moduleContextAnnotationProblems = annotationProblems,
@@ -81,6 +84,7 @@ emptyModuleContext input =
     { moduleContextModule = extractInputModule input,
       moduleContextPath = extractInputRelPath input,
       moduleContextComponent = extractInputComponent input,
+      moduleContextComponentName = extractInputComponentName input,
       moduleContextExtensions = S.empty,
       moduleContextDecls = [],
       moduleContextInstances = [],
@@ -160,8 +164,8 @@ dataOrNewtype defn = case dd_cons defn of
 dropWildCard :: LHsSigWcType GhcPs -> LHsSigType GhcPs
 dropWildCard = hswc_body
 
-instanceFactsOf :: RelPath -> ModuleKey -> LHsDecl GhcPs -> [InstanceFact]
-instanceFactsOf rp mk ldecl =
+instanceFactsOf :: RelPath -> ModuleRef -> LHsDecl GhcPs -> [InstanceFact]
+instanceFactsOf rp ref ldecl =
   let sp = spanOfLocated rp ldecl
    in case unLoc ldecl of
         InstD _ (ClsInstD _ ci) -> case sigTypeHead (cid_poly_ty ci) of
@@ -171,7 +175,7 @@ instanceFactsOf rp mk ldecl =
                   instanceFactType = th,
                   instanceFactOrigin = OriginInstanceDecl,
                   instanceFactSpan = sp,
-                  instanceFactScope = ScopeOfDecl mk (instanceDeclName cls th)
+                  instanceFactScope = ScopeOfDecl ref (instanceDeclName cls th)
                 }
             ]
           Nothing -> []
@@ -182,13 +186,13 @@ instanceFactsOf rp mk ldecl =
                   instanceFactType = th,
                   instanceFactOrigin = standaloneOrigin (deriv_strategy dd),
                   instanceFactSpan = sp,
-                  instanceFactScope = ScopeOfDecl mk (instanceDeclName cls th)
+                  instanceFactScope = ScopeOfDecl ref (instanceDeclName cls th)
                 }
             ]
           Nothing -> []
         TyClD _ DataDecl {tcdLName = n, tcdDataDefn = defn} ->
           let subject = TypeHead (rdrText (unLoc n))
-              scope = ScopeOfDecl mk (DeclName (rdrText (unLoc n)))
+              scope = ScopeOfDecl ref (DeclName (rdrText (unLoc n)))
            in [ InstanceFact
                   { instanceFactClass = cls,
                     -- The instance head type is the enclosing declaration. The

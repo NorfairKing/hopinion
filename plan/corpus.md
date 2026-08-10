@@ -272,6 +272,22 @@ positive evidence comes from the two other places bootstrap.md named: its own
 fixture pair, and sydtest, where all 7 findings are distinct modules of
 `sydtest-mutation-runtime`, a package with no gen package to hold them.
 
+## What the corpus does not exercise
+
+Worth writing down, because a number that does not move is easy to read as a
+number that cannot.
+
+**Eighteen of the corpus's packages have more than one component with a
+`main-is`**, and four of them are in `nix-ci-cache-gen` alone. Every one of those
+components has a module called `Main`, so before modules were identified by
+their component as well as their name, one of them stood in for the others:
+their facts overwrote each other and a suppression in one answered for a finding
+in another. Fixing it moved no number here, because no `Main` in the corpus
+carries an obligation or a suppression. The two-test-suite case under
+`test_resources/Rule/TestGenValidSpecPerGenValid` is what catches it instead, and
+it is a false positive of the flagship rule when it goes wrong: a
+`genValidSpec @B` written in the second test suite, reported as missing.
+
 ## A third repository: centjes
 
 `~/src/centjes` was added to `scripts/corpus-run.sh` after the bootstrap. It is

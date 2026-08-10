@@ -38,6 +38,8 @@ import qualified Distribution.PackageDescription as Cabal
 import Distribution.PackageDescription.Configuration (flattenPackageDescription)
 import Distribution.PackageDescription.Parsec (parseGenericPackageDescription, runParseResult)
 import Distribution.Types.Library (Library (..))
+import Distribution.Types.LibraryName (LibraryName (..))
+import Distribution.Types.UnqualComponentName (unUnqualComponentName)
 import Distribution.Utils.Path (getSymbolicPath)
 import Hopinion.Facts
 import qualified Language.Haskell.Extension as CabalExt
@@ -110,6 +112,10 @@ data ModuleSource
 
 data ComponentModel = ComponentModel
   { componentModelKind :: !ComponentKind,
+    -- | What the cabal file calls this component, which is what tells two of
+    -- them apart when their kinds and their module names are the same. A
+    -- package with four test suites has four modules called @Main@.
+    componentModelName :: !ComponentName,
     componentModelDefaultExtensions :: ![Text],
     componentModelModules :: ![ModuleModel],
     -- | What the cabal file says the component contains, which is what the
@@ -204,16 +210,31 @@ readPackageModel root cabalFile = do
 componentsOf :: PackageDescription -> [DeclaredComponent]
 componentsOf pd =
   concat
-    [ [DeclaredComponent ComponentLib (libBuildInfo l) (libraryModules l) Nothing | Just l <- [library pd]],
-      [DeclaredComponent ComponentLib (libBuildInfo l) (libraryModules l) Nothing | l <- subLibraries pd],
-      [ DeclaredComponent ComponentApp (buildInfo e) (otherModules (buildInfo e)) (Just (modulePath e))
+    [ [ DeclaredComponent ComponentLib (nameOfLibrary l) (libBuildInfo l) (libraryModules l) Nothing
+      | Just l <- [library pd]
+      ],
+      [ DeclaredComponent ComponentLib (nameOfLibrary l) (libBuildInfo l) (libraryModules l) Nothing
+      | l <- subLibraries pd
+      ],
+      [ DeclaredComponent
+          ComponentApp
+          (unqualName (exeName e))
+          (buildInfo e)
+          (otherModules (buildInfo e))
+          (Just (modulePath e))
       | e <- executables pd
       ],
-      [ DeclaredComponent ComponentTest (testBuildInfo t) (otherModules (testBuildInfo t)) (mainOfTest t)
+      [ DeclaredComponent
+          ComponentTest
+          (unqualName (testName t))
+          (testBuildInfo t)
+          (otherModules (testBuildInfo t))
+          (mainOfTest t)
       | t <- testSuites pd
       ],
       [ DeclaredComponent
           ComponentBench
+          (unqualName (Cabal.benchmarkName b))
           (Cabal.benchmarkBuildInfo b)
           (otherModules (Cabal.benchmarkBuildInfo b))
           (mainOfBenchmark b)
@@ -222,6 +243,13 @@ componentsOf pd =
     ]
   where
     libraryModules l = exposedModules l ++ otherModules (libBuildInfo l)
+
+    -- The main library has no name of its own, and every other component does.
+    nameOfLibrary l = case libName l of
+      LMainLibName -> ComponentName "lib"
+      LSubLibName n -> unqualName n
+
+    unqualName = ComponentName . T.pack . unUnqualComponentName
 
     mainOfTest t = case testInterface t of
       Cabal.TestSuiteExeV10 _ p -> Just p
@@ -233,6 +261,7 @@ componentsOf pd =
 
 data DeclaredComponent = DeclaredComponent
   { declaredKind :: !ComponentKind,
+    declaredName :: !ComponentName,
     declaredBuildInfo :: !BuildInfo,
     declaredModules :: ![CabalModule.ModuleName],
     declaredMainIs :: !(Maybe FilePath)
@@ -249,6 +278,7 @@ componentOf root dir declared = do
   pure
     ComponentModel
       { componentModelKind = kind,
+        componentModelName = declaredName declared,
         componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
         componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
         componentModelDeclaredModules =
