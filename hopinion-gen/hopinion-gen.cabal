@@ -73,6 +73,8 @@ extra-source-files:
     test_resources/Comment/24-above-a-multiline-block-comment.hs.golden.json
     test_resources/Comment/25-section-on-its-own-line-in-export-list.hs
     test_resources/Comment/25-section-on-its-own-line-in-export-list.hs.golden.json
+    test_resources/Comment/26-block-comment-above-a-statement.hs
+    test_resources/Comment/26-block-comment-above-a-statement.hs.golden.json
     test_resources/Example/clean/lonely/lonely.cabal
     test_resources/Example/clean/lonely/src/Lonely.hs
     test_resources/Example/clean/thing-gen/src/Thing/Gen.hs

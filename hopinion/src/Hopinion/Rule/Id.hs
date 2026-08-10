@@ -45,13 +45,20 @@ allRuleIds = [minBound .. maxBound]
 
 -- | PascalCase, and no colon, so that a suppression can grow a second
 -- colon-separated field later without the id ever being where the ambiguity
--- lands. The text is the constructor's own name, which keeps the closed enum
--- visible at every site that names a rule.
+-- lands.
+--
+-- The text is the constructor's own name, which keeps the closed enum visible
+-- at every site that names a rule, so it is the constructor's own name rather
+-- than a table repeating it. A table would be a hundred and twenty-five lines
+-- whose only job is to stay identical to the line above them, and the first one
+-- to drift would rename an id that people have written into their suppressions.
+--
+-- This is the one place the derived 'Show' is load-bearing rather than
+-- diagnostic. Renaming a constructor renames the id, deliberately: the id is
+-- what a suppression names, so the rename is a change to a published name and
+-- the self-weeding reports every suppression left behind.
 ruleIdText :: RuleId -> Text
-ruleIdText = \case
-  CommentBareTodo -> "CommentBareTodo"
-  HsGenValidInGenPackage -> "HsGenValidInGenPackage"
-  TestGenValidSpecPerGenValid -> "TestGenValidSpecPerGenValid"
+ruleIdText = T.pack . show
 
 parseRuleId :: Text -> Maybe RuleId
 parseRuleId t = lookup t [(ruleIdText r, r) | r <- allRuleIds]

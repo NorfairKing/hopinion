@@ -57,6 +57,12 @@ spec = do
     entries <- listDirectory resourceDir
     sort entries `shouldBe` sort (map (T.unpack . ruleIdText) allRuleIds)
 
+  -- An id is what a suppression names, so it has to survive being written down
+  -- and read back. Both directions, since a rule whose text no longer parses
+  -- would take every suppression naming it with it.
+  it "reads every rule id back from the text it is written as" $
+    traverse (parseRuleId . ruleIdText) allRuleIds `shouldBe` Just allRuleIds
+
   mapM_ ruleSpec allRuleIds
 
 ruleSpec :: RuleId -> Spec

@@ -39,6 +39,13 @@ indentation and no blank source line intervenes. A `--` line with no text stays
 inside the block, since the corpus has 1,352 of them and they are paragraph
 breaks rather than terminators.
 
+Which lines are comment-only comes from the comment spans and never from what a
+line's text starts with. The continuation lines of a block comment start with
+neither dashes nor a brace, so a textual test reads them as code, and every
+comment above one loses its subject. The one place that got this wrong was the
+statement span, which stopped climbing at the bottom line of a block comment and
+left the statement starting below its own comment.
+
 A suppression is the one exception, in both directions: its marker starts a
 block, and an empty `--` line ends one. That is what gives a suppression's
 reason a terminator, and it is what keeps a comment written under a suppression

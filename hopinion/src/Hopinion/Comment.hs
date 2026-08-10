@@ -407,13 +407,14 @@ statementSpanAt ctx d l =
     -- is about. Without this an annotation written above a statement could not
     -- suppress a finding about the comment above the annotation, which is
     -- exactly where such a comment sits.
+    --
+    -- Which lines are comment comes from the spans rather than from what the
+    -- text starts with. The continuation lines of a block comment start with
+    -- neither dashes nor a brace, so reading the text stopped the climb at the
+    -- bottom line of every block comment and left the statement span starting
+    -- below its own comment.
     firstLine = climb l
-    climb n = case lineAt ctx (n - 1) of
-      Just line | isCommentOnly line -> climb (n - 1)
-      _ -> n
-    isCommentOnly line =
-      let s = T.strip line
-       in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
+    climb n = if S.member (n - 1) (commentContextCommentOnly ctx) then climb (n - 1) else n
 
 indentOf :: CommentContext -> Int -> Int
 indentOf ctx l = maybe 0 (T.length . T.takeWhile (== ' ')) (lineAt ctx l)
