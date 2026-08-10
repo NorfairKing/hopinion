@@ -33,6 +33,17 @@ library
       Paths_hopinion
   hs-source-dirs:
       src
+  default-extensions:
+      DataKinds
+      DerivingStrategies
+      FlexibleInstances
+      GADTs
+      GeneralizedNewtypeDeriving
+      MultiParamTypeClasses
+      StandaloneDeriving
+      TypeFamilies
+      TypeOperators
+      UndecidableInstances
   build-depends:
       Cabal-syntax
     , aeson

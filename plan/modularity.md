@@ -193,6 +193,15 @@ before the second rule of that family, never before the first.** A combinator
 written speculatively for one rule is a guess; written for the second, it is
 factored from two real cases.
 
+Those numbers count the rule. What the first two rules that own a table showed
+is that a rule pays for its file as well: fourteen `LANGUAGE` pragmas apiece,
+every one of them for what persistent's quasi-quoter generates, which over
+eighty rules is a thousand lines of pragma against a budget of twelve lines of
+rule. They are `default-extensions` on the library now, and a rule module starts
+at one or two. `TemplateHaskell` and `QuasiQuotes` are deliberately not among
+them: they change how a file is parsed, and a module that generates code should
+say so at the top of itself.
+
 ## Zero test code per rule
 
 The other half of "per-rule code is tiny" is that the test suite must not grow
