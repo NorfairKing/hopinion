@@ -20,4 +20,7 @@ library
     , containers
     , ghc
     , text
+    , validity
+    , validity-containers
+    , validity-text
   default-language: Haskell2010

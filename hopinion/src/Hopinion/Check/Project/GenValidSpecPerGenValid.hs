@@ -4,6 +4,7 @@
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE GADTs #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
@@ -22,11 +23,13 @@ module Hopinion.Check.Project.GenValidSpecPerGenValid
   )
 where
 
+import qualified Data.Map as M
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist
 import Database.Persist.TH
+import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -76,7 +79,6 @@ ObligationTemplateHaskell
     component ComponentKind
     file RelPath
     use TemplateHaskellUse
-    mentionsClass GeneratedMention
     Primary package module
     deriving Show Eq
 |]
@@ -126,13 +128,7 @@ carry pkg ctx = do
               obligationTemplateHaskellModule = name,
               obligationTemplateHaskellComponent = component,
               obligationTemplateHaskellFile = moduleContextPath ctx,
-              obligationTemplateHaskellUse = use,
-              -- Asked here rather than at the join, because this is the only
-              -- place the compiler's answer about this module is in hand. What
-              -- crosses the fact boundary is the verdict, which is three
-              -- constructors, and not the thousands of names behind it.
-              obligationTemplateHaskellMentionsClass =
-                generatedMentionOf obligationClass (moduleContextCompiledNames ctx)
+              obligationTemplateHaskellUse = use
             }
   case moduleContextTemplateHaskell ctx of
     NoTemplateHaskell -> pure ()
@@ -175,11 +171,11 @@ carry pkg ctx = do
       ScopeOfDecl _ d -> d
       ScopeOfFile _ -> DeclName ""
 
-findings :: Query CheckResult
-findings = do
+findings :: CompiledModules -> Query CheckResult
+findings compiled = do
   names <- packageNames
   pairs <- packagePairs
-  mconcat <$> traverse (perPackage pairs) names
+  mconcat <$> traverse (perPackage compiled pairs) names
 
 -- | Template Haskell threatens completeness, not truth, and the two sides of
 -- the join are threatened differently.
@@ -192,8 +188,8 @@ findings = do
 -- anywhere in the gen package's test suite, and generated code in that test
 -- suite can make the call. So an obligation left unmet in a test suite that
 -- splices is downgraded to an abstention rather than reported.
-perPackage :: [PackagePair] -> PackageName -> Query CheckResult
-perPackage pairs pkg = do
+perPackage :: CompiledModules -> [PackagePair] -> PackageName -> Query CheckResult
+perPackage compiled pairs pkg = do
   generating <- templateHaskellModulesOf pkg ComponentLib
   made <-
     map entityVal
@@ -205,7 +201,7 @@ perPackage pairs pkg = do
         mconcat
           [ abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s))
           | s <- generating,
-            couldGenerateAnInstance s
+            couldGenerateAnInstance (M.lookup (obligationTemplateHaskellModule s) compiled)
           ]
   rest <- case testHome pairs pkg role of
     -- The obligation would fire at every instance in a package with nowhere to
@@ -231,15 +227,20 @@ perPackage pairs pkg = do
 -- | Whether this module's generated code could hold an instance of the class,
 -- which is the whole of what the abstention claims.
 --
--- The compiler's answer discharges it when there is one. A name that occurs
--- nowhere in the compiled module was generated nowhere in it, so a module whose
--- splices never mention the class is a module whose instances are all written
+-- The compiler's answer discharges it when there is one. A name occurring
+-- nowhere in a compiled module was generated nowhere in it, so a module that
+-- never mentions the class is a module whose instances of it are all written
 -- down, and reading it needs no abstention at all.
-couldGenerateAnInstance :: ObligationTemplateHaskell -> Bool
-couldGenerateAnInstance s = case obligationTemplateHaskellMentionsClass s of
-  GeneratedMentionUnread -> True
-  GeneratedMentionPossible -> True
-  GeneratedMentionImpossible -> False
+--
+-- The reverse does not follow. The name set is flat, so the class may be there
+-- because a constraint or a hand-written instance mentions it, and presence
+-- decides nothing. That asymmetry is the reason this is worth asking: an
+-- abstention is a claim of ignorance, and ignorance is discharged by a
+-- negative.
+couldGenerateAnInstance :: Maybe CompiledModule -> Bool
+couldGenerateAnInstance = \case
+  Nothing -> True
+  Just c -> S.member obligationClass (compiledModuleNames c)
 
 -- | Every module of one component that uses Template Haskell at all, which is
 -- what threatens the set of instances the component declares: a quasiquote

@@ -1,6 +1,7 @@
+{-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
--- | Every name the compiler saw in a module, read out of its @.hie@ file.
+-- | What the compiler wrote down about a module, read out of its @.hie@ file.
 --
 -- Its own package because @.hie@ is read by the @ghc@ library at the version
 -- that wrote it, and hopinion parses with @ghc-lib-parser@. Both expose modules
@@ -23,6 +24,10 @@ import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import Data.Validity
+import Data.Validity.Containers ()
+import Data.Validity.Text ()
+import GHC.Generics (Generic)
 import GHC.Iface.Ext.Binary (hie_file_result, readHieFile)
 import GHC.Iface.Ext.Types
   ( HieAST (..),
@@ -37,26 +42,32 @@ import GHC.Types.Name.Cache (initNameCache)
 import GHC.Types.Name.Occurrence (occNameString)
 import GHC.Unit.Module (moduleName, moduleNameString)
 
--- | One module as the compiler saw it: its name, and every name occurring
--- anywhere in it, generated code included.
+-- | One module as the compiler saw it.
 --
 -- Names and not declarations, because a @.hie@ file keeps no shape for
--- generated code. A splice's whole expansion arrives as one leaf node carrying
+-- generated code: a splice's whole expansion arrives as one leaf node carrying
 -- the union of every annotation and every name it produced, so which class went
 -- with which type is not recoverable from it. What a name set does answer, and
--- answer soundly, is the negative: a name that occurs nowhere in the compiled
+-- answer soundly, is the negative: a name occurring nowhere in the compiled
 -- module was generated nowhere in it either.
+--
+-- This is the seam where more of the file arrives. A @.hie@ file also holds the
+-- type of every node and the span of every occurrence, which is what the rules
+-- that no parser can reach will need. Nothing reads those yet, so nothing
+-- carries them yet.
 data CompiledModule = CompiledModule
   { compiledModuleName :: !Text,
     compiledModuleNames :: !(Set Text)
   }
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
+
+instance Validity CompiledModule
 
 -- | Read one @.hie@ file, or say why it could not be read.
 --
 -- A file written by another compiler is the expected failure, and it is
--- reported rather than thrown: the caller's answer to it is to abstain, which
--- is what it would have done with no file at all.
+-- reported rather than thrown: the caller's answer to it is to know nothing
+-- about the module, which is what it knows with no file at all.
 readCompiledModule :: FilePath -> IO (Either Text CompiledModule)
 readCompiledModule path = do
   result <- try $ do
@@ -69,7 +80,7 @@ readCompiledModule path = do
             }
     -- Forced here so that a file this compiler cannot read fails inside the
     -- catch rather than later, where the answer would be an exception in the
-    -- middle of a run instead of an abstention.
+    -- middle of a run instead of a rule knowing nothing.
     _ <- evaluate (S.size (compiledModuleNames compiled))
     pure compiled
   pure $ case result of

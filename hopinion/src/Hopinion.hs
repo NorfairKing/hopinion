@@ -46,9 +46,9 @@ hopinion = do
       report <- runPackageCommand (HieDirectories hieDirs) absRoot absDir out
       _ <- emit settings [absRoot] out report
       pure ()
-    DispatchProject packageDirs expected sources out -> do
+    DispatchProject packageDirs expected sources out hieDirs -> do
       roots <- traverse absolutise sources
-      report <- runProjectCommand packageDirs expected out
+      report <- runProjectCommand (HieDirectories hieDirs) packageDirs expected out
       _ <- emit settings roots out report
       pure ()
     DispatchModule file extensions component dump -> do

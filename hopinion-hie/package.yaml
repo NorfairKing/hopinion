@@ -10,3 +10,6 @@ library:
   - containers
   - ghc
   - text
+  - validity
+  - validity-containers
+  - validity-text

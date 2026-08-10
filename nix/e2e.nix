@@ -172,7 +172,7 @@ cleanChecks // {
       statsInto = file: hieDirs: ''
         ${hopinion}/bin/hopinion project \
           --package ${facts hieDirs} \
-          --source ${name}=${src} \
+          --source ${name}=${src} ${lib.concatMapStringsSep " " (d: "--hie-directory ${d}") hieDirs} \
           --expect-packages ${name} \
           --out ${file}-out \
           --stats 2>/dev/null > ${file}

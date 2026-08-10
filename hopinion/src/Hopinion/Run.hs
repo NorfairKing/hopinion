@@ -78,11 +78,15 @@ runCheck hieDirs root =
   withPackages root $ \models ->
     withMemoryStore storeMigrations $ do
       writeMeta
-      moduleReports <- traverse (writePackage hieDirs root) models
+      written <- traverse (writePackage hieDirs root) models
+      -- Read once, when each module was read, and handed to each phase at that
+      -- phase's own scope. The split path reads them again in the project
+      -- process, because there the modules are all it has.
+      let compiledOf pkg = M.findWithDefault M.empty pkg (M.fromList (zip (map packageModelName models) (map snd written)))
       names <- packageNames
-      packageReports <- traverse runPackagePhase names
-      projectReport <- projectReportFor names
-      pure (mconcat moduleReports <> mconcat packageReports <> projectReport)
+      packageReports <- traverse (\n -> runPackagePhase n (compiledOf n)) names
+      projectReport <- projectReportFor names (M.unions (map snd written))
+      pure (mconcat (map fst written) <> mconcat packageReports <> projectReport)
 
 runPackageCommand :: HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
 runPackageCommand hieDirs root dir mOut = do
@@ -94,15 +98,15 @@ runPackageCommand hieDirs root dir mOut = do
       traverse_ (createDirectoryIfMissing True) mOut
       withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
         writeMeta
-        moduleReport <- writePackage hieDirs root pm
-        packageReport <- runPackagePhase (packageModelName pm)
+        (moduleReport, compiled) <- writePackage hieDirs root pm
+        packageReport <- runPackagePhase (packageModelName pm) compiled
         pure (moduleReport <> packageReport)
 
 -- | The project phase takes what the package phase produced, both halves of it:
 -- the store to make more findings out of, and the findings already made, which
 -- it unions in rather than deriving again.
-runProjectCommand :: [FilePath] -> [Text] -> Maybe FilePath -> IO RunReport
-runProjectCommand packageDirs expectedNames mOut = do
+runProjectCommand :: HieDirectories -> [FilePath] -> [Text] -> Maybe FilePath -> IO RunReport
+runProjectCommand hieDirs packageDirs expectedNames mOut = do
   earlier <- traverse readReportFrom packageDirs
   case sequence earlier of
     Left err -> pure (failedReport err)
@@ -111,13 +115,18 @@ runProjectCommand packageDirs expectedNames mOut = do
       withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
         writeMeta
         mapM_ (mergeStore . (</> factsFile)) packageDirs
-        projectReport <- projectReportFor (map PackageName expectedNames)
+        -- This process never saw the source, so the modules to look up come
+        -- from the merged facts. That is also what keeps this path and the
+        -- one-process path asking about the same set.
+        outcomes <- storedOutcomes
+        compiled <- liftIO (compiledModulesFor hieDirs [mk | (_, mk, _) <- outcomes])
+        projectReport <- projectReportFor (map PackageName expectedNames) compiled
         pure (mconcat (map fst reports) <> projectReport)
 
-projectReportFor :: [PackageName] -> Query RunReport
-projectReportFor expected = case NE.nonEmpty (nub (sort expected)) of
+projectReportFor :: [PackageName] -> CompiledModules -> Query RunReport
+projectReportFor expected compiled = case NE.nonEmpty (nub (sort expected)) of
   Nothing -> pure (failedReport "The project layer was given no packages to expect.")
-  Just neExpected -> runProjectPhase neExpected
+  Just neExpected -> runProjectPhase neExpected compiled
 
 -- | One module, for an editor or for debugging the parser. The context comes
 -- from flags rather than from a cabal file, so this command never needs to
@@ -153,7 +162,7 @@ factsForSource rp extensions component src = do
             -- The module command is given a file and no build, so there is
             -- nothing to look up and nothing that asks: every rule it runs is a
             -- module rule.
-            extractInputCompiledNames = CompiledNamesUnread
+            extractInputCompiled = Nothing
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
@@ -248,16 +257,14 @@ withPackages root act = do
     Left err -> pure (failedReport err)
     Right models -> act models
 
--- | One package, read once: the module phase over every module in it, then the
--- package phase over what those modules carried.
---
--- Facts and findings come out together, because they are made together. The
--- module phase turns most of what it sees straight into findings, and what is
--- left is what some other rule asked to carry.
 -- | One package, read once: the module phase over every module in it, writing
 -- what the later phases need into the store and returning what the module rules
 -- already found.
-writePackage :: HieDirectories -> SourceRoot -> PackageModel -> Query RunReport
+--
+-- What a build said about this package's modules comes back with it, because
+-- each module read its own on the way past and the package phase is about to
+-- want all of them.
+writePackage :: HieDirectories -> SourceRoot -> PackageModel -> Query (RunReport, CompiledModules)
 writePackage hieDirs root pm = do
   contexts <- liftIO (concat <$> traverse (componentContexts hieDirs root) (packageModelComponents pm))
   stray <- liftIO (strayAnnotationsIn root pm)
@@ -267,7 +274,10 @@ writePackage hieDirs root pm = do
     (packageModelCabal pm)
     (concatMap componentModelDeclaredModules (packageModelComponents pm))
   mapM_ writeContext contexts
-  pure (mconcat (map runModuleLayer contexts) <> complaintsReport mempty {complaintsProblems = stray})
+  pure
+    ( mconcat (map runModuleLayer contexts) <> complaintsReport mempty {complaintsProblems = stray},
+      M.fromList [(moduleContextModule ctx, c) | ctx <- contexts, Just c <- [moduleContextCompiled ctx]]
+    )
   where
     pkg = packageModelName pm
 
@@ -291,7 +301,7 @@ moduleContextFor hieDirs _ cm mm = do
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm,
-            extractInputCompiledNames = CompiledNamesUnread
+            extractInputCompiled = Nothing
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -307,14 +317,12 @@ moduleContextFor hieDirs _ cm mm = do
       parseHaskellModule input >>= \case
         Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
         Right parsed -> do
-          -- Only a module that generates code has anything to learn from the
-          -- compiler, and reading a .hie file per module of a repository would
-          -- cost more than the whole run does.
-          compiled <- case parsedModuleTemplateHaskell parsed of
-            NoTemplateHaskell -> pure CompiledNamesUnread
-            UsesQuasiQuotes -> compiledNamesFor hieDirs (moduleModelKey mm)
-            UsesSplices -> compiledNamesFor hieDirs (moduleModelKey mm)
-          pure (extractModuleContext extractInput {extractInputCompiledNames = compiled} parsed)
+          -- Every module, not only the ones that generate code. Which questions
+          -- are worth asking of a compiled module is the rule's business, and
+          -- reading only what one rule happens to want today is how the next
+          -- rule finds the material missing.
+          compiled <- M.lookup (moduleModelKey mm) <$> compiledModulesFor hieDirs [moduleModelKey mm]
+          pure (extractModuleContext extractInput {extractInputCompiled = compiled} parsed)
 
 -- | Lenient decoding, because a byte sequence this tool cannot decode is not
 -- the same problem as a module that does not parse, and conflating them would
@@ -451,23 +459,23 @@ runModuleLayer mf =
             ]
         }
 
--- | The package phase: every package rule, over what the modules carried for it.
--- | The package phase: every package rule, over what the modules wrote for it.
-runPackagePhase :: PackageName -> Query RunReport
-runPackagePhase pkg = do
+-- | The package phase: every package rule, over what the modules wrote for it,
+-- and over what a build said about this package's modules.
+runPackagePhase :: PackageName -> CompiledModules -> Query RunReport
+runPackagePhase pkg compiled = do
   results <- traverse perRule (rulesAtLevel LevelPackage)
   annotations <- annotationsOfPackage pkg
   pure (layerReport LevelPackage (mconcat results) annotations)
   where
     perRule r = case ruleImpl r of
-      PackageRule c -> packageCheckFindings c pkg
+      PackageRule c -> packageCheckFindings c pkg compiled
       ModuleRule _ -> pure noResult
       ProjectRule _ -> pure noResult
 
 -- | The project phase: every project rule, over what every module in every
--- package wrote for it.
-runProjectPhase :: NonEmpty PackageName -> Query RunReport
-runProjectPhase expected = do
+-- package wrote for it, and over what a build said about all of them.
+runProjectPhase :: NonEmpty PackageName -> CompiledModules -> Query RunReport
+runProjectPhase expected compiled = do
   problems <- storeProblems expected
   case problems of
     (err : _) -> pure (failedReport err)
@@ -476,7 +484,7 @@ runProjectPhase expected = do
       layerReport LevelProject (mconcat results) <$> storedAnnotations
   where
     perRule r = case ruleImpl r of
-      ProjectRule c -> projectCheckFindings c
+      ProjectRule c -> projectCheckFindings c compiled
       ModuleRule _ -> pure noResult
       PackageRule _ -> pure noResult
 

@@ -92,6 +92,38 @@ constraint or a helper rather than an instance head, so its absence is
 conclusive and its presence is not. Absence is the common case: persistent
 generates `PersistEntity`, and nothing in the corpus generates `GenValid`.
 
+## What a rule is handed
+
+Nothing about this is specific to Template Haskell, and the plumbing takes no
+view on what a compiled module is good for. Every rule is handed what a build
+said, at the scope its level already has:
+
+| Level | Sees |
+|---|---|
+| module | its own module's, on the context it already gets |
+| package | every module of that package's |
+| project | every module of every package's |
+
+A rule decides for itself what that is worth, which is why the abstention above
+is the rule's own reasoning and not a fact computed on its behalf. The first
+version of this did compute one, a three-valued "could this module have
+generated the class", carried in the rule's own table; it went away the moment
+the material itself was available where the rule concludes.
+
+A module missing from what a rule is handed is one nothing was read for, which
+is what a run given no directories looks like for every module at once. That is
+not the same as a module the compiler saw nothing in, and a rule that treats the
+two alike concludes something from a build that never happened.
+
+The reading is per module and eager, so it costs what it costs: about four
+milliseconds a module, measured over hopinion's own, which is a fifth of the
+whole run for a repository this size. Only a run given directories pays it. The
+layered path pays it twice, once in each package derivation and once in the
+project derivation, because the project process never saw the source and has to
+look the modules up again from the facts.
+
+## What the obligation rule does with it
+
 The rule therefore reads, per module that generates code:
 
 | | Then |
@@ -100,7 +132,8 @@ The rule therefore reads, per module that generates code:
 | The class name is absent from the module's names | do not abstain, and read its visible instances as usual |
 | The class name is present | abstain |
 
-The question is asked of the whole module rather than of the splice's own node,
+Which is a question about a class, asked by the rule that cares about that
+class. The question is asked of the whole module rather than of the splice's own node,
 which loses a little and buys a lot. It loses the module that both generates
 code and writes an instance of the class out by hand: the class is named there
 either way, so it keeps its abstention. It buys not needing to know how GHC
@@ -109,10 +142,6 @@ not uniform: a declaration splice's expansion arrives under the source origin
 with a generated sibling at the same span, and an expression splice's arrives
 under the source origin with no generated marker at all. Nothing here depends on
 either.
-
-The verdict is computed where the compiler's answer is in hand, which is the
-module phase, and only the verdict crosses into the fact store. Three
-constructors, not the two thousand names behind them.
 
 **The met side is not done this way yet.** The same shape applies to the gen
 package's test suite, and it can be sharper there, since it knows the type it is

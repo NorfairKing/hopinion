@@ -160,7 +160,7 @@ splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
     Left err -> expectationFailure (T.unpack err)
     Right models -> do
       names <- mapM (writeOne tmp root) models
-      throughFiles <- runProjectCommand [tmp </> T.unpack n | n <- names] names Nothing
+      throughFiles <- runProjectCommand noHieDirectories [tmp </> T.unpack n | n <- names] names Nothing
       complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
       -- Every finding, not only the project ones: the project phase unions in
       -- what the package phase already found, so the two paths agree or they

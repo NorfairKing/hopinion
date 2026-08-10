@@ -18,6 +18,7 @@ module Hopinion.Check.Package.GenValidInGenPackage (rule, GeneratorFact (..)) wh
 
 import Database.Persist
 import Database.Persist.TH
+import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -92,8 +93,11 @@ carry pkg ctx =
 
 -- | A gen package is where generators belong, so it is the one package this
 -- says nothing about.
-findings :: PackageName -> Query CheckResult
-findings pkg = do
+--
+-- Nothing here asks the compiler anything: an instance in the wrong package is
+-- one that is written down, and where it is written is the whole rule.
+findings :: PackageName -> CompiledModules -> Query CheckResult
+findings pkg _ = do
   role <- packageRoleOf pkg
   case role of
     Just RoleGen -> pure noResult

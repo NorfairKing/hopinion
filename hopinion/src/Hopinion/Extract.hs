@@ -37,7 +37,7 @@ data ExtractInput = ExtractInput
     -- | What the compiler saw in this module, when a build supplied it. Read
     -- only for a module that generates code, since it is the only thing that
     -- asks.
-    extractInputCompiledNames :: !CompiledNames
+    extractInputCompiled :: !(Maybe CompiledModule)
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
@@ -66,7 +66,7 @@ extractModuleContext input parsed =
           moduleContextAnnotationProblems = annotationProblems,
           moduleContextTypeApps = parsedModuleTypeApps parsed,
           moduleContextTemplateHaskell = parsedModuleTemplateHaskell parsed,
-          moduleContextCompiledNames = extractInputCompiledNames input,
+          moduleContextCompiled = extractInputCompiled input,
           moduleContextOutcome = ParsedOk
         }
 
@@ -94,7 +94,7 @@ emptyModuleContext input =
       moduleContextAnnotationProblems = [],
       moduleContextTypeApps = [],
       moduleContextTemplateHaskell = NoTemplateHaskell,
-      moduleContextCompiledNames = CompiledNamesUnread,
+      moduleContextCompiled = Nothing,
       moduleContextOutcome = ParsedOk
     }
 

@@ -44,7 +44,7 @@ data RawSourceRoot = RawSourceRoot
 data Dispatch
   = DispatchCheck !RawSourceRoot ![FilePath]
   | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) ![FilePath]
-  | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath)
+  | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath) ![FilePath]
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
   | DispatchAnnotate !RawSourceRoot ![FilePath]
   | DispatchJudge ![FilePath]
@@ -167,6 +167,7 @@ parseProject = do
   -- the last argument, which is the shape hlint asks to be written with <$>
   -- and ApplicativeDo cannot express.
   reportOut <- parseReportOut
+  hieDirs <- parseHieDirectories
   packageDirs <-
     many
       ( setting
@@ -199,7 +200,7 @@ parseProject = do
             metavar "PREFIX=DIR"
           ]
       )
-  pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut)
+  pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut hieDirs)
 
 sourceRootOf :: String -> Maybe RawSourceRoot
 sourceRootOf s = case break (== '=') s of

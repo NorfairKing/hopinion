@@ -114,10 +114,15 @@ let
   #
   # The expected package list is passed explicitly, so a missing package is a
   # loud failure rather than a silently smaller check.
+  # The artifacts of every package, because a project rule sees every module and
+  # this process has none of the source the package runs read. Without them the
+  # project phase would answer a question the package phase answered differently,
+  # which is exactly the disagreement the split is asserted not to have.
   projectOutputFor = subjects: runCommand "hopinion-project" { } ''
     ${hopinion}/bin/hopinion project \
       ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor s}") subjects} \
       ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
+      ${lib.concatMapStringsSep " " (s: lib.concatMapStringsSep " " (d: "--hie-directory ${d}") (s.hieDirs or [ ])) subjects} \
       --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
       --out $out
   '';

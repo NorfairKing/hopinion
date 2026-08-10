@@ -40,6 +40,7 @@ import Data.Text (Text)
 import Data.Validity
 import Database.Persist.Sql (Migration, SqlPersistT)
 import GHC.Generics (Generic)
+import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule.Id
 
@@ -148,7 +149,11 @@ findingsResult fs = CheckResult {checkResultFindings = fs, checkResultAbstention
 -- no case to anything here.
 --
 -- The constructor is also the level. There is no separate field to disagree
--- with it.
+-- with it, and it is also the scope of what a build had to say: a module rule
+-- sees its own module's, a package rule its package's, a project rule every
+-- one. The envelope hands over the material and takes no view on what any of it
+-- means, so a rule that cares about generated code decides for itself what to
+-- make of it rather than being told by a fact computed on its behalf.
 data RuleImpl
   = ModuleRule !ModuleCheck
   | PackageRule !PackageCheck
@@ -164,13 +169,13 @@ newtype ModuleCheck = ModuleCheck
 data PackageCheck = PackageCheck
   { packageCheckMigration :: Migration,
     packageCheckCarry :: PackageName -> ModuleContext -> Carry,
-    packageCheckFindings :: PackageName -> Query CheckResult
+    packageCheckFindings :: PackageName -> CompiledModules -> Query CheckResult
   }
 
 data ProjectCheck = ProjectCheck
   { projectCheckMigration :: Migration,
     projectCheckCarry :: PackageName -> ModuleContext -> Carry,
-    projectCheckFindings :: Query CheckResult
+    projectCheckFindings :: CompiledModules -> Query CheckResult
   }
 
 -- | Writing to the store, and reading from it. Named so that a rule's signature
