@@ -26,7 +26,13 @@ rule =
       ruleText =
         "A GenValid instance creates an obligation: genValidSpec @T must be called\
         \ in the test suite of that package's gen package.",
-      ruleImpl = ProjectRule codec obligationsIn check
+      ruleImpl =
+        ProjectRule
+          ProjectCheck
+            { projectCheckCodec = codec,
+              projectCheckCarry = obligationsIn,
+              projectCheckFindings = check
+            }
     }
 
 obligationClass :: Text

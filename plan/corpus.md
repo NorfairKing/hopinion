@@ -341,35 +341,45 @@ that module's own file, over and over. The redundancy is also a representable
 disagreement: nothing stops a span inside one module's facts from naming
 another module's file.
 
-**The unit of caching costs more to produce than the whole uncached job.**
+**The overhead is about four tenths of a second per derivation.**
 
 | | |
 |---|---|
-| `hopinion check` over all of nix-ci, one process | 4.1s |
-| One package's facts derivation, cold, for nix-ci-leader | 5.4s |
+| An empty derivation, built | 0.39s |
+| One package's output, built, for nix-ci-leader | 2.01s |
+| `hopinion check` over all of nix-ci, one process | 3.85s |
 
-nix-ci-leader is 248 of nix-ci's 789 modules, so about a third of the work. In
-one process that share costs a bit over a second. As a derivation it costs 5.4,
-and asking Nix whether a derivation is up to date is not free either.
+Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
+the derivation name so that every timed run is a real build. Without the first,
+the cache upload is counted as build time: the number first written here was
+5.4s for one package, and about three and a half seconds of that was uploading.
+Without the last, `nix build` quietly substitutes what a previous run uploaded
+and times a download.
 
-So at this size the split is all cost. That is not an argument that levels.md
-was wrong, because the argument there was about soundness and about scale: a
-hand-rolled cache can go stale and a Nix one cannot, and a corpus large enough
-for a full run to take a minute would be a different calculation. It is an
-argument that the size where the trade pays has not been reached, and that the
-tool is carrying a serialisation format, a version stamp, a completeness
-assertion, a source mapping and a split-agreement property for a job that takes
-four seconds to do outright.
+nix-ci-leader is 248 of nix-ci's 789 modules, so about a third of the work: 1.6s
+of build after the 0.4s floor, against a bit over a second for that share in one
+process. Nix costs roughly 0.4s per derivation to ask, and nix-ci has 23
+packages, so a cold layered run pays about nine seconds of overhead for a job
+that takes under four seconds outright.
 
-Three things could follow, and which one is a decision rather than a
-measurement:
+So the split pays only when one package changes and the rest stay cached, and
+even then Nix charges to ask. That is not an argument that levels.md was wrong,
+because the argument there was about soundness and about scale: a hand-rolled
+cache can go stale and a Nix one cannot, and a corpus large enough for a full
+run to take a minute would be a different calculation. It is an argument that
+the size where the trade pays has not been reached.
 
-1. **Drop the fact boundary.** One derivation per repository running `check`.
-   Everything the boundary needs stops existing.
-2. **Keep it and slim it.** Hoisting the path off spans inside a module removes
-   about a quarter, and makes a span that names the wrong file unrepresentable.
-3. **Keep it as it is**, on the bet that the corpus grows and the 80 remaining
-   rules make a full run much slower than four seconds.
+The size half of this is settled: each rule owning what it carries took the
+largest package's facts from 2,205 KB to 75 KB, so the boundary is no longer
+expensive to cross. What is left is the overhead, and two things could follow:
+
+1. **Drop the fact boundary**, and run one derivation per repository. The
+   overhead goes with it, and so does everything the boundary needs.
+2. **Keep it**, on the bet that the corpus grows and the 80 remaining rules make
+   a full run much slower than four seconds, at which point 0.4s per package to
+   skip unchanged work is cheap.
+
+Which one is a decision rather than a measurement.
 
 ## False positive rate
 

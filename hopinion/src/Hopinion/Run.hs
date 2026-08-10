@@ -456,12 +456,12 @@ runPackagePhase pf =
         <> mconcat (map failedReport failures)
   where
     perRule r = case ruleImpl r of
-      PackageRule c _ check ->
-        case traverse (decodeCarried c (ruleId r) (packageFactsName pf)) (packageFactsModules pf) of
+      PackageRule c ->
+        case traverse (decodeCarried (packageCheckCodec c) (ruleId r) (packageFactsName pf)) (packageFactsModules pf) of
           Left err -> (noResult, [err])
-          Right ms -> (check (packageViewOf pf ms), [])
+          Right ms -> (packageCheckFindings c (packageViewOf pf ms), [])
       ModuleRule _ -> (noResult, [])
-      ProjectRule {} -> (noResult, [])
+      ProjectRule _ -> (noResult, [])
 
 -- | The project phase: every project rule, over what every module in every
 -- package carried for it.
@@ -475,13 +475,17 @@ runProjectPhase expected factsList =
             <> mconcat (map failedReport failures)
   where
     perRule r = case ruleImpl r of
-      ProjectRule c _ check ->
-        case traverse (viewFor c (ruleId r)) factsList of
+      ProjectRule c ->
+        case traverse (viewFor (projectCheckCodec c) (ruleId r)) factsList of
           Left err -> (noResult, [err])
           Right pvs ->
-            (check ProjectView {projectViewPackages = pvs, projectViewPairs = pairsOf factsList}, [])
+            ( projectCheckFindings
+                c
+                ProjectView {projectViewPackages = pvs, projectViewPairs = pairsOf factsList},
+              []
+            )
       ModuleRule _ -> (noResult, [])
-      PackageRule {} -> (noResult, [])
+      PackageRule _ -> (noResult, [])
 
     viewFor c rid pf =
       packageViewOf pf <$> traverse (decodeCarried c rid (packageFactsName pf)) (packageFactsModules pf)
@@ -543,7 +547,7 @@ annotationsIn :: PackageFacts -> [AnnotationFact]
 annotationsIn = concatMap moduleFactsAnnotations . packageFactsModules
 
 moduleChecks :: [ModuleContext -> CheckResult]
-moduleChecks = [impl | r <- rulesAtLevel LevelModule, ModuleRule impl <- [ruleImpl r]]
+moduleChecks = [moduleCheckFindings c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
 
 -- | Each level judges exactly the annotations naming its own rules, which is
 -- what keeps unused-annotation detection sound without a global pass.

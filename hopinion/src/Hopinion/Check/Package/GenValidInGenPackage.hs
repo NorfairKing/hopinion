@@ -22,7 +22,13 @@ rule =
       ruleText =
         "A GenValid instance in a package's own library gets compiled into the\
         \ executable. Move it to the matching -gen package.",
-      ruleImpl = PackageRule codec generatorsIn check
+      ruleImpl =
+        PackageRule
+          PackageCheck
+            { packageCheckCodec = codec,
+              packageCheckCarry = generatorsIn,
+              packageCheckFindings = check
+            }
     }
 
 -- | What this rule needs from a module it cannot see again: the generators in

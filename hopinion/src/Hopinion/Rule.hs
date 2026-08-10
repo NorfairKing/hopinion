@@ -1,7 +1,6 @@
-{-# LANGUAGE DeriveFunctor #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
-{-# LANGUAGE GADTs #-}
+{-# LANGUAGE ExistentialQuantification #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -16,6 +15,9 @@ module Hopinion.Rule
     abstentionReasonText,
     Abstention (..),
     CheckResult (..),
+    ModuleCheck (..),
+    PackageCheck (..),
+    ProjectCheck (..),
     Carried (..),
     PackageView (..),
     ProjectView (..),
@@ -142,7 +144,7 @@ data Carried a = Carried
     carriedComponent :: !ComponentKind,
     carriedFacts :: !a
   }
-  deriving stock (Show, Eq, Functor)
+  deriving stock (Show, Eq)
 
 data PackageView a = PackageView
   { packageViewName :: !PackageName,
@@ -150,13 +152,13 @@ data PackageView a = PackageView
     packageViewCabal :: !RelPath,
     packageViewModules :: ![Carried a]
   }
-  deriving stock (Show, Eq, Functor)
+  deriving stock (Show, Eq)
 
 data ProjectView a = ProjectView
   { projectViewPackages :: ![PackageView a],
     projectViewPairs :: ![PackagePair]
   }
-  deriving stock (Show, Eq, Functor)
+  deriving stock (Show, Eq)
 
 -- | What a rule does, and where its findings come from.
 --
@@ -167,34 +169,49 @@ data ProjectView a = ProjectView
 --
 -- The constructor is also the level. There is no separate field to disagree
 -- with it.
-data RuleImpl where
-  ModuleRule ::
-    (ModuleContext -> CheckResult) ->
-    RuleImpl
-  PackageRule ::
-    JSONCodec carried ->
-    (ModuleContext -> carried) ->
-    (PackageView carried -> CheckResult) ->
-    RuleImpl
-  ProjectRule ::
-    JSONCodec carried ->
-    (ModuleContext -> carried) ->
-    (ProjectView carried -> CheckResult) ->
-    RuleImpl
+--
+-- The type a rule carries is existential rather than a parameter on 'Rule',
+-- because 'Hopinion.Rule.Registry.ruleFor' is total over a closed enum whose
+-- rules carry different things. Fixing it to an encoded value instead would
+-- hand every rule its own facts undecoded, and lose the one thing worth having
+-- here: within a constructor, what the extractor produced and what the check
+-- consumes are the same type, and neither the rule nor anything else can put
+-- them out of step.
+data RuleImpl
+  = ModuleRule !ModuleCheck
+  | forall carried. PackageRule !(PackageCheck carried)
+  | forall carried. ProjectRule !(ProjectCheck carried)
+
+-- | A rule that can only see one module at a time, and needs nothing else.
+newtype ModuleCheck = ModuleCheck
+  { moduleCheckFindings :: ModuleContext -> CheckResult
+  }
+
+data PackageCheck carried = PackageCheck
+  { packageCheckCodec :: JSONCodec carried,
+    packageCheckCarry :: ModuleContext -> carried,
+    packageCheckFindings :: PackageView carried -> CheckResult
+  }
+
+data ProjectCheck carried = ProjectCheck
+  { projectCheckCodec :: JSONCodec carried,
+    projectCheckCarry :: ModuleContext -> carried,
+    projectCheckFindings :: ProjectView carried -> CheckResult
+  }
 
 ruleLevel :: Rule -> Level
 ruleLevel r = case ruleImpl r of
   ModuleRule _ -> LevelModule
-  PackageRule {} -> LevelPackage
-  ProjectRule {} -> LevelProject
+  PackageRule _ -> LevelPackage
+  ProjectRule _ -> LevelProject
 
 -- | What this rule carries out of one module, encoded, or nothing when it
 -- carries nothing at all.
 carriedBy :: Rule -> ModuleContext -> Maybe JSON.Value
 carriedBy r ctx = case ruleImpl r of
   ModuleRule _ -> Nothing
-  PackageRule c extract _ -> Just (toJSONVia c (extract ctx))
-  ProjectRule c extract _ -> Just (toJSONVia c (extract ctx))
+  PackageRule c -> Just (toJSONVia (packageCheckCodec c) (packageCheckCarry c ctx))
+  ProjectRule c -> Just (toJSONVia (projectCheckCodec c) (projectCheckCarry c ctx))
 
 -- | Every rule owns its own metadata, so there is no central table of levels,
 -- classes or guide references to edit when a rule is added.
