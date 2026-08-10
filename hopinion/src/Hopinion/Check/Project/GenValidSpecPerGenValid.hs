@@ -20,7 +20,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist
 import Database.Persist.TH
-import Hopinion.Compiled (CompiledModules, compiledModuleOf)
+import Hopinion.Compiled (CompiledModules, couldGenerateMentionOf)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -46,11 +46,7 @@ ObligationMade
     module ModuleKey
     ordinal Int
     kind ComponentKind
-    file RelPath
-    startLine Int
-    startCol Int
-    endLine Int
-    endCol Int
+    span Span
     decl DeclName
     typeHead TypeHead
     Primary package component module ordinal
@@ -135,23 +131,18 @@ carry pkg ctx = do
     kind = moduleContextComponent ctx
 
     made (i, inst) =
-      let sp = instanceFactSpan inst
-       in repsert
-            (ObligationMadeKey pkg component name i)
-            ObligationMade
-              { obligationMadePackage = pkg,
-                obligationMadeComponent = component,
-                obligationMadeModule = name,
-                obligationMadeOrdinal = i,
-                obligationMadeKind = kind,
-                obligationMadeFile = spanFile sp,
-                obligationMadeStartLine = positionLine (spanStart sp),
-                obligationMadeStartCol = positionCol (spanStart sp),
-                obligationMadeEndLine = positionLine (spanEnd sp),
-                obligationMadeEndCol = positionCol (spanEnd sp),
-                obligationMadeDecl = declOf (instanceFactScope inst),
-                obligationMadeTypeHead = instanceFactType inst
-              }
+      repsert
+        (ObligationMadeKey pkg component name i)
+        ObligationMade
+          { obligationMadePackage = pkg,
+            obligationMadeComponent = component,
+            obligationMadeModule = name,
+            obligationMadeOrdinal = i,
+            obligationMadeKind = kind,
+            obligationMadeSpan = instanceFactSpan inst,
+            obligationMadeDecl = declOf (instanceFactScope inst),
+            obligationMadeTypeHead = instanceFactType inst
+          }
 
     met (i, th) =
       repsert
@@ -216,7 +207,7 @@ perPackage compiled pairs pkg = do
       pure $
         if null testSplicing
           then findingsResult (map findingFor unmet)
-          else mconcat [abstain AbstainedSplicingTestSuite (spanOf m) | m <- unmet]
+          else mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
   pure (generatingAbstentions <> rest)
 
 -- | Whether this module's generated code could hold an instance of the class,
@@ -236,11 +227,8 @@ perPackage compiled pairs pkg = do
 -- the modules that generate code are asked about, which is why a repository
 -- full of them is not a repository full of reads.
 couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query Bool
-couldGenerateAnInstance compiled s = do
-  found <- liftIO (compiledModuleOf (obligationTemplateHaskellModule s) compiled)
-  pure $ case found of
-    Nothing -> True
-    Just c -> S.member obligationClass (compiledModuleNames c)
+couldGenerateAnInstance compiled s =
+  liftIO (couldGenerateMentionOf obligationClass (obligationTemplateHaskellModule s) compiled)
 
 -- | Every module of one component that uses Template Haskell at all, which is
 -- what threatens the set of instances the component declares: a quasiquote
@@ -292,14 +280,6 @@ testHome pairs pkg role = case role of
     (g : _) -> g
     [] -> NoGenPackage
 
-spanOf :: ObligationMade -> Span
-spanOf m =
-  Span
-    { spanFile = obligationMadeFile m,
-      spanStart = Position {positionLine = obligationMadeStartLine m, positionCol = obligationMadeStartCol m},
-      spanEnd = Position {positionLine = obligationMadeEndLine m, positionCol = obligationMadeEndCol m}
-    }
-
 findingFor :: ObligationMade -> Finding
 findingFor m =
   Finding
@@ -311,7 +291,7 @@ findingFor m =
               moduleRefModule = obligationMadeModule m
             }
           (obligationMadeDecl m),
-      findingSpan = spanOf m,
+      findingSpan = obligationMadeSpan m,
       findingMessage =
         T.pack
           ( unwords

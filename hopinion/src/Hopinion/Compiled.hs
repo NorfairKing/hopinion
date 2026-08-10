@@ -12,11 +12,14 @@ module Hopinion.Compiled
     CompiledModules,
     compiledModulesFor,
     compiledModuleOf,
+    couldGenerateMentionOf,
   )
 where
 
 import Data.Map (Map)
 import qualified Data.Map as M
+import qualified Data.Set as S
+import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Deferred
 import Hopinion.Facts
@@ -71,6 +74,26 @@ compiledModulesFor dirs mks =
 -- | Asking, which is what reads the file, the first time anything asks.
 compiledModuleOf :: ModuleKey -> CompiledModules -> IO (Maybe CompiledModule)
 compiledModuleOf mk (CompiledModules m) = maybe (pure Nothing) demand (M.lookup mk m)
+
+-- | Whether code this module generates could mention a name.
+--
+-- What every rule that abstains for generated code actually wants to know, and
+-- there are six obligation rules coming that will all want it about a different
+-- class. The shape is forced by what a @.hie@ file keeps: a splice's expansion
+-- arrives flattened into a set of names, so the set over-approximates what was
+-- generated and a name may be in it because a constraint or a helper mentions
+-- it. Its absence is therefore conclusive and its presence is not, which is
+-- exactly the asymmetry an abstention needs: an abstention is a claim of
+-- ignorance, and ignorance is discharged by a negative.
+--
+-- Nothing known is not the same as nothing there, so a module no build spoke
+-- for could mention anything.
+couldGenerateMentionOf :: Text -> ModuleKey -> CompiledModules -> IO Bool
+couldGenerateMentionOf name mk compiled = do
+  found <- compiledModuleOf mk compiled
+  pure $ case found of
+    Nothing -> True
+    Just c -> S.member name (compiledModuleNames c)
 
 -- | Where a module's file is, by the layout @-hiedir@ writes: @A.B.C@ is
 -- @A\/B\/C.hie@ under one of the directories.

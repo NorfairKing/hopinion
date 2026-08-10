@@ -23,6 +23,8 @@ module Hopinion.Facts
     Position (..),
     Span (..),
     spanContains,
+    spanText,
+    parseSpan,
     wholeFileSpan,
     ModuleRef (..),
     ScopeKey (..),
@@ -73,6 +75,7 @@ import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Read as T
 import Data.Validity
 import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
@@ -221,7 +224,16 @@ data Position = Position
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec Position)
 
-instance Validity Position
+-- | Both are one-based, and saying so here is what keeps a position that means
+-- nothing from being representable. GHC counts from one, every renderer counts
+-- from one, and a line zero has never been anything but a mistake.
+instance Validity Position where
+  validate p =
+    mconcat
+      [ genericValidate p,
+        declare "the line is one-based" (positionLine p >= 1),
+        declare "the column is one-based" (positionCol p >= 1)
+      ]
 
 instance HasCodec Position where
   codec =
@@ -246,6 +258,59 @@ data Span = Span
   deriving (FromJSON, ToJSON) via (Autodocodec Span)
 
 instance Validity Span
+
+-- | A span in one column, as @startLine:startCol-endLine:endCol file@.
+--
+-- Every fact that points at code carries one, and the first two rules that did
+-- spread it over five columns and wrote the two conversions out by hand. One
+-- column is one column per rule instead of five, and no conversion at all.
+--
+-- The numbers come first so that the rest of the text is the path, whatever is
+-- in it. A path may hold a colon or a space; it may not hold a newline, and
+-- nothing here needs it to.
+spanText :: Span -> Text
+spanText sp =
+  T.concat
+    [ T.pack (show (positionLine (spanStart sp))),
+      ":",
+      T.pack (show (positionCol (spanStart sp))),
+      "-",
+      T.pack (show (positionLine (spanEnd sp))),
+      ":",
+      T.pack (show (positionCol (spanEnd sp))),
+      " ",
+      relPathText (spanFile sp)
+    ]
+
+parseSpan :: Text -> Maybe Span
+parseSpan t = do
+  let (positions, rest) = T.breakOn " " t
+  file <- parseRelPath (T.drop 1 rest)
+  (start, end) <- twoOf "-" positions
+  startPos <- position start
+  endPos <- position end
+  pure Span {spanFile = file, spanStart = startPos, spanEnd = endPos}
+  where
+    twoOf sep s = case T.splitOn sep s of
+      [a, b] -> Just (a, b)
+      _ -> Nothing
+
+    position s = do
+      (l, c) <- twoOf ":" s
+      Position <$> number l <*> number c
+
+    number s = case T.decimal s of
+      Right (n, "") -> Just n
+      _ -> Nothing
+
+instance PersistField Span where
+  toPersistValue = toPersistValue . spanText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a span") Right (parseSpan t)
+
+instance PersistFieldSql Span where
+  sqlType _ = SqlString
 
 instance HasCodec Span where
   codec =

@@ -30,11 +30,7 @@ GeneratorFact
     component ComponentName
     module ModuleKey
     kind ComponentKind
-    file RelPath
-    startLine Int
-    startCol Int
-    endLine Int
-    endCol Int
+    span Span
     decl DeclName
     Primary package component module
     deriving Show Eq
@@ -63,21 +59,16 @@ carry pkg ctx =
   case [i | i <- moduleContextInstances ctx, instanceFactClass i == "GenValid"] of
     [] -> pure ()
     (i : _) ->
-      let sp = instanceFactSpan i
-       in repsert
-            (GeneratorFactKey pkg (moduleContextComponentName ctx) (moduleContextModule ctx))
-            GeneratorFact
-              { generatorFactPackage = pkg,
-                generatorFactComponent = moduleContextComponentName ctx,
-                generatorFactModule = moduleContextModule ctx,
-                generatorFactKind = moduleContextComponent ctx,
-                generatorFactFile = spanFile sp,
-                generatorFactStartLine = positionLine (spanStart sp),
-                generatorFactStartCol = positionCol (spanStart sp),
-                generatorFactEndLine = positionLine (spanEnd sp),
-                generatorFactEndCol = positionCol (spanEnd sp),
-                generatorFactDecl = declOf (instanceFactScope i)
-              }
+      repsert
+        (GeneratorFactKey pkg (moduleContextComponentName ctx) (moduleContextModule ctx))
+        GeneratorFact
+          { generatorFactPackage = pkg,
+            generatorFactComponent = moduleContextComponentName ctx,
+            generatorFactModule = moduleContextModule ctx,
+            generatorFactKind = moduleContextComponent ctx,
+            generatorFactSpan = instanceFactSpan i,
+            generatorFactDecl = declOf (instanceFactScope i)
+          }
   where
     declOf sk = case sk of
       ScopeOfDecl _ d -> d
@@ -111,11 +102,6 @@ findingFor g =
               moduleRefModule = generatorFactModule g
             }
           (generatorFactDecl g),
-      findingSpan =
-        Span
-          { spanFile = generatorFactFile g,
-            spanStart = Position {positionLine = generatorFactStartLine g, positionCol = generatorFactStartCol g},
-            spanEnd = Position {positionLine = generatorFactEndLine g, positionCol = generatorFactEndCol g}
-          },
+      findingSpan = generatorFactSpan g,
       findingMessage = "A GenValid instance outside a -gen package."
     }

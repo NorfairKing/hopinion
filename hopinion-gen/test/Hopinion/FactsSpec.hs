@@ -63,6 +63,13 @@ spec = do
   describe "Span" $ do
     genValidSpec @Span
     jsonSpec @Span
+    -- Every fact that points at code stores its span in one column as text, so
+    -- this is the boundary the whole store crosses. A path may hold a colon or
+    -- a space, which is why the numbers are written first and the rest of the
+    -- text is the path.
+    it "roundtrips through the text a fact stores it as" $
+      forAllValid $ \sp ->
+        parseSpan (spanText sp) `shouldBe` Just sp
   describe "ModuleRef" $ do
     genValidSpec @ModuleRef
     jsonSpec @ModuleRef
