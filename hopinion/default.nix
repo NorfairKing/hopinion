@@ -1,7 +1,8 @@
 { mkDerivation, aeson, autodocodec, base, bytestring, Cabal-syntax
 , containers, diagnose, directory, filepath, ghc-lib-parser
-, ghc-lib-parser-ex, lib, opt-env-conf, path, path-io
-, prettyprinter, text, validity, validity-aeson
+, ghc-lib-parser-ex, http-api-data, lib, monad-logger, opt-env-conf
+, path, path-io, path-pieces, persistent, persistent-sqlite
+, prettyprinter, resourcet, text, validity, validity-aeson
 , validity-containers, validity-path, validity-text
 }:
 mkDerivation {
@@ -12,9 +13,10 @@ mkDerivation {
   isExecutable = true;
   libraryHaskellDepends = [
     aeson autodocodec base bytestring Cabal-syntax containers diagnose
-    directory filepath ghc-lib-parser ghc-lib-parser-ex opt-env-conf
-    path path-io prettyprinter text validity validity-aeson
-    validity-containers validity-path validity-text
+    directory filepath ghc-lib-parser ghc-lib-parser-ex http-api-data
+    monad-logger opt-env-conf path path-io path-pieces persistent
+    persistent-sqlite prettyprinter resourcet text validity
+    validity-aeson validity-containers validity-path validity-text
   ];
   executableHaskellDepends = [ base ];
   license = "unknown";

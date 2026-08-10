@@ -27,6 +27,7 @@ library
       Hopinion.Rule.Id
       Hopinion.Rule.Registry
       Hopinion.Run
+      Hopinion.Store
   other-modules:
       Paths_hopinion
   hs-source-dirs:
@@ -43,10 +44,16 @@ library
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
+    , http-api-data
+    , monad-logger
     , opt-env-conf
     , path
     , path-io
+    , path-pieces
+    , persistent
+    , persistent-sqlite
     , prettyprinter
+    , resourcet
     , text
     , validity
     , validity-aeson

@@ -16,6 +16,12 @@ library:
   - directory
   - filepath
   - path
+  - http-api-data
+  - path-pieces
+  - persistent
+  - persistent-sqlite
+  - monad-logger
+  - resourcet
   - path-io
   - ghc-lib-parser
   - ghc-lib-parser-ex

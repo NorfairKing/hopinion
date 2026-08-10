@@ -1,6 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
-{-# LANGUAGE ExistentialQuantification #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -18,11 +17,11 @@ module Hopinion.Rule
     ModuleCheck (..),
     PackageCheck (..),
     ProjectCheck (..),
-    Carried (..),
-    PackageView (..),
-    ProjectView (..),
+    Carry,
+    Query,
     ruleLevel,
-    carriedBy,
+    ruleMigrations,
+    carryOf,
     noResult,
     findingsResult,
     Rule (..),
@@ -33,11 +32,13 @@ module Hopinion.Rule
 where
 
 import Autodocodec
+import Control.Monad.Logger (NoLoggingT)
+import Control.Monad.Trans.Resource (ResourceT)
 import Data.Aeson (FromJSON, ToJSON)
-import qualified Data.Aeson as JSON
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Data.Validity
+import Database.Persist.Sql (Migration, SqlPersistT)
 import GHC.Generics (Generic)
 import Hopinion.Facts
 import Hopinion.Rule.Id
@@ -136,68 +137,44 @@ noResult = CheckResult {checkResultFindings = [], checkResultAbstentions = []}
 findingsResult :: [Finding] -> CheckResult
 findingsResult fs = CheckResult {checkResultFindings = fs, checkResultAbstentions = []}
 
--- | One module's carried facts, with enough envelope around them to say where
--- they came from.
-data Carried a = Carried
-  { carriedModule :: !ModuleKey,
-    carriedPath :: !RelPath,
-    carriedComponent :: !ComponentKind,
-    carriedFacts :: !a
-  }
-  deriving stock (Show, Eq)
-
-data PackageView a = PackageView
-  { packageViewName :: !PackageName,
-    packageViewRole :: !PackageRole,
-    packageViewCabal :: !RelPath,
-    packageViewModules :: ![Carried a]
-  }
-  deriving stock (Show, Eq)
-
-data ProjectView a = ProjectView
-  { projectViewPackages :: ![PackageView a],
-    projectViewPairs :: ![PackagePair]
-  }
-  deriving stock (Show, Eq)
-
 -- | What a rule does, and where its findings come from.
 --
--- Every rule owns the type of what it carries across the boundary, the codec
--- for it, and how to get it out of a module. A rule that needs nothing from
--- other modules carries nothing, which is why a fact that becomes a finding
--- straight away never reaches a file.
+-- A rule above the module level owns a table: the migration that creates it,
+-- what it writes into it out of one module, and the query it answers with. The
+-- envelope never learns what is in that table, which is why adding a rule adds
+-- no case to anything here.
 --
 -- The constructor is also the level. There is no separate field to disagree
 -- with it.
---
--- The type a rule carries is existential rather than a parameter on 'Rule',
--- because 'Hopinion.Rule.Registry.ruleFor' is total over a closed enum whose
--- rules carry different things. Fixing it to an encoded value instead would
--- hand every rule its own facts undecoded, and lose the one thing worth having
--- here: within a constructor, what the extractor produced and what the check
--- consumes are the same type, and neither the rule nor anything else can put
--- them out of step.
 data RuleImpl
   = ModuleRule !ModuleCheck
-  | forall carried. PackageRule !(PackageCheck carried)
-  | forall carried. ProjectRule !(ProjectCheck carried)
+  | PackageRule !PackageCheck
+  | ProjectRule !ProjectCheck
 
--- | A rule that can only see one module at a time, and needs nothing else.
+-- | A rule that can only see one module at a time, and needs nothing else. It
+-- carries nothing, because everything it reads has become a finding by the
+-- time the module phase returns.
 newtype ModuleCheck = ModuleCheck
   { moduleCheckFindings :: ModuleContext -> CheckResult
   }
 
-data PackageCheck carried = PackageCheck
-  { packageCheckCodec :: JSONCodec carried,
-    packageCheckCarry :: ModuleContext -> carried,
-    packageCheckFindings :: PackageView carried -> CheckResult
+data PackageCheck = PackageCheck
+  { packageCheckMigration :: Migration,
+    packageCheckCarry :: PackageName -> ModuleContext -> Carry,
+    packageCheckFindings :: PackageName -> Query CheckResult
   }
 
-data ProjectCheck carried = ProjectCheck
-  { projectCheckCodec :: JSONCodec carried,
-    projectCheckCarry :: ModuleContext -> carried,
-    projectCheckFindings :: ProjectView carried -> CheckResult
+data ProjectCheck = ProjectCheck
+  { projectCheckMigration :: Migration,
+    projectCheckCarry :: PackageName -> ModuleContext -> Carry,
+    projectCheckFindings :: Query CheckResult
   }
+
+-- | Writing to the store, and reading from it. Named so that a rule's signature
+-- says which of the two it is doing without naming a backend.
+type Carry = SqlPersistT (NoLoggingT (ResourceT IO)) ()
+
+type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 
 ruleLevel :: Rule -> Level
 ruleLevel r = case ruleImpl r of
@@ -205,13 +182,24 @@ ruleLevel r = case ruleImpl r of
   PackageRule _ -> LevelPackage
   ProjectRule _ -> LevelProject
 
--- | What this rule carries out of one module, encoded, or nothing when it
--- carries nothing at all.
-carriedBy :: Rule -> ModuleContext -> Maybe JSON.Value
-carriedBy r ctx = case ruleImpl r of
-  ModuleRule _ -> Nothing
-  PackageRule c -> Just (toJSONVia (packageCheckCodec c) (packageCheckCarry c ctx))
-  ProjectRule c -> Just (toJSONVia (projectCheckCodec c) (projectCheckCarry c ctx))
+-- | Every table a rule brought, so that a store is created with room for all of
+-- them whether or not anything writes one.
+ruleMigrations :: [Rule] -> [Migration]
+ruleMigrations rules =
+  [ m
+  | r <- rules,
+    m <- case ruleImpl r of
+      ModuleRule _ -> []
+      PackageRule c -> [packageCheckMigration c]
+      ProjectRule c -> [projectCheckMigration c]
+  ]
+
+-- | What this rule writes out of one module, or nothing when it writes nothing.
+carryOf :: Rule -> PackageName -> ModuleContext -> Carry
+carryOf r pkg ctx = case ruleImpl r of
+  ModuleRule _ -> pure ()
+  PackageRule c -> packageCheckCarry c pkg ctx
+  ProjectRule c -> projectCheckCarry c pkg ctx
 
 -- | Every rule owns its own metadata, so there is no central table of levels,
 -- classes or guide references to edit when a rule is added.

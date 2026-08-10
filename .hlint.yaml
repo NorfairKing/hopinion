@@ -20,9 +20,16 @@
         # For path's mkRelFile, which is how a path literal is checked at
         # compile time rather than parsed at runtime and hoped about.
         - TemplateHaskell
-        # Each rule owns the type of what it carries, which makes RuleImpl a
-        # sum of products with one existential per constructor.
-        - ExistentialQuantification
+        # persistent generates its entities with these, so the fact store and
+        # every rule that brings a table needs them.
+        - GADTs
+        - StandaloneDeriving
+        - DataKinds
+        - QuasiQuotes
+        - TypeFamilies
+        - UndecidableInstances
+        - MultiParamTypeClasses
+        - FlexibleInstances
 
 # Partial functions are banned by default. Every one of these throws on an
 # input the type permits, which is the class of bug the standards exist to

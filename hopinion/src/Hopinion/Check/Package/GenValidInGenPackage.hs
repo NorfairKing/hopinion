@@ -1,17 +1,52 @@
+{-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE GADTs #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UndecidableInstances #-}
 
 -- | [check:ref GenValidInGenPackage]
-module Hopinion.Check.Package.GenValidInGenPackage (rule, Generators (..)) where
+module Hopinion.Check.Package.GenValidInGenPackage (rule, GeneratorFact (..)) where
 
-import Autodocodec
-import Data.Aeson (FromJSON, ToJSON)
-import Data.Validity (Validity)
-import GHC.Generics (Generic)
+import Database.Persist
+import Database.Persist.TH
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
+import Hopinion.Store
+
+-- | This rule's table, defined here because this rule is the only thing that
+-- writes it and the only thing that reads it.
+--
+-- One generator per module, which is all this reports on: the fix is to move
+-- the module's generators rather than each instance separately, so a second row
+-- would be a row nothing looks at. Keying on the module is what says so. It is
+-- also what lets two packages' stores be combined by copying, since no two
+-- packages can produce the same key.
+share
+  [mkPersist sqlSettings, mkMigrate "generatorMigration"]
+  [persistLowerCase|
+GeneratorFact
+    package PackageName
+    module ModuleKey
+    component ComponentKind
+    file RelPath
+    startLine Int
+    startCol Int
+    endLine Int
+    endCol Int
+    decl DeclName
+    Primary package module
+    deriving Show Eq
+|]
 
 rule :: Rule
 rule =
@@ -25,52 +60,60 @@ rule =
       ruleImpl =
         PackageRule
           PackageCheck
-            { packageCheckCodec = codec,
-              packageCheckCarry = generatorsIn,
-              packageCheckFindings = check
+            { packageCheckMigration = generatorMigration,
+              packageCheckCarry = carry,
+              packageCheckFindings = findings
             }
     }
 
--- | What this rule needs from a module it cannot see again: the generators in
--- it, and nothing else.
---
--- One is enough. The fix is to move the module's generators rather than each
--- instance separately, so the rule reports once per module and carrying the
--- rest would be carrying what nobody reads.
-newtype Generators = Generators {generatorsFirst :: Maybe InstanceFact}
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Generators)
-
-instance Validity Generators
-
-instance HasCodec Generators where
-  codec =
-    object "Generators" $
-      Generators
-        <$> optionalField "first" "the first generator in the module, if it has one" .= generatorsFirst
-
-generatorsIn :: ModuleContext -> Generators
-generatorsIn ctx =
-  Generators
-    ( case [i | i <- moduleContextInstances ctx, instanceFactClass i == "GenValid"] of
-        (i : _) -> Just i
-        [] -> Nothing
-    )
+carry :: PackageName -> ModuleContext -> Carry
+carry pkg ctx =
+  case [i | i <- moduleContextInstances ctx, instanceFactClass i == "GenValid"] of
+    [] -> pure ()
+    (i : _) ->
+      let sp = instanceFactSpan i
+       in repsert
+            (GeneratorFactKey pkg (moduleContextModule ctx))
+            GeneratorFact
+              { generatorFactPackage = pkg,
+                generatorFactModule = moduleContextModule ctx,
+                generatorFactComponent = moduleContextComponent ctx,
+                generatorFactFile = spanFile sp,
+                generatorFactStartLine = positionLine (spanStart sp),
+                generatorFactStartCol = positionCol (spanStart sp),
+                generatorFactEndLine = positionLine (spanEnd sp),
+                generatorFactEndCol = positionCol (spanEnd sp),
+                generatorFactDecl = declOf (instanceFactScope i)
+              }
+  where
+    declOf sk = case sk of
+      ScopeOfDecl _ d -> d
+      ScopeOfFile _ -> DeclName ""
 
 -- | A gen package is where generators belong, so it is the one package this
 -- says nothing about.
-check :: PackageView Generators -> CheckResult
-check view
-  | packageViewRole view == RoleGen = noResult
-  | otherwise =
-      findingsResult
-        [ Finding
-            { findingRule = HsGenValidInGenPackage,
-              findingScope = instanceFactScope i,
-              findingSpan = instanceFactSpan i,
-              findingMessage = "A GenValid instance outside a -gen package."
-            }
-        | m <- packageViewModules view,
-          carriedComponent m == ComponentLib,
-          Just i <- [generatorsFirst (carriedFacts m)]
-        ]
+findings :: PackageName -> Query CheckResult
+findings pkg = do
+  role <- packageRoleOf pkg
+  case role of
+    Just RoleGen -> pure noResult
+    _ -> do
+      rows <-
+        selectList
+          [GeneratorFactPackage ==. pkg, GeneratorFactComponent ==. ComponentLib]
+          [Asc GeneratorFactModule]
+      pure (findingsResult (map (findingFor . entityVal) rows))
+
+findingFor :: GeneratorFact -> Finding
+findingFor g =
+  Finding
+    { findingRule = HsGenValidInGenPackage,
+      findingScope = ScopeOfDecl (generatorFactModule g) (generatorFactDecl g),
+      findingSpan =
+        Span
+          { spanFile = generatorFactFile g,
+            spanStart = Position {positionLine = generatorFactStartLine g, positionCol = generatorFactStartCol g},
+            spanEnd = Position {positionLine = generatorFactEndLine g, positionCol = generatorFactEndCol g}
+          },
+      findingMessage = "A GenValid instance outside a -gen package."
+    }

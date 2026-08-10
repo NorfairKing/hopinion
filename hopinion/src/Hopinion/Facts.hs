@@ -1,5 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -44,6 +45,9 @@ module Hopinion.Facts
     TypeAppFact (..),
     TemplateHaskellUse (..),
     ModuleContext (..),
+    EncodedFact (..),
+    encodeFact,
+    decodeFact,
     ModuleFacts (..),
     PackageRole (..),
     PackageFacts (..),
@@ -53,26 +57,38 @@ module Hopinion.Facts
     currentFormatVersion,
     ToolVersion (..),
     currentToolVersion,
+    componentKindText,
+    parseComponentKind,
+    packageRoleText,
+    parsePackageRole,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import qualified Data.Aeson as JSON
+import qualified Data.Aeson.Types as JSON
+import Data.Bifunctor (first)
+import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Map.Strict (Map)
 import qualified Data.Map.Strict as M
 import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Data.Validity
 import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
 import Data.Validity.Path ()
 import Data.Validity.Text ()
+import Database.Persist (PersistField (..), PersistValue (..))
+import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
 import Hopinion.Rule.Id
 import Path (File, Path, Rel, parseRelFile, toFilePath)
+import Web.HttpApiData (FromHttpApiData, ToHttpApiData)
+import Web.PathPieces (PathPiece)
 
 -- | A file, always inside the repository under analysis, never absolute and
 -- never a directory.
@@ -93,6 +109,18 @@ relPathText = T.pack . toFilePath . relPathFile
 parseRelPath :: Text -> Maybe RelPath
 parseRelPath t = RelPath <$> parseRelFile (T.unpack t)
 
+-- A path is stored as the text it renders to, and read back through the same
+-- parser every other path goes through, so a row that is not a relative file
+-- path fails at the boundary rather than inside a rule.
+instance PersistField RelPath where
+  toPersistValue = toPersistValue . relPathText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a repository-relative file path") Right (parseRelPath t)
+
+instance PersistFieldSql RelPath where
+  sqlType _ = SqlString
+
 instance HasCodec RelPath where
   codec =
     named "RelPath" $
@@ -102,7 +130,8 @@ instance HasCodec RelPath where
         codec
 
 newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
   deriving (FromJSON, ToJSON) via (Autodocodec ModuleKey)
 
 instance Validity ModuleKey
@@ -111,7 +140,8 @@ instance HasCodec ModuleKey where
   codec = named "ModuleKey" (dimapCodec ModuleKey moduleKeyText codec)
 
 newtype DeclName = DeclName {declNameText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
   deriving (FromJSON, ToJSON) via (Autodocodec DeclName)
 
 instance Validity DeclName
@@ -120,7 +150,8 @@ instance HasCodec DeclName where
   codec = named "DeclName" (dimapCodec DeclName declNameText codec)
 
 newtype PackageName = PackageName {packageNameText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
   deriving (FromJSON, ToJSON) via (Autodocodec PackageName)
 
 instance Validity PackageName
@@ -132,7 +163,8 @@ instance HasCodec PackageName where
 -- answers "is this type tested at all" rather than "is this instantiation
 -- tested", which is the question the obligation engine wants.
 newtype TypeHead = TypeHead {typeHeadText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
   deriving (FromJSON, ToJSON) via (Autodocodec TypeHead)
 
 instance Validity TypeHead
@@ -697,6 +729,27 @@ instance HasCodec ToolVersion where
 currentToolVersion :: ToolVersion
 currentToolVersion = ToolVersion "0.0.0"
 
+-- | One rule's facts, encoded.
+--
+-- The envelope carries these without knowing what is in them, and the rule that
+-- wrote one is the only thing that reads it. That is what keeps the fact type
+-- out of the envelope: a rule owns its own, and nothing between the two ends
+-- has to name it.
+newtype EncodedFact = EncodedFact {encodedFactValue :: JSON.Value}
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec EncodedFact)
+
+instance Validity EncodedFact
+
+instance HasCodec EncodedFact where
+  codec = named "EncodedFact" (dimapCodec EncodedFact encodedFactValue valueCodec)
+
+encodeFact :: (HasCodec a) => a -> EncodedFact
+encodeFact = EncodedFact . toJSONViaCodec
+
+decodeFact :: (HasCodec a) => EncodedFact -> Either Text a
+decodeFact (EncodedFact v) = first T.pack (JSON.parseEither parseJSONViaCodec v)
+
 -- | What one module is to a rule that can see more than one module.
 --
 -- The envelope is fixed: which module, where, and which component. What is
@@ -712,9 +765,8 @@ data ModuleFacts = ModuleFacts
     -- | Also the envelope's, because judging a suppression is not a rule's job:
     -- every level judges the ones naming its own rules.
     moduleFactsAnnotations :: ![AnnotationFact],
-    -- | One entry per rule that carries anything, encoded through the codec
-    -- that rule defines.
-    moduleFactsCarried :: !(Map RuleId JSON.Value)
+    -- | One entry per rule that carries anything, encoded by that rule.
+    moduleFactsCarried :: !(Map RuleId EncodedFact)
   }
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ModuleFacts)
@@ -779,3 +831,66 @@ data PackagePair = PackagePair
   deriving stock (Show, Eq, Generic)
 
 instance Validity PackagePair
+
+-- | The enum-shaped envelope types go to the database as the spelling they
+-- already have, rather than through Show and Read, so a stored row stays
+-- readable and a renamed constructor cannot silently change what was written.
+instance PersistField ComponentKind where
+  toPersistValue = toPersistValue . componentKindText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a component kind") Right (parseComponentKind t)
+
+instance PersistFieldSql ComponentKind where
+  sqlType _ = SqlString
+
+instance PersistField PackageRole where
+  toPersistValue = toPersistValue . packageRoleText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a package role") Right (parsePackageRole t)
+
+instance PersistFieldSql PackageRole where
+  sqlType _ = SqlString
+
+-- | Both of these have a shape rather than a spelling, and nothing queries into
+-- one, so they are stored whole through the codec they already carry.
+instance PersistField ParseOutcome where
+  toPersistValue = toPersistValue . TE.decodeUtf8 . LB.toStrict . JSON.encode . toJSONViaCodec
+  fromPersistValue = fromPersistValueViaCodec
+
+instance PersistFieldSql ParseOutcome where
+  sqlType _ = SqlString
+
+instance PersistField AnnotationFact where
+  toPersistValue = toPersistValue . TE.decodeUtf8 . LB.toStrict . JSON.encode . toJSONViaCodec
+  fromPersistValue = fromPersistValueViaCodec
+
+instance PersistFieldSql AnnotationFact where
+  sqlType _ = SqlString
+
+fromPersistValueViaCodec :: (HasCodec a) => PersistValue -> Either Text a
+fromPersistValueViaCodec v = do
+  t <- fromPersistValue v
+  case JSON.eitherDecode (LB.fromStrict (TE.encodeUtf8 t)) of
+    Left err -> Left (T.pack err)
+    Right value -> first T.pack (JSON.parseEither parseJSONViaCodec value)
+
+componentKindText :: ComponentKind -> Text
+componentKindText = \case
+  ComponentLib -> "lib"
+  ComponentApp -> "app"
+  ComponentTest -> "test"
+  ComponentBench -> "bench"
+
+parseComponentKind :: Text -> Maybe ComponentKind
+parseComponentKind t =
+  lookup t [(componentKindText k, k) | k <- [ComponentLib, ComponentApp, ComponentTest, ComponentBench]]
+
+packageRoleText :: PackageRole -> Text
+packageRoleText = \case
+  RoleMain -> "main"
+  RoleGen -> "gen"
+
+parsePackageRole :: Text -> Maybe PackageRole
+parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [RoleMain, RoleGen]]
