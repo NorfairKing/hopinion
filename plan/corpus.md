@@ -318,8 +318,20 @@ being cheap." Measured, on the current tool:
 | nix-ci-worker | 267 KB | 182 KB | 1.46 |
 | nix-ci-cache | 379 KB | 265 KB | 1.42 |
 
-Facts are larger than the source they summarise, everywhere. The threshold is
-not approached, it is passed.
+Facts were larger than the source they summarise, everywhere. That was measured
+before each rule owned what it carries. Now that a fact a module rule turns
+straight into a finding never reaches a file:
+
+| Package | Facts before | Facts after | Ratio to source |
+|---|---|---|---|
+| nix-ci-common | 510 KB | 9 KB | 0.03 |
+| nix-ci-leader | 2,205 KB | 75 KB | 0.04 |
+| nix-ci-worker | 267 KB | 4 KB | 0.02 |
+| nix-ci-cache | 379 KB | 10 KB | 0.03 |
+
+Twenty-nine times smaller on the largest package, and the answer to the
+threshold question is no longer close. The rest of this section is the
+measurement that led there, kept because the timing half of it still stands.
 
 **Half of a fact file is spans, and a quarter of it is one path.**
 nix-ci-leader's facts hold 8,345 spans taking 1,083 KB, 49 percent of the file.

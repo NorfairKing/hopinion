@@ -6,6 +6,8 @@ module Hopinion.FactsSpec (spec) where
 import Data.Char (isAlphaNum, isUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
+import Hopinion.Check.Package.GenValidInGenPackage (Generators)
+import Hopinion.Check.Project.GenValidSpecPerGenValid (Obligations)
 import Hopinion.Facts
 import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Id
@@ -114,6 +116,12 @@ spec = do
   describe "ModuleFacts" $ do
     genValidSpec @ModuleFacts
     jsonSpec @ModuleFacts
+  describe "Generators" $ do
+    genValidSpec @Generators
+    jsonSpec @Generators
+  describe "Obligations" $ do
+    genValidSpec @Obligations
+    jsonSpec @Obligations
   describe "PackageRole" $ do
     genValidSpec @PackageRole
     jsonSpec @PackageRole

@@ -5,11 +5,14 @@
 module Hopinion.Facts.Gen () where
 
 import Data.GenValidity
+import Data.GenValidity.Aeson ()
 import Data.GenValidity.Containers ()
 import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)
+import Hopinion.Check.Package.GenValidInGenPackage (Generators)
+import Hopinion.Check.Project.GenValidSpecPerGenValid (Obligations)
 import Hopinion.Comment (RawComment)
 import Hopinion.Facts
 import Hopinion.Report (Complaints, RunReport, RunStats)
@@ -84,6 +87,10 @@ instance GenValid TypeAppFact
 instance GenValid TemplateHaskellUse
 
 instance GenValid ModuleFacts
+
+instance GenValid Generators
+
+instance GenValid Obligations
 
 instance GenValid PackageRole
 

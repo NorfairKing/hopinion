@@ -57,8 +57,8 @@ let
 
   # Built, not judged, so it exists to be read even though the project it
   # describes is dirty. This is the property the split is for.
-  dirtyPackageReport = builders.packageReport examples.dirty "thing";
-  dirtyProjectReport = builders.projectReport examples.dirty dirtyPackages;
+  dirtyPackageReport = builders.packageOutput examples.dirty "thing";
+  dirtyProjectReport = builders.projectOutput examples.dirty dirtyPackages;
 
   judgeOf = reports:
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
@@ -129,9 +129,9 @@ cleanChecks // {
       supplied = lib.filter (n: n != "lonely") dirtyPackages;
       withheld = runCommand "e2e-withheld-facts-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--facts ${builders.factsFor examples.dirty n}") supplied} \
+          ${lib.concatMapStringsSep " " (n: "--package ${builders.packageOutput examples.dirty n}") supplied} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
-          --report-out $out
+          --out $out
       '';
     in
     expectOutputContains "e2e-withheld-facts-fail"
@@ -142,7 +142,7 @@ cleanChecks // {
   e2e-no-packages-is-judged-failing =
     let
       empty = runCommand "e2e-no-packages-report" { } ''
-        ${hopinion}/bin/hopinion project --expect-packages "" --report-out $out
+        ${hopinion}/bin/hopinion project --expect-packages "" --out $out
       '';
     in
     expectFailure "e2e-no-packages-is-judged-failing" (judgeOf [ empty ]);
@@ -154,9 +154,9 @@ cleanChecks // {
     let
       misdirected = runCommand "e2e-wrong-source-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--facts ${builders.factsFor examples.dirty n}") dirtyPackages} \
+          ${lib.concatMapStringsSep " " (n: "--package ${builders.packageOutput examples.dirty n}") dirtyPackages} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
-          --report-out $out
+          --out $out
       '';
     in
     expectOutputContains "e2e-wrong-source-mapping-is-a-complaint"

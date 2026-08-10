@@ -20,6 +20,8 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.Aeson as JSON
+import qualified Data.Aeson.Types as JSON
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -53,6 +55,16 @@ ruleIdText = \case
 
 parseRuleId :: Text -> Maybe RuleId
 parseRuleId t = lookup t [(ruleIdText r, r) | r <- allRuleIds]
+
+-- Rule ids key the per-rule facts in the envelope, so they are object keys as
+-- well as values.
+instance JSON.ToJSONKey RuleId where
+  toJSONKey = JSON.toJSONKeyText ruleIdText
+
+instance JSON.FromJSONKey RuleId where
+  fromJSONKey =
+    JSON.FromJSONKeyTextParser
+      (\t -> maybe (fail (unwords ["Unknown rule id:", T.unpack t])) pure (parseRuleId t))
 
 instance HasCodec RuleId where
   codec =

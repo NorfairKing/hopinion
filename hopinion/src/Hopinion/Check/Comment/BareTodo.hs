@@ -14,23 +14,22 @@ rule :: Rule
 rule =
   Rule
     { ruleId = CommentBareTodo,
-      ruleLevel = LevelModule,
       ruleClass = ClassError,
       ruleGuide = GuideRef "comments.md" "A bare TODO: do it, reference an issue, or say concretely what is missing",
       ruleText = "A TODO needs an issue reference or a URL saying where the follow-up is tracked.",
-      ruleImpl = ImplModule check
+      ruleImpl = ModuleRule check
     }
 
-check :: ModuleFacts -> CheckResult
+check :: ModuleContext -> CheckResult
 check mf =
   findingsResult
     [ Finding
         { findingRule = CommentBareTodo,
-          findingScope = scopeOfComment (moduleFactsModule mf) cf,
+          findingScope = scopeOfComment (moduleContextModule mf) cf,
           findingSpan = commentFactSpan cf,
           findingMessage = "A bare TODO. Reference an issue or a URL, or do it."
         }
-    | cf <- moduleFactsComments mf,
+    | cf <- moduleContextComments mf,
       commentFactStyle cf /= StylePragma,
       hasBareTodo (commentFactText cf)
     ]

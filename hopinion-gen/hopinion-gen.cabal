@@ -139,6 +139,7 @@ library
   build-depends:
       base >=4.7 && <5
     , genvalidity
+    , genvalidity-aeson
     , genvalidity-containers
     , genvalidity-path
     , genvalidity-text

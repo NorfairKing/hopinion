@@ -19,7 +19,7 @@ import Hopinion.Rule.Registry
 import Hopinion.Run
 import Path (parseRelFile)
 import Path.IO (resolveDir')
-import System.Directory (doesDirectoryExist, listDirectory)
+import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.FilePath (takeFileName, (</>))
 import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
@@ -160,25 +160,31 @@ splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
   case eModels of
     Left err -> expectationFailure (T.unpack err)
     Right models -> do
-      names <- mapM (writeFacts tmp root) models
-      throughFiles <- runProjectCommand [tmp </> T.unpack n ++ ".json" | n <- names] names
+      names <- mapM (writePackage tmp root) models
+      throughFiles <- runProjectCommand [tmp </> T.unpack n | n <- names] names
       complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
-      projectLevelFindings throughFiles `shouldBe` projectLevelFindings inOneProcess
+      -- Every finding, not only the project ones: the project phase unions in
+      -- what the package phase already found, so the two paths agree or they
+      -- do not.
+      sortedFindings throughFiles `shouldBe` sortedFindings inOneProcess
 
-projectLevelFindings :: RunReport -> [Finding]
-projectLevelFindings report =
+sortedFindings :: RunReport -> [Finding]
+sortedFindings report =
   sortOn
     (\f -> (findingSpan f, ruleIdText (findingRule f), findingMessage f))
-    [ f
-    | f <- complaintsFindings (runReportComplaints report),
-      ruleLevel (ruleFor (findingRule f)) == LevelProject
-    ]
+    (complaintsFindings (runReportComplaints report))
 
-writeFacts :: FilePath -> SourceRoot -> PackageModel -> IO T.Text
-writeFacts tmp root pm = do
-  facts <- buildPackageFacts root pm
+-- | What the package command writes, written the same way, so that the layered
+-- path under test is the one the derivations run.
+writePackage :: FilePath -> SourceRoot -> PackageModel -> IO T.Text
+writePackage tmp root pm = do
+  (facts, report) <- buildPackage root pm
   let name = packageNameText (packageModelName pm)
-  LB.writeFile (tmp </> T.unpack name ++ ".json") (encodeFacts facts)
+  let dir = tmp </> T.unpack name
+  createDirectoryIfMissing True dir
+  LB.writeFile (dir </> "facts.json") (encodeFacts facts)
+  (sources, _) <- sourcesForReport [root] report
+  writeReportTo dir sources report
   pure name
 
 -- | A source root over a directory, resolved against the working directory the

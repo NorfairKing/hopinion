@@ -10,8 +10,8 @@ and the plan for the other 77 rules, plus the corpus survey that grounds both.
 ```
 hopinion check <dir>                  the whole project in one process
 hopinion module <file>                one module, for an editor
-hopinion package <dir> --facts-out F  one package, and its facts
-hopinion project --facts F ...        the project layer, over facts alone
+hopinion package <dir> --out DIR       one package: its findings, and its facts
+hopinion project --package DIR ...     the project phase, over those
 hopinion annotate <dir>               a suppression for every current finding
 hopinion judge <report dir> ...       fail if any of those reports has anything in it
 hopinion list-rules                   the registry
@@ -19,9 +19,9 @@ hopinion explain <RuleId>             a rule's text and where it comes from
 ```
 
 Every command either **produces** a report or **judges** one, and only judging
-can fail. `package` and `project` write theirs to `--report-out DIR`, as
-`report.json` for a later command and `report.txt` for a person, and succeed
-whatever is in it. That is what keeps a report readable: a derivation that fails
+can fail. `package` and `project` write theirs to `--out DIR`, as `facts.json` for the
+next phase, `report.json` for a later command and `report.txt` for a person, and
+succeed whatever is in them. That is what keeps a report readable: a derivation that fails
 takes its output with it, so a checker that failed by failing would be a checker
 whose report you cannot read. `check` and `module` are the interactive commands
 and decide for themselves, because a person running one wants the shell to know

@@ -1,7 +1,7 @@
 # The reusable check builders. Consumable by another flake, which is what makes
 # adopting hopinion in a repository an additive change of about fifteen lines.
 #
-# Every derivation here either produces a report or judges one, and only the
+# Every derivation here either produces something or judges it, and only the
 # judging one can fail. A derivation that fails takes its output with it, so a
 # checker that failed by failing would be a checker whose report you cannot
 # read; producing and judging are split so the report survives either way.
@@ -32,45 +32,37 @@ let
       || lib.hasSuffix ".cabal" path;
   };
 
-  # Facts alone, for the project layer to read. Separate from the report below
-  # because the project layer needs a package's facts even when that package has
-  # something to answer for.
-  factsFor = src: name: runCommand "${name}-hopinion-facts" { } ''
+  # One derivation per package, producing both halves at once: the findings its
+  # own modules already yielded, and the facts the rules that can see further
+  # asked to carry. There is no separate facts-only build, because this one
+  # succeeds whatever it found.
+  packageOutput = src: name: runCommand "${name}-hopinion" { } ''
     ${hopinion}/bin/hopinion package \
       --root ${sourceOf src name} \
       --rel-prefix ${name} \
-      --facts-only \
-      --facts-out $out \
+      --out $out \
       ${sourceOf src name}
   '';
 
-  packageReport = src: name: runCommand "${name}-hopinion-report" { } ''
-    ${hopinion}/bin/hopinion package \
-      --root ${sourceOf src name} \
-      --rel-prefix ${name} \
-      --report-out $out \
-      ${sourceOf src name}
-  '';
-
-  # The sources are passed as well as the facts, so that a project finding is
+  # The sources are passed as well as the packages, so that a project finding is
   # shown against the code like every other finding. That costs nothing in
-  # rebuilds: a fact file already changes whenever its package's sources do, so
+  # rebuilds: a package's output already changes whenever its sources do, so
   # this derivation was already rerun exactly as often.
   #
-  # The expected package list is passed explicitly, so a missing fact file is a
+  # The expected package list is passed explicitly, so a missing package is a
   # loud failure rather than a silently smaller check.
-  projectReport = src: packages: runCommand "hopinion-project-report" { } ''
+  projectOutput = src: packages: runCommand "hopinion-project" { } ''
     ${hopinion}/bin/hopinion project \
-      ${lib.concatMapStringsSep " " (n: "--facts ${factsFor src n}") packages} \
+      ${lib.concatMapStringsSep " " (n: "--package ${packageOutput src n}") packages} \
       ${lib.concatMapStringsSep " " (n: "--source ${n}=${sourceOf src n}") packages} \
       --expect-packages ${lib.concatStringsSep "," packages} \
-      --report-out $out
+      --out $out
   '';
 
-  # The only derivation that can fail, and it holds no work of its own: every
-  # report it reads is already built and already readable.
-  judge = name: reports: runCommand name { } ''
-    ${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}
+  # The only derivation that can fail, and it holds no work of its own: what it
+  # reads is already built and already readable.
+  judge = name: outputs: runCommand name { } ''
+    ${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " outputs}
     touch $out
   '';
 in
@@ -78,19 +70,16 @@ in
   # The pieces are exposed as well as the whole, so that the end to end tests
   # can drive them into their failing cases. A builder nothing can make fail on
   # purpose is a builder nobody has watched fail.
-  inherit discoverPackages sourceOf factsFor packageReport projectReport judge;
+  inherit discoverPackages sourceOf packageOutput projectOutput judge;
 
   # checksFor { src = ./.; } is what a consuming flake calls.
   checksFor = { src, packages ? discoverPackages src }:
-    let
-      reports =
-        map (packageReport src) packages
-        ++ [ (projectReport src packages) ];
-    in
     lib.listToAttrs
-      (map (n: lib.nameValuePair "hopinion-report-${n}" (packageReport src n)) packages)
+      (map (n: lib.nameValuePair "hopinion-output-${n}" (packageOutput src n)) packages)
     // {
-      hopinion-project-report = projectReport src packages;
-      hopinion = judge "hopinion" reports;
+      hopinion-project-output = projectOutput src packages;
+      # The project output is the union of everything, so judging it is judging
+      # the lot.
+      hopinion = judge "hopinion" [ (projectOutput src packages) ];
     };
 }

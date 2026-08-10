@@ -40,11 +40,11 @@ hopinion = do
       TIO.putStrLn (T.pack (unwords ["Inserted", show inserted, "suppressions."]))
       _ <- emit settings [absRoot] Nothing (statsReport (runReportStats report))
       pure ()
-    DispatchPackage root dir factsOut reportOut factsOnly -> do
+    DispatchPackage root dir out -> do
       absRoot <- absolutise root
       absDir <- resolveDir' dir
-      report <- runPackageCommand absRoot absDir factsOut factsOnly
-      _ <- emit settings [absRoot] reportOut report
+      report <- runPackageCommand absRoot absDir out
+      _ <- emit settings [absRoot] out report
       pure ()
     DispatchProject factFiles expected sources reportOut -> do
       roots <- traverse absolutise sources
@@ -56,7 +56,7 @@ hopinion = do
       facts <- factsForFile relFile extensions component
       case dump of
         NoDumpComments -> pure ()
-        DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleFactsComments facts)
+        DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleContextComments facts)
       -- The module command reports paths exactly as it was given them, so the
       -- working directory is what they are relative to.
       root <- resolveDir' "."

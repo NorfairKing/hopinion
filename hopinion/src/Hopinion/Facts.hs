@@ -43,6 +43,7 @@ module Hopinion.Facts
     AnnotationProblem (..),
     TypeAppFact (..),
     TemplateHaskellUse (..),
+    ModuleContext (..),
     ModuleFacts (..),
     PackageRole (..),
     PackageFacts (..),
@@ -57,11 +58,15 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.Aeson as JSON
 import Data.List.NonEmpty (NonEmpty (..))
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as M
 import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
+import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
 import Data.Validity.Path ()
 import Data.Validity.Text ()
@@ -630,42 +635,30 @@ instance HasCodec TemplateHaskellUse where
     named "TemplateHaskellUse" $
       stringConstCodec ((NoTemplateHaskell, "no") :| [(UsesTemplateHaskell, "yes")])
 
-data ModuleFacts = ModuleFacts
-  { moduleFactsModule :: !ModuleKey,
-    moduleFactsPath :: !RelPath,
-    moduleFactsComponent :: !ComponentKind,
-    moduleFactsExtensions :: !(Set Text),
+-- | Everything the parser saw about one module.
+--
+-- Never serialised, and that is the point: a rule that reads one runs in the
+-- process that produced it, so a fact it turns straight into a finding has no
+-- reason to be written down. What does have a reason is what a rule carries,
+-- and each rule says what that is.
+data ModuleContext = ModuleContext
+  { moduleContextModule :: !ModuleKey,
+    moduleContextPath :: !RelPath,
+    moduleContextComponent :: !ComponentKind,
+    moduleContextExtensions :: !(Set Text),
     -- | Source order, and that order is data rather than incidental.
-    moduleFactsDecls :: ![DeclFact],
-    moduleFactsInstances :: ![InstanceFact],
-    moduleFactsComments :: ![CommentFact],
-    moduleFactsAnnotations :: ![AnnotationFact],
-    moduleFactsAnnotationProblems :: ![AnnotationProblem],
-    moduleFactsTypeApps :: ![TypeAppFact],
-    moduleFactsTemplateHaskell :: !TemplateHaskellUse,
-    moduleFactsOutcome :: !ParseOutcome
+    moduleContextDecls :: ![DeclFact],
+    moduleContextInstances :: ![InstanceFact],
+    moduleContextComments :: ![CommentFact],
+    moduleContextAnnotations :: ![AnnotationFact],
+    moduleContextAnnotationProblems :: ![AnnotationProblem],
+    moduleContextTypeApps :: ![TypeAppFact],
+    moduleContextTemplateHaskell :: !TemplateHaskellUse,
+    moduleContextOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ModuleFacts)
 
-instance Validity ModuleFacts
-
-instance HasCodec ModuleFacts where
-  codec =
-    object "ModuleFacts" $
-      ModuleFacts
-        <$> requiredField "module" "the module name" .= moduleFactsModule
-        <*> requiredField "path" "repo-relative source path" .= moduleFactsPath
-        <*> requiredField "component" "which cabal component it belongs to" .= moduleFactsComponent
-        <*> requiredField "extensions" "the effective extension set" .= moduleFactsExtensions
-        <*> requiredField "decls" "top-level declarations in source order" .= moduleFactsDecls
-        <*> requiredField "instances" "every instance, in every syntactic form" .= moduleFactsInstances
-        <*> requiredField "comments" "comment blocks with their attachment" .= moduleFactsComments
-        <*> requiredField "annotations" "every suppression, whatever level it names" .= moduleFactsAnnotations
-        <*> requiredField "annotation-problems" "comments that meant to be suppressions" .= moduleFactsAnnotationProblems
-        <*> requiredField "type-apps" "visible type applications" .= moduleFactsTypeApps
-        <*> requiredField "template-haskell" "whether the module splices" .= moduleFactsTemplateHaskell
-        <*> requiredField "outcome" "whether the module parsed" .= moduleFactsOutcome
+instance Validity ModuleContext
 
 data PackageRole
   = RoleMain
@@ -704,6 +697,41 @@ instance HasCodec ToolVersion where
 currentToolVersion :: ToolVersion
 currentToolVersion = ToolVersion "0.0.0"
 
+-- | What one module is to a rule that can see more than one module.
+--
+-- The envelope is fixed: which module, where, and which component. What is
+-- inside is not, because what is worth carrying is a question each rule answers
+-- for itself, and a rule that answers "nothing" carries nothing.
+data ModuleFacts = ModuleFacts
+  { moduleFactsModule :: !ModuleKey,
+    moduleFactsPath :: !RelPath,
+    moduleFactsComponent :: !ComponentKind,
+    -- | Kept in the envelope rather than in a rule, because the project layer
+    -- treats an unread module as an error whatever rules exist.
+    moduleFactsOutcome :: !ParseOutcome,
+    -- | Also the envelope's, because judging a suppression is not a rule's job:
+    -- every level judges the ones naming its own rules.
+    moduleFactsAnnotations :: ![AnnotationFact],
+    -- | One entry per rule that carries anything, encoded through the codec
+    -- that rule defines.
+    moduleFactsCarried :: !(Map RuleId JSON.Value)
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ModuleFacts)
+
+instance Validity ModuleFacts
+
+instance HasCodec ModuleFacts where
+  codec =
+    object "ModuleFacts" $
+      ModuleFacts
+        <$> requiredField "module" "the module name" .= moduleFactsModule
+        <*> requiredField "path" "repo-relative source path" .= moduleFactsPath
+        <*> requiredField "component" "which cabal component it belongs to" .= moduleFactsComponent
+        <*> requiredField "outcome" "whether the module could be read" .= moduleFactsOutcome
+        <*> optionalFieldWithOmittedDefault "annotations" [] "every suppression, whatever level it names" .= moduleFactsAnnotations
+        <*> optionalFieldWithOmittedDefault "carried" M.empty "what each rule chose to carry" .= moduleFactsCarried
+
 data PackageFacts = PackageFacts
   { packageFactsFormat :: !FormatVersion,
     packageFactsTool :: !ToolVersion,
@@ -716,11 +744,7 @@ data PackageFacts = PackageFacts
     -- asserts the facts cover exactly this, so a silently smaller fact file is
     -- a loud failure.
     packageFactsExpectedModules :: ![ModuleKey],
-    packageFactsModules :: ![ModuleFacts],
-    -- | Suppressions written in files no component claims. Nobody judges
-    -- those, so they can neither be used nor reported unused, which is the one
-    -- way a suppression can outlive its reason without anything noticing.
-    packageFactsStrayAnnotations :: ![AnnotationProblem]
+    packageFactsModules :: ![ModuleFacts]
   }
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec PackageFacts)
@@ -737,8 +761,7 @@ instance HasCodec PackageFacts where
         <*> requiredField "role" "whether this is a gen package" .= packageFactsRole
         <*> requiredField "cabal" "repo-relative path of the package's cabal file" .= packageFactsCabal
         <*> requiredField "expected-modules" "the module list the cabal file declares" .= packageFactsExpectedModules
-        <*> requiredField "modules" "the facts themselves" .= packageFactsModules
-        <*> requiredField "stray-annotations" "suppressions in files no component claims" .= packageFactsStrayAnnotations
+        <*> requiredField "modules" "what each module carried" .= packageFactsModules
 
 -- | A package with no gen package is a case the pairing type represents rather
 -- than silently drops.

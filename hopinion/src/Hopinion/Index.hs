@@ -9,8 +9,6 @@
 module Hopinion.Index
   ( ProjectIndex (..),
     buildProjectIndex,
-    projectIndexTestModules,
-    testHomeOf,
   )
 where
 
@@ -91,23 +89,3 @@ buildProjectIndex expected factsList = do
       ParsedOk -> False
       NotHaskellSource -> False
       ParseFailed _ _ -> True
-
--- | The modules of a package's test components, which is where an obligation's
--- combinator call has to appear.
-projectIndexTestModules :: ProjectIndex -> PackageName -> [ModuleFacts]
-projectIndexTestModules index name =
-  case M.lookup name (projectIndexPackages index) of
-    Nothing -> []
-    Just p -> [m | m <- packageFactsModules p, moduleFactsComponent m == ComponentTest]
-
--- | Where the test satisfying an obligation from this package must live. A gen
--- package tests itself; a main package is tested by its gen package, and a main
--- package with no gen package has nowhere for the test to go.
-testHomeOf :: ProjectIndex -> PackageFacts -> GenPackage
-testHomeOf index p =
-  case packageFactsRole p of
-    RoleGen -> GenPackage (packageFactsName p)
-    RoleMain ->
-      case [packagePairGen pair | pair <- projectIndexPairs index, packagePairMain pair == packageFactsName p] of
-        (g : _) -> g
-        [] -> NoGenPackage

@@ -12,6 +12,7 @@ library:
   dependencies:
   - genvalidity
   - genvalidity-containers
+  - genvalidity-aeson
   - genvalidity-path
   - genvalidity-text
   - hopinion

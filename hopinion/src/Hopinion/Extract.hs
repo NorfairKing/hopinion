@@ -9,9 +9,9 @@
 -- hardest: a fact that is wrong here is wrong for every rule that reads it.
 module Hopinion.Extract
   ( ExtractInput (..),
-    extractModuleFacts,
-    failedModuleFacts,
-    preprocessedModuleFacts,
+    extractModuleContext,
+    failedModuleContext,
+    preprocessedModuleContext,
     instanceDeclName,
   )
 where
@@ -36,8 +36,8 @@ data ExtractInput = ExtractInput
     extractInputComponent :: !ComponentKind
   }
 
-extractModuleFacts :: ExtractInput -> ParsedModule -> ModuleFacts
-extractModuleFacts input parsed =
+extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
+extractModuleContext input parsed =
   let rp = extractInputRelPath input
       mk = extractInputModule input
       decls = concatMap (declFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed)))
@@ -50,46 +50,46 @@ extractModuleFacts input parsed =
           (parsedModuleHeaderLine parsed)
       attached = attachComments ctx (parsedModuleComments parsed)
       (annotations, annotationProblems) = annotationsOf mk attached
-   in ModuleFacts
-        { moduleFactsModule = mk,
-          moduleFactsPath = rp,
-          moduleFactsComponent = extractInputComponent input,
-          moduleFactsExtensions = parsedModuleExtensions parsed,
-          moduleFactsDecls = decls,
-          moduleFactsInstances = concatMap (instanceFactsOf rp mk) (hsmodDecls (unLoc (parsedModuleAst parsed))),
-          moduleFactsComments = attached,
-          moduleFactsAnnotations = annotations,
-          moduleFactsAnnotationProblems = annotationProblems,
-          moduleFactsTypeApps = parsedModuleTypeApps parsed,
-          moduleFactsTemplateHaskell = parsedModuleTemplateHaskell parsed,
-          moduleFactsOutcome = ParsedOk
+   in ModuleContext
+        { moduleContextModule = mk,
+          moduleContextPath = rp,
+          moduleContextComponent = extractInputComponent input,
+          moduleContextExtensions = parsedModuleExtensions parsed,
+          moduleContextDecls = decls,
+          moduleContextInstances = concatMap (instanceFactsOf rp mk) (hsmodDecls (unLoc (parsedModuleAst parsed))),
+          moduleContextComments = attached,
+          moduleContextAnnotations = annotations,
+          moduleContextAnnotationProblems = annotationProblems,
+          moduleContextTypeApps = parsedModuleTypeApps parsed,
+          moduleContextTemplateHaskell = parsedModuleTemplateHaskell parsed,
+          moduleContextOutcome = ParsedOk
         }
 
 -- | A module that did not parse still produces facts, because the project
 -- layer has to treat the failure as an error rather than as a module with no
 -- declarations.
-failedModuleFacts :: ExtractInput -> Position -> Text -> ModuleFacts
-failedModuleFacts input errLoc errMsg = (emptyModuleFacts input) {moduleFactsOutcome = ParseFailed errLoc errMsg}
+failedModuleContext :: ExtractInput -> Position -> Text -> ModuleContext
+failedModuleContext input errLoc errMsg = (emptyModuleContext input) {moduleContextOutcome = ParseFailed errLoc errMsg}
 
 -- | A module that is declared and present but holds no Haskell to read.
-preprocessedModuleFacts :: ExtractInput -> ModuleFacts
-preprocessedModuleFacts input = (emptyModuleFacts input) {moduleFactsOutcome = NotHaskellSource}
+preprocessedModuleContext :: ExtractInput -> ModuleContext
+preprocessedModuleContext input = (emptyModuleContext input) {moduleContextOutcome = NotHaskellSource}
 
-emptyModuleFacts :: ExtractInput -> ModuleFacts
-emptyModuleFacts input =
-  ModuleFacts
-    { moduleFactsModule = extractInputModule input,
-      moduleFactsPath = extractInputRelPath input,
-      moduleFactsComponent = extractInputComponent input,
-      moduleFactsExtensions = S.empty,
-      moduleFactsDecls = [],
-      moduleFactsInstances = [],
-      moduleFactsComments = [],
-      moduleFactsAnnotations = [],
-      moduleFactsAnnotationProblems = [],
-      moduleFactsTypeApps = [],
-      moduleFactsTemplateHaskell = NoTemplateHaskell,
-      moduleFactsOutcome = ParsedOk
+emptyModuleContext :: ExtractInput -> ModuleContext
+emptyModuleContext input =
+  ModuleContext
+    { moduleContextModule = extractInputModule input,
+      moduleContextPath = extractInputRelPath input,
+      moduleContextComponent = extractInputComponent input,
+      moduleContextExtensions = S.empty,
+      moduleContextDecls = [],
+      moduleContextInstances = [],
+      moduleContextComments = [],
+      moduleContextAnnotations = [],
+      moduleContextAnnotationProblems = [],
+      moduleContextTypeApps = [],
+      moduleContextTemplateHaskell = NoTemplateHaskell,
+      moduleContextOutcome = ParsedOk
     }
 
 spanOfLocated :: RelPath -> LHsDecl GhcPs -> Span

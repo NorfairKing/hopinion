@@ -49,7 +49,7 @@ spec = do
         -- asserts.
         it "attaches every comment to what the golden says" $
           goldenJSONValueFile (path ++ ".golden.json") $
-            moduleFactsComments <$> factsForFile relFile [] ComponentLib
+            moduleContextComments <$> factsForFile relFile [] ComponentLib
 
         -- Attachment is anchored to structure rather than to layout, so
         -- reformatting must not move a comment from one subject to another, and
@@ -84,8 +84,8 @@ formatSensitive :: [FilePath]
 formatSensitive = ["07-end-of-do-block.hs"]
 
 -- | What each comment is about, in order, with the positions left out.
-subjects :: ModuleFacts -> [Text]
-subjects mf = map (subjectOf . commentFactAttachment) (moduleFactsComments mf)
+subjects :: ModuleContext -> [Text]
+subjects mf = map (subjectOf . commentFactAttachment) (moduleContextComments mf)
 
 subjectOf :: Attachment -> Text
 subjectOf a = case a of

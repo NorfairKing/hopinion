@@ -1,5 +1,7 @@
+{-# LANGUAGE DeriveFunctor #-}
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE GADTs #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -14,6 +16,11 @@ module Hopinion.Rule
     abstentionReasonText,
     Abstention (..),
     CheckResult (..),
+    Carried (..),
+    PackageView (..),
+    ProjectView (..),
+    ruleLevel,
+    carriedBy,
     noResult,
     findingsResult,
     Rule (..),
@@ -25,12 +32,12 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.Aeson as JSON
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Data.Validity
 import GHC.Generics (Generic)
 import Hopinion.Facts
-import Hopinion.Index
 import Hopinion.Rule.Id
 
 data Finding = Finding
@@ -127,16 +134,72 @@ noResult = CheckResult {checkResultFindings = [], checkResultAbstentions = []}
 findingsResult :: [Finding] -> CheckResult
 findingsResult fs = CheckResult {checkResultFindings = fs, checkResultAbstentions = []}
 
-data RuleImpl
-  = ImplModule (ModuleFacts -> CheckResult)
-  | ImplPackage (PackageFacts -> CheckResult)
-  | ImplProject (ProjectIndex -> CheckResult)
+-- | One module's carried facts, with enough envelope around them to say where
+-- they came from.
+data Carried a = Carried
+  { carriedModule :: !ModuleKey,
+    carriedPath :: !RelPath,
+    carriedComponent :: !ComponentKind,
+    carriedFacts :: !a
+  }
+  deriving stock (Show, Eq, Functor)
+
+data PackageView a = PackageView
+  { packageViewName :: !PackageName,
+    packageViewRole :: !PackageRole,
+    packageViewCabal :: !RelPath,
+    packageViewModules :: ![Carried a]
+  }
+  deriving stock (Show, Eq, Functor)
+
+data ProjectView a = ProjectView
+  { projectViewPackages :: ![PackageView a],
+    projectViewPairs :: ![PackagePair]
+  }
+  deriving stock (Show, Eq, Functor)
+
+-- | What a rule does, and where its findings come from.
+--
+-- Every rule owns the type of what it carries across the boundary, the codec
+-- for it, and how to get it out of a module. A rule that needs nothing from
+-- other modules carries nothing, which is why a fact that becomes a finding
+-- straight away never reaches a file.
+--
+-- The constructor is also the level. There is no separate field to disagree
+-- with it.
+data RuleImpl where
+  ModuleRule ::
+    (ModuleContext -> CheckResult) ->
+    RuleImpl
+  PackageRule ::
+    JSONCodec carried ->
+    (ModuleContext -> carried) ->
+    (PackageView carried -> CheckResult) ->
+    RuleImpl
+  ProjectRule ::
+    JSONCodec carried ->
+    (ModuleContext -> carried) ->
+    (ProjectView carried -> CheckResult) ->
+    RuleImpl
+
+ruleLevel :: Rule -> Level
+ruleLevel r = case ruleImpl r of
+  ModuleRule _ -> LevelModule
+  PackageRule {} -> LevelPackage
+  ProjectRule {} -> LevelProject
+
+-- | What this rule carries out of one module, encoded, or nothing when it
+-- carries nothing at all.
+carriedBy :: Rule -> ModuleContext -> Maybe JSON.Value
+carriedBy r ctx = case ruleImpl r of
+  ModuleRule _ -> Nothing
+  PackageRule c extract _ -> Just (toJSONVia c (extract ctx))
+  ProjectRule c extract _ -> Just (toJSONVia c (extract ctx))
 
 -- | Every rule owns its own metadata, so there is no central table of levels,
 -- classes or guide references to edit when a rule is added.
 data Rule = Rule
   { ruleId :: !RuleId,
-    ruleLevel :: !Level,
     ruleClass :: !Class,
     ruleGuide :: !GuideRef,
     ruleText :: !Text,
@@ -157,6 +220,6 @@ scopeOfComment mk cf =
 
 -- | A span standing for a whole module, for findings and abstentions whose
 -- subject is the module rather than anything inside it.
-moduleSpan :: ModuleFacts -> Span
+moduleSpan :: ModuleContext -> Span
 moduleSpan mf =
-  wholeFileSpan (moduleFactsPath mf)
+  wholeFileSpan (moduleContextPath mf)

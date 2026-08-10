@@ -17,7 +17,6 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Facts (ComponentKind (..))
 import Hopinion.Rule.Id (RuleId, parseRuleId)
-import Hopinion.Run (FactsOnly (..))
 import OptEnvConf
 import Paths_hopinion (version)
 
@@ -44,7 +43,7 @@ data RawSourceRoot = RawSourceRoot
 
 data Dispatch
   = DispatchCheck !RawSourceRoot
-  | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) !(Maybe FilePath) !FactsOnly
+  | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath)
   | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath)
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
   | DispatchAnnotate !RawSourceRoot
@@ -105,6 +104,7 @@ parseRepository f = do
 
 parsePackage :: Parser Dispatch
 parsePackage = do
+  out <- parseReportOut
   root <- parseSourceRoot
   dir <-
     setting
@@ -113,36 +113,19 @@ parsePackage = do
         argument,
         metavar "DIR"
       ]
-  factsOut <-
-    optional
-      ( setting
-          [ help "Where to write this package's facts",
-            reader str,
-            option,
-            long "facts-out",
-            metavar "FILE"
-          ]
-      )
-  factsOnly <-
-    setting
-      [ help "Produce facts and report nothing, for the derivation the project layer depends on",
-        switch FactsOnly,
-        long "facts-only",
-        value AlsoCheck
-      ]
-  reportOut <- parseReportOut
-  pure (DispatchPackage root dir factsOut reportOut factsOnly)
+  pure (DispatchPackage root dir out)
 
--- | Producing commands succeed whatever they find, so the report has to go
--- somewhere a later command can judge and a person can read.
+-- | Producing commands succeed whatever they find, so what they produced has to
+-- go somewhere a later command can read and a person can look at: the facts, the
+-- report as data, and the report as text.
 parseReportOut :: Parser (Maybe FilePath)
 parseReportOut =
   optional
     ( setting
-        [ help "A directory to write this run's report to, as data and as text",
+        [ help "A directory to write this run's facts and report to",
           reader str,
           option,
-          long "report-out",
+          long "out",
           metavar "DIR"
         ]
     )
@@ -166,14 +149,14 @@ parseProject = do
   -- the last argument, which is the shape hlint asks to be written with <$>
   -- and ApplicativeDo cannot express.
   reportOut <- parseReportOut
-  factFiles <-
+  packageDirs <-
     many
       ( setting
-          [ help "A package's facts, as written by the package command",
+          [ help "A package's output directory, as written by the package command",
             reader str,
             option,
-            long "facts",
-            metavar "FILE"
+            long "package",
+            metavar "DIR"
           ]
       )
   expected <-
@@ -198,7 +181,7 @@ parseProject = do
             metavar "PREFIX=DIR"
           ]
       )
-  pure (DispatchProject factFiles (T.splitOn "," (T.pack expected)) sources reportOut)
+  pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut)
 
 sourceRootOf :: String -> Maybe RawSourceRoot
 sourceRootOf s = case break (== '=') s of
