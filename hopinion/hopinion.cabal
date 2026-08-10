@@ -18,7 +18,6 @@ library
       Hopinion.Comment
       Hopinion.Extract
       Hopinion.Facts
-      Hopinion.Index
       Hopinion.OptParse
       Hopinion.Parse
       Hopinion.Project
@@ -38,6 +37,7 @@ library
     , autodocodec
     , base >=4.7 && <5
     , bytestring
+    , conduit
     , containers
     , diagnose
     , directory
@@ -46,6 +46,7 @@ library
     , ghc-lib-parser-ex
     , http-api-data
     , monad-logger
+    , mtl
     , opt-env-conf
     , path
     , path-io

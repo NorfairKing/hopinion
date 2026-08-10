@@ -349,6 +349,11 @@ another module's file.
 | One package's output, built, for nix-ci-leader | 2.01s |
 | `hopinion check` over all of nix-ci, one process | 3.85s |
 
+Since the facts moved into SQLite, hopinion itself reports three Template
+Haskell abstentions where it reported none: the fact store and the two rule
+modules that own tables all use persistent's quasi-quoter, so three of its own
+modules splice. That is the rule working, not a regression.
+
 Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
 the derivation name so that every timed run is a real build. Without the first,
 the cache upload is counted as build time: the number first written here was

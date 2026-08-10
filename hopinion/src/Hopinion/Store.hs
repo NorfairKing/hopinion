@@ -41,22 +41,28 @@ module Hopinion.Store
     packageCabalOf,
     packagePairs,
     modulesOf,
-    annotationsOf,
+    storedAnnotations,
+    annotationsOfPackage,
+    writeMeta,
     expectedModulesOf,
     storedOutcomes,
     metaOf,
   )
 where
 
+import Conduit (runConduit, (.|))
+import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (NoLoggingT, runNoLoggingT)
+import Control.Monad.Reader (runReaderT)
 import Control.Monad.Trans.Resource (ResourceT, runResourceT)
+import qualified Data.Conduit.List as CL
+import Data.Functor.Identity (Identity (..))
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist
 import Database.Persist.Sqlite
 import Database.Persist.TH
 import Hopinion.Facts
-import Hopinion.Rule.Id
 
 -- | The envelope's own tables. What every rule can rely on being there, and
 -- what no rule has to write: which packages and modules were read, what the
@@ -107,11 +113,15 @@ StoredAnnotation
 
 -- | A store on disk, migrated for the envelope and for every rule that brought
 -- a schema.
-withStore :: [Migration] -> FilePath -> (SqlPersistT (NoLoggingT (ResourceT IO)) a) -> IO a
+--
+-- Written without WAL, because a store written with it stays in WAL mode, and
+-- reading a WAL database needs to create files beside it. A package's store
+-- lives in the Nix store, where nothing can be created beside anything.
+withStore :: [Migration] -> FilePath -> SqlPersistT (NoLoggingT (ResourceT IO)) a -> IO a
 withStore migrations path act =
   runResourceT $
     runNoLoggingT $
-      withSqliteConn (T.pack path) $
+      withSqliteConnInfo (withoutWal (mkSqliteConnectionInfo (T.pack path))) $
         runSqlConn $ do
           mapM_ runMigrationQuiet (envelopeMigration : migrations)
           act
@@ -119,27 +129,62 @@ withStore migrations path act =
 -- | The same store with nowhere to put it, which is what the one-process run
 -- uses. Running the layered path and the all-in-one path over the same code is
 -- the whole reason the two can be asserted to agree.
-withMemoryStore :: [Migration] -> (SqlPersistT (NoLoggingT (ResourceT IO)) a) -> IO a
+withMemoryStore :: [Migration] -> SqlPersistT (NoLoggingT (ResourceT IO)) a -> IO a
 withMemoryStore migrations = withStore migrations ":memory:"
 
 -- | Copy everything out of another store into this one.
 --
--- Every table, found by asking the database what tables it has, so a rule that
--- brings a new one is merged without this knowing it exists. Attaching one at a
--- time also keeps clear of SQLite's limit of ten attached databases, which
--- twenty-three packages would otherwise walk straight into.
+-- Every table, found by asking the other database what tables it has, so a rule
+-- that brings a new one is merged without this knowing it exists.
+--
+-- Read through a second connection rather than through ATTACH. SQLite will not
+-- attach inside a transaction, and persistent is always inside one, so the
+-- first version of this deadlocked against the store it was reading. Two
+-- connections also keep clear of the limit of ten attached databases, which
+-- twenty-three packages would have walked straight into.
 mergeStore :: FilePath -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
 mergeStore path = do
-  rawExecute (T.concat ["ATTACH DATABASE '", T.pack path, "' AS incoming"]) []
-  tables <- rawSql "SELECT name FROM incoming.sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'" []
-  mapM_ copyTable [t | Single t <- tables]
-  rawExecute "DETACH DATABASE incoming" []
+  incoming <- liftIO (readEverything path)
+  mapM_ insertAll incoming
   where
-    copyTable :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
-    copyTable t =
-      rawExecute (T.concat ["INSERT OR IGNORE INTO main.", quoted t, " SELECT * FROM incoming.", quoted t]) []
+    insertAll :: (Text, [[PersistValue]]) -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
+    insertAll (t, rows) = mapM_ (insertRow t) rows
 
-    quoted t = T.concat ["\"", T.replace "\"" "\"\"" t, "\""]
+    insertRow :: Text -> [PersistValue] -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
+    insertRow _ [] = pure ()
+    insertRow t row =
+      rawExecute
+        ( T.concat
+            [ "INSERT OR IGNORE INTO ",
+              quoted t,
+              " VALUES (",
+              T.intercalate "," (replicate (length row) "?"),
+              ")"
+            ]
+        )
+        row
+
+readEverything :: FilePath -> IO [(Text, [[PersistValue]])]
+readEverything path =
+  runResourceT $
+    runNoLoggingT $
+      withSqliteConnInfo (withoutWal (mkSqliteConnectionInfo (T.pack path))) $
+        runReaderT $ do
+          names <- rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name" []
+          traverse (\(Single t) -> (,) t <$> allRows t) names
+
+-- | A connection that only reads. Left to itself it sets journal_mode=WAL,
+-- which is a write, and a package's store under Nix is in the store and read
+-- only. Reading also runs outside a transaction, for the same reason: opening
+-- one is a write.
+withoutWal :: SqliteConnectionInfo -> SqliteConnectionInfo
+withoutWal = runIdentity . walEnabled (const (Identity False))
+
+allRows :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) [[PersistValue]]
+allRows t = runConduit (rawQuery (T.concat ["SELECT * FROM ", quoted t]) [] .| CL.consume)
+
+quoted :: Text -> Text
+quoted t = T.concat ["\"", T.replace "\"" "\"\"" t, "\""]
 
 writePackageEnvelope ::
   PackageName ->
@@ -219,8 +264,9 @@ modulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [StoredModul
 modulesOf name =
   map entityVal <$> selectList [StoredModulePackage ==. name] [Asc StoredModuleName]
 
-annotationsOf :: SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
-annotationsOf =
+-- | Every suppression in the store, which is what the project phase judges.
+storedAnnotations :: SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
+storedAnnotations =
   map (storedAnnotationAnnotation . entityVal)
     <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationModule, Asc StoredAnnotationOrdinal]
 
@@ -238,3 +284,20 @@ storedOutcomes = do
 
 metaOf :: SqlPersistT (NoLoggingT (ResourceT IO)) [StoredMeta]
 metaOf = map entityVal <$> selectList [] []
+
+-- | Only this package's suppressions, which is what the package phase judges.
+annotationsOfPackage :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
+annotationsOfPackage pkg =
+  map (storedAnnotationAnnotation . entityVal)
+    <$> selectList
+      [StoredAnnotationPackage ==. pkg]
+      [Asc StoredAnnotationModule, Asc StoredAnnotationOrdinal]
+
+writeMeta :: SqlPersistT (NoLoggingT (ResourceT IO)) ()
+writeMeta =
+  repsert
+    (StoredMetaKey (formatVersionInt currentFormatVersion))
+    StoredMeta
+      { storedMetaFormatVersion = formatVersionInt currentFormatVersion,
+        storedMetaToolVersion = toolVersionText currentToolVersion
+      }

@@ -46,10 +46,10 @@ hopinion = do
       report <- runPackageCommand absRoot absDir out
       _ <- emit settings [absRoot] out report
       pure ()
-    DispatchProject factFiles expected sources reportOut -> do
+    DispatchProject packageDirs expected sources out -> do
       roots <- traverse absolutise sources
-      report <- runProjectCommand factFiles expected
-      _ <- emit settings roots reportOut report
+      report <- runProjectCommand packageDirs expected out
+      _ <- emit settings roots out report
       pure ()
     DispatchModule file extensions component dump -> do
       relFile <- parseRelFile file

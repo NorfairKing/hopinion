@@ -7,7 +7,6 @@
 -- cost nothing per rule.
 module Hopinion.RuleSpec (spec) where
 
-import qualified Data.ByteString.Lazy as LB
 import Data.List (isPrefixOf, nub, sort, sortOn)
 import qualified Data.Text as T
 import Hopinion.Facts
@@ -17,7 +16,7 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
 import Hopinion.Run
-import Path (parseRelFile)
+import Path (parseRelFile, toFilePath)
 import Path.IO (resolveDir')
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.FilePath (takeFileName, (</>))
@@ -160,32 +159,32 @@ splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
   case eModels of
     Left err -> expectationFailure (T.unpack err)
     Right models -> do
-      names <- mapM (writePackage tmp root) models
-      throughFiles <- runProjectCommand [tmp </> T.unpack n | n <- names] names
+      names <- mapM (writeOne tmp root) models
+      throughFiles <- runProjectCommand [tmp </> T.unpack n | n <- names] names Nothing
       complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
       -- Every finding, not only the project ones: the project phase unions in
       -- what the package phase already found, so the two paths agree or they
       -- do not.
       sortedFindings throughFiles `shouldBe` sortedFindings inOneProcess
 
+-- | What the package command writes, written the same way, so that the layered
+-- path under test is the one the derivations run.
+writeOne :: FilePath -> SourceRoot -> PackageModel -> IO T.Text
+writeOne tmp root pm = do
+  let name = packageNameText (packageModelName pm)
+  let dir = tmp </> T.unpack name
+  createDirectoryIfMissing True dir
+  absDir <- resolveDir' (toFilePath (packageModelDir pm))
+  report <- runPackageCommand root absDir (Just dir)
+  (sources, _) <- sourcesForReport [root] report
+  writeReportTo dir sources report
+  pure name
+
 sortedFindings :: RunReport -> [Finding]
 sortedFindings report =
   sortOn
     (\f -> (findingSpan f, ruleIdText (findingRule f), findingMessage f))
     (complaintsFindings (runReportComplaints report))
-
--- | What the package command writes, written the same way, so that the layered
--- path under test is the one the derivations run.
-writePackage :: FilePath -> SourceRoot -> PackageModel -> IO T.Text
-writePackage tmp root pm = do
-  (facts, report) <- buildPackage root pm
-  let name = packageNameText (packageModelName pm)
-  let dir = tmp </> T.unpack name
-  createDirectoryIfMissing True dir
-  LB.writeFile (dir </> "facts.json") (encodeFacts facts)
-  (sources, _) <- sourcesForReport [root] report
-  writeReportTo dir sources report
-  pure name
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

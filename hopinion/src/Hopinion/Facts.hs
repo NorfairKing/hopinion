@@ -45,12 +45,7 @@ module Hopinion.Facts
     TypeAppFact (..),
     TemplateHaskellUse (..),
     ModuleContext (..),
-    EncodedFact (..),
-    encodeFact,
-    decodeFact,
-    ModuleFacts (..),
     PackageRole (..),
-    PackageFacts (..),
     GenPackage (..),
     PackagePair (..),
     FormatVersion (..),
@@ -71,8 +66,6 @@ import qualified Data.Aeson.Types as JSON
 import Data.Bifunctor (first)
 import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as M
 import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -728,92 +721,6 @@ instance HasCodec ToolVersion where
 
 currentToolVersion :: ToolVersion
 currentToolVersion = ToolVersion "0.0.0"
-
--- | One rule's facts, encoded.
---
--- The envelope carries these without knowing what is in them, and the rule that
--- wrote one is the only thing that reads it. That is what keeps the fact type
--- out of the envelope: a rule owns its own, and nothing between the two ends
--- has to name it.
-newtype EncodedFact = EncodedFact {encodedFactValue :: JSON.Value}
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec EncodedFact)
-
-instance Validity EncodedFact
-
-instance HasCodec EncodedFact where
-  codec = named "EncodedFact" (dimapCodec EncodedFact encodedFactValue valueCodec)
-
-encodeFact :: (HasCodec a) => a -> EncodedFact
-encodeFact = EncodedFact . toJSONViaCodec
-
-decodeFact :: (HasCodec a) => EncodedFact -> Either Text a
-decodeFact (EncodedFact v) = first T.pack (JSON.parseEither parseJSONViaCodec v)
-
--- | What one module is to a rule that can see more than one module.
---
--- The envelope is fixed: which module, where, and which component. What is
--- inside is not, because what is worth carrying is a question each rule answers
--- for itself, and a rule that answers "nothing" carries nothing.
-data ModuleFacts = ModuleFacts
-  { moduleFactsModule :: !ModuleKey,
-    moduleFactsPath :: !RelPath,
-    moduleFactsComponent :: !ComponentKind,
-    -- | Kept in the envelope rather than in a rule, because the project layer
-    -- treats an unread module as an error whatever rules exist.
-    moduleFactsOutcome :: !ParseOutcome,
-    -- | Also the envelope's, because judging a suppression is not a rule's job:
-    -- every level judges the ones naming its own rules.
-    moduleFactsAnnotations :: ![AnnotationFact],
-    -- | One entry per rule that carries anything, encoded by that rule.
-    moduleFactsCarried :: !(Map RuleId EncodedFact)
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ModuleFacts)
-
-instance Validity ModuleFacts
-
-instance HasCodec ModuleFacts where
-  codec =
-    object "ModuleFacts" $
-      ModuleFacts
-        <$> requiredField "module" "the module name" .= moduleFactsModule
-        <*> requiredField "path" "repo-relative source path" .= moduleFactsPath
-        <*> requiredField "component" "which cabal component it belongs to" .= moduleFactsComponent
-        <*> requiredField "outcome" "whether the module could be read" .= moduleFactsOutcome
-        <*> optionalFieldWithOmittedDefault "annotations" [] "every suppression, whatever level it names" .= moduleFactsAnnotations
-        <*> optionalFieldWithOmittedDefault "carried" M.empty "what each rule chose to carry" .= moduleFactsCarried
-
-data PackageFacts = PackageFacts
-  { packageFactsFormat :: !FormatVersion,
-    packageFactsTool :: !ToolVersion,
-    packageFactsName :: !PackageName,
-    packageFactsRole :: !PackageRole,
-    -- | The cabal file, which is a real file to point a reader at where the
-    -- directory it sits in is not.
-    packageFactsCabal :: !RelPath,
-    -- | What the cabal file says the package contains. The project layer
-    -- asserts the facts cover exactly this, so a silently smaller fact file is
-    -- a loud failure.
-    packageFactsExpectedModules :: ![ModuleKey],
-    packageFactsModules :: ![ModuleFacts]
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec PackageFacts)
-
-instance Validity PackageFacts
-
-instance HasCodec PackageFacts where
-  codec =
-    object "PackageFacts" $
-      PackageFacts
-        <$> requiredField "format-version" "the fact format version" .= packageFactsFormat
-        <*> requiredField "tool-version" "the tool that produced these" .= packageFactsTool
-        <*> requiredField "name" "the package name" .= packageFactsName
-        <*> requiredField "role" "whether this is a gen package" .= packageFactsRole
-        <*> requiredField "cabal" "repo-relative path of the package's cabal file" .= packageFactsCabal
-        <*> requiredField "expected-modules" "the module list the cabal file declares" .= packageFactsExpectedModules
-        <*> requiredField "modules" "what each module carried" .= packageFactsModules
 
 -- | A package with no gen package is a case the pairing type represents rather
 -- than silently drops.

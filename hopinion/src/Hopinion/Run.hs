@@ -18,27 +18,24 @@ module Hopinion.Run
     runAnnotate,
     listRules,
     explainRule,
-    buildPackage,
-    runModulePhase,
+    storeMigrations,
+    writePackage,
     runPackagePhase,
     runProjectPhase,
-    readPackageFrom,
-    encodeFacts,
-    decodeFacts,
+    factsFile,
     sourcesForReport,
     writeReportTo,
     readReportFrom,
   )
 where
 
-import Autodocodec (JSONCodec, parseJSONVia, parseJSONViaCodec, toJSONViaCodec)
 import Control.Monad (filterM)
-import qualified Data.Aeson as JSON
-import qualified Data.Aeson.Types as JSON
+import Control.Monad.IO.Class (liftIO)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Char8 as BS8
 import qualified Data.ByteString.Lazy as LB
 import Data.Either (lefts, rights)
+import Data.Foldable (traverse_)
 import Data.List (nub, sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
@@ -49,35 +46,40 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
+import Database.Persist.Sql (Migration)
 import Hopinion.Annotation
 import Hopinion.Extract
 import Hopinion.Facts
-import Hopinion.Index
 import Hopinion.Parse
 import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry
+import Hopinion.Store
 import Path (Abs, Dir, File, Path, Rel, toFilePath)
 import Path.IO (doesFileExist)
 import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 
+-- | Every table the envelope and the rules between them need.
+storeMigrations :: [Migration]
+storeMigrations = ruleMigrations allRules
+
 -- | The whole project in one process, which is the development loop.
+--
+-- One store with nowhere to put it, so the phases run over exactly the code the
+-- layered path runs over, and the two can be asserted to agree.
 runCheck :: SourceRoot -> IO RunReport
 runCheck root =
-  withPackages root $ \models -> do
-    built <- traverse (buildPackage root) models
-    -- Through the codec and back, so that a rule reading what it never carried
-    -- fails here rather than in CI.
-    case traverse (roundTrip . fst) built of
-      Left err -> pure (failedReport err)
-      Right roundTripped ->
-        pure
-          ( mconcat (map snd built)
-              <> projectReportFor (map packageFactsName roundTripped) roundTripped
-          )
+  withPackages root $ \models ->
+    withMemoryStore storeMigrations $ do
+      writeMeta
+      moduleReports <- traverse (writePackage root) models
+      names <- packageNames
+      packageReports <- traverse runPackagePhase names
+      projectReport <- projectReportFor names
+      pure (mconcat moduleReports <> mconcat packageReports <> projectReport)
 
 runPackageCommand :: SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
 runPackageCommand root dir mOut = do
@@ -86,32 +88,33 @@ runPackageCommand root dir mOut = do
     Left err -> pure (failedReport err)
     Right [] -> pure (failedReport (T.pack (unwords ["No cabal file under", toFilePath dir])))
     Right (pm : _) -> do
-      (facts, report) <- buildPackage root pm
-      case mOut of
-        Nothing -> pure ()
-        Just out -> do
-          createDirectoryIfMissing True out
-          LB.writeFile (out </> factsFile) (encodeFacts facts)
-      pure report
+      traverse_ (createDirectoryIfMissing True) mOut
+      withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
+        writeMeta
+        moduleReport <- writePackage root pm
+        packageReport <- runPackagePhase (packageModelName pm)
+        pure (moduleReport <> packageReport)
 
 -- | The project phase takes what the package phase produced, both halves of it:
--- the facts to make more findings out of, and the findings already made, which
+-- the store to make more findings out of, and the findings already made, which
 -- it unions in rather than deriving again.
-runProjectCommand :: [FilePath] -> [Text] -> IO RunReport
-runProjectCommand packageDirs expectedNames = do
-  results <- traverse readPackageFrom packageDirs
-  case sequence results of
+runProjectCommand :: [FilePath] -> [Text] -> Maybe FilePath -> IO RunReport
+runProjectCommand packageDirs expectedNames mOut = do
+  earlier <- traverse readReportFrom packageDirs
+  case sequence earlier of
     Left err -> pure (failedReport err)
-    Right pairs ->
-      pure
-        ( mconcat (map snd pairs)
-            <> projectReportFor (map PackageName expectedNames) (map fst pairs)
-        )
+    Right reports -> do
+      traverse_ (createDirectoryIfMissing True) mOut
+      withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
+        writeMeta
+        mapM_ (mergeStore . (</> factsFile)) packageDirs
+        projectReport <- projectReportFor (map PackageName expectedNames)
+        pure (mconcat (map fst reports) <> projectReport)
 
-projectReportFor :: [PackageName] -> [PackageFacts] -> RunReport
-projectReportFor expected factsList = case NE.nonEmpty (nub (sort expected)) of
-  Nothing -> failedReport "The project layer was given no packages to expect."
-  Just neExpected -> runProjectPhase neExpected factsList
+projectReportFor :: [PackageName] -> Query RunReport
+projectReportFor expected = case NE.nonEmpty (nub (sort expected)) of
+  Nothing -> pure (failedReport "The project layer was given no packages to expect.")
+  Just neExpected -> runProjectPhase neExpected
 
 -- | One module, for an editor or for debugging the parser. The context comes
 -- from flags rather than from a cabal file, so this command never needs to
@@ -244,24 +247,32 @@ withPackages root act = do
 -- Facts and findings come out together, because they are made together. The
 -- module phase turns most of what it sees straight into findings, and what is
 -- left is what some other rule asked to carry.
-buildPackage :: SourceRoot -> PackageModel -> IO (PackageFacts, RunReport)
-buildPackage root pm = do
-  contexts <- concat <$> traverse (componentContexts root) (packageModelComponents pm)
-  stray <- strayAnnotationsIn root pm
-  let perModule = map runModulePhase contexts
-  let facts =
-        PackageFacts
-          { packageFactsFormat = currentFormatVersion,
-            packageFactsTool = currentToolVersion,
-            packageFactsName = packageModelName pm,
-            packageFactsRole = packageModelRole pm,
-            packageFactsCabal = packageModelCabal pm,
-            packageFactsExpectedModules =
-              concatMap componentModelDeclaredModules (packageModelComponents pm),
-            packageFactsModules = map fst perModule
-          }
-  let strayReport = complaintsReport mempty {complaintsProblems = stray}
-  pure (facts, mconcat (map snd perModule) <> runPackagePhase facts <> strayReport)
+-- | One package, read once: the module phase over every module in it, writing
+-- what the later phases need into the store and returning what the module rules
+-- already found.
+writePackage :: SourceRoot -> PackageModel -> Query RunReport
+writePackage root pm = do
+  contexts <- liftIO (concat <$> traverse (componentContexts root) (packageModelComponents pm))
+  stray <- liftIO (strayAnnotationsIn root pm)
+  writePackageEnvelope
+    pkg
+    (packageModelRole pm)
+    (packageModelCabal pm)
+    (concatMap componentModelDeclaredModules (packageModelComponents pm))
+  mapM_ writeContext contexts
+  pure (mconcat (map runModuleLayer contexts) <> complaintsReport mempty {complaintsProblems = stray})
+  where
+    pkg = packageModelName pm
+
+    writeContext ctx = do
+      writeModuleEnvelope
+        pkg
+        (moduleContextModule ctx)
+        (moduleContextPath ctx)
+        (moduleContextComponent ctx)
+        (moduleContextOutcome ctx)
+        (moduleContextAnnotations ctx)
+      mapM_ (\r -> carryOf r pkg ctx) allRules
 
 componentContexts :: SourceRoot -> ComponentModel -> IO [ModuleContext]
 componentContexts root cm = traverse (moduleContextFor root cm) (componentModelModules cm)
@@ -321,16 +332,7 @@ readReportFrom dir = do
 -- | A package's output is facts and findings side by side, because the phase
 -- that made them made them together.
 factsFile :: FilePath
-factsFile = "facts.json"
-
-readPackageFrom :: FilePath -> IO (Either Text (PackageFacts, RunReport))
-readPackageFrom dir = do
-  factsBytes <- LB.readFile (dir </> factsFile)
-  case decodeFacts factsBytes of
-    Left err -> pure (Left (T.pack (unwords [dir ++ ":", T.unpack err])))
-    Right facts -> do
-      report <- readReportFrom dir
-      pure (fmap ((,) facts . fst) report)
+factsFile = "facts.db"
 
 reportDataFile :: FilePath
 reportDataFile = "report.json"
@@ -403,21 +405,6 @@ layerReport level result inScope =
 --
 -- Both at once, because they are made at once. Everything a module rule reads
 -- has become a finding by the time this returns, so nothing of it is carried.
-runModulePhase :: ModuleContext -> (ModuleFacts, RunReport)
-runModulePhase ctx = (factsOf ctx, runModuleLayer ctx)
-
-factsOf :: ModuleContext -> ModuleFacts
-factsOf ctx =
-  ModuleFacts
-    { moduleFactsModule = moduleContextModule ctx,
-      moduleFactsPath = moduleContextPath ctx,
-      moduleFactsComponent = moduleContextComponent ctx,
-      moduleFactsOutcome = moduleContextOutcome ctx,
-      moduleFactsAnnotations = moduleContextAnnotations ctx,
-      moduleFactsCarried =
-        M.fromList [(ruleId r, v) | r <- allRules, Just v <- [carriedBy r ctx]]
-    }
-
 runModuleLayer :: ModuleContext -> RunReport
 runModuleLayer mf =
   let report = layerReport LevelModule (resultFor (moduleContextOutcome mf)) (moduleContextAnnotations mf)
@@ -449,102 +436,73 @@ runModuleLayer mf =
         }
 
 -- | The package phase: every package rule, over what the modules carried for it.
-runPackagePhase :: PackageFacts -> RunReport
-runPackagePhase pf =
-  let (result, failures) = mconcat (map perRule (rulesAtLevel LevelPackage))
-   in layerReport LevelPackage result (annotationsIn pf)
-        <> mconcat (map failedReport failures)
+-- | The package phase: every package rule, over what the modules wrote for it.
+runPackagePhase :: PackageName -> Query RunReport
+runPackagePhase pkg = do
+  results <- traverse perRule (rulesAtLevel LevelPackage)
+  annotations <- annotationsOfPackage pkg
+  pure (layerReport LevelPackage (mconcat results) annotations)
   where
     perRule r = case ruleImpl r of
-      PackageRule c ->
-        case traverse (decodeCarried (packageCheckCodec c) (ruleId r) (packageFactsName pf)) (packageFactsModules pf) of
-          Left err -> (noResult, [err])
-          Right ms -> (packageCheckFindings c (packageViewOf pf ms), [])
-      ModuleRule _ -> (noResult, [])
-      ProjectRule _ -> (noResult, [])
+      PackageRule c -> packageCheckFindings c pkg
+      ModuleRule _ -> pure noResult
+      ProjectRule _ -> pure noResult
 
 -- | The project phase: every project rule, over what every module in every
--- package carried for it.
-runProjectPhase :: NonEmpty PackageName -> [PackageFacts] -> RunReport
-runProjectPhase expected factsList =
-  case buildProjectIndex expected factsList of
-    Left err -> failedReport err
-    Right _ ->
-      let (result, failures) = mconcat (map perRule (rulesAtLevel LevelProject))
-       in layerReport LevelProject result (concatMap annotationsIn factsList)
-            <> mconcat (map failedReport failures)
+-- package wrote for it.
+runProjectPhase :: NonEmpty PackageName -> Query RunReport
+runProjectPhase expected = do
+  problems <- storeProblems expected
+  case problems of
+    (err : _) -> pure (failedReport err)
+    [] -> do
+      results <- traverse perRule (rulesAtLevel LevelProject)
+      layerReport LevelProject (mconcat results) <$> storedAnnotations
   where
     perRule r = case ruleImpl r of
-      ProjectRule c ->
-        case traverse (viewFor (projectCheckCodec c) (ruleId r)) factsList of
-          Left err -> (noResult, [err])
-          Right pvs ->
-            ( projectCheckFindings
-                c
-                ProjectView {projectViewPackages = pvs, projectViewPairs = pairsOf factsList},
-              []
-            )
-      ModuleRule _ -> (noResult, [])
-      PackageRule _ -> (noResult, [])
+      ProjectRule c -> projectCheckFindings c
+      ModuleRule _ -> pure noResult
+      PackageRule _ -> pure noResult
 
-    viewFor c rid pf =
-      packageViewOf pf <$> traverse (decodeCarried c rid (packageFactsName pf)) (packageFactsModules pf)
-
--- | Which package tests which. A gen package is named after the package it
--- generates for, and that convention is the whole of this.
-pairsOf :: [PackageFacts] -> [PackagePair]
-pairsOf factsList =
-  [ PackagePair
-      { packagePairMain = packageFactsName pf,
-        packagePairGen =
-          let g = PackageName (T.concat [packageNameText (packageFactsName pf), "-gen"])
-           in if g `elem` map packageFactsName factsList then GenPackage g else NoGenPackage
-      }
-  | pf <- factsList,
-    packageFactsRole pf == RoleMain
-  ]
-
-packageViewOf :: PackageFacts -> [Carried a] -> PackageView a
-packageViewOf pf ms =
-  PackageView
-    { packageViewName = packageFactsName pf,
-      packageViewRole = packageFactsRole pf,
-      packageViewCabal = packageFactsCabal pf,
-      packageViewModules = ms
-    }
-
--- | A module carrying nothing for a rule that asked to carry something is
--- absent input, and absent input is an error.
-decodeCarried :: JSONCodec a -> RuleId -> PackageName -> ModuleFacts -> Either Text (Carried a)
-decodeCarried c rid pkg mf =
-  case M.lookup rid (moduleFactsCarried mf) of
-    Nothing ->
-      Left
-        ( T.pack
-            ( unwords
-                [ "Package",
-                  T.unpack (packageNameText pkg),
-                  "carries nothing for",
-                  T.unpack (ruleIdText rid),
-                  "in module",
-                  T.unpack (moduleKeyText (moduleFactsModule mf))
-                ]
-            )
-        )
-    Just value -> case JSON.parseEither (parseJSONVia c) value of
-      Left err ->
-        Left (T.pack (unwords [T.unpack (ruleIdText rid), "cannot read what it carried:", err]))
-      Right facts ->
-        Right
-          Carried
-            { carriedModule = moduleFactsModule mf,
-              carriedPath = moduleFactsPath mf,
-              carriedComponent = moduleFactsComponent mf,
-              carriedFacts = facts
-            }
-
-annotationsIn :: PackageFacts -> [AnnotationFact]
-annotationsIn = concatMap moduleFactsAnnotations . packageFactsModules
+-- | Absent input is an error, never an empty set. Every failure mode here would
+-- otherwise turn into a silently satisfied obligation: a package whose facts
+-- never arrived, or a module the cabal file declares and nothing could read.
+storeProblems :: NonEmpty PackageName -> Query [Text]
+storeProblems expected = do
+  present <- packageNames
+  meta <- metaOf
+  outcomes <- storedOutcomes
+  covered <- traverse (\p -> (,) p . map storedModuleName <$> modulesOf p) present
+  declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
+  pure
+    ( concat
+        [ [ T.pack (unwords ["No facts for expected package", T.unpack (packageNameText p)])
+          | p <- NE.toList expected,
+            p `notElem` present
+          ],
+          [ "The fact store was written by a different version of the tool."
+          | m <- meta,
+            storedMetaFormatVersion m /= formatVersionInt currentFormatVersion
+              || storedMetaToolVersion m /= toolVersionText currentToolVersion
+          ],
+          [ T.pack
+              ( unwords
+                  [ "Package",
+                    T.unpack (packageNameText p),
+                    "declares module",
+                    T.unpack (moduleKeyText m),
+                    "but its facts do not cover it"
+                  ]
+              )
+          | (p, ms) <- declared,
+            m <- ms,
+            m `notElem` concat [there | (q, there) <- covered, q == p]
+          ],
+          [ T.pack (unwords ["Module", T.unpack (moduleKeyText m), "failed to parse"])
+          | (_, m, ParseFailed _ _) <- outcomes
+          ]
+        ]
+    )
 
 moduleChecks :: [ModuleContext -> CheckResult]
 moduleChecks = [moduleCheckFindings c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
@@ -553,19 +511,6 @@ moduleChecks = [moduleCheckFindings c | r <- rulesAtLevel LevelModule, ModuleRul
 -- what keeps unused-annotation detection sound without a global pass.
 annotationsAtLevel :: Level -> [AnnotationFact] -> [AnnotationFact]
 annotationsAtLevel l = filter ((== l) . ruleLevel . ruleFor . annotationFactRule)
-
-encodeFacts :: PackageFacts -> LB.ByteString
-encodeFacts = JSON.encode . toJSONViaCodec
-
-decodeFacts :: LB.ByteString -> Either Text PackageFacts
-decodeFacts bs = case JSON.eitherDecode bs of
-  Left err -> Left (T.pack err)
-  Right value -> case JSON.parseEither parseJSONViaCodec value of
-    Left err -> Left (T.pack err)
-    Right facts -> Right facts
-
-roundTrip :: PackageFacts -> Either Text PackageFacts
-roundTrip = decodeFacts . encodeFacts
 
 -- | A suppression in a file no component claims is watched by nobody, so it is
 -- reported as something the tool could not judge rather than left to rot.

@@ -20,8 +20,8 @@ hopinion explain <RuleId>             a rule's text and where it comes from
 
 Every command either **produces** a report or **judges** one, and only judging
 can fail. `package` and `project` write theirs to `--out DIR`, as `facts.json` for the
-next phase, `report.json` for a later command and `report.txt` for a person, and
-succeed whatever is in them. That is what keeps a report readable: a derivation that fails
+next phase, `facts.db` for the next phase, `report.json` for a later command and
+`report.txt` for a person, and succeed whatever is in them. That is what keeps a report readable: a derivation that fails
 takes its output with it, so a checker that failed by failing would be a checker
 whose report you cannot read. `check` and `module` are the interactive commands
 and decide for themselves, because a person running one wants the shell to know
