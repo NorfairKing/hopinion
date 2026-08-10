@@ -67,6 +67,7 @@ instance HasCodec Finding where
 
 data AbstentionReason
   = AbstainedTemplateHaskell
+  | AbstainedSplicingTestSuite
   | AbstainedNoGenPackage
   | AbstainedUnparsedModule
   | AbstainedPreprocessedModule
@@ -80,7 +81,8 @@ instance HasCodec AbstentionReason where
     named "AbstentionReason" $
       stringConstCodec
         ( (AbstainedTemplateHaskell, "template-haskell")
-            :| [ (AbstainedNoGenPackage, "no-gen-package"),
+            :| [ (AbstainedSplicingTestSuite, "splicing-test-suite"),
+                 (AbstainedNoGenPackage, "no-gen-package"),
                  (AbstainedUnparsedModule, "unparsed-module"),
                  (AbstainedPreprocessedModule, "preprocessed-module")
                ]
@@ -88,7 +90,8 @@ instance HasCodec AbstentionReason where
 
 abstentionReasonText :: AbstentionReason -> Text
 abstentionReasonText = \case
-  AbstainedTemplateHaskell -> "the module splices, so its instance set is not knowable from the source"
+  AbstainedTemplateHaskell -> "the module generates code, so its instance set is not knowable from the source"
+  AbstainedSplicingTestSuite -> "the test suite that would satisfy this splices, so the calls it makes are not knowable from the source"
   AbstainedNoGenPackage -> "the package has no gen package, so there is nowhere for the test to live"
   AbstainedUnparsedModule -> "the module did not parse"
   AbstainedPreprocessedModule -> "the module's source is a preprocessor input, so there is no Haskell to read"

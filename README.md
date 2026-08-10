@@ -205,7 +205,14 @@ Mine to settle by trying things out, recorded so they are not forgotten:
 The engine cannot see instances that Template Haskell generates, and the corpus
 uses it: 9 persistent quasiquote blocks, 159 splices, **113 of 1030 modules
 affected**. Obligations abstain for those modules and say so, rather than
-concluding the instance set is empty. See obligations.md.
+concluding the instance set is empty.
+
+Abstaining is all they do there. An instance written out in such a module is
+still read and still obliged, since the generated code threatens completeness
+and not truth. The side that has to give way is the other one: an obligation is
+met by the absence of a call from a whole test suite, and generated code there
+can make the call, so an unmet obligation is downgraded to an abstention when the
+gen package's test suite splices. See obligations.md.
 
 ## What the bootstrap settled
 

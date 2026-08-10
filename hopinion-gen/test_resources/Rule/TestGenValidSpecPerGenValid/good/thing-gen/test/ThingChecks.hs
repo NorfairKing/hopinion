@@ -3,6 +3,7 @@
 module ThingChecks (spec) where
 
 import Thing
+import Thing.Spliced
 
 spec :: IO ()
 spec = do
@@ -13,3 +14,4 @@ spec = do
   genValidSpec @AnyOf
   genValidSpec @ViaCodec
   genValidSpec @(Allowed Int)
+  genValidSpec @Generated

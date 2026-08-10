@@ -213,16 +213,24 @@ commentText = \case
   ITblockComment s _ -> Just s
   _ -> Nothing
 
--- | A splice or a quasiquote. GHC's whitespace-sensitive lexing separates the
--- prefix @$@ of a splice from the @$@ operator, so this does not fire on
--- ordinary application.
+-- | A splice or a quasiquote, and which, since the obligation engine reads the
+-- two differently. GHC's whitespace-sensitive lexing separates the prefix @$@
+-- of a splice from the @$@ operator, so this does not fire on ordinary
+-- application.
 templateHaskellOf :: [(Token, Span)] -> TemplateHaskellUse
-templateHaskellOf toks =
-  if any (isSplice . fst) toks then UsesTemplateHaskell else NoTemplateHaskell
+templateHaskellOf toks
+  | any (isSplice . fst) toks = UsesSplices
+  | any (isQuasiQuote . fst) toks = UsesQuasiQuotes
+  | otherwise = NoTemplateHaskell
   where
+    isSplice :: Token -> Bool
     isSplice = \case
       ITdollar -> True
       ITdollardollar -> True
+      _ -> False
+
+    isQuasiQuote :: Token -> Bool
+    isQuasiQuote = \case
       ITquasiQuote _ -> True
       ITqQuasiQuote _ -> True
       _ -> False

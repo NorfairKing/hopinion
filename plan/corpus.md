@@ -287,7 +287,7 @@ and happy.
 
 | Abstention | centjes |
 |---|---|
-| the module splices | 15 |
+| the module generates code | 15 |
 | the module's source is a preprocessor input | 2 |
 
 Adding it found one bug. `Centjes.Parse.Alex` is declared in the cabal file and
@@ -303,6 +303,36 @@ The 23 obligation findings all sit in `centjes-gen` itself, which is a gen
 package and therefore its own test home. Sampled by hand: `SourceSpan`,
 `Commented` and `Import` have `GenValid` instances there and no `genValidSpec`
 anywhere in the repository, against eleven types in the same module that do.
+
+## What Template Haskell costs the obligation rule
+
+The rule reads generated code on both sides of its join, and the corpus decided
+where the line goes on each. The reasoning is in obligations.md; these are the
+numbers behind it.
+
+Where the obligation is **made**, treating a generating module as unreadable and
+dropping it costs nothing here and everything in principle: no library module in
+the corpus both generates code and writes out a `GenValid` instance, so removing
+that exclusion moved no number, and the three modules of hopinion's own that
+generate code went from unread to read. The two sydtest modules that come
+closest are in `sydtest-mutation-runtime`, which has no gen package and is
+already reported once for that.
+
+Where the obligation is **met**, the line is calibrated rather than derived, and
+the two candidates are far apart:
+
+| The met side treats as blinding | nix-ci | sydtest | centjes | hopinion |
+|---|---|---|---|---|
+| any Template Haskell in the test suite | 65 downgraded | 0 | 23 downgraded | 0 |
+| a splice in the test suite | 0 | 0 | 0 | 0 |
+
+The first row is every finding the rule has on centjes, including the three
+confirmed by hand above, and 65 findings on nix-ci that were suppressed at
+adoption and would have become unused suppressions. It buys nothing: there is no
+`$(` in any gen package's test suite anywhere in the corpus, and every
+quasiquote in one is a `path` literal, `[relfile|...|]` or its siblings, which
+cannot expand to a call. So the met side counts splices and the made side counts
+both, which is why the fact records which of the two a module uses.
 
 ## Is the fact layer earning its keep
 
@@ -352,7 +382,7 @@ another module's file.
 Since the facts moved into SQLite, hopinion itself reports three Template
 Haskell abstentions where it reported none: the fact store and the two rule
 modules that own tables all use persistent's quasi-quoter, so three of its own
-modules splice. That is the rule working, not a regression.
+modules generate code. That is the rule working, not a regression.
 
 Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
 the derivation name so that every timed run is a real build. Without the first,

@@ -644,12 +644,19 @@ instance HasCodec TypeAppFact where
         <*> requiredField "head" "the head type constructor applied to it" .= typeAppFactHead
         <*> requiredField "span" "where the application is" .= typeAppFactSpan
 
--- | A parser cannot see the instances Template Haskell generates, so a module
--- that splices records the fact and the obligation engine abstains for it
--- rather than concluding the instance set is empty.
+-- | A parser cannot see what Template Haskell generates, so a module that uses
+-- it records the fact and the obligation engine abstains rather than concluding
+-- that what it cannot see is not there.
+--
+-- Which of the two forms it is, because they hide different amounts. A splice
+-- runs arbitrary code at compile time, and what comes back appears nowhere in
+-- the file. A quasiquote expands one body, which is in the file, through a
+-- quoter named beside it. A module doing both records the splice, which is the
+-- weaker guarantee of the two.
 data TemplateHaskellUse
   = NoTemplateHaskell
-  | UsesTemplateHaskell
+  | UsesQuasiQuotes
+  | UsesSplices
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec TemplateHaskellUse)
 
@@ -658,7 +665,10 @@ instance Validity TemplateHaskellUse
 instance HasCodec TemplateHaskellUse where
   codec =
     named "TemplateHaskellUse" $
-      stringConstCodec ((NoTemplateHaskell, "no") :| [(UsesTemplateHaskell, "yes")])
+      stringConstCodec
+        ( (NoTemplateHaskell, "no")
+            :| [(UsesQuasiQuotes, "quasiquotes"), (UsesSplices, "splices")]
+        )
 
 -- | Everything the parser saw about one module.
 --
@@ -760,6 +770,15 @@ instance PersistField PackageRole where
 instance PersistFieldSql PackageRole where
   sqlType _ = SqlString
 
+instance PersistField TemplateHaskellUse where
+  toPersistValue = toPersistValue . templateHaskellUseText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a Template Haskell use") Right (parseTemplateHaskellUse t)
+
+instance PersistFieldSql TemplateHaskellUse where
+  sqlType _ = SqlString
+
 -- | Both of these have a shape rather than a spelling, and nothing queries into
 -- one, so they are stored whole through the codec they already carry.
 instance PersistField ParseOutcome where
@@ -801,3 +820,13 @@ packageRoleText = \case
 
 parsePackageRole :: Text -> Maybe PackageRole
 parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [RoleMain, RoleGen]]
+
+templateHaskellUseText :: TemplateHaskellUse -> Text
+templateHaskellUseText = \case
+  NoTemplateHaskell -> "no"
+  UsesQuasiQuotes -> "quasiquotes"
+  UsesSplices -> "splices"
+
+parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
+parseTemplateHaskellUse t =
+  lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]

@@ -119,6 +119,18 @@ extra-source-files:
     test_resources/Rule/TestGenValidSpecPerGenValid/bad/thing/src/Thing.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/bad/thing/src/Thing/Spliced.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/bad/thing/thing.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing-gen/test/Main.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing/src/Thing.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badQuasiQuotingTestSuite/thing/thing.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing-gen/test/Main.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing/src/Thing.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/badSplicingLib/thing/thing.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/good/lonely/lonely.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/good/lonely/src/Lonely.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/good/thing-gen/src/Thing/Gen.hs
@@ -128,6 +140,12 @@ extra-source-files:
     test_resources/Rule/TestGenValidSpecPerGenValid/good/thing/src/Thing.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/good/thing/src/Thing/Spliced.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/good/thing/thing.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing-gen/test/Main.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing/src/Thing.hs
+    test_resources/Rule/TestGenValidSpecPerGenValid/goodSplicingTestSuite/thing/thing.cabal
 
 library
   exposed-modules:

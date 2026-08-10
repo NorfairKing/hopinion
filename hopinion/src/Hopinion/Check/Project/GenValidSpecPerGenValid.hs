@@ -18,7 +18,7 @@ module Hopinion.Check.Project.GenValidSpecPerGenValid
   ( rule,
     ObligationMade (..),
     ObligationMet (..),
-    ObligationSplicer (..),
+    ObligationTemplateHaskell (..),
   )
 where
 
@@ -37,9 +37,9 @@ import Hopinion.Store
 --
 -- One table per fact rather than one per rule: an obligation made and an
 -- obligation met are different things, found in different packages, and the
--- check is the join between them. Splicing gets its own table too, because
--- "this module cannot be read for instances" is a third fact rather than a
--- column of either.
+-- check is the join between them. Template Haskell gets its own table too,
+-- because "this module holds code nothing can read" is a third fact rather than
+-- a column of either, and it is read against both sides of the join.
 --
 -- Every key begins with the package, which is what lets two packages' stores be
 -- combined by copying rows.
@@ -70,11 +70,12 @@ ObligationMet
     Primary package module ordinal
     deriving Show Eq
 
-ObligationSplicer
+ObligationTemplateHaskell
     package PackageName
     module ModuleKey
     component ComponentKind
     file RelPath
+    use TemplateHaskellUse
     Primary package module
     deriving Show Eq
 |]
@@ -115,17 +116,21 @@ carry pkg ctx = do
           typeAppFactFunction ta == obligationCombinator
         ]
     )
+  let record :: TemplateHaskellUse -> Carry
+      record use =
+        repsert
+          (ObligationTemplateHaskellKey pkg name)
+          ObligationTemplateHaskell
+            { obligationTemplateHaskellPackage = pkg,
+              obligationTemplateHaskellModule = name,
+              obligationTemplateHaskellComponent = component,
+              obligationTemplateHaskellFile = moduleContextPath ctx,
+              obligationTemplateHaskellUse = use
+            }
   case moduleContextTemplateHaskell ctx of
     NoTemplateHaskell -> pure ()
-    UsesTemplateHaskell ->
-      repsert
-        (ObligationSplicerKey pkg name)
-        ObligationSplicer
-          { obligationSplicerPackage = pkg,
-            obligationSplicerModule = name,
-            obligationSplicerComponent = component,
-            obligationSplicerFile = moduleContextPath ctx
-          }
+    UsesQuasiQuotes -> record UsesQuasiQuotes
+    UsesSplices -> record UsesSplices
   where
     name = moduleContextModule ctx
     component = moduleContextComponent ctx
@@ -169,38 +174,80 @@ findings = do
   pairs <- packagePairs
   mconcat <$> traverse (perPackage pairs) names
 
+-- | Template Haskell threatens completeness, not truth, and the two sides of
+-- the join are threatened differently.
+--
+-- An instance written out in a module that also splices is still an instance,
+-- so the obligation it makes is reported. That module's abstention says what
+-- that module might add on top, and says nothing about what is written in it.
+--
+-- Absence is the fragile half. The rule concludes it once, that no call is
+-- anywhere in the gen package's test suite, and generated code in that test
+-- suite can make the call. So an obligation left unmet in a test suite that
+-- splices is downgraded to an abstention rather than reported.
 perPackage :: [PackagePair] -> PackageName -> Query CheckResult
 perPackage pairs pkg = do
-  splicing <-
+  generating <- templateHaskellModulesOf pkg ComponentLib
+  made <-
     map entityVal
-      <$> selectList
-        [ObligationSplicerPackage ==. pkg, ObligationSplicerComponent ==. ComponentLib]
-        [Asc ObligationSplicerModule]
-  let spliced = S.fromList (map obligationSplicerModule splicing)
-  readable <-
-    filter (\m -> not (S.member (obligationMadeModule m) spliced))
-      . map entityVal
       <$> selectList
         [ObligationMadePackage ==. pkg, ObligationMadeComponent ==. ComponentLib]
         [Asc ObligationMadeModule, Asc ObligationMadeOrdinal]
   role <- packageRoleOf pkg
-  let splicingAbstentions =
-        mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationSplicerFile s)) | s <- splicing]
+  let generatingAbstentions =
+        mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- generating]
   rest <- case testHome pairs pkg role of
     -- The obligation would fire at every instance in a package with nowhere to
     -- put the test, so report the missing container once instead, against the
     -- cabal file where a reader would look for the gen package that is not
     -- there.
     NoGenPackage ->
-      if null readable
+      if null made
         then pure noResult
         else do
           cabal <- packageCabalOf pkg
           pure (maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) cabal)
     GenPackage gen -> do
       tested <- testedTypes gen
-      pure (findingsResult [findingFor m | m <- readable, not (S.member (obligationMadeTypeHead m) tested)])
-  pure (splicingAbstentions <> rest)
+      testSplicing <- splicingModulesOf gen ComponentTest
+      let unmet = [m | m <- made, not (S.member (obligationMadeTypeHead m) tested)]
+      pure $
+        if null testSplicing
+          then findingsResult (map findingFor unmet)
+          else mconcat [abstain AbstainedSplicingTestSuite (spanOf m) | m <- unmet]
+  pure (generatingAbstentions <> rest)
+
+-- | Every module of one component that uses Template Haskell at all, which is
+-- what threatens the set of instances the component declares: a quasiquote
+-- generates instances as readily as a splice does, and @persistLowerCase@ is
+-- the corpus's commonest source of instances nothing can see.
+templateHaskellModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
+templateHaskellModulesOf pkg component =
+  map entityVal
+    <$> selectList
+      [ObligationTemplateHaskellPackage ==. pkg, ObligationTemplateHaskellComponent ==. component]
+      [Asc ObligationTemplateHaskellModule]
+
+-- | Only the modules that splice, which is what threatens the conclusion that a
+-- call appears nowhere.
+--
+-- A quasiquote is not enough for that conclusion to be doubted. Its expansion is
+-- a function of a body written in the file, so a test suite whose only Template
+-- Haskell is @[relfile|foo.txt|]@ is one whose calls are all written down. This
+-- is where the two sides differ, and it is measured rather than assumed: every
+-- quasiquote in a gen package's test suite in the corpus is a path literal, and
+-- treating those as blinding silenced every obligation the rule finds on two of
+-- the corpus repositories, including ones confirmed by hand as genuinely
+-- untested. corpus.md carries the counts.
+splicingModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
+splicingModulesOf pkg component =
+  map entityVal
+    <$> selectList
+      [ ObligationTemplateHaskellPackage ==. pkg,
+        ObligationTemplateHaskellComponent ==. component,
+        ObligationTemplateHaskellUse ==. UsesSplices
+      ]
+      [Asc ObligationTemplateHaskellModule]
 
 -- | The head type constructor with applied arguments dropped, so
 -- @genValidSpec \@(Allowed (Set Int))@ satisfies the obligation arising from
@@ -220,17 +267,20 @@ testHome pairs pkg role = case role of
     (g : _) -> g
     [] -> NoGenPackage
 
+spanOf :: ObligationMade -> Span
+spanOf m =
+  Span
+    { spanFile = obligationMadeFile m,
+      spanStart = Position {positionLine = obligationMadeStartLine m, positionCol = obligationMadeStartCol m},
+      spanEnd = Position {positionLine = obligationMadeEndLine m, positionCol = obligationMadeEndCol m}
+    }
+
 findingFor :: ObligationMade -> Finding
 findingFor m =
   Finding
     { findingRule = TestGenValidSpecPerGenValid,
       findingScope = ScopeOfDecl (obligationMadeModule m) (obligationMadeDecl m),
-      findingSpan =
-        Span
-          { spanFile = obligationMadeFile m,
-            spanStart = Position {positionLine = obligationMadeStartLine m, positionCol = obligationMadeStartCol m},
-            spanEnd = Position {positionLine = obligationMadeEndLine m, positionCol = obligationMadeEndCol m}
-          },
+      findingSpan = spanOf m,
       findingMessage =
         T.pack
           ( unwords
