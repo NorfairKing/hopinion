@@ -16,6 +16,7 @@ module Hopinion.Parse
   )
 where
 
+import Data.Maybe (fromMaybe)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -63,7 +64,13 @@ data ParseInput = ParseInput
     parseInputRelPath :: !RelPath,
     -- | @default-extensions@ from the cabal file, before in-file pragmas.
     parseInputDefaultExtensions :: ![Text],
-    parseInputSource :: !String
+    -- | The module's own text, as it is on disk.
+    --
+    -- Text rather than a String, and unpacked once here rather than by the
+    -- caller, so that the text the spans refer to is this same value whenever
+    -- CPP has not rewritten it. It is the parser that wants a String, so it is
+    -- the parser that makes one.
+    parseInputSource :: !Text
   }
 
 data ParsedModule = ParsedModule
@@ -85,7 +92,7 @@ data ParsedModule = ParsedModule
 parseHaskellModule :: ParseInput -> IO (Either (Position, Text) ParsedModule)
 parseHaskellModule input = do
   let rp = parseInputRelPath input
-  let src = parseInputSource input
+  let src = T.unpack (parseInputSource input)
   eFlags <-
     ExSession.parsePragmasIntoDynFlags
       (baseDynFlags (parseInputDefaultExtensions input))
@@ -95,7 +102,10 @@ parseHaskellModule input = do
   case eFlags of
     Left err -> pure (Left (startOfFile, T.pack err))
     Right flags -> do
-      let effective = if xopt LangExt.Cpp flags then blankCppDirectives src else src
+      -- Blanked only when there is CPP, and when there is not, the text the
+      -- spans refer to is the text that came in rather than a repacking of it.
+      let preprocessed = if xopt LangExt.Cpp flags then Just (blankCppDirectives src) else Nothing
+      let effective = fromMaybe src preprocessed
       let opts = initParserOpts flags
       let buf = SB.stringToStringBuffer effective
       let startLoc = mkRealSrcLoc (mkFastString (parseInputFile input)) 1 1
@@ -110,7 +120,7 @@ parseHaskellModule input = do
                 ( Right
                     ParsedModule
                       { parsedModuleAst = ast,
-                        parsedModuleSource = T.pack effective,
+                        parsedModuleSource = maybe (parseInputSource input) T.pack preprocessed,
                         parsedModuleComments = commentsOf located,
                         parsedModuleTypeApps = typeAppsOf located,
                         parsedModuleTemplateHaskell = templateHaskellOf located,

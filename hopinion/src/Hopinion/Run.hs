@@ -154,7 +154,7 @@ factsForSource rp extensions component src = do
           { parseInputFile = file,
             parseInputRelPath = rp,
             parseInputDefaultExtensions = extensions,
-            parseInputSource = T.unpack src
+            parseInputSource = src
           }
   let extractInput =
         ExtractInput
@@ -347,7 +347,7 @@ moduleContextFor _ cm mm = do
               { parseInputFile = toFilePath (moduleModelFile mm),
                 parseInputRelPath = moduleModelRelPath mm,
                 parseInputDefaultExtensions = componentModelDefaultExtensions cm,
-                parseInputSource = T.unpack src
+                parseInputSource = src
               }
       parseHaskellModule input >>= \case
         Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)

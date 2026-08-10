@@ -429,8 +429,10 @@ repository. It did not move: 175 MB against 180 MB.
 
 So the executable asks for `-N8`, where the two pull against each other evenly:
 more capabilities read faster and collect slower, and past eight the two cancel.
-Together with the runtime change that is 3.85s to 1.40s, a little under a third
-of what it was.
+The last of it is the module text, which was decoded to `Text`, unpacked to a
+`String` for the parser and packed back again; the parser makes its own `String`
+now and the text that spans refer to is the text that came in. Together that is
+**3.85s to 1.31s**, a third of what it was.
 
 What is left to attack is what is being collected. Reading nix-ci's 7.7 MB of
 source allocates 13.1 GB, about 1,700 bytes per byte of source, and parallelism
