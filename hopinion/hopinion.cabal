@@ -20,6 +20,8 @@ library
       Hopinion.Deferred
       Hopinion.Extract
       Hopinion.Facts
+      Hopinion.Facts.Name
+      Hopinion.Facts.Place
       Hopinion.OptParse
       Hopinion.Parse
       Hopinion.Project

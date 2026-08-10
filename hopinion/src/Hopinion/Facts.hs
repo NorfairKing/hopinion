@@ -10,27 +10,12 @@
 -- are the same binary within one evaluation, so the version fields exist to
 -- turn a mismatch into a loud failure rather than to read old facts.
 module Hopinion.Facts
-  ( RelPath (..),
-    relPathText,
-    parseRelPath,
-    ModuleKey (..),
-    DeclName (..),
-    PackageName (..),
-    TypeHead (..),
+  ( module Hopinion.Facts.Name,
+    module Hopinion.Facts.Place,
     NonEmptyText,
     nonEmptyText,
     nonEmptyTextText,
-    Position (..),
-    Span (..),
-    spanContains,
-    spanText,
-    parseSpan,
-    wholeFileSpan,
-    ModuleRef (..),
-    ScopeKey (..),
-    scopeKeyModule,
     ComponentKind (..),
-    ComponentName (..),
     ParseOutcome (..),
     DeclKind (..),
     DeclFact (..),
@@ -75,7 +60,6 @@ import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
-import qualified Data.Text.Read as T
 import Data.Validity
 import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
@@ -84,114 +68,16 @@ import Data.Validity.Text ()
 import Database.Persist (PersistField (..), PersistValue (..))
 import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
+import Hopinion.Facts.Name
+import Hopinion.Facts.Place
 import Hopinion.Hie (CompiledModule (..))
 import Hopinion.Rule.Id
-import Path (File, Path, Rel, parseRelFile, toFilePath)
-import Web.HttpApiData (FromHttpApiData, ToHttpApiData)
-import Web.PathPieces (PathPiece)
-
--- | A file, always inside the repository under analysis, never absolute and
--- never a directory.
---
--- Typed rather than textual because every path in a fact is joined out of two
--- halves, and doing that with strings produced things like @hopinion/.@ that
--- name nothing and render as nothing. A package directory can no longer be
--- passed where a file is wanted, which is the mistake that produced it.
-newtype RelPath = RelPath {relPathFile :: Path Rel File}
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec RelPath)
-
-instance Validity RelPath
-
-relPathText :: RelPath -> Text
-relPathText = T.pack . toFilePath . relPathFile
-
-parseRelPath :: Text -> Maybe RelPath
-parseRelPath t = RelPath <$> parseRelFile (T.unpack t)
-
--- A path is stored as the text it renders to, and read back through the same
--- parser every other path goes through, so a row that is not a relative file
--- path fails at the boundary rather than inside a rule.
-instance PersistField RelPath where
-  toPersistValue = toPersistValue . relPathText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a repository-relative file path") Right (parseRelPath t)
-
-instance PersistFieldSql RelPath where
-  sqlType _ = SqlString
-
-instance HasCodec RelPath where
-  codec =
-    named "RelPath" $
-      bimapCodec
-        (maybe (Left "not a repository-relative file path") Right . parseRelPath)
-        relPathText
-        codec
-
-newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
-  deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
-  deriving (FromJSON, ToJSON) via (Autodocodec ModuleKey)
-
-instance Validity ModuleKey
-
-instance HasCodec ModuleKey where
-  codec = named "ModuleKey" (dimapCodec ModuleKey moduleKeyText codec)
-
-newtype DeclName = DeclName {declNameText :: Text}
-  deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
-  deriving (FromJSON, ToJSON) via (Autodocodec DeclName)
-
-instance Validity DeclName
-
-instance HasCodec DeclName where
-  codec = named "DeclName" (dimapCodec DeclName declNameText codec)
-
-newtype PackageName = PackageName {packageNameText :: Text}
-  deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
-  deriving (FromJSON, ToJSON) via (Autodocodec PackageName)
-
-instance Validity PackageName
-
-instance HasCodec PackageName where
-  codec = named "PackageName" (dimapCodec PackageName packageNameText codec)
-
--- | A component's own name, as the cabal file spells it: @lib@ for a library,
--- and the declared name for a sub-library, executable, test suite or benchmark.
---
--- What makes a module identifiable. A module name does not: every @main-is@
--- component has a module called @Main@, so a package with an executable and a
--- test suite has two of them, and a package with four test suites has four.
--- They are different files with different contents, and keying anything on the
--- module name alone lets one of them stand in for the others.
-newtype ComponentName = ComponentName {componentNameText :: Text}
-  deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
-  deriving (FromJSON, ToJSON) via (Autodocodec ComponentName)
-
-instance Validity ComponentName
-
-instance HasCodec ComponentName where
-  codec = named "ComponentName" (dimapCodec ComponentName componentNameText codec)
-
--- | The head type constructor, applied arguments dropped. Matching on the head
--- answers "is this type tested at all" rather than "is this instantiation
--- tested", which is the question the obligation engine wants.
-newtype TypeHead = TypeHead {typeHeadText :: Text}
-  deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
-  deriving (FromJSON, ToJSON) via (Autodocodec TypeHead)
-
-instance Validity TypeHead
-
-instance HasCodec TypeHead where
-  codec = named "TypeHead" (dimapCodec TypeHead typeHeadText codec)
 
 -- | A suppression with no reason is a config exception with extra steps, so the
 -- mandatory reason is unrepresentable to violate rather than checked at runtime.
+--
+-- Abstract on purpose: 'nonEmptyText' is the only way to make one, so a caller
+-- cannot write the empty one by hand.
 newtype NonEmptyText = NonEmptyText Text
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec NonEmptyText)
@@ -216,175 +102,6 @@ instance HasCodec NonEmptyText where
         (maybe (Left "empty text where non-empty text was required") Right . nonEmptyText)
         nonEmptyTextText
         codec
-
-data Position = Position
-  { positionLine :: !Int,
-    positionCol :: !Int
-  }
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Position)
-
--- | Both are one-based, and saying so here is what keeps a position that means
--- nothing from being representable. GHC counts from one, every renderer counts
--- from one, and a line zero has never been anything but a mistake.
-instance Validity Position where
-  validate p =
-    mconcat
-      [ genericValidate p,
-        declare "the line is one-based" (positionLine p >= 1),
-        declare "the column is one-based" (positionCol p >= 1)
-      ]
-
-instance HasCodec Position where
-  codec =
-    object "Position" $
-      Position
-        <$> requiredField "line" "one-based line" .= positionLine
-        <*> requiredField "col" "one-based column" .= positionCol
-
--- | A range in one file.
---
--- The file is on the span rather than on each end. Both ends are always in the
--- same file, so carrying it twice made a disagreement between them
--- representable without making it mean anything, and it was most of what the
--- fact files weighed: a package's facts were larger than the source they
--- summarise, and over a third of that was one path written out again and again.
-data Span = Span
-  { spanFile :: !RelPath,
-    spanStart :: !Position,
-    spanEnd :: !Position
-  }
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Span)
-
-instance Validity Span
-
--- | A span in one column, as @startLine:startCol-endLine:endCol file@.
---
--- Every fact that points at code carries one, and the first two rules that did
--- spread it over five columns and wrote the two conversions out by hand. One
--- column is one column per rule instead of five, and no conversion at all.
---
--- The numbers come first so that the rest of the text is the path, whatever is
--- in it. A path may hold a colon or a space; it may not hold a newline, and
--- nothing here needs it to.
-spanText :: Span -> Text
-spanText sp =
-  T.concat
-    [ T.pack (show (positionLine (spanStart sp))),
-      ":",
-      T.pack (show (positionCol (spanStart sp))),
-      "-",
-      T.pack (show (positionLine (spanEnd sp))),
-      ":",
-      T.pack (show (positionCol (spanEnd sp))),
-      " ",
-      relPathText (spanFile sp)
-    ]
-
-parseSpan :: Text -> Maybe Span
-parseSpan t = do
-  let (positions, rest) = T.breakOn " " t
-  file <- parseRelPath (T.drop 1 rest)
-  (start, end) <- twoOf "-" positions
-  startPos <- position start
-  endPos <- position end
-  pure Span {spanFile = file, spanStart = startPos, spanEnd = endPos}
-  where
-    twoOf sep s = case T.splitOn sep s of
-      [a, b] -> Just (a, b)
-      _ -> Nothing
-
-    position s = do
-      (l, c) <- twoOf ":" s
-      Position <$> number l <*> number c
-
-    number s = case T.decimal s of
-      Right (n, "") -> Just n
-      _ -> Nothing
-
-instance PersistField Span where
-  toPersistValue = toPersistValue . spanText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a span") Right (parseSpan t)
-
-instance PersistFieldSql Span where
-  sqlType _ = SqlString
-
-instance HasCodec Span where
-  codec =
-    object "Span" $
-      Span
-        <$> requiredField "file" "repo-relative path" .= spanFile
-        <*> requiredField "start" "inclusive start" .= spanStart
-        <*> requiredField "end" "exclusive end" .= spanEnd
-
--- | One span inside another, in the same file.
-spanContains :: Span -> Span -> Bool
-spanContains outer inner =
-  spanFile outer == spanFile inner
-    && spanStart outer <= spanStart inner
-    && spanEnd inner <= spanEnd outer
-
--- | A whole file, for a finding whose subject is the file rather than anything
--- in it.
-wholeFileSpan :: RelPath -> Span
-wholeFileSpan rp =
-  let start = Position {positionLine = 1, positionCol = 1}
-   in Span {spanFile = rp, spanStart = start, spanEnd = start}
-
--- | Coarse and portable across the fact boundary. Deliberately no
--- statement-level variant: a portable statement address would have to be an
--- index path into a syntax tree, which breaks under editing.
--- | Which module, in which component.
---
--- Both halves, because a module name is not an identity: every component with a
--- @main-is@ has one called @Main@, so a suppression written against @main@ in
--- one test suite would otherwise answer for a finding about @main@ in another.
-data ModuleRef = ModuleRef
-  { moduleRefComponent :: !ComponentName,
-    moduleRefModule :: !ModuleKey
-  }
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ModuleRef)
-
-instance Validity ModuleRef
-
-instance HasCodec ModuleRef where
-  codec =
-    object "ModuleRef" $
-      ModuleRef
-        <$> requiredField "component" "the component that claims it" .= moduleRefComponent
-        <*> requiredField "module" "the module's own name" .= moduleRefModule
-
-data ScopeKey
-  = ScopeOfFile !ModuleRef
-  | ScopeOfDecl !ModuleRef !DeclName
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
-
-instance Validity ScopeKey
-
-scopeKeyModule :: ScopeKey -> ModuleRef
-scopeKeyModule = \case
-  ScopeOfFile m -> m
-  ScopeOfDecl m _ -> m
-
-instance HasCodec ScopeKey where
-  codec =
-    named "ScopeKey" $
-      object "ScopeKey" $
-        bimapCodec
-          (\(m, mDecl) -> Right (maybe (ScopeOfFile m) (ScopeOfDecl m) mDecl))
-          ( \case
-              ScopeOfFile m -> (m, Nothing)
-              ScopeOfDecl m d -> (m, Just d)
-          )
-          ( (,)
-              <$> requiredField "module" "the module the scope is in" .= fst
-              <*> optionalField "decl" "the declaration, absent for a whole file" .= snd
-          )
 
 data ComponentKind
   = ComponentLib
