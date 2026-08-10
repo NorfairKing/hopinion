@@ -132,7 +132,7 @@ projectReportFor expected compiled = case NE.nonEmpty (nub (sort expected)) of
 -- from flags rather than from a cabal file, so this command never needs to
 -- discover anything.
 runModuleCommand :: Path Rel File -> [Text] -> ComponentKind -> IO RunReport
-runModuleCommand file extensions component = runModuleLayer <$> factsForFile file extensions component
+runModuleCommand file extensions component = runModuleLayer Nothing <$> factsForFile file extensions component
 
 -- | One file's facts, with the file itself standing in for the module name.
 -- Used by the module command and by the tests, so that neither reaches around
@@ -158,11 +158,7 @@ factsForSource rp extensions component src = do
         ExtractInput
           { extractInputModule = ModuleKey (relPathText rp),
             extractInputRelPath = rp,
-            extractInputComponent = component,
-            -- The module command is given a file and no build, so there is
-            -- nothing to look up and nothing that asks: every rule it runs is a
-            -- module rule.
-            extractInputCompiled = Nothing
+            extractInputComponent = component
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
@@ -266,7 +262,11 @@ withPackages root act = do
 -- want all of them.
 writePackage :: HieDirectories -> SourceRoot -> PackageModel -> Query (RunReport, CompiledModules)
 writePackage hieDirs root pm = do
-  contexts <- liftIO (concat <$> traverse (componentContexts hieDirs root) (packageModelComponents pm))
+  contexts <- liftIO (concat <$> traverse (componentContexts root) (packageModelComponents pm))
+  -- One deferred read per module, shared by all three scopes, so a module some
+  -- rule asks about is read once for the lot of them and a module nothing asks
+  -- about is never opened.
+  compiled <- liftIO (compiledModulesFor hieDirs (map moduleContextModule contexts))
   stray <- liftIO (strayAnnotationsIn root pm)
   writePackageEnvelope
     pkg
@@ -274,11 +274,11 @@ writePackage hieDirs root pm = do
     (packageModelCabal pm)
     (concatMap componentModelDeclaredModules (packageModelComponents pm))
   mapM_ writeContext contexts
+  moduleReports <-
+    liftIO (traverse (\ctx -> flip runModuleLayer ctx <$> compiledForModuleLayer compiled ctx) contexts)
   pure
-    ( mconcat (map runModuleLayer contexts) <> complaintsReport mempty {complaintsProblems = stray},
-      -- The contexts' own values, not fresh ones: a module a module rule looked
-      -- at is not read again for the package or the project scope.
-      compiledModulesOf [(moduleContextModule ctx, moduleContextCompiled ctx) | ctx <- contexts]
+    ( mconcat moduleReports <> complaintsReport mempty {complaintsProblems = stray},
+      compiled
     )
   where
     pkg = packageModelName pm
@@ -293,17 +293,16 @@ writePackage hieDirs root pm = do
         (moduleContextAnnotations ctx)
       mapM_ (\r -> carryOf r pkg ctx) allRules
 
-componentContexts :: HieDirectories -> SourceRoot -> ComponentModel -> IO [ModuleContext]
-componentContexts hieDirs root cm = traverse (moduleContextFor hieDirs root cm) (componentModelModules cm)
+componentContexts :: SourceRoot -> ComponentModel -> IO [ModuleContext]
+componentContexts root cm = traverse (moduleContextFor root cm) (componentModelModules cm)
 
-moduleContextFor :: HieDirectories -> SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleContext
-moduleContextFor hieDirs _ cm mm = do
+moduleContextFor :: SourceRoot -> ComponentModel -> ModuleModel -> IO ModuleContext
+moduleContextFor _ cm mm = do
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
-            extractInputComponent = componentModelKind cm,
-            extractInputCompiled = Nothing
+            extractInputComponent = componentModelKind cm
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -318,14 +317,7 @@ moduleContextFor hieDirs _ cm mm = do
               }
       parseHaskellModule input >>= \case
         Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
-        Right parsed -> do
-          -- Every module, not only the ones that generate code: which questions
-          -- are worth asking of a compiled module is the rule's business, and
-          -- reading only what one rule happens to want today is how the next
-          -- rule finds the material missing. Nothing is read here, though. This
-          -- is the read waiting to be asked for.
-          compiled <- compiledModuleFor hieDirs (moduleModelKey mm)
-          pure (extractModuleContext extractInput {extractInputCompiled = compiled} parsed)
+        Right parsed -> pure (extractModuleContext extractInput parsed)
 
 -- | Lenient decoding, because a byte sequence this tool cannot decode is not
 -- the same problem as a module that does not parse, and conflating them would
@@ -432,8 +424,13 @@ layerReport level result inScope =
 --
 -- Both at once, because they are made at once. Everything a module rule reads
 -- has become a finding by the time this returns, so nothing of it is carried.
-runModuleLayer :: ModuleContext -> RunReport
-runModuleLayer mf =
+-- | The module phase for one module, over what the parser saw and, for the
+-- rules that take it, over what the compiler wrote down.
+--
+-- Reading is the caller's job, because whether to read is: 'moduleLayerNeeds'
+-- says whether any module rule can look at one at all.
+runModuleLayer :: Maybe CompiledModule -> ModuleContext -> RunReport
+runModuleLayer compiled mf =
   let report = layerReport LevelModule (resultFor (moduleContextOutcome mf)) (moduleContextAnnotations mf)
    in report
         { runReportComplaints =
@@ -441,7 +438,7 @@ runModuleLayer mf =
         }
   where
     resultFor = \case
-      ParsedOk -> foldMap ($ mf) moduleChecks
+      ParsedOk -> foldMap (\c -> c compiled mf) moduleChecks
       -- A module that did not parse is the project layer's error to report,
       -- and running rules over its empty facts would find nothing and mean
       -- nothing.
@@ -531,8 +528,32 @@ storeProblems expected = do
         ]
     )
 
-moduleChecks :: [ModuleContext -> CheckResult]
+moduleChecks :: [Maybe CompiledModule -> ModuleContext -> CheckResult]
 moduleChecks = [moduleCheckFindings c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
+
+-- | Whether the module phase needs a @.hie@ file read for the module it is
+-- about, which is whether any module rule is one that can look at one.
+--
+-- Asked of the registry rather than declared anywhere, so a rule that starts
+-- taking the compiler's answer is a rule this notices, and one that stops is a
+-- read that stops happening.
+moduleLayerNeeds :: NeedsCompiler
+moduleLayerNeeds =
+  if any moduleCheckNeedsCompiler [c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
+    then NeedsCompiler
+    else NeedsNoCompiler
+
+data NeedsCompiler
+  = NeedsCompiler
+  | NeedsNoCompiler
+
+-- | What to hand the module phase for one module: the compiler's answer when
+-- some rule there can use it, and nothing when none can, which is when reading
+-- it would be work nobody asked for.
+compiledForModuleLayer :: CompiledModules -> ModuleContext -> IO (Maybe CompiledModule)
+compiledForModuleLayer compiled ctx = case moduleLayerNeeds of
+  NeedsNoCompiler -> pure Nothing
+  NeedsCompiler -> compiledModuleOf (moduleContextModule ctx) compiled
 
 -- | Each level judges exactly the annotations naming its own rules, which is
 -- what keeps unused-annotation detection sound without a global pass.

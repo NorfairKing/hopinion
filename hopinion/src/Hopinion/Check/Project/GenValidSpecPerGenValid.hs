@@ -23,6 +23,8 @@ module Hopinion.Check.Project.GenValidSpecPerGenValid
   )
 where
 
+import Control.Monad (filterM)
+import Control.Monad.IO.Class (liftIO)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -196,12 +198,9 @@ perPackage compiled pairs pkg = do
         [ObligationMadePackage ==. pkg, ObligationMadeComponent ==. ComponentLib]
         [Asc ObligationMadeModule, Asc ObligationMadeOrdinal]
   role <- packageRoleOf pkg
+  unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
-        mconcat
-          [ abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s))
-          | s <- generating,
-            couldGenerateAnInstance (compiledModuleOf (obligationTemplateHaskellModule s) compiled)
-          ]
+        mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- unknowable]
   rest <- case testHome pairs pkg role of
     -- The obligation would fire at every instance in a package with nowhere to
     -- put the test, so report the missing container once instead, against the
@@ -236,10 +235,15 @@ perPackage compiled pairs pkg = do
 -- decides nothing. That asymmetry is the reason this is worth asking: an
 -- abstention is a claim of ignorance, and ignorance is discharged by a
 -- negative.
-couldGenerateAnInstance :: Maybe CompiledModule -> Bool
-couldGenerateAnInstance = \case
-  Nothing -> True
-  Just c -> S.member obligationClass (compiledModuleNames c)
+-- | Asking is what reads the module's @.hie@ file, if anything ever does. Only
+-- the modules that generate code are asked about, which is why a repository
+-- full of them is not a repository full of reads.
+couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query Bool
+couldGenerateAnInstance compiled s = do
+  found <- liftIO (compiledModuleOf (obligationTemplateHaskellModule s) compiled)
+  pure $ case found of
+    Nothing -> True
+    Just c -> S.member obligationClass (compiledModuleNames c)
 
 -- | Every module of one component that uses Template Haskell at all, which is
 -- what threatens the set of instances the component declares: a quasiquote

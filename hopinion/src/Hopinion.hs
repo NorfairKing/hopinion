@@ -65,7 +65,7 @@ hopinion = do
           settings
           [SourceRoot {sourceRootDir = root, sourceRootPrefix = Nothing}]
           Nothing
-          (runModuleLayer facts)
+          (runModuleLayer Nothing facts)
       exitWith (verdict report)
     DispatchJudge dirs -> do
       results <- traverse readReportFrom dirs

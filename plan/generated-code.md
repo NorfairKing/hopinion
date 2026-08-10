@@ -115,11 +115,29 @@ is what a run given no directories looks like for every module at once. That is
 not the same as a module the compiler saw nothing in, and a rule that treats the
 two alike concludes something from a build that never happened.
 
-Nothing is read until a rule asks. What each scope holds is the read itself,
-waiting, so a module no rule asks about costs a name lookup and a module several
-rules ask about costs one read between them. That is worth having rather than
-tuning: a `.hie` file is large, and a run that read all of hopinion's own spent
-a fifth of its whole time on files nothing looked at.
+Nothing is read until a rule asks. What each scope holds is the read, deferred:
+`compiledModuleOf` runs it the first time anything asks and remembers the
+answer, including when the answer is that there is nothing to say. One deferred
+read per module is shared by all three scopes, so a module several rules ask
+about costs one read between them and a module nothing asks about is never
+opened. That is worth having rather than tuning: a `.hie` file is large, and a
+run that read all of hopinion's own spent a fifth of its whole time on files
+nothing looked at.
+
+The deferring itself is `Hopinion.Deferred`, which is `defer` and `demand` over
+an `MVar` and knows nothing about any of this. It is what a lazy value would be
+if the work were pure, and it is that rather than `unsafeInterleaveIO` so that
+the effect happens where it is demanded, in the order the demands happen. Its
+two properties are invisible from outside, since an action that ran when it
+should not have and one that ran twice both produce the answers a correct one
+produces, so `Hopinion.DeferredSpec` counts the runs.
+
+A module rule is a pure function, so it cannot ask. It says so in its type
+instead: `FromSource` takes the parser's answer, `FromSourceAndCompiler` takes
+the compiler's as well, and the phase reads a file only when some module rule is
+the second kind. A rule cannot be wrong about this in silence, because taking
+the argument is the only way to have it, and nothing had to be made lazy or
+unsafe to arrange it.
 
 Measured on hopinion itself, given its own artifacts, with three modules that
 generate code out of nineteen:
@@ -133,13 +151,9 @@ generate code out of nineteen:
 against 0.306s and every file opened when the read was eager. The count comes
 from `strace -f -e trace=openat`, and it is the property to re-measure if this
 ever looks slow again, since the cost is all in how many files were opened
-rather than in the reading itself.
-
-The one thing this rests on is that the value stays lazy the whole way, and two
-records had to say so: the field on the module context, and the field on the
-input that extraction builds it from. A strict annotation on either does every
-read on the way past, which is how the first version of this was found to be
-reading all nineteen.
+rather than in the reading itself. It is also the only way to see this go wrong:
+a file that was never opened and a file whose read found nothing are the same
+answer to every rule, so nothing in a report distinguishes them.
 
 The layered path reads again in the project process, which never saw the source
 and has to look the modules up from the facts. Only the ones a project rule asks

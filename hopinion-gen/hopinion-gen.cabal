@@ -171,6 +171,7 @@ test-suite hopinion-test
   other-modules:
       Hopinion.AnnotationSpec
       Hopinion.CommentSpec
+      Hopinion.DeferredSpec
       Hopinion.ExampleSpec
       Hopinion.FactsSpec
       Hopinion.ProjectSpec

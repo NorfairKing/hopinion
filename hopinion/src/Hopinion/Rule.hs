@@ -15,6 +15,8 @@ module Hopinion.Rule
     Abstention (..),
     CheckResult (..),
     ModuleCheck (..),
+    moduleCheckFindings,
+    moduleCheckNeedsCompiler,
     PackageCheck (..),
     ProjectCheck (..),
     Carry,
@@ -162,9 +164,29 @@ data RuleImpl
 -- | A rule that can only see one module at a time, and needs nothing else. It
 -- carries nothing, because everything it reads has become a finding by the
 -- time the module phase returns.
-newtype ModuleCheck = ModuleCheck
-  { moduleCheckFindings :: ModuleContext -> CheckResult
-  }
+--
+-- Which of the two it is says whether it needs what the compiler wrote down as
+-- well as what the parser did, and saying it in the type is what lets the
+-- module phase read a @.hie@ file only when some rule can actually look at one.
+-- A rule cannot be wrong about this in silence: taking the argument is the only
+-- way to have it.
+--
+-- Both stay pure. What is deferred is the reading, which the phase does before
+-- it calls either.
+data ModuleCheck
+  = FromSource !(ModuleContext -> CheckResult)
+  | FromSourceAndCompiler !(Maybe CompiledModule -> ModuleContext -> CheckResult)
+
+-- | Whether a module rule needs a @.hie@ file read for the module it is about.
+moduleCheckNeedsCompiler :: ModuleCheck -> Bool
+moduleCheckNeedsCompiler = \case
+  FromSource _ -> False
+  FromSourceAndCompiler _ -> True
+
+moduleCheckFindings :: ModuleCheck -> Maybe CompiledModule -> ModuleContext -> CheckResult
+moduleCheckFindings mc compiled ctx = case mc of
+  FromSource f -> f ctx
+  FromSourceAndCompiler f -> f compiled ctx
 
 data PackageCheck = PackageCheck
   { packageCheckMigration :: Migration,

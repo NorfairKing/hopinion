@@ -17,6 +17,7 @@ library
       Hopinion.Check.Project.GenValidSpecPerGenValid
       Hopinion.Comment
       Hopinion.Compiled
+      Hopinion.Deferred
       Hopinion.Extract
       Hopinion.Facts
       Hopinion.OptParse

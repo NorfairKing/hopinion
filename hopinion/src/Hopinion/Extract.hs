@@ -33,13 +33,7 @@ import Hopinion.Parse
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
-    extractInputComponent :: !ComponentKind,
-    -- | What the compiler said about this module, when a build supplied it.
-    --
-    -- Lazy, like the field it ends up in: this is a read waiting to be asked
-    -- for, and a strict annotation here would do it on the way past. See
-    -- "Hopinion.Compiled".
-    extractInputCompiled :: Maybe CompiledModule
+    extractInputComponent :: !ComponentKind
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
@@ -68,7 +62,6 @@ extractModuleContext input parsed =
           moduleContextAnnotationProblems = annotationProblems,
           moduleContextTypeApps = parsedModuleTypeApps parsed,
           moduleContextTemplateHaskell = parsedModuleTemplateHaskell parsed,
-          moduleContextCompiled = extractInputCompiled input,
           moduleContextOutcome = ParsedOk
         }
 
@@ -96,7 +89,6 @@ emptyModuleContext input =
       moduleContextAnnotationProblems = [],
       moduleContextTypeApps = [],
       moduleContextTemplateHaskell = NoTemplateHaskell,
-      moduleContextCompiled = Nothing,
       moduleContextOutcome = ParsedOk
     }
 

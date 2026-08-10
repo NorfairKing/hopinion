@@ -17,7 +17,7 @@ rule =
       ruleClass = ClassError,
       ruleGuide = GuideRef "comments.md" "A bare TODO: do it, reference an issue, or say concretely what is missing",
       ruleText = "A TODO needs an issue reference or a URL saying where the follow-up is tracked.",
-      ruleImpl = ModuleRule ModuleCheck {moduleCheckFindings = check}
+      ruleImpl = ModuleRule (FromSource check)
     }
 
 check :: ModuleContext -> CheckResult
