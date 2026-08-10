@@ -694,7 +694,13 @@ data ModuleContext = ModuleContext
     -- | What the compiler wrote down about this module, when a build supplied
     -- it. Nothing means nothing was read, which is not the same as a module the
     -- compiler saw nothing in.
-    moduleContextCompiled :: !(Maybe CompiledModule),
+    --
+    -- Lazy on purpose, and the only field here that is. Reading a @.hie@ file
+    -- costs more than parsing the module did, and most runs of most rules never
+    -- look at one, so this is the read itself waiting to be asked for. A strict
+    -- annotation here would do every one of those reads at the moment the
+    -- context is built. See "Hopinion.Compiled".
+    moduleContextCompiled :: Maybe CompiledModule,
     moduleContextOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)

@@ -34,10 +34,12 @@ data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
     extractInputComponent :: !ComponentKind,
-    -- | What the compiler saw in this module, when a build supplied it. Read
-    -- only for a module that generates code, since it is the only thing that
-    -- asks.
-    extractInputCompiled :: !(Maybe CompiledModule)
+    -- | What the compiler said about this module, when a build supplied it.
+    --
+    -- Lazy, like the field it ends up in: this is a read waiting to be asked
+    -- for, and a strict annotation here would do it on the way past. See
+    -- "Hopinion.Compiled".
+    extractInputCompiled :: Maybe CompiledModule
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext

@@ -23,13 +23,12 @@ module Hopinion.Check.Project.GenValidSpecPerGenValid
   )
 where
 
-import qualified Data.Map as M
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist
 import Database.Persist.TH
-import Hopinion.Compiled (CompiledModules)
+import Hopinion.Compiled (CompiledModules, compiledModuleOf)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -201,7 +200,7 @@ perPackage compiled pairs pkg = do
         mconcat
           [ abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s))
           | s <- generating,
-            couldGenerateAnInstance (M.lookup (obligationTemplateHaskellModule s) compiled)
+            couldGenerateAnInstance (compiledModuleOf (obligationTemplateHaskellModule s) compiled)
           ]
   rest <- case testHome pairs pkg role of
     -- The obligation would fire at every instance in a package with nowhere to

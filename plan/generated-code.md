@@ -115,12 +115,35 @@ is what a run given no directories looks like for every module at once. That is
 not the same as a module the compiler saw nothing in, and a rule that treats the
 two alike concludes something from a build that never happened.
 
-The reading is per module and eager, so it costs what it costs: about four
-milliseconds a module, measured over hopinion's own, which is a fifth of the
-whole run for a repository this size. Only a run given directories pays it. The
-layered path pays it twice, once in each package derivation and once in the
-project derivation, because the project process never saw the source and has to
-look the modules up again from the facts.
+Nothing is read until a rule asks. What each scope holds is the read itself,
+waiting, so a module no rule asks about costs a name lookup and a module several
+rules ask about costs one read between them. That is worth having rather than
+tuning: a `.hie` file is large, and a run that read all of hopinion's own spent
+a fifth of its whole time on files nothing looked at.
+
+Measured on hopinion itself, given its own artifacts, with three modules that
+generate code out of nineteen:
+
+| | |
+|---|---|
+| `.hie` files opened | 3 |
+| Run from source | 0.225s |
+| Run with artifacts | 0.237s |
+
+against 0.306s and every file opened when the read was eager. The count comes
+from `strace -f -e trace=openat`, and it is the property to re-measure if this
+ever looks slow again, since the cost is all in how many files were opened
+rather than in the reading itself.
+
+The one thing this rests on is that the value stays lazy the whole way, and two
+records had to say so: the field on the module context, and the field on the
+input that extraction builds it from. A strict annotation on either does every
+read on the way past, which is how the first version of this was found to be
+reading all nineteen.
+
+The layered path reads again in the project process, which never saw the source
+and has to look the modules up from the facts. Only the ones a project rule asks
+about, on the same terms.
 
 ## What the obligation rule does with it
 

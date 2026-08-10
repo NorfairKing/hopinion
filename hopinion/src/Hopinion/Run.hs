@@ -79,13 +79,13 @@ runCheck hieDirs root =
     withMemoryStore storeMigrations $ do
       writeMeta
       written <- traverse (writePackage hieDirs root) models
-      -- Read once, when each module was read, and handed to each phase at that
-      -- phase's own scope. The split path reads them again in the project
-      -- process, because there the modules are all it has.
-      let compiledOf pkg = M.findWithDefault M.empty pkg (M.fromList (zip (map packageModelName models) (map snd written)))
+      -- One value per module, handed to each phase at that phase's own scope, so
+      -- a module some rule asks about is read once for all three of them and a
+      -- module nothing asks about is never read at all.
+      let byPackage = M.fromList (zip (map packageModelName models) (map snd written))
       names <- packageNames
-      packageReports <- traverse (\n -> runPackagePhase n (compiledOf n)) names
-      projectReport <- projectReportFor names (M.unions (map snd written))
+      packageReports <- traverse (\n -> runPackagePhase n (M.findWithDefault mempty n byPackage)) names
+      projectReport <- projectReportFor names (mconcat (map snd written))
       pure (mconcat (map fst written) <> mconcat packageReports <> projectReport)
 
 runPackageCommand :: HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
@@ -276,7 +276,9 @@ writePackage hieDirs root pm = do
   mapM_ writeContext contexts
   pure
     ( mconcat (map runModuleLayer contexts) <> complaintsReport mempty {complaintsProblems = stray},
-      M.fromList [(moduleContextModule ctx, c) | ctx <- contexts, Just c <- [moduleContextCompiled ctx]]
+      -- The contexts' own values, not fresh ones: a module a module rule looked
+      -- at is not read again for the package or the project scope.
+      compiledModulesOf [(moduleContextModule ctx, moduleContextCompiled ctx) | ctx <- contexts]
     )
   where
     pkg = packageModelName pm
@@ -317,11 +319,12 @@ moduleContextFor hieDirs _ cm mm = do
       parseHaskellModule input >>= \case
         Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
         Right parsed -> do
-          -- Every module, not only the ones that generate code. Which questions
+          -- Every module, not only the ones that generate code: which questions
           -- are worth asking of a compiled module is the rule's business, and
           -- reading only what one rule happens to want today is how the next
-          -- rule finds the material missing.
-          compiled <- M.lookup (moduleModelKey mm) <$> compiledModulesFor hieDirs [moduleModelKey mm]
+          -- rule finds the material missing. Nothing is read here, though. This
+          -- is the read waiting to be asked for.
+          compiled <- compiledModuleFor hieDirs (moduleModelKey mm)
           pure (extractModuleContext extractInput {extractInputCompiled = compiled} parsed)
 
 -- | Lenient decoding, because a byte sequence this tool cannot decode is not
