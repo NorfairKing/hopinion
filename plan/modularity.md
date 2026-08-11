@@ -193,7 +193,14 @@ before the second rule of that family, never before the first.** A combinator
 written speculatively for one rule is a guess; written for the second, it is
 factored from two real cases.
 
-Those numbers count the rule. What the first two rules that own a table showed
+Those numbers count the rule, and a rule above the module level is now its query
+as well as its table: the joins happen in SQL, so what a rule is made of is a
+`persistLowerCase` block, an esqueleto query, and what to say about the rows it
+returns. That does not change the budget, because the query is the part a family
+combinator factors out, which is what makes an obligation rule a table row once
+the second one exists.
+
+What the first two rules that own a table showed
 is that a rule pays for its file as well: fourteen `LANGUAGE` pragmas apiece,
 every one of them for what persistent's quasi-quoter generates, which over
 eighty rules is a thousand lines of pragma against a budget of twelve lines of

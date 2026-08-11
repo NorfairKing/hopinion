@@ -355,6 +355,15 @@ The bootstrap is finished when all of these pass:
 8. `nix flake check` in a branch of `~/src/nix-ci` is green after
    `hopinion annotate`, and the annotate diff touches only comments.
 
+   **Done, on `hopinion-bootstrap` in `~/src/nix-ci9`**, with two riders. The
+   annotate diff is comments only and the 155 suppressions it wrote all still
+   answer for a finding. The riders are that the flake passes the package set as
+   well as the sources, and that getting there meant repairing three benchmark
+   components that had rotted while nothing compiled them: `doBenchmark` is off
+   by default, so hopinion asking for artifacts is what compiled them for the
+   first time in a long time. Six defects, none of them hopinion's, all of them
+   real.
+
 Criteria 5 and 6 are the sharp ones. Criterion 7 is deliberately a range, because
 the survey's number is an approximation and replacing it with a real one is part of
 the job.

@@ -267,6 +267,14 @@ bracket the answer: 98 library modules contain a literal `$(`, and 125 enable a
 Template Haskell extension and contain something splice-shaped. The exact count
 sits between them, as it should.
 
+**All 114 are discharged under the Nix builders**, which is the measurement the
+artifact work was for. Running nix-ci's own `checks.hopinion` with the package
+set passed in, so that every module's `.hie` file is in hand, the project report
+carries no abstention at all: what those 114 modules generate mentions no class
+an obligation is about, and the compiler is what says so. Every one of the 155
+adoption suppressions still answers for a finding, so nothing was quietly
+resolved by the change either.
+
 `HsGenValidInGenPackage` reports nothing on the primary target, so its
 positive evidence comes from the two other places bootstrap.md named: its own
 fixture pair, and sydtest, where all 7 findings are distinct modules of
