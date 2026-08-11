@@ -126,17 +126,17 @@
         in
         own // {
           # The builders above must hand the compiler's answers over, and nothing
-          # else here would notice if they stopped: a run without them abstains,
-          # and an abstention is a rule that ran and said nothing. So this asserts
-          # it where it matters, on the repository's own report rather than on a
-          # fixture. hopinion's three generating modules quasiquote a persistent
-          # schema, which mentions no class an obligation is about, so with the
-          # files in hand there is nothing left to abstain about.
-          hopinion-abstains-nowhere =
-            pkgs.runCommand "hopinion-abstains-nowhere" { } ''
-              if grep -q template-haskell ${own.hopinion-project-output}/report.json
+          # else here would notice if they stopped: a run without them reads the
+          # source alone, finds what the source says, and looks exactly like this
+          # one. So the report says how many modules a build answered for, and
+          # this asserts that it is not none, on the repository's own report
+          # rather than on a fixture.
+          hopinion-reads-what-the-compiler-wrote =
+            pkgs.runCommand "hopinion-reads-what-the-compiler-wrote" { } ''
+              if grep -q '"compiled":0' ${own.hopinion-project-output}/report.json ||
+                 ! grep -q '"compiled":' ${own.hopinion-project-output}/report.json
               then
-                echo "hopinion abstained about its own generated code, so the .hie files were not read."
+                echo "hopinion's own check says a build answered for no modules, so the artifacts were not read."
                 cat ${own.hopinion-project-output}/report.json
                 exit 1
               fi

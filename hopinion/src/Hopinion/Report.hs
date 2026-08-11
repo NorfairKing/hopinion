@@ -126,7 +126,20 @@ instance HasCodec Complaints where
 
 -- | What the run counted, which is as true of a clean run as of a dirty one.
 data RunStats = RunStats
-  { runStatsAbstentions :: ![Abstention],
+  { -- | Every module the Haskell rules could not be run over, because its
+    -- source is a preprocessor's input and holds no Haskell. Counted rather
+    -- than left out, because a module nothing ran over and a module nothing
+    -- found anything in produce the same number of findings.
+    runStatsUnread :: ![RelPath],
+    -- | How many modules a build answered for, which the project layer counts
+    -- because it is the layer that sees every module.
+    --
+    -- This is what makes a quiet run legible. A rule that asks the compiler what
+    -- a module generates gets a different answer with a build than without, and
+    -- both answers look the same in a finding count. Zero here says the run had
+    -- no build behind it, which is a fact about the run rather than about the
+    -- code.
+    runStatsCompiled :: !Int,
     -- | Every suppression the level that produced this report judged, which is
     -- what makes the adoption debt a number that can only be paid down.
     runStatsAnnotations :: ![AnnotationFact],
@@ -142,7 +155,8 @@ instance Validity RunStats
 instance Semigroup RunStats where
   a <> b =
     RunStats
-      { runStatsAbstentions = runStatsAbstentions a ++ runStatsAbstentions b,
+      { runStatsUnread = runStatsUnread a ++ runStatsUnread b,
+        runStatsCompiled = runStatsCompiled a + runStatsCompiled b,
         runStatsAnnotations = runStatsAnnotations a ++ runStatsAnnotations b,
         runStatsRulesRun = S.union (runStatsRulesRun a) (runStatsRulesRun b)
       }
@@ -150,7 +164,8 @@ instance Semigroup RunStats where
 instance Monoid RunStats where
   mempty =
     RunStats
-      { runStatsAbstentions = [],
+      { runStatsUnread = [],
+        runStatsCompiled = 0,
         runStatsAnnotations = [],
         runStatsRulesRun = S.empty
       }
@@ -159,7 +174,8 @@ instance HasCodec RunStats where
   codec =
     object "RunStats" $
       RunStats
-        <$> optionalFieldWithOmittedDefault "abstentions" [] "where a rule could not tell" .= runStatsAbstentions
+        <$> optionalFieldWithOmittedDefault "unread" [] "modules with no Haskell to read" .= runStatsUnread
+        <*> optionalFieldWithOmittedDefault "compiled" 0 "modules a build answered for" .= runStatsCompiled
         <*> optionalFieldWithOmittedDefault "annotations" [] "every suppression this level judged" .= runStatsAnnotations
         <*> optionalFieldWithOmittedDefault "rules-run" S.empty "which rules ran" .= runStatsRulesRun
 
@@ -387,9 +403,9 @@ endOfLine (SourceMap sources) rp line =
       (l : _) -> T.length l + 1
       [] -> 2
 
--- | Abstention counts are the measurement that says whether a rule needs more
--- machinery, so they are output rather than a log line. A rule abstaining zero
--- times where it should abstain looks exactly like compliance.
+-- | What the run counted, which is what tells a quiet rule from a rule that
+-- never ran: a module nothing could read produces the same number of findings
+-- as a module with nothing wrong in it, and only this says which happened.
 renderStats :: RunReport -> Text
 renderStats report =
   let stats = runReportStats report
@@ -401,14 +417,21 @@ renderStats report =
                   [ ruleIdText r,
                     ": ",
                     T.pack (show (count r (complaintsFindings complaints) findingRule)),
-                    " findings, ",
-                    T.pack (show (count r (runStatsAbstentions stats) abstentionRule)),
-                    " abstentions"
+                    " findings"
                   ]
               | r <- S.toList (runStatsRulesRun stats)
               ],
-              [ T.concat ["  abstained ", abstentionReasonText reason, ": ", T.pack (show n)]
-              | (reason, n) <- M.toList (abstentionsByReason stats)
+              [ T.concat
+                  [ "modules the compiler answered for: ",
+                    T.pack (show (runStatsCompiled stats))
+                  ]
+              ],
+              [ T.concat
+                  [ "modules not read: ",
+                    T.pack (show (length (runStatsUnread stats))),
+                    ", whose source is a preprocessor's input rather than Haskell"
+                  ]
+              | not (null (runStatsUnread stats))
               ],
               [ T.concat
                   [ "adoption debt: ",
@@ -421,10 +444,6 @@ renderStats report =
         )
   where
     count r xs f = length [x | x <- xs, f x == r]
-
-abstentionsByReason :: RunStats -> M.Map AbstentionReason Int
-abstentionsByReason stats =
-  M.fromListWith (+) [(abstentionReason a, 1 :: Int) | a <- runStatsAbstentions stats]
 
 -- | What a package's output directory holds: the facts for a later command to
 -- read, the report as data for a later command to judge, and the report as text

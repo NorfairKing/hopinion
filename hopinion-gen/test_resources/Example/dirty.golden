@@ -1,12 +1,23 @@
 [error HsGenValidInGenPackage]: A GenValid instance outside a -gen package.
-     ╭──▶ lonely/src/Lonely.hs@7:1-7:25
+     ╭──▶ lonely/src/Lonely.hs@8:1-8:25
      │
-   7 │ instance GenValid Orphan
+   8 │ instance GenValid Orphan
      • ┬───────────────────────
      • ╰╸ Put generators (like GenValid instances) in the <package>-gen package
      •
      │ Note: From haskell-style.md. A GenValid instance in a package's own library gets compiled into the executable. Move it to the matching -gen package.
      │ Hint: To suppress, put this against the code it concerns and say why: -- [allow:HsGenValidInGenPackage] <reason>
+─────╯
+
+[error TestGenValidSpecPerGenValid]: No genValidSpec @Orphan anywhere, and there is no lonely-gen for it to be written in.
+     ╭──▶ lonely/src/Lonely.hs@8:1-8:25
+     │
+   8 │ instance GenValid Orphan
+     • ┬───────────────────────
+     • ╰╸ For every GenValid instance, have a genValidSpec @FooBar
+     •
+     │ Note: From testing.md. A GenValid instance creates an obligation: genValidSpec @T must be called in the test suite of that package's gen package.
+     │ Hint: To suppress, put this against the code it concerns and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>
 ─────╯
 
 [error CommentBareTodo]: A bare TODO. Reference an issue or a URL, or do it.
@@ -31,7 +42,7 @@
      │ Hint: To suppress, put this against the code it concerns and say why: -- [allow:HsGenValidInGenPackage] <reason>
 ─────╯
 
-[error TestGenValidSpecPerGenValid]: No genValidSpec @Widget anywhere in the matching gen package's test suite.
+[error TestGenValidSpecPerGenValid]: No genValidSpec @Widget anywhere in thing-gen's test suite.
      ╭──▶ thing/src/Thing.hs@9:1-9:25
      │
    9 │ instance GenValid Widget

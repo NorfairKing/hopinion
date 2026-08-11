@@ -1,10 +1,14 @@
 # Reading generated code
 
-Template Haskell is the one place a syntactic engine is structurally blind, and
-abstaining is the floor rather than the goal: 113 of 1030 corpus modules
-generate code, and a rule that switches itself off for 11 percent of a codebase
-is a rule that has been half turned off. This document is how the abstention
-gets discharged, and what it costs.
+Template Haskell is the one place a syntactic engine is structurally blind: 113
+of 1030 corpus modules generate code, and a rule that switches itself off for 11
+percent of a codebase is a rule that has been half turned off. This document is
+how it stops switching itself off, and what that costs.
+
+It began as a way to discharge abstentions and ended as the reason there are
+none. A rule says there is something to fix or there is not, so every question
+here is answered by an artifact, narrowed until it can be answered, or turned
+into a demand on the build that fails the run.
 
 Everything here is measured against GHC 9.10.3 on hopinion's own modules and on
 a two-module probe, not argued from the manual.
@@ -48,11 +52,25 @@ with GHC's own parser is that there is exactly one reader and it is the one the
 compiler uses, so this is rejected on the same grounds the regular expressions
 in the survey were.
 
-### The interface file answers only half the question
+### The interface file answers the made side exactly
 
-`ghc --show-iface` lists every instance a module defines, generated ones
-included, which is exactly what the made side of an obligation needs and nothing
-the met side needs: an interface records no calls.
+An interface lists every instance a module defines, generated ones included,
+which is exactly what the made side of an obligation needs and nothing the met
+side needs: an interface records no calls.
+
+**This is the half that is not an approximation.** Read `mi_insts` out of a
+`.hi` and a generated instance is a row like any other, with its class and its
+head type constructor, indistinguishable from one written out by hand, which is
+the point. Measured on `Hopinion.Store`, whose `persistLowerCase` block declares
+nothing visible: the interface names `AtLeastOneUniqueKey StoredAnnotation`,
+`Eq (Key StoredModule)` and eight more. No source-level analysis of any kind
+recovers that.
+
+It is read with the `ghc` library rather than by parsing `ghc --show-iface`,
+because a second reader for a pretty-printed format is the thing this document
+rejects `-ddump-splices` for. `readBinIface` needs a platform profile it never
+looks at, which a generic one satisfies, and the way tag is ignored so that a
+profiled build's interface reads like any other.
 
 ### The `.hie` file knows every name and forgets every shape
 
@@ -80,23 +98,39 @@ spans, a node naming `Gennable` and `Widget`, and a node naming `genValidSpec`
 and `Widget` with an `HsAppType` annotation. So a generated instance and a
 generated call are both visible as name sets.
 
-## The design: discharge, not enumeration
+## The design: enumerate one side, prove a negative on the other
 
-Enumerating generated instances is impossible from a `.hie` file, and it is not
-what the abstention needs. The abstention is a claim of ignorance, and ignorance
-is discharged by proving a negative, which the flattened name set does exactly:
+The two halves of an obligation are answered by the two files, and differently,
+because the questions are not the same shape.
 
-> If the class name does not occur in the generated code, no instance of that
-> class was generated.
+**Made: enumerate.** Which instances a module declares is what an interface
+records, so the rule reads them, subtracts the ones the source already accounted
+for, and writes what is left into the same table as an obligation like any other.
+Nothing is approximated and nothing is claimed about ignorance. The finding for a
+generated instance points at the file, because a generated instance is at no
+line and the splice that produced it says nothing about which of its outputs went
+where.
 
-> If the combinator name does not occur in the generated code of the test suite,
-> no call to it was generated.
+**Met: prove a negative.** A call is not in an interface at all, so it has to
+come from the `.hie` file, where the shape is gone and the names are not:
 
-Both are sound in the direction that matters. The name set is an
-over-approximation of what was generated, since a name may occur in a
-constraint or a helper rather than an instance head, so its absence is
-conclusive and its presence is not. Absence is the common case: persistent
-generates `PersistEntity`, and nothing in the corpus generates `GenValid`.
+> If neither the combinator nor the type is named in any one expansion of the
+> test suite, no call of that combinator at that type was generated there.
+
+Sound in the direction that matters. An expansion's name set over-approximates
+what it produced, since a name may occur in a constraint or a helper rather than
+in a call, so its absence is conclusive and its presence is not. Presence is
+therefore the one place a judgement had to be made rather than measured, and the
+judgement is that a mention counts as a call: an obligation whose type is named
+in the same expansion as the combinator is treated as met. It errs towards
+silence, which for a `ratchet` rule is the direction that does not accuse code
+of being untested on the strength of two names in a bag. Nothing in the corpus
+reaches it: no gen package's test suite splices at all.
+
+The togetherness is what makes it worth asking. A module-wide name set would say
+only that both names occur somewhere in the file, which a test module that
+mentions the type in one test and calls the combinator in another satisfies
+without having tested anything.
 
 ## What a rule is handed
 
@@ -167,33 +201,33 @@ about, on the same terms.
 
 ## What the obligation rule does with it
 
-The rule therefore reads, per module that generates code:
+Per module of the library that generates code:
 
 | | Then |
 |---|---|
-| No `.hie` was read for it | abstain, exactly as before |
-| The class name is absent from the module's names | do not abstain, and read its visible instances as usual |
-| The class name is present | abstain |
+| No build answered for it | the source is all there is, and the run says a build answered for nothing |
+| The interface names instances of the class the source did not | each is an obligation, at the file |
+| It names none the source missed | nothing to add, and nothing was unknown |
 
-Which is a question about a class, asked by the rule that cares about that
-class. The question is asked of the whole module rather than of the splice's own node,
-which loses a little and buys a lot. It loses the module that both generates
-code and writes an instance of the class out by hand: the class is named there
-either way, so it keeps its abstention. It buys not needing to know how GHC
-marks generated code, which turned out to be worth having, since the marking is
-not uniform: a declaration splice's expansion arrives under the source origin
-with a generated sibling at the same span, and an expression splice's arrives
-under the source origin with no generated marker at all. Nothing here depends on
-either.
+And per obligation left unmet, before it is reported:
 
-**The met side is not done this way yet.** The same shape applies to the gen
-package's test suite, and it can be sharper there, since it knows the type it is
-asking about: a generated `genValidSpec @T` has to name both `genValidSpec` and
-`T`, so an obligation whose type is named nowhere in the test suite stands as a
-finding rather than being downgraded. It is not implemented because it would
-change nothing measurable: no gen package's test suite in the corpus splices at
-all, so nothing there is being downgraded. It becomes worth doing the day one
-does.
+| | Then |
+|---|---|
+| No test module of the gen package splices | report it |
+| No splicing test module names both the combinator and the type together | report it |
+| One does | treat it as met |
+
+Neither table has a row for not knowing, which is the whole change. The
+questions are asked by the rule that cares about that class and combinator,
+because they are questions about a class and a combinator; the plumbing takes no
+view.
+
+Nothing here depends on how GHC marks generated code, which turned out to be
+worth avoiding, since the marking is not uniform: a declaration splice's
+expansion arrives under the source origin with a generated sibling at the same
+span, and an expression splice's arrives under the source origin with no
+generated marker at all. What is used instead is the shape a splice leaves, a
+childless node naming more than one thing, which ordinary code does not produce.
 
 ## Where the code lives
 
@@ -269,46 +303,60 @@ satisfiable:
   prefix leaves every lookup missing.
 
 Two checks hold that up, because nothing else would notice either going wrong:
-`e2e-artifacts-discharge-abstentions` runs the same package twice and fails
-unless the artifacts changed the answer, and
-`e2e-incomplete-artifacts-are-a-failure` deletes one module's answer from a
+`e2e-artifacts-are-read` runs the same package twice and fails unless the run
+given artifacts says a build answered for more modules than the run given none,
+and `e2e-incomplete-artifacts-are-a-failure` deletes one module's answer from a
 complete tree and fails unless the run says so.
 
-The source path stays supported and unchanged, because it is what the module
-command and a tree nobody compiled have: without directories nothing is
-promised, and the tool abstains as it did before.
+The source path stays supported, because it is what the module command and a tree
+nobody compiled have: without directories nothing is promised, the rules answer
+from the source alone, and the report says a build answered for no modules at
+all, which is the number that keeps that run from reading like an informed one.
 
 ## What it is worth
 
-Measured on hopinion itself, which is the only subject in the corpus that can be
-built this way today, since the other three are checked from source alone:
+Before this, the obligation rule abstained once per generating module: 3 times on
+hopinion, 114 on nix-ci, 15 on centjes, 11 on sydtest. Every one of those was a
+module the rule had been asked about and had declined to answer for.
 
-| | Abstentions |
+There are none, on any of them, because there is no longer an answer of that
+kind. What replaced them, measured on nix-ci through the builders:
+
+| | |
 |---|---|
-| From source | 3 |
-| With the compiler's answers | 0 |
+| Modules a build answered for | 786, which is every module read |
+| Obligations added from interfaces | 0 |
+| Findings changed | 0 |
+| Suppressions that stopped answering for something | 0 |
 
-Three of three discharged. All three quasiquote a persistent schema, which
-generates `PersistEntity`, `PersistField` and `PersistFieldSql` instances and
-mentions `GenValid` nowhere, so nothing about those modules was ever unknown and
-the tool now says so. The same argument covers most of nix-ci's 114 and all of
-centjes's 15, none of which is measured here because measuring it means building
-those repositories with this flake.
+Zero added obligations is the answer being right rather than the machinery being
+idle: nix-ci's generating modules quasiquote persistent schemas, which declare
+`PersistEntity`, `PersistField` and `PersistFieldSql` instances and no `GenValid`
+at all. The difference is that this is now read off the interfaces rather than
+assumed, and a repository that does generate a `GenValid` instance gets an
+obligation for it.
 
-## What stays blind
+## What is decided rather than known
 
-- Which class went with which type inside one splice, so a module that really
-  does generate an instance of a class an obligation cares about still abstains.
-- A module that generates code and also writes an instance of the class out by
-  hand, since the question is asked of the whole module.
-- The met side, which still downgrades wholesale when a gen package's test suite
-  splices.
-- Anything in a package that is not built, which under this scheme is anything
-  outside the package set that was passed, test components included.
-- A module called `Main` in a package that has more than one of them. Cabal
-  writes each component's `Main.hie` under its own directory and the collection
-  merges them into one tree, so only one survives. The reader checks the source
-  path GHC recorded against the module's own path, so the survivor is read for
-  the component it belongs to and the others read as nothing: wrong answers are
-  not possible, and completeness for those modules waits until the collection is
-  component-aware. Nothing reads a `Main`'s compiled data today.
+Nothing is unknown any more, which is not the same as everything being known.
+Three places answer by a decision, and each is written down here because a
+decision that lives only in code is one nobody can disagree with:
+
+- **A splice that names the combinator and the type together counts as a call.**
+  The shape is gone, so the two names in one expansion are all there is. Treating
+  it as met can miss a genuinely untested type; treating it as unmet would accuse
+  code on the strength of two names in a bag. For a `ratchet` rule the first is
+  the direction to err in. No corpus repository reaches this case.
+- **A preprocessor's input is out of scope.** A `.hsc` file holds no Haskell, so
+  the Haskell rules have nothing to say about it and say nothing. What keeps that
+  from reading as compliance is the count of modules not read, which `--stats`
+  prints and `corpus-run.sh` records: 2 on centjes.
+- **A package with no gen package has unmet obligations**, reported at each
+  instance rather than once at the cabal file. The tidier report has nowhere to
+  write a suppression, since a cabal file carries no annotations, and requirement
+  3 says the escape is at the site.
+
+And one thing genuinely outside the scheme: anything in a package that is not
+built, which is anything outside the package set that was passed. That is not an
+unknown the tool tolerates, since a build that covers less than was read from it
+fails the run.

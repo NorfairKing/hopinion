@@ -334,7 +334,8 @@ layerReport level result inScope =
               },
           runReportStats =
             RunStats
-              { runStatsAbstentions = checkResultAbstentions result,
+              { runStatsUnread = [],
+                runStatsCompiled = 0,
                 runStatsAnnotations = annotations,
                 runStatsRulesRun = S.fromList (map ruleId (rulesAtLevel level))
               }
@@ -348,37 +349,50 @@ layerReport level result inScope =
 -- | The module phase for one module, over what the parser saw and, for the
 -- rules that take it, over what the compiler wrote down.
 --
--- Reading is the caller's job, because whether to read is: 'moduleLayerNeeds'
--- says whether any module rule can look at one at all.
+-- Reading is the caller's job, because whether to read is:
+-- 'moduleLayerNeedsCompiler' says whether any module rule can look at one at
+-- all.
+--
+-- A module the rules cannot run over is not a module they know nothing about,
+-- because those are two different things and only one of them is this tool's
+-- to report. A module that did not parse is a failure of the run, said with
+-- the position and the message the parser gave. A module whose source is a
+-- preprocessor's input holds no Haskell, so the Haskell rules have nothing to
+-- say about it and say nothing; 'runStatsUnread' is what keeps that from
+-- reading as compliance.
 runModuleLayer :: Maybe CompiledModule -> ModuleContext -> RunReport
 runModuleLayer compiled mf =
   let report = layerReport LevelModule (resultFor (moduleContextOutcome mf)) (moduleContextAnnotations mf)
    in report
         { runReportComplaints =
-            (runReportComplaints report) {complaintsProblems = moduleContextAnnotationProblems mf}
+            (runReportComplaints report)
+              { complaintsProblems = moduleContextAnnotationProblems mf,
+                complaintsFailures = failures (moduleContextOutcome mf)
+              },
+          runReportStats = (runReportStats report) {runStatsUnread = unread (moduleContextOutcome mf)}
         }
   where
     resultFor = \case
       ParsedOk -> foldMap (\c -> c compiled mf) moduleChecks
-      -- A module that did not parse is the project layer's error to report,
-      -- and running rules over its empty facts would find nothing and mean
-      -- nothing.
-      ParseFailed _ _ -> abstainAll AbstainedUnparsedModule
-      -- Compliance and "nothing to read" look identical in a finding count, so
-      -- a module nobody can read says so once per rule.
-      NotHaskellSource -> abstainAll AbstainedPreprocessedModule
-    abstainAll reason =
-      CheckResult
-        { checkResultFindings = [],
-          checkResultAbstentions =
-            [ Abstention
-                { abstentionRule = ruleId r,
-                  abstentionSpan = moduleSpan mf,
-                  abstentionReason = reason
-                }
-            | r <- rulesAtLevel LevelModule
-            ]
-        }
+      ParseFailed _ _ -> noResult
+      NotHaskellSource -> noResult
+
+    failures = \case
+      ParsedOk -> []
+      NotHaskellSource -> []
+      ParseFailed errLoc msg ->
+        [ T.pack
+            ( unwords
+                [ T.unpack (relPathText (moduleContextPath mf)) ++ ":" ++ show (positionLine errLoc) ++ ":" ++ show (positionCol errLoc) ++ ":",
+                  T.unpack msg
+                ]
+            )
+        ]
+
+    unread = \case
+      ParsedOk -> []
+      ParseFailed _ _ -> []
+      NotHaskellSource -> [moduleContextPath mf]
 
 -- | The package phase: every package rule, over what the modules wrote for it,
 -- and over what a build said about this package's modules.
@@ -402,7 +416,12 @@ runProjectPhase expected compiled = do
     (err : _) -> pure (failedReport err)
     [] -> do
       results <- traverse perRule (rulesAtLevel LevelProject)
-      layerReport LevelProject (mconcat results) <$> storedAnnotations
+      report <- layerReport LevelProject (mconcat results) <$> storedAnnotations
+      -- Counted here because this is the layer that sees every module, and
+      -- counted at all because a run with no build behind it produces the same
+      -- findings as a clean one and has asked the compiler nothing.
+      answered <- liftIO (answeredForCount compiled)
+      pure report {runReportStats = (runReportStats report) {runStatsCompiled = answered}}
   where
     perRule r = case ruleImpl r of
       ProjectRule c -> projectCheckFindings c compiled

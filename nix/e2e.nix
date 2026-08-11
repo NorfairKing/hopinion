@@ -156,23 +156,19 @@ cleanChecks // {
     in
     expectFailure "e2e-no-packages-is-judged-failing" (judgeOf [ empty ]);
 
-  # The artifact path, watched changing the answer.
+  # The artifact path, watched being read at all.
   #
-  # Nothing else here can catch it going wrong. A --hie-directory holding no
-  # file this run recognises is indistinguishable, in every report, from a run
-  # given no directory at all: both abstain. So the two runs are made over the
-  # same package and their abstentions compared, and a check that reads nothing
-  # fails here rather than passing quietly forever.
-  #
-  # The subject is a real package that generates code, which hopinion's own is:
-  # it quasiquotes a persistent schema, which mentions no class any obligation
-  # is about.
-  e2e-artifacts-discharge-abstentions =
+  # Nothing else here can catch it going wrong. A --hie-directory holding no file
+  # this run recognises is indistinguishable, in every finding count, from a run
+  # given no directory at all. So the two runs are made over the same package and
+  # the count of what a build answered for is compared, and a check that reads
+  # nothing fails here rather than passing quietly forever.
+  e2e-artifacts-are-read =
     let
       name = generatingPackage.pname;
       src = builders.sourceDirOf name generatingPackage.src;
-      # The abstention is the project phase's, so both runs go all the way
-      # through it, which is also the path the check builders take.
+      # The count is the project phase.s, so both runs go all the way through it,
+      # which is also the path the check builders take.
       facts = hieRoots: builders.packageOutputFor { inherit name src hieRoots; };
       # The redirect is part of the command and not a line after it. An
       # interpolated script spans lines, so a redirect written outside it lands
@@ -188,20 +184,20 @@ cleanChecks // {
           --stats 2>/dev/null > ${file}
       '';
     in
-    runCommand "e2e-artifacts-discharge-abstentions" { } ''
+    runCommand "e2e-artifacts-are-read" { } ''
       ${statsInto "without.txt" [ ]}
       ${statsInto "with.txt" [ (builders.addHieOutput generatingPackage).hie ]}
 
-      without=$(grep -c 'abstained the module generates code' without.txt || true)
-      with=$(grep -c 'abstained the module generates code' with.txt || true)
+      without=$(sed -n 's/^modules the compiler answered for: //p' without.txt)
+      with=$(sed -n 's/^modules the compiler answered for: //p' with.txt)
 
-      if [ "$without" = 0 ]; then
-        echo "The source-only run abstained for no module, so this asserts nothing."
+      if [ "$without" != 0 ]; then
+        echo "A run given no artifacts says a build answered for $without modules."
         cat without.txt
         exit 1
       fi
-      if [ "$with" != 0 ]; then
-        echo "The run with .hie files abstained anyway, so they were not read."
+      if [ "''${with:-0}" = 0 ]; then
+        echo "A run given artifacts says a build answered for none, so they were not read."
         cat with.txt
         exit 1
       fi

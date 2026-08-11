@@ -154,15 +154,18 @@ leaves resolution needed only by `HsRecordSyntaxForProducts` and
 distinctive enough that ambiguity is rare.
 
 For those two, the design rule that keeps the approximation honest: **when
-resolution is ambiguous or fails, record an abstention and produce no finding.**
-Never guess. Abstention is a false negative, which is the acceptable failure
-direction for a tool that fails CI.
+resolution is ambiguous or fails, produce no finding.** Never guess. That is a
+false negative, which is the acceptable failure direction for a tool that fails
+CI.
 
-Then make abstention visible. `--stats` reports resolved occurrences against
-abstentions per rule, so the quality of the approximation is a number rather than
-a mystery, and a rule whose abstention rate is high is a rule that genuinely
-needs the types tier. That is the measurement that should decide any future
-escalation in machinery, rather than a guess made now.
+**Amended by the bootstrap: "record an abstention" is no longer available.** A
+rule says there is something to fix or there is not, so a rule that cannot
+resolve has to decide which way it is wrong and say so in this document rather
+than in a count. What replaced the abstention as the measurement is the count of
+modules a build answered for, which says whether a quiet run was an informed one,
+and the rule-level judgement calls are written down in generated-code.md. A rule
+that turns out to need the types tier is one whose recorded judgement is wrong
+too often, which is a hand audit rather than a number.
 
 ## The types tier
 
@@ -265,8 +268,8 @@ code polymorphic in a check type, so there is no class to define.
    - Meta: every `RuleId` is registered, and every registered rule has resources.
 3. `nix flake check`, which adds the tool run against itself with the types tier
    on.
-4. The corpus run: the tool against the real repos, reporting findings and
-   abstentions per rule. This is what gates a check from `warn` to shipped, and
+4. The corpus run: the tool against the real repos, reporting findings per rule
+   and what it could not read. This is what gates a check from `warn` to shipped, and
    it is a script rather than a test since it depends on repos outside the flake.
 
 ## What this design drops

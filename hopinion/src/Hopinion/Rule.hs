@@ -10,9 +10,6 @@
 -- encoding.
 module Hopinion.Rule
   ( Finding (..),
-    AbstentionReason (..),
-    abstentionReasonText,
-    Abstention (..),
     CheckResult (..),
     ModuleCheck (..),
     moduleCheckFindings,
@@ -29,13 +26,11 @@ module Hopinion.Rule
     Rule (..),
     RuleImpl (..),
     scopeOfComment,
-    moduleSpan,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
-import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Data.Validity
 import Database.Persist.Sql (Migration)
@@ -67,60 +62,14 @@ instance HasCodec Finding where
         <*> requiredField "span" "where it is" .= findingSpan
         <*> requiredField "message" "what is wrong" .= findingMessage
 
-data AbstentionReason
-  = AbstainedTemplateHaskell
-  | AbstainedSplicingTestSuite
-  | AbstainedNoGenPackage
-  | AbstainedUnparsedModule
-  | AbstainedPreprocessedModule
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec AbstentionReason)
-
-instance Validity AbstentionReason
-
-instance HasCodec AbstentionReason where
-  codec =
-    named "AbstentionReason" $
-      stringConstCodec
-        ( (AbstainedTemplateHaskell, "template-haskell")
-            :| [ (AbstainedSplicingTestSuite, "splicing-test-suite"),
-                 (AbstainedNoGenPackage, "no-gen-package"),
-                 (AbstainedUnparsedModule, "unparsed-module"),
-                 (AbstainedPreprocessedModule, "preprocessed-module")
-               ]
-        )
-
-abstentionReasonText :: AbstentionReason -> Text
-abstentionReasonText = \case
-  AbstainedTemplateHaskell -> "the module generates code, so its instance set is not knowable from the source"
-  AbstainedSplicingTestSuite -> "the test suite that would satisfy this splices, so the calls it makes are not knowable from the source"
-  AbstainedNoGenPackage -> "the package has no gen package, so there is nowhere for the test to live"
-  AbstainedUnparsedModule -> "the module did not parse"
-  AbstainedPreprocessedModule -> "the module's source is a preprocessor input, so there is no Haskell to read"
-
--- | Abstentions are a first-class output rather than a log line: a silently
--- absent abstention looks exactly like compliance.
-data Abstention = Abstention
-  { abstentionRule :: !RuleId,
-    abstentionSpan :: !Span,
-    abstentionReason :: !AbstentionReason
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Abstention)
-
-instance Validity Abstention
-
-instance HasCodec Abstention where
-  codec =
-    object "Abstention" $
-      Abstention
-        <$> requiredField "rule" "the rule that abstained" .= abstentionRule
-        <*> requiredField "span" "what it abstained about" .= abstentionSpan
-        <*> requiredField "reason" "why it could not tell" .= abstentionReason
-
-data CheckResult = CheckResult
-  { checkResultFindings :: ![Finding],
-    checkResultAbstentions :: ![Abstention]
+-- | What a rule has to say, which is what it found and nothing else.
+--
+-- There is no third answer. A rule that cannot tell would have to be told
+-- something it does not have, and every way that happens is either a demand on
+-- the build, which fails the run, or a question narrowed until it is answerable.
+-- See generated-code.md.
+newtype CheckResult = CheckResult
+  { checkResultFindings :: [Finding]
   }
   deriving stock (Show, Eq, Generic)
 
@@ -129,18 +78,17 @@ instance Validity CheckResult
 instance Semigroup CheckResult where
   a <> b =
     CheckResult
-      { checkResultFindings = checkResultFindings a ++ checkResultFindings b,
-        checkResultAbstentions = checkResultAbstentions a ++ checkResultAbstentions b
+      { checkResultFindings = checkResultFindings a ++ checkResultFindings b
       }
 
 instance Monoid CheckResult where
   mempty = noResult
 
 noResult :: CheckResult
-noResult = CheckResult {checkResultFindings = [], checkResultAbstentions = []}
+noResult = CheckResult {checkResultFindings = []}
 
 findingsResult :: [Finding] -> CheckResult
-findingsResult fs = CheckResult {checkResultFindings = fs, checkResultAbstentions = []}
+findingsResult fs = CheckResult {checkResultFindings = fs}
 
 -- | What a rule does, and where its findings come from.
 --
@@ -245,9 +193,3 @@ scopeOfComment mk cf =
     AttachedToFile -> ScopeOfFile mk
     AttachedToExportList -> ScopeOfFile mk
     Unattached -> ScopeOfFile mk
-
--- | A span standing for a whole module, for findings and abstentions whose
--- subject is the module rather than anything inside it.
-moduleSpan :: ModuleContext -> Span
-moduleSpan mf =
-  wholeFileSpan (moduleContextPath mf)

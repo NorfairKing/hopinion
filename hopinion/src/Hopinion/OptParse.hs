@@ -24,8 +24,9 @@ data Settings = Settings
     settingStats :: !Stats
   }
 
--- | Abstention counts decide whether a rule needs more machinery, so asking
--- for them is a first-class option rather than a debug flag.
+-- | What the run counted as well as what it complained about, which is what
+-- says whether a rule is quiet because the code is clean or quiet because
+-- nothing ran over it. A first-class option rather than a debug flag.
 data Stats
   = NoStats
   | WithStats
@@ -66,7 +67,7 @@ parseSettings = withoutConfig $ do
   settingDispatch <- parseDispatch
   settingStats <-
     setting
-      [ help "Report findings and abstentions per rule",
+      [ help "Report findings per rule, and what was not read",
         switch WithStats,
         long "stats",
         value NoStats
@@ -118,7 +119,7 @@ parsePackage = do
   pure (DispatchPackage root dir out hieDirs)
 
 -- | Where a build put its @.hie@ output, so that a rule can ask what a splice
--- generated instead of abstaining for it.
+-- generated instead of guessing.
 --
 -- hopinion has no build of its own, so passing none is allowed and is what the
 -- module command and a run over a tree nobody compiled do. Passing any is a

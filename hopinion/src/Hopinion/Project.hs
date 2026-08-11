@@ -110,7 +110,7 @@ data ModuleModel = ModuleModel
   deriving (Show, Eq)
 
 -- | Whether the file behind a declared module is Haskell to read or a
--- preprocessor input to abstain on.
+-- preprocessor input, which holds no Haskell and so is read by nothing here.
 data ModuleSource
   = HaskellSource
   | PreprocessedSource

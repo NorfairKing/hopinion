@@ -35,9 +35,10 @@ for repo in "${REPOS[@]}"; do
   status=$?
   end=$(date +%s.%N)
 
-  # Findings by rule, and abstentions by reason, both from --stats so that a
-  # silently absent abstention is visible rather than mistaken for compliance.
-  printf '%s\n' "$out" | grep -E '^(rules run|[A-Za-z]+: [0-9]+ findings|  abstained|adoption debt)'
+  # Findings by rule and what was not read, both from --stats, so that a module
+  # nothing ran over is visible rather than mistaken for a module with nothing
+  # wrong in it.
+  printf %s\\n "$out" | grep -E "^(rules run|[A-Za-z]+: [0-9]+ findings|modules not read|adoption debt)"
 
   failures=$(printf '%s\n' "$out" | grep -c '^\[error HOPINION_FAILED\]' || true)
   unused=$(printf '%s\n' "$out" | grep -c '^\[error UNUSED_SUPPRESSION\]' || true)

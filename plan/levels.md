@@ -30,7 +30,7 @@ implementation:
 Every command except `module` also takes `--hie-directory`, and the two the Nix
 layer runs, `package` and `project`, always get one per component of every
 package in scope. What that adds is what the compiler wrote down, which is how a
-rule answers about generated code instead of abstaining. Given any, they must
+rule answers about generated code instead of guessing. Given any, they must
 cover every module read: see generated-code.md.
 
 **In Nix**, two derivation layers: one per package, one for the project. The

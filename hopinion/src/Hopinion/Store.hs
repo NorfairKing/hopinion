@@ -340,15 +340,15 @@ genPackageFor pkg = do
     Just RoleGen -> pure (GenPackage pkg)
     Just RoleMain -> generatorPackageNamed (genNameOf pkg)
     -- A package the store never heard of has no facts, so it has made no
-    -- obligation that needs a home.
-    Nothing -> pure NoGenPackage
+    -- obligation that needs a home. The name is still the name it would have.
+    Nothing -> pure (NoGenPackage (genNameOf pkg))
 
 genNameOf :: PackageName -> PackageName
 genNameOf pkg = PackageName (T.concat [packageNameText pkg, "-gen"])
 
 generatorPackageNamed :: PackageName -> Query GenPackage
 generatorPackageNamed gen =
-  maybe NoGenPackage (GenPackage . unValue)
+  maybe (NoGenPackage gen) (GenPackage . unValue)
     <$> selectOne
       ( do
           p <- from (table @StoredPackage)

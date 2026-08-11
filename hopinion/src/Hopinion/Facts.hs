@@ -33,6 +33,7 @@ module Hopinion.Facts
     TypeAppFact (..),
     TemplateHaskellUse (..),
     CompiledModule (..),
+    DeclaredInstance (..),
     ModuleContext (..),
     moduleContextRef,
     PackageRole (..),
@@ -70,7 +71,7 @@ import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
-import Hopinion.Hie (CompiledModule (..))
+import Hopinion.Hie (CompiledModule (..), DeclaredInstance (..))
 import Hopinion.Rule.Id
 
 -- | A suppression with no reason is a config exception with extra steps, so the
@@ -470,8 +471,8 @@ instance HasCodec TypeAppFact where
         <*> requiredField "span" "where the application is" .= typeAppFactSpan
 
 -- | A parser cannot see what Template Haskell generates, so a module that uses
--- it records the fact and the obligation engine abstains rather than concluding
--- that what it cannot see is not there.
+-- it records the fact, and the rules that care put the module to the compiler
+-- rather than concluding that what they cannot see is not there.
 --
 -- Which of the two forms it is, because they hide different amounts. A splice
 -- runs arbitrary code at compile time, and what comes back appears nowhere in
@@ -565,10 +566,13 @@ instance HasCodec ToolVersion where
 currentToolVersion :: ToolVersion
 currentToolVersion = ToolVersion "0.0.0"
 
--- | Where a test for some package lives. A package with nowhere for one to go is
--- a case this represents rather than silently drops.
+-- | Where a test for some package lives, and where it would live if it lived
+-- anywhere: both carry the name, because a package with nowhere to put its
+-- tests is not a package nothing can be said about. It is a package whose
+-- obligations are all unmet, and saying which package is missing is most of
+-- what the reader needs.
 data GenPackage
-  = NoGenPackage
+  = NoGenPackage !PackageName
   | GenPackage !PackageName
   deriving stock (Show, Eq, Generic)
 

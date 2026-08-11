@@ -20,7 +20,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
-import Hopinion.Compiled (CompiledModules, couldGenerateMentionOf)
+import Hopinion.Compiled (CompiledModules, couldGenerateUseOf, declaredInstancesOf)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -145,61 +145,97 @@ findings compiled = do
   names <- packageNames
   mconcat <$> traverse (perPackage compiled) names
 
--- | Template Haskell threatens completeness, not truth, and the two sides of
--- the join are threatened differently.
+-- | Every obligation this package makes and does not meet, and the two halves
+-- are threatened by generated code in different ways.
 --
 -- An instance written out in a module that also splices is still an instance,
--- so the obligation it makes is reported. That module's abstention says what
--- that module might add on top, and says nothing about what is written in it.
+-- so the obligation it makes is reported whatever else that module generates.
+-- What the module might add on top comes from the compiler, in
+-- 'generatedObligationsIn', rather than from a claim of ignorance about it.
 --
 -- Absence is the fragile half. The rule concludes it once, that no call is
 -- anywhere in the gen package's test suite, and generated code in that test
--- suite can make the call. So an obligation left unmet in a test suite that
--- splices is downgraded to an abstention rather than reported.
+-- suite can make the call. So each unmet obligation is put to the compiler
+-- before it is reported: a type the test suite's generated code never names was
+-- not tested by it.
+--
+-- A package with no gen package has nowhere for any of its tests to live, so
+-- every obligation it makes is unmet, and each is reported where it was made.
+-- Reporting the missing package once instead would be tidier and would have
+-- nowhere to write a suppression, since a cabal file carries no annotations.
 perPackage :: CompiledModules -> PackageName -> Query CheckResult
 perPackage compiled pkg = do
   generating <- libraryModulesUsingTemplateHaskell pkg
-  unknowable <- filterM (couldGenerateAnInstance compiled) generating
-  let generatingAbstentions =
-        mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- unknowable]
+  mapM_ (recordGeneratedObligations compiled pkg) generating
   home <- genPackageFor pkg
-  rest <- case home of
-    -- The obligation would fire at every instance in a package with nowhere to
-    -- put the test, so report the missing container once instead, against the
-    -- cabal file where a reader would look for the gen package that is not
-    -- there.
-    NoGenPackage ->
-      maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) <$> cabalOfObligedPackage pkg
+  case home of
+    NoGenPackage gen -> do
+      unmet <- obligationsUnmetIn pkg gen
+      pure (findingsResult (map (findingFor (NoGenPackage gen)) unmet))
     GenPackage gen -> do
       unmet <- obligationsUnmetIn pkg gen
-      splicing <- testSuiteSplices gen
-      pure $
-        if splicing
-          then mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
-          else findingsResult (map findingFor unmet)
-  pure (generatingAbstentions <> rest)
+      splicing <- splicingTestModulesOf gen
+      reportable <- filterM (notGeneratedIn compiled splicing) unmet
+      pure (findingsResult (map (findingFor (GenPackage gen)) reportable))
 
--- | Where to say that this package has nowhere to put a test, which is its
--- cabal file, and only if its library makes any obligation at all.
+-- | The obligations a module makes by generating an instance, which the source
+-- cannot see and the compiler wrote down.
 --
--- Both halves of that in one query: the join to the envelope's own table is what
--- makes an answer here mean "there is something to report, and this is where",
--- so the case with nothing to report is an empty answer rather than a second
--- question.
-cabalOfObligedPackage :: PackageName -> Query (Maybe RelPath)
-cabalOfObligedPackage pkg =
-  fmap unValue
-    <$> selectOne
+-- A module's interface lists what it declares however it came to declare it, so
+-- an instance a splice produced is in there beside the ones that are written
+-- out. Subtracting what is already recorded from the source leaves exactly the
+-- generated ones, and each becomes an obligation like any other.
+--
+-- Written into the same table the source side writes, so that everything after
+-- this point, the join, the message and the suppression, is the same code for
+-- an instance nobody can see as for one anybody can.
+--
+-- The span is the whole file. A generated instance is at no line: the splice is
+-- somewhere, but which of the instances it produced belongs to which part of it
+-- is exactly what a @.hie@ file forgets. Pointing at the file is honest, and a
+-- suppression against the file is what a person would write anyway.
+recordGeneratedObligations :: CompiledModules -> PackageName -> ObligationTemplateHaskell -> Query ()
+recordGeneratedObligations compiled pkg s = do
+  declared <- liftIO (declaredInstancesOf (obligationTemplateHaskellFile s) compiled)
+  case declared of
+    -- No build spoke for this module, so what it generates stays unknown and
+    -- the source is all there is. Only a run with no artifacts at all gets
+    -- here, since a run with them fails on a module they do not cover.
+    Nothing -> pure ()
+    Just instances -> do
+      written <- typeHeadsMadeIn pkg (obligationTemplateHaskellModuleRef s)
+      mapM_
+        (madeByGeneration s)
+        [ TypeHead (declaredInstanceType i)
+        | i <- instances,
+          declaredInstanceClass i == obligationClass,
+          TypeHead (declaredInstanceType i) `notElem` written
+        ]
+  where
+    madeByGeneration :: ObligationTemplateHaskell -> TypeHead -> Query ()
+    madeByGeneration source th =
+      insert_
+        ObligationMade
+          { obligationMadePackage = pkg,
+            obligationMadeModuleRef = obligationTemplateHaskellModuleRef source,
+            obligationMadeKind = obligationTemplateHaskellKind source,
+            obligationMadeSpan = wholeFileSpan (obligationTemplateHaskellFile source),
+            obligationMadeDecl = DeclName (T.concat ["instance ", obligationClass, " ", typeHeadText th]),
+            obligationMadeTypeHead = th
+          }
+
+-- | Which types this module already made an obligation about, which is what the
+-- source side wrote and therefore what the compiler's list has to be measured
+-- against.
+typeHeadsMadeIn :: PackageName -> ModuleRef -> Query [TypeHead]
+typeHeadsMadeIn pkg ref =
+  map unValue
+    <$> select
       ( do
-          (made :& p) <-
-            from
-              ( table @ObligationMade
-                  `innerJoin` table @StoredPackage
-                    `on` (\(made :& p) -> made ^. ObligationMadePackage ==. p ^. StoredPackageName)
-              )
+          made <- from (table @ObligationMade)
           where_ (made ^. ObligationMadePackage ==. val pkg)
-          where_ (made ^. ObligationMadeKind ==. val ComponentLib)
-          pure (p ^. StoredPackageCabal)
+          where_ (made ^. ObligationMadeModuleRef ==. val ref)
+          pure (made ^. ObligationMadeTypeHead)
       )
 
 -- | The rule itself: an instance in this package's library with no call to the
@@ -236,25 +272,35 @@ obligationsUnmetIn pkg gen =
           pure made
       )
 
--- | Whether this module's generated code could hold an instance of the class,
--- which is the whole of what the abstention claims.
+-- | Whether this obligation's type was not tested by anything a splicing test
+-- module generated, which is what makes it safe to report.
 --
--- The compiler's answer discharges it when there is one. A name occurring
--- nowhere in a compiled module was generated nowhere in it, so a module that
--- never mentions the class is a module whose instances of it are all written
--- down, and reading it needs no abstention at all.
---
--- The reverse does not follow. The name set is flat, so the class may be there
--- because a constraint or a hand-written instance mentions it, and presence
--- decides nothing. That asymmetry is the reason this is worth asking: an
--- abstention is a claim of ignorance, and ignorance is discharged by a
--- negative.
--- | Asking is what reads the module's @.hie@ file, if anything ever does. Only
--- the modules that generate code are asked about, which is why a repository
--- full of them is not a repository full of reads.
-couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query Bool
-couldGenerateAnInstance compiled s =
-  liftIO (couldGenerateMentionOf obligationClass (obligationTemplateHaskellFile s) compiled)
+-- The question is asked of every test module that splices, because the call
+-- could have been generated in any of them, and it is only answered by all of
+-- them saying no. A test suite that splices nothing has nothing to ask, so an
+-- unmet obligation there is unmet.
+notGeneratedIn :: CompiledModules -> [ObligationTemplateHaskell] -> ObligationMade -> Query Bool
+notGeneratedIn compiled splicing made =
+  not
+    <$> anyM
+      ( \s ->
+          liftIO
+            ( couldGenerateUseOf
+                obligationCombinator
+                (typeHeadText (obligationMadeTypeHead made))
+                (obligationTemplateHaskellFile s)
+                compiled
+            )
+      )
+      splicing
+
+-- | Short-circuiting, because the first test module whose generated code names
+-- both is the whole answer and reading the rest is reading files for nothing.
+anyM :: (a -> Query Bool) -> [a] -> Query Bool
+anyM _ [] = pure False
+anyM f (x : xs) = do
+  here <- f x
+  if here then pure True else anyM f xs
 
 -- | Every module of this package's library that uses Template Haskell at all,
 -- which is what threatens the set of instances the library declares: a
@@ -289,21 +335,23 @@ libraryModulesUsingTemplateHaskell pkg =
 -- treating those as blinding silenced every obligation the rule finds on two of
 -- the corpus repositories, including ones confirmed by hand as genuinely
 -- untested. corpus.md carries the counts.
-testSuiteSplices :: PackageName -> Query Bool
-testSuiteSplices pkg =
-  not . null
+splicingTestModulesOf :: PackageName -> Query [ObligationTemplateHaskell]
+splicingTestModulesOf pkg =
+  map entityVal
     <$> select
       ( do
           splicing <- from (table @ObligationTemplateHaskell)
           where_ (splicing ^. ObligationTemplateHaskellPackage ==. val pkg)
           where_ (splicing ^. ObligationTemplateHaskellKind ==. val ComponentTest)
           where_ (splicing ^. ObligationTemplateHaskellUse ==. val UsesSplices)
-          limit 1
-          pure (splicing ^. ObligationTemplateHaskellId)
+          orderBy [asc (splicing ^. ObligationTemplateHaskellModuleRef)]
+          pure splicing
       )
 
-findingFor :: ObligationMade -> Finding
-findingFor m =
+-- | The home is in the message because the two cases want different things
+-- done: one is a test to write, the other is a package to create first.
+findingFor :: GenPackage -> ObligationMade -> Finding
+findingFor home m =
   Finding
     { findingRule = TestGenValidSpecPerGenValid,
       findingScope =
@@ -314,23 +362,17 @@ findingFor m =
       findingMessage =
         T.pack
           ( unwords
-              [ "No",
-                T.unpack obligationCombinator,
-                "@" ++ T.unpack (typeHeadText (obligationMadeTypeHead m)),
-                "anywhere in the matching gen package's test suite."
-              ]
+              ( [ "No",
+                  T.unpack obligationCombinator,
+                  "@" ++ T.unpack (typeHeadText (obligationMadeTypeHead m))
+                ]
+                  ++ case home of
+                    GenPackage gen -> ["anywhere in", T.unpack (packageNameText gen) ++ "'s test suite."]
+                    NoGenPackage gen ->
+                      [ "anywhere, and there is no",
+                        T.unpack (packageNameText gen),
+                        "for it to be written in."
+                      ]
+              )
           )
-    }
-
-abstain :: AbstentionReason -> Span -> CheckResult
-abstain reason sp =
-  CheckResult
-    { checkResultFindings = [],
-      checkResultAbstentions =
-        [ Abstention
-            { abstentionRule = TestGenValidSpecPerGenValid,
-              abstentionSpan = sp,
-              abstentionReason = reason
-            }
-        ]
     }

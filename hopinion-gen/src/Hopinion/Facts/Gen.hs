@@ -14,7 +14,7 @@ import Hopinion.Annotation (OverBroad)
 import Hopinion.Comment (RawComment)
 import Hopinion.Facts
 import Hopinion.Report (Complaints, RunReport, RunStats)
-import Hopinion.Rule (Abstention, AbstentionReason, Finding)
+import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
 
 instance GenValid RawComment
@@ -97,10 +97,6 @@ instance GenValid ToolVersion
 instance GenValid GenPackage
 
 instance GenValid Finding
-
-instance GenValid AbstentionReason
-
-instance GenValid Abstention
 
 instance GenValid OverBroad
 

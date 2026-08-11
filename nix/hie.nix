@@ -10,7 +10,9 @@ let
   inherit (pkgs) haskell;
 in
 rec {
-  # Add a 'hie' output holding every .hie file the compilation produced.
+  # Add a 'hie' output holding what the compiler wrote down about every module:
+  # the .hie file for what a module names, and the .hi interface for what it
+  # declares. Two questions, two files, one tree.
   #
   # One directory per component, and that is not tidiness: every component with
   # a main-is declares a module called Main, cabal writes each of them to
@@ -18,13 +20,14 @@ rec {
   # them. Eighteen packages in the corpus have more than one such component.
   #
   # Each tree is rooted where a module's own path starts, so that A.B.C is
-  # A/B/C.hie, because that is how a module is looked up. Cabal writes them
-  # under a per-component extra-compilation-artifacts directory, and a
-  # collection that keeps that prefix leaves every lookup missing.
+  # A/B/C.hie, because that is how a module is looked up. Cabal writes the .hie
+  # files under a per-component extra-compilation-artifacts directory, and a
+  # collection that keeps that prefix leaves every lookup missing. The
+  # interfaces are already rooted that way, in the component's own build
+  # directory, which is two levels above the artifacts directory.
   #
-  # Moved and not copied: they are this build's own output, nothing reads them
-  # where they were, and a symlink into a build directory that is about to be
-  # deleted would dangle.
+  # The .hie files are moved, since nothing reads them where they were. The
+  # interfaces are copied, since the rest of the build is still using them.
   addHieOutput = pkg:
     (haskell.lib.overrideCabal pkg (old: {
       configureFlags = (old.configureFlags or [ ]) ++ [ "--ghc-options=-fwrite-ide-info" ];
@@ -44,6 +47,16 @@ rec {
             do
               mkdir -p "$target/$(dirname "$found")"
               mv "$found" "$target/$found"
+            done
+          )
+          # The library's build directory holds every other component's
+          # directory too, so its own interfaces are the ones not under a
+          # component's -tmp.
+          ( cd "$(dirname "$(dirname "$artifacts")")"
+            find . -name '*.hi' -not -path '*-tmp/*' | while read -r found
+            do
+              mkdir -p "$target/$(dirname "$found")"
+              cp "$found" "$target/$found"
             done
           )
         done

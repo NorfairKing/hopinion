@@ -38,6 +38,7 @@ spec = do
       withSystemTempDir "hopinion-hie" $ \dir -> do
         let root = toFilePath dir
         writeFile (root </> "Thing.hie") ""
+        writeFile (root </> "Thing.hi") ""
         compiled <-
           compiledModulesFor
             (HieDirectories [root])
@@ -47,14 +48,30 @@ spec = do
         uncovered <- uncoveredModules compiled
         uncovered `shouldBe` [RelPath [relfile|thing/src/Other.hs|]]
 
+    -- Two files answer two questions, so a module with one of them is a module
+    -- one question cannot be answered about, which is the thing this refuses to
+    -- let pass quietly.
+    it "names a module whose interface is missing beside its names" $
+      withSystemTempDir "hopinion-hie" $ \dir -> do
+        let root = toFilePath dir
+        writeFile (root </> "Thing.hie") ""
+        compiled <-
+          compiledModulesFor
+            (HieDirectories [root])
+            [(ModuleKey "Thing", RelPath [relfile|thing/src/Thing.hs|])]
+        uncovered <- uncoveredModules compiled
+        uncovered `shouldBe` [RelPath [relfile|thing/src/Thing.hs|]]
+
     -- A.B.C is A/B/C.hie, which is the layout the collection has to produce and
     -- the reason it is rooted where a module's own path starts.
     it "says nothing about a build that accounts for every module" $
       withSystemTempDir "hopinion-hie" $ \dir -> do
         let root = toFilePath dir
         writeFile (root </> "Thing.hie") ""
+        writeFile (root </> "Thing.hi") ""
         createDirectoryIfMissing True (root </> "Deep" </> "Down")
         writeFile (root </> "Deep" </> "Down" </> "Other.hie") ""
+        writeFile (root </> "Deep" </> "Down" </> "Other.hi") ""
         compiled <-
           compiledModulesFor
             (HieDirectories [root])
@@ -74,7 +91,9 @@ spec = do
         createDirectoryIfMissing True one
         createDirectoryIfMissing True two
         writeFile (one </> "Main.hie") ""
+        writeFile (one </> "Main.hi") ""
         writeFile (two </> "Main.hie") ""
+        writeFile (two </> "Main.hi") ""
         compiled <-
           compiledModulesFor
             (HieDirectories [one, two])

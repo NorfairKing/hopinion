@@ -128,7 +128,7 @@ corpus says otherwise:
 | Modules with at least one open import | 194 of 241 (80%) | 731 of 789 (93%) |
 
 So `HsExplicitImports` is itself widely unsatisfied, and the assumption built on
-it does not hold. Abstaining whenever a module has an open import would abstain in
+it does not hold. Declining to answer whenever a module has an open import would decline in
 80 to 93 percent of modules, which makes any resolution-dependent check useless.
 
 **The fix is to reformulate the checks so they do not need resolution**, and it
@@ -142,7 +142,7 @@ works for every affected rule:
   `module` tier, which also removes it from the cross-module set.
 - `HsRecordSyntaxForProducts` and `HsClassesOnlyForPolymorphism` keep
   needing the project index, but they match on constructor and class names, which
-  are distinctive enough that ambiguity is rare. They keep abstention.
+  are distinctive enough that ambiguity is rare. They report nothing where the match is ambiguous, which generated-code.md records as a decision rather than as an unknown.
 - The obligation rules were never resolution-dependent. They match instance heads
   against type-application arguments, both syntactic.
 
@@ -260,20 +260,19 @@ one instantiation and not another still counts once, and instances arriving
 through `DerivingVia` are in hopinion's count and only partly in the survey's.
 The direction is what obligations.md predicted.
 
-**114 modules abstained, against a bootstrap estimate of about 100.** hopinion
-counts a module as splicing when GHC's own lexer produces a splice or quasiquote
-token in it, which is exact where the estimate was a pattern. Two patterns
-bracket the answer: 98 library modules contain a literal `$(`, and 125 enable a
-Template Haskell extension and contain something splice-shaped. The exact count
-sits between them, as it should.
+**114 modules generate code, against a bootstrap estimate of about 100.**
+hopinion counts a module as splicing when GHC's own lexer produces a splice or
+quasiquote token in it, which is exact where the estimate was a pattern. Two
+patterns bracket the answer: 98 library modules contain a literal `$(`, and 125
+enable a Template Haskell extension and contain something splice-shaped. The
+exact count sits between them, as it should.
 
-**All 114 are discharged under the Nix builders**, which is the measurement the
-artifact work was for. Running nix-ci's own `checks.hopinion` with the package
-set passed in, so that every module's `.hie` file is in hand, the project report
-carries no abstention at all: what those 114 modules generate mentions no class
-an obligation is about, and the compiler is what says so. Every one of the 155
-adoption suppressions still answers for a finding, so nothing was quietly
-resolved by the change either.
+Each of those 114 was one abstention, and each is now a question put to the
+module's interface. Running nix-ci's own `checks.hopinion` with the package set
+passed in, over all 786 modules a build answered for, the answer is that they
+declare no instance any obligation is about, so nothing is added and nothing was
+ever unknown. Every one of the 155 adoption suppressions still answers for a finding, so nothing was quietly resolved by the
+change either.
 
 `HsGenValidInGenPackage` reports nothing on the primary target, so its
 positive evidence comes from the two other places bootstrap.md named: its own
@@ -320,8 +319,9 @@ hopinion reported that as a package declaring a module its facts do not cover.
 That was the right report for the case it was written for, a module deleted from
 the tree, and the wrong one here. A declared module whose only source is an
 alex, happy or hsc2hs input is now a third parse outcome rather than either a
-missing module or a parse failure, and every module rule abstains on it, so the
-gap is counted rather than silent.
+missing module or a parse failure. The Haskell rules have nothing to say about a
+file with no Haskell in it, so they say nothing, and `--stats` counts the module
+as not read so that the gap is a number rather than a silence.
 
 The 23 obligation findings all sit in `centjes-gen` itself, which is a gen
 package and therefore its own test home. Sampled by hand: `SourceSpan`,
@@ -357,6 +357,12 @@ adoption and would have become unused suppressions. It buys nothing: there is no
 quasiquote in one is a `path` literal, `[relfile|...|]` or its siblings, which
 cannot expand to a call. So the met side counts splices and the made side counts
 both, which is why the fact records which of the two a module uses.
+
+Both rows are zero for the second candidate, and that is now the whole cost:
+where a splicing test module exists, the compiler is asked whether its generated
+code named the combinator and the type together, and only that answer silences a
+finding. The calibration above is what decides which modules are worth asking
+about at all.
 
 ## Is the fact layer earning its keep
 
@@ -460,26 +466,26 @@ finding is why: exact-print annotations answer "where must this be reprinted",
 not "what is this about". A third of the front end is what that fidelity costs,
 and now it is a measured price rather than an assumed one.
 
-Since the facts moved into SQLite, hopinion itself reports three Template
-Haskell abstentions where it reported none: the fact store and the two rule
-modules that own tables all use persistent's quasi-quoter, so three of its own
-modules generate code. That is the rule working, not a regression.
+Since the facts moved into SQLite, hopinion itself generates code in three of its
+own modules: the fact store and the two rule modules that own tables all use
+persistent's quasi-quoter. It abstained about those three, then stopped
+abstaining about anything.
 
-Those three are also the first abstentions discharged rather than lived with.
-Given hopinion's own `.hie` files all three go away, since what those quasiquotes
-generate mentions no class an obligation is about, and the Nix builders now
-always hand them over: `checksFor` takes the package set that built the code, so
-hopinion checking itself under `nix flake check` abstains no times at all.
+**There are no abstentions anywhere any more**, and the counts this page used to
+carry are gone rather than lowered. A rule says there is something to fix or
+there is not, so a generating module is put to its interface, which lists what it
+declares whether a splice wrote it or a person did, and an unmet obligation is
+put to the .hie file before it is reported. generated-code.md has the whole of
+it.
 
-**Every abstention count on this page is a source-only count**, which is what
-`scripts/corpus-run.sh` measures and what it is for: it runs the built tool over
-four checked-out repositories that nothing here builds, in about two seconds
-total, so it says what the standards cost against source alone. Building nix-ci,
-sydtest and centjes with `-fwrite-ide-info` to lower these numbers would cost
-minutes per run and buy the fast loop nothing, so the numbers stay comparable
-across repositories and the discharge is measured where the build already exists:
-on hopinion itself, and by `e2e-artifacts-discharge-abstentions`, which fails
-unless the artifacts changed the answer.
+**What `scripts/corpus-run.sh` measures is still source alone.** It runs the
+built tool over four checked-out repositories that nothing here builds, in about
+two seconds total, so the findings on this page are what the standards cost
+against source with no build behind it. Such a run says so: `--stats` prints how
+many modules a build answered for, which is none. Building nix-ci, sydtest and
+centjes with `-fwrite-ide-info` would cost minutes per run and buy the fast loop
+nothing, so what the artifacts change is measured where the build already exists,
+on hopinion itself and on nix-ci through its own flake.
 
 Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
 the derivation name so that every timed run is a real build. Without the first,

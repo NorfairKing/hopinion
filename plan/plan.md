@@ -14,7 +14,7 @@ Per the standards, stated before the work starts, cheapest first.
 2. `stack test hopinion --pedantic`
 3. `nix flake check`
 4. `scripts/corpus-run.sh`, which runs the built tool over `~/src/sydtest` and
-   `~/src/nix-ci` and prints findings and abstentions per rule. Not a test, since
+   `~/src/nix-ci` and prints findings per rule and what it could not read. Not a test, since
    it depends on repos outside the flake, and the numbers are the input to every
    shipping-class decision.
 5. `plan/scripts/check-plan.sh`, which asserts these documents stay internally

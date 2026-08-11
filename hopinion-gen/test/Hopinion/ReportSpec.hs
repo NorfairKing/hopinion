@@ -13,7 +13,7 @@ import Hopinion.Annotation (OverBroad)
 import Hopinion.Facts.Gen ()
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
-import Hopinion.Rule (Abstention, AbstentionReason, Finding)
+import Hopinion.Rule (Finding)
 import Hopinion.Run
 import Path.IO (resolveDir')
 import System.Directory (listDirectory)
@@ -32,12 +32,6 @@ spec = do
   describe "Finding" $ do
     genValidSpec @Finding
     jsonSpec @Finding
-  describe "AbstentionReason" $ do
-    genValidSpec @AbstentionReason
-    jsonSpec @AbstentionReason
-  describe "Abstention" $ do
-    genValidSpec @Abstention
-    jsonSpec @Abstention
   describe "OverBroad" $ do
     genValidSpec @OverBroad
     jsonSpec @OverBroad

@@ -127,16 +127,16 @@ loud about it rather than quiet:
 
 - A module containing a splice or a quasiquote records that fact, and which of
   the two it is.
-- Instance-derived obligations **abstain** for that module rather than concluding
-  the instance set is empty.
-- `--stats` reports the abstention, so 113 modules showing up as "not analysed for
-  obligations" is visible rather than mistaken for compliance.
+- Instance-derived obligations put that module to the compiler rather than
+  concluding the instance set is empty.
+- `--stats` reports how many modules a build answered for, so a run that asked
+  nothing is visible rather than mistaken for a run that found nothing.
 
 Reading the `persistLowerCase` quasiquote as text to recover entity names is
 possible, since it is a known DSL, and it is explicitly out of scope for now. It
 is recorded here so the option is not lost.
 
-### What the abstention may not do
+### What the compiler is asked, and what it may not be asked
 
 Generated code threatens completeness, not truth, and an obligation is a join
 with two sides that are threatened differently. Getting this backwards costs
@@ -145,17 +145,18 @@ both at once by dropping a generating module from the analysis entirely.
 
 **Where the obligation is made**, an instance written out in a generating module
 is still an instance. Its obligation is derived and reported as any other is.
-The abstention says what the module might add on top of what is written in it,
-and it says nothing about what is written in it. Dropping the module instead
-discards visible instances, and does it silently, since the abstention that
-replaces them looks exactly like the honest report of a gap.
+What the compiler adds is what the module generates on top of what is written in
+it, read off the interface. Dropping the module instead discards visible
+instances, and does it silently, since a module with nothing reported looks
+exactly like a module with nothing wrong.
 
 **Where the obligation is met** is the fragile side, because absence is
 concluded once and over a whole component: no `combinator @T` anywhere in the
-gen package's test suite. Code generated in that test suite can make the call,
-so an obligation left unmet there is downgraded to an abstention rather than
-reported. Nothing about this needs a new fact: the same table already records
-which component each generating module belongs to.
+gen package.s test suite. Code generated in that test suite can make the call, so
+each unmet obligation is put to the compiler before it is reported: a type that
+is never named alongside the combinator in any one expansion was not tested by
+one. Nothing about this needs a new fact: the same table already records which
+component each generating module belongs to.
 
 The two sides also read different forms of Template Haskell, and this is the one
 part of the design that is calibrated rather than derived:
@@ -181,12 +182,12 @@ again.
 
 ### Seeing what the splice generates
 
-Abstaining is a floor, not the goal, and turning a rule off for 113 modules is
-the thing the tool exists to avoid. The made side no longer has to: given a
-build's `.hie` files it asks the compiler whether the class could have been
-generated at all, and abstains only when the answer is yes. generated-code.md
-has what each of GHC's artifacts can answer, why it is `.hie` and not the splice
-dump, and what the coupling costs.
+Turning a rule off for 113 modules is the thing the tool exists to avoid, and it
+no longer does: the made side reads the module.s interface, which lists what it
+declares however it came to declare it, and the met side asks the .hie file
+whether one expansion named the combinator and the type together.
+generated-code.md has what each of GHC.s artifacts can answer, why the splice
+dump is not one of them, and what the coupling costs.
 
 Two things it does not cover, kept here because they belong to this engine:
 
@@ -244,9 +245,10 @@ missed form is a silent false negative:
 5. A parameterised type, `instance GenValid (Allowed a)`, satisfied by
    `genValidSpec @(Allowed (Set Int))`.
 6. A module that generates code and writes an instance out as well, asserting the
-   abstention and the visible instance's obligation both.
-7. A gen package whose test suite splices, asserting an abstention rather than a
-   finding, and one whose test suite only quasiquotes, asserting the finding.
+   visible instance.s obligation and any the interface adds.
+7. A gen package whose test suite splices, asserting that an obligation the
+   generated code never names is still a finding, and one whose test suite only
+   quasiquotes, asserting the finding.
 8. A package with no gen package, asserting one package-level finding rather than
    many.
 9. An annotation at the instance, asserting suppression from the project layer with

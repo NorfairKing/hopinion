@@ -94,14 +94,16 @@ and are as binding as the six above:
 7. **Only Nix has to be able to run it.** Running by hand stays possible where it
    costs nothing, and the interactive commands rely on it, but no design decision
    is made to keep a non-Nix path working.
-8. **A rule must not answer from ignorance.** Where the source cannot say,
-   hopinion asks what the compiler wrote down, and where that cannot say either
-   it abstains and says so. An abstention is a first-class output for this
-   reason, and `--stats` counts them.
+8. **A rule says there is something to fix or there is not.** "I cannot tell" is
+   not an answer it may give. Where the source cannot say, hopinion asks what
+   the compiler wrote down; where that cannot say either, the question is
+   narrowed until it can be answered, or the run fails for want of an input.
+   This replaced abstentions, which were the polite form of not knowing and are
+   gone: see generated-code.md for what each unknown became.
 9. **A build's answers must be complete.** Given any `.hie` directories they have
-   to cover every module read, because a module a build left out is
-   indistinguishable at the point of use from a run with no build, and that
-   silence reads as compliance. See generated-code.md.
+   to cover every module read, both its `.hie` and its `.hi`, because a module a
+   build left out is indistinguishable at the point of use from a run with no
+   build, and that silence reads as compliance. See generated-code.md.
 10. **A rule's logic belongs in its query.** Facts are relational and the joins
     happen in SQL, so a rule is its query plus what to say about the rows, and
     the parts that are not joins stay Haskell.
@@ -193,9 +195,12 @@ Mine to settle by trying things out, recorded so they are not forgotten:
 9. The volume of the nine rules no regular expression could survey. First job after
    a parser exists.
 10. What obligation means for a package with no gen package.
-    **Settled:** the obligation does not become a finding, it becomes one
-    abstention per package, so the missing container is reported once and stays
-    visible in `--stats`. On sydtest that fires once.
+    **Settled twice.** First as one abstention per package, so the missing
+    container was reported once. Then, when "I cannot tell" stopped being an
+    allowed answer, as a finding at every instance: the package has nowhere to
+    put any of these tests, each one is a thing to fix, and each is somewhere a
+    suppression can be written, which a cabal file is not. On sydtest that is 22
+    findings in one package where it used to be one abstention.
 11. Whether `PersistField`'s 53 instances have a roundtrip spec under a name the
     survey missed, or are genuinely untested.
 12. Discover packages by walking for `.cabal` files or by reading `stack.yaml`.
@@ -220,44 +225,46 @@ Mine to settle by trying things out, recorded so they are not forgotten:
 18. Whether the `module` command's context is a file or flags.
     **Settled:** flags, so the command never has to discover anything.
 
-## Known limitation
+## Generated code, which the source cannot see
 
-The engine cannot see instances that Template Haskell generates, and the corpus
-uses it: 9 persistent quasiquote blocks, 159 splices, **113 of 1030 modules
-affected**. Obligations abstain for those modules and say so, rather than
-concluding the instance set is empty.
+The corpus generates a lot of it: 9 persistent quasiquote blocks, 159 splices,
+**113 of 1030 modules affected**. A parser reading those modules sees the splice
+and not what it produces, and both sides of an obligation can be produced by
+one: an instance that creates the obligation, and the call that meets it.
 
-Abstaining is all they do there. An instance written out in such a module is
-still read and still obliged, since the generated code threatens completeness
-and not truth. The side that has to give way is the other one: an obligation is
-met by the absence of a call from a whole test suite, and generated code there
-can make the call, so an unmet obligation is downgraded to an abstention when the
-gen package's test suite splices. See obligations.md.
+For a while the answer was to abstain, and to count the abstentions. That is the
+polite form of not knowing, and it is gone. **A rule says there is something to
+fix or there is not**, so each half is put to the compiler instead:
 
-**The abstention is a floor, not the answer.** Given a build's `.hie` files,
-hopinion asks the compiler what a module really generated and abstains only where
-the answer is "something that could be one of these". On hopinion's own three
-generating modules that is three abstentions down to none: they quasiquote a
-persistent schema, which mentions no class an obligation is about.
+- **What a module declares** comes from its `.hi` interface, which lists every
+  instance it defines, written or derived or generated, and records them the
+  same way. A generated `GenValid` instance is an obligation like any other, and
+  its finding points at the file because a generated instance is at no line.
+- **What a module generated a call to** comes from its `.hie` file. A splice's
+  whole expansion arrives as one node carrying the union of every name it
+  produced, so the shape is gone but the names are not, and two names in one
+  expansion is the strongest evidence available that one was applied to the
+  other. A test suite whose generated code never names the type did not test it,
+  which is what makes the finding safe to report.
 
-`checksFor` takes the package set that built the code and hands the files over,
+`checksFor` takes the package set that built the code and hands both files over,
 so a run through the Nix builders always has them and there is no source-only
 path to fall into by forgetting a flag.
 
-**Given any, they must cover every module read.** A build that left one out says
-nothing about it, which is what a build with nothing to say looks like too, so
-that hole would be a rule quietly answering from ignorance. The project phase
-fails the run instead, and the builders make coverage achievable: test code is
-compiled whether or not the package set runs tests, since cabal does not build
-it otherwise and the test suite is where an obligation is met, and each
-component's files are kept apart, since every component with a `main-is` has a
-module called `Main` and one tree can hold only one of them.
+**Given any, they must cover every module read**, both files for each. A build
+that left one out says nothing about it, which is what a build with nothing to
+say looks like too, so that hole would be a rule answering from ignorance
+without saying so. The project phase fails the run instead, and the builders make
+coverage achievable: test and benchmark code is compiled whether or not the
+package set runs it, since cabal does not build it otherwise and the test suite
+is where an obligation is met, and each component's files are kept apart, since
+every component with a `main-is` has a module called `Main` and one tree can hold
+only one of them.
 
-What still abstains with the files in hand is the module whose name set does
-hold the class, because a splice's whole expansion arrives as one node and
-presence proves nothing. See generated-code.md for what each of GHC's three
-artifacts can and cannot answer, and why it is `.hie` rather than
-`-ddump-splices`.
+A run with no build behind it, which is `hopinion module` and `hopinion check` by
+hand, answers from the source alone and says how many modules a build spoke for,
+which is none. See generated-code.md for what each of GHC's three artifacts can
+and cannot answer.
 
 **The cost of that, stated plainly:** adopting hopinion requires a repository's
 test and benchmark code to compile. Cabal does not build either unless it is
@@ -421,7 +428,7 @@ fact file that was not supplied.
 | `e2e-withheld-facts-fail` | Withholding one package's facts names that package |
 | `e2e-no-packages-is-judged-failing` | The project layer refuses to conclude anything from nothing |
 | `e2e-wrong-source-mapping-is-a-complaint` | A `--source` that maps nothing is reported, not shrugged off |
-| `e2e-artifacts-discharge-abstentions` | A build's `.hie` files change the answer, so a check that reads none of them fails |
+| `e2e-artifacts-are-read` | A build's artifacts change what the run knows, so a check that reads none of them fails |
 
 The assertions come in pairs, because the shape under test is that producing a
 report always succeeds and only judging one fails: the report of a dirty project
