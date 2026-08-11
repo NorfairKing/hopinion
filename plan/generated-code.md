@@ -224,26 +224,45 @@ overridden with `-fwrite-ide-info` and an extra output gives the `.hie` files fo
 the code that tree generates. Optimisation is off, since only the artifacts are
 wanted.
 
-Two things about that output are load-bearing, and both were found by watching
-it go wrong:
+The transforms are separate for the same reason weeder-nix separates them, and
+three of the four are its: `addHieOutput`, `buildTestsWithoutRunning`,
+`disableOptimisation`, and `withArtifacts`, which applies all three across a
+package set. A repository already building with ide info takes only the piece it
+lacks.
 
+**Given any artifacts, they must account for every module read.** That is the
+whole of what makes them worth having: a lookup that finds nothing is
+indistinguishable, at the point of use, from a run with no directory at all,
+since both say nothing and a rule told nothing abstains. So a collection that
+goes wrong would pass quietly forever. The project phase fails on an uncovered
+module instead, and three things had to be true before that requirement was
+satisfiable:
+
+- **Test code has to be compiled.** Cabal does not build it with `doCheck =
+  false`, which is the ordinary package set, and the test suite is where the met
+  side of every obligation lives. Measured on this repository:
+  `dontCheck` leaves 2 files where 16 are wanted, and the 13 missing ones are
+  the spec modules. `buildTestsWithoutRunning` compiles them without running
+  them, since only the files are wanted.
+- **Each component's files are kept apart.** Every component with a `main-is`
+  declares a module called `Main`, cabal writes each to `Main.hie`, and one
+  merged tree can hold one of them. Eighteen packages in the corpus have more
+  than one such component. So a package's `hie` output holds one tree per
+  component and the builders pass one `--hie-directory` each.
 - **The files are gathered where a module's own name starts**, so that `A.B.C`
   is `A/B/C.hie`. Cabal writes them under a per-component
   `extra-compilation-artifacts/hie` directory, and a collection that keeps that
   prefix leaves every lookup missing.
-- **A lookup that finds nothing is indistinguishable from no directory at all**,
-  since both abstain. So a check whose artifacts are collected wrongly passes,
-  quietly, forever. `e2e-artifacts-discharge-abstentions` is the answer: it runs
-  the same package twice and fails unless the artifacts changed the answer.
 
-The source path stays supported and unchanged: without a package set there are
-no `.hie` files, and the tool abstains as it did before. Adopting the artifacts
-is a change of one builder name, and its cost is a build.
+Two checks hold that up, because nothing else would notice either going wrong:
+`e2e-artifacts-discharge-abstentions` runs the same package twice and fails
+unless the artifacts changed the answer, and
+`e2e-incomplete-artifacts-are-a-failure` deletes one module's answer from a
+complete tree and fails unless the run says so.
 
-Test code is not compiled for this yet. It has to be, for the met side, since
-that is where the calls live, and `buildTestsWithoutRunning` is the shape for
-it: Cabal will not build test code with `doCheck = false`, and running the tests
-is not wanted, only compiling them.
+The source path stays supported and unchanged, because it is what the module
+command and a tree nobody compiled have: without directories nothing is
+promised, and the tool abstains as it did before.
 
 ## What it is worth
 

@@ -118,13 +118,19 @@ parsePackage = do
   pure (DispatchPackage root dir out hieDirs)
 
 -- | Where a build put its @.hie@ output, so that a rule can ask what a splice
--- generated instead of abstaining for it. hopinion has no build of its own, so
--- this is always optional and its absence is never an error.
+-- generated instead of abstaining for it.
+--
+-- hopinion has no build of its own, so passing none is allowed and is what the
+-- module command and a run over a tree nobody compiled do. Passing any is a
+-- promise that they cover every module read, and the project phase holds the
+-- run to it, because a module a build left out is one every rule is told
+-- nothing about and that reads exactly like a module there is nothing to say
+-- about.
 parseHieDirectories :: Parser [FilePath]
 parseHieDirectories =
   many
     ( setting
-        [ help "A directory of .hie files, as a build with -fwrite-ide-info leaves behind",
+        [ help "A directory of .hie files, as a build with -fwrite-ide-info leaves behind. Given any, they must cover every module",
           reader str,
           option,
           long "hie-directory",

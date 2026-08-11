@@ -11,12 +11,16 @@ module Hopinion.Compiled
     noHieDirectories,
     CompiledModules,
     compiledModulesFor,
+    uncoveredModules,
     compiledModuleOf,
     couldGenerateMentionOf,
     sameSourceFile,
   )
 where
 
+import Control.Exception (throwIO)
+import Control.Monad (filterM)
+import Data.List (nub)
 import Data.Map (Map)
 import qualified Data.Map as M
 import qualified Data.Set as S
@@ -28,13 +32,23 @@ import Hopinion.Hie (readCompiledModule)
 import System.Directory (doesFileExist)
 import System.FilePath (joinPath, splitDirectories, (<.>), (</>))
 
--- | Where a build collected its @.hie@ output, if a build was involved at all.
+-- | Where a build collected its @.hie@ output.
 --
--- Empty is the ordinary case: hopinion reads source and needs no build, so
--- every question a rule would have asked here goes unanswered and the rule
--- decides what to do about that.
+-- Empty means no build was involved, which is what the module command and a run
+-- over a tree nobody compiled have. Every question a rule would have asked then
+-- goes unanswered and the rule decides what to do about that.
+--
+-- Non-empty is a promise, and 'uncoveredModules' is what holds it to that: these
+-- directories account for every module read. Only Nix has to be able to run this
+-- tool, and the builders it ships always pass them.
 newtype HieDirectories = HieDirectories [FilePath]
   deriving (Show, Eq)
+
+instance Semigroup HieDirectories where
+  HieDirectories a <> HieDirectories b = HieDirectories (nub (a ++ b))
+
+instance Monoid HieDirectories where
+  mempty = noHieDirectories
 
 noHieDirectories :: HieDirectories
 noHieDirectories = HieDirectories []
@@ -48,33 +62,120 @@ noHieDirectories = HieDirectories []
 -- own work, and which of them are worth reading is not knowable in advance,
 -- since it is the rules that decide.
 --
+-- By file, because a module name is not an identity: a package with four test
+-- suites has four modules called @Main@, and keying these by name would leave
+-- one of them standing in for the others. The name is kept alongside because it
+-- is what says where to look.
+--
 -- Opaque, because the two ways of having nothing to say about a module are one
 -- answer and nothing should be able to tell them apart: the module belongs to
 -- another scope, or nothing could be read for it.
-newtype CompiledModules = CompiledModules (Map ModuleKey (Deferred (Maybe CompiledModule)))
+data CompiledModules = CompiledModules
+  { compiledModulesDirs :: !HieDirectories,
+    compiledModulesByFile :: !(Map RelPath (ModuleKey, Deferred (Maybe CompiledModule)))
+  }
 
 -- | A project scope is every package's, so these combine. Combining shares what
 -- is deferred rather than deferring again, which is what keeps one module one
 -- read however many scopes hold it.
 instance Semigroup CompiledModules where
-  CompiledModules a <> CompiledModules b = CompiledModules (M.union a b)
+  a <> b =
+    CompiledModules
+      { compiledModulesDirs = compiledModulesDirs a <> compiledModulesDirs b,
+        compiledModulesByFile = M.union (compiledModulesByFile a) (compiledModulesByFile b)
+      }
 
 instance Monoid CompiledModules where
-  mempty = CompiledModules M.empty
+  mempty = CompiledModules {compiledModulesDirs = mempty, compiledModulesByFile = M.empty}
 
 -- | Every one of these modules, ready to be asked about and not yet looked for.
 --
 -- A module is named by its key and by the file it came from, because the key
--- alone does not identify it: a package with four test suites has four modules
--- called @Main@, in four files, and only one of them is the one being asked
--- about.
+-- alone does not identify it and the file alone does not say where the compiler
+-- would have put its answer.
+--
+-- Only modules that were read as Haskell belong here. A module a preprocessor
+-- generates has no source this tool saw, so a build's answer about it is not
+-- something to hold the build to.
 compiledModulesFor :: HieDirectories -> [(ModuleKey, RelPath)] -> IO CompiledModules
-compiledModulesFor dirs mks =
-  CompiledModules . M.fromList <$> traverse (\(mk, rp) -> (,) mk <$> defer (lookUp dirs mk rp)) mks
+compiledModulesFor dirs mks = do
+  entries <- traverse (\(mk, rp) -> (,) rp . (,) mk <$> defer (lookUp dirs mk rp)) mks
+  pure
+    CompiledModules
+      { compiledModulesDirs = dirs,
+        compiledModulesByFile = M.fromList entries
+      }
+
+-- | Every module the build promised to account for and did not.
+--
+-- Nothing is promised when no directory was given, which is the run that has no
+-- build behind it. Given one, this is the assertion that it is complete, and it
+-- exists because an artifact tree that misses a module is indistinguishable at
+-- the point of use from a run with no artifacts at all: both say nothing, and a
+-- rule that is told nothing abstains. Every silent hole this tool has had cost
+-- a false answer before anyone noticed it, so a build that covers less than it
+-- was read from is a failure rather than a quieter check.
+--
+-- Three ways it has actually happened: a package set that does not compile test
+-- code, so the components where an obligation is met are missing wholesale; a
+-- collection rooted where the compiler wrote rather than where a module's own
+-- path starts; and two components whose modules are both called @Main@ merged
+-- into one tree, where one file has to stand for both.
+--
+-- Asked of the file system rather than of the files, so this stays a stat per
+-- module and the reading stays deferred to the rules that want it.
+uncoveredModules :: CompiledModules -> IO [RelPath]
+uncoveredModules cm = case compiledModulesDirs cm of
+  HieDirectories [] -> pure []
+  dirs ->
+    map fst
+      <$> filterM
+        (\(_, (mk, _)) -> not <$> anyDirectoryHolds dirs mk)
+        (M.toList (compiledModulesByFile cm))
+
+anyDirectoryHolds :: HieDirectories -> ModuleKey -> IO Bool
+anyDirectoryHolds (HieDirectories dirs) mk =
+  or <$> traverse (\d -> doesFileExist (d </> hieFileOf mk)) dirs
+
+-- | Where a module's file is, by the layout @-hiedir@ writes: @A.B.C@ is
+-- @A\/B\/C.hie@ under one of the directories.
+hieFileOf :: ModuleKey -> FilePath
+hieFileOf mk = joinPath (map T.unpack (T.splitOn "." (moduleKeyText mk))) <.> "hie"
 
 -- | Asking, which is what reads the file, the first time anything asks.
-compiledModuleOf :: ModuleKey -> CompiledModules -> IO (Maybe CompiledModule)
-compiledModuleOf mk (CompiledModules m) = maybe (pure Nothing) demand (M.lookup mk m)
+--
+-- A module of another scope is not here at all, and that is an answer: nothing
+-- is known about it and nothing was promised. A module that is here and whose
+-- file cannot be found is the other thing entirely, since a build said it would
+-- be, so that fails loudly rather than passing for ignorance.
+compiledModuleOf :: RelPath -> CompiledModules -> IO (Maybe CompiledModule)
+compiledModuleOf rp cm = case M.lookup rp (compiledModulesByFile cm) of
+  Nothing -> pure Nothing
+  Just (mk, deferred) -> do
+    found <- demand deferred
+    case (found, compiledModulesDirs cm) of
+      (Just compiled, _) -> pure (Just compiled)
+      (Nothing, HieDirectories []) -> pure Nothing
+      (Nothing, HieDirectories dirs) -> promisedButAbsent mk rp dirs
+
+promisedButAbsent :: ModuleKey -> RelPath -> [FilePath] -> IO a
+promisedButAbsent mk rp dirs =
+  throwIO
+    ( userError
+        ( unwords
+            ( [ "A build's .hie files were given, so every module has to be covered by them, but",
+                T.unpack (moduleKeyText mk),
+                "from",
+                T.unpack (relPathText rp),
+                "is in none of them:"
+              ]
+                ++ dirs
+                ++ [ "A rule asked what that module's code generates and would have been told nothing,",
+                     "which reads exactly like a module that generates nothing."
+                   ]
+            )
+        )
+    )
 
 -- | Whether code this module generates could mention a name.
 --
@@ -89,9 +190,9 @@ compiledModuleOf mk (CompiledModules m) = maybe (pure Nothing) demand (M.lookup 
 --
 -- Nothing known is not the same as nothing there, so a module no build spoke
 -- for could mention anything.
-couldGenerateMentionOf :: Text -> ModuleKey -> CompiledModules -> IO Bool
-couldGenerateMentionOf name mk compiled = do
-  found <- compiledModuleOf mk compiled
+couldGenerateMentionOf :: Text -> RelPath -> CompiledModules -> IO Bool
+couldGenerateMentionOf name rp compiled = do
+  found <- compiledModuleOf rp compiled
   pure $ case found of
     Nothing -> True
     Just c -> S.member name (compiledModuleNames c)
@@ -111,11 +212,9 @@ couldGenerateMentionOf name mk compiled = do
 -- read as agreement, because every pair of an empty list agrees.
 --
 -- A build that hands the compiler an absolute path therefore matches nothing,
--- since the directory it built in has no relation to the repository. That reads
--- as "nothing known about this module", which is the safe direction and the
--- same answer as having no @.hie@ file at all. Under the builders this tool
--- ships, cabal always compiles a package's own modules by a path relative to
--- that package, so there are always at least two.
+-- since the directory it built in has no relation to the repository. Under the
+-- builders this tool ships, cabal always compiles a package's own modules by a
+-- path relative to that package, so there are always at least two.
 sameSourceFile :: FilePath -> RelPath -> Bool
 sameSourceFile compiled rp =
   case (backwards compiled, backwards (T.unpack (relPathText rp))) of
@@ -124,25 +223,20 @@ sameSourceFile compiled rp =
   where
     backwards = reverse . filter (/= ".") . splitDirectories
 
--- | Where a module's file is, by the layout @-hiedir@ writes: @A.B.C@ is
--- @A\/B\/C.hie@ under one of the directories.
+-- | The first directory holding this module's file, where holding it means the
+-- file is about this module and about the source it was read from.
 --
--- Every way of not finding an answer is the same answer. A directory that does
--- not hold this module belongs to another package, a file another compiler
--- wrote cannot be read, and a file that turns out to be a different module is a
--- layout that lied.
+-- Both are checked because neither is enough. A tree written for another package
+-- may hold a file at the same path, and a @Main.hie@ belongs to whichever
+-- component the compiler wrote it for, so a package with two of them needs two
+-- trees and the one that matches is the answer.
 --
--- The file it came from is checked as well as the module it declares, so that a
--- @Main.hie@ belonging to one test suite is not read as another's. GHC records
--- the path it was given, which is relative to the package, against a path here
--- that is relative to the repository, so one ends the other. That is also what
--- makes a stale tree read as nothing rather than as the wrong module.
+-- A file another compiler wrote cannot be read at all, and that is not this
+-- module's business either: the caller learns the module was not found, and
+-- 'compiledModuleOf' decides what that means.
 lookUp :: HieDirectories -> ModuleKey -> RelPath -> IO (Maybe CompiledModule)
 lookUp (HieDirectories dirs) mk rp = go dirs
   where
-    relative :: FilePath
-    relative = joinPath (map T.unpack (T.splitOn "." (moduleKeyText mk))) <.> "hie"
-
     isTheModule :: CompiledModule -> Bool
     isTheModule compiled =
       compiledModuleName compiled == moduleKeyText mk
@@ -151,7 +245,7 @@ lookUp (HieDirectories dirs) mk rp = go dirs
     go :: [FilePath] -> IO (Maybe CompiledModule)
     go [] = pure Nothing
     go (d : rest) = do
-      let path = d </> relative
+      let path = d </> hieFileOf mk
       exists <- doesFileExist path
       if not exists
         then go rest

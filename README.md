@@ -224,10 +224,20 @@ persistent schema, which mentions no class an obligation is about.
 
 `checksFor` takes the package set that built the code and hands the files over,
 so a run through the Nix builders always has them and there is no source-only
-path to fall into by forgetting a flag. Two things still abstain with them in
-hand: a module whose name set does hold the class, because a splice's whole
-expansion arrives as one node and presence proves nothing, and a module the build
-never produced a file for. See generated-code.md for what each of GHC's three
+path to fall into by forgetting a flag.
+
+**Given any, they must cover every module read.** A build that left one out says
+nothing about it, which is what a build with nothing to say looks like too, so
+that hole would be a rule quietly answering from ignorance. The project phase
+fails the run instead, and the builders make coverage achievable: test code is
+compiled whether or not the package set runs tests, since cabal does not build
+it otherwise and the test suite is where an obligation is met, and each
+component's files are kept apart, since every component with a `main-is` has a
+module called `Main` and one tree can hold only one of them.
+
+What still abstains with the files in hand is the module whose name set does
+hold the class, because a splice's whole expansion arrives as one node and
+presence proves nothing. See generated-code.md for what each of GHC's three
 artifacts can and cannot answer, and why it is `.hie` rather than
 `-ddump-splices`.
 

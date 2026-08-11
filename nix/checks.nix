@@ -8,6 +8,7 @@
 { pkgs, hopinion }:
 let
   inherit (pkgs) lib runCommand;
+  hie = import ./hie.nix { inherit pkgs; };
 
   # Every directory holding a .cabal file. Eval-time, so no import-from-derivation.
   discoverPackages = src:
@@ -46,58 +47,33 @@ let
     fi
   '';
 
-  # The same package with the .hie files its own compilation produced kept in an
-  # extra output, which is what lets a rule ask what a splice generated instead
-  # of abstaining for it.
-  #
-  # Optimisation is off because nothing here wants the code, and the .hie files
-  # are the same either way.
-  addHieOutput = pkg:
-    (pkgs.haskell.lib.overrideCabal pkg (old: {
-      configureFlags = (old.configureFlags or [ ]) ++ [
-        "--ghc-options=-fwrite-ide-info"
-        "--ghc-options=-O0"
-        "--ghc-options=-fignore-interface-pragmas"
-        "--ghc-options=-fomit-interface-pragmas"
-      ];
-      # Cabal will not be told to write the .hie files into $hie directly, since
-      # a configure flag is not expanded against the output variables, so they
-      # are collected afterwards from wherever it put them.
-      #
-      # Rooted where a module's own path starts, and not where Cabal happened to
-      # put them, because a module is looked up here by its name: @A.B.C@ is
-      # @A/B/C.hie@. Cabal writes one such tree per component, so the trees are
-      # merged.
-      #
-      # Moved and not copied. They are this build's own output, nothing reads
-      # them where they were, and a symlink into a build directory that is about
-      # to be deleted would dangle.
-      postBuild = (old.postBuild or "") + ''
-        mkdir -p $hie
-        find . -type d -name hie -path '*extra-compilation-artifacts*' | while read -r artifacts
-        do
-          ( cd "$artifacts"
-            find . -name '*.hie' | while read -r found
-            do
-              mkdir -p "$hie/$(dirname "$found")"
-              mv "$found" "$hie/$found"
-            done
-          )
-        done
-      '';
-    })).overrideAttrs (old: {
-      outputs = (old.outputs or [ ]) ++ [ "hie" ];
-    });
+  # One --hie-directory per component tree, expanded at build time because the
+  # components a package has are in its cabal file rather than in anything Nix
+  # read. A package's hie output holds one tree per component: see hie.nix for
+  # why they are not merged.
+  hieArguments = roots: ''
+    hieArgs=""
+    for root in ${lib.concatStringsSep " " roots}
+    do
+      for tree in "$root"/*
+      do
+        if [ -d "$tree" ]
+        then hieArgs="$hieArgs --hie-directory $tree"
+        fi
+      done
+    done
+  '';
 
   # One derivation per package, producing both halves at once: the findings its
   # own modules already yielded, and the facts the rules that can see further
   # asked to carry. There is no separate facts-only build, because this one
   # succeeds whatever it found.
-  packageOutputFor = { name, src, hieDirs ? [ ] }: runCommand "${name}-hopinion" { } ''
+  packageOutputFor = { name, src, hieRoots ? [ ] }: runCommand "${name}-hopinion" { } ''
+    ${hieArguments hieRoots}
     ${hopinion}/bin/hopinion package \
       --root ${src} \
       --rel-prefix ${name} \
-      ${lib.concatMapStringsSep " " (d: "--hie-directory ${d}") hieDirs} \
+      $hieArgs \
       --out $out \
       ${src}
   '';
@@ -119,10 +95,11 @@ let
   # project phase would answer a question the package phase answered differently,
   # which is exactly the disagreement the split is asserted not to have.
   projectOutputFor = subjects: runCommand "hopinion-project" { } ''
+    ${hieArguments (lib.concatMap (s: s.hieRoots or [ ]) subjects)}
     ${hopinion}/bin/hopinion project \
       ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor s}") subjects} \
       ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
-      ${lib.concatMapStringsSep " " (s: lib.concatMapStringsSep " " (d: "--hie-directory ${d}") (s.hieDirs or [ ])) subjects} \
+      $hieArgs \
       --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
       --out $out
   '';
@@ -153,7 +130,11 @@ in
   # The pieces are exposed as well as the whole, so that the end to end tests
   # can drive them into their failing cases. A builder nothing can make fail on
   # purpose is a builder nobody has watched fail.
-  inherit discoverPackages sourceOf sourceDirOf addHieOutput packageOutput packageOutputFor projectOutput judge checksOver;
+  inherit discoverPackages sourceOf sourceDirOf packageOutput packageOutputFor projectOutput judge checksOver hieArguments;
+
+  # The artifact half, separable for the same reason weeder-nix separates it: a
+  # repository that already builds with ide info wants only the collection.
+  inherit (hie) addHieOutput buildTestsWithoutRunning disableOptimisation withArtifacts;
 
   # checksFor { src = ./.; inherit (pkgs) haskellPackages; } is what a consuming
   # flake calls.
@@ -170,14 +151,19 @@ in
   # Taking the second from the set that built the code is what makes the reader
   # and the compiler that wrote the files agree on a version by construction.
   #
-  # The cost is that a check waits for a build. Nothing here wants the code, so
-  # that build is unoptimised, and it is a build the repository does anyway.
+  # The cost is that a check waits for a build, including of the test code, which
+  # cabal does not compile unless it is told to and which is where an obligation
+  # is met. Nothing here wants the code, so that build is unoptimised and the
+  # tests are compiled without being run.
   checksFor = { src, haskellPackages, packages ? discoverPackages src }:
+    let
+      built = hie.withArtifacts { inherit haskellPackages packages; };
+    in
     checksOver (map
       (n: {
         name = n;
         src = sourceOf src n;
-        hieDirs = [ (addHieOutput haskellPackages.${n}).hie ];
+        hieRoots = [ built.${n}.hie ];
       })
       packages);
 }

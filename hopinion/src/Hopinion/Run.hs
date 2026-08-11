@@ -108,12 +108,15 @@ runProjectCommand hieDirs packageDirs expectedNames mOut = do
         -- from the merged facts. That is also what keeps this path and the
         -- one-process path asking about the same set.
         modules <- storedModules
+        -- Only the modules that were read as Haskell, because a build is held to
+        -- covering what this tool read and it read nothing of the others.
         compiled <-
           liftIO
             ( compiledModulesFor
                 hieDirs
                 [ (moduleRefModule (storedModuleModuleRef m), storedModulePath m)
-                | m <- modules
+                | m <- modules,
+                  ParsedOk <- [storedModuleOutcome m]
                 ]
             )
         projectReport <- projectReportFor (map PackageName expectedNames) compiled
@@ -222,7 +225,18 @@ writePackage hieDirs root pm = do
   -- One deferred read per module, shared by all three scopes, so a module some
   -- rule asks about is read once for the lot of them and a module nothing asks
   -- about is never opened.
-  compiled <- liftIO (compiledModulesFor hieDirs [(moduleContextModule ctx, moduleContextPath ctx) | ctx <- contexts])
+  --
+  -- Only the modules that were read as Haskell, because a build is held to
+  -- covering what this tool read and it read nothing of the others.
+  compiled <-
+    liftIO
+      ( compiledModulesFor
+          hieDirs
+          [ (moduleContextModule ctx, moduleContextPath ctx)
+          | ctx <- contexts,
+            ParsedOk <- [moduleContextOutcome ctx]
+          ]
+      )
   stray <- liftIO (strayAnnotationsIn root pm)
   writePackageEnvelope
     pkg
@@ -383,7 +397,7 @@ runPackagePhase pkg compiled = do
 -- package wrote for it, and over what a build said about all of them.
 runProjectPhase :: NonEmpty PackageName -> CompiledModules -> Query RunReport
 runProjectPhase expected compiled = do
-  problems <- storeProblems expected
+  problems <- storeProblems expected compiled
   case problems of
     (err : _) -> pure (failedReport err)
     [] -> do
@@ -397,13 +411,15 @@ runProjectPhase expected compiled = do
 
 -- | Absent input is an error, never an empty set. Every failure mode here would
 -- otherwise turn into a silently satisfied obligation: a package whose facts
--- never arrived, or a module the cabal file declares and nothing could read.
-storeProblems :: NonEmpty PackageName -> Query [Text]
-storeProblems expected = do
+-- never arrived, a module the cabal file declares and nothing could read, or a
+-- module a build was supposed to have compiled and did not.
+storeProblems :: NonEmpty PackageName -> CompiledModules -> Query [Text]
+storeProblems expected compiled = do
   present <- packageNames
   otherVersion <- writtenByAnotherVersion
   modules <- storedModules
   declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
+  uncovered <- liftIO (uncoveredModules compiled)
   -- By component, not by module name: every component with a @main-is@
   -- declares a module called Main, and covering one of them is not covering
   -- the others.
@@ -436,6 +452,20 @@ storeProblems expected = do
           [ T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleRefModule (storedModuleModuleRef m))), "failed to parse"])
           | m <- modules,
             ParseFailed _ _ <- [storedModuleOutcome m]
+          ],
+          -- A build was given, so it answers for every module or it answers for
+          -- none: a module it left out is one every rule is told nothing about,
+          -- which reads exactly like a module there is nothing to say about.
+          [ T.pack
+              ( unwords
+                  [ "No .hie file for",
+                    T.unpack (relPathText rp) ++ ",",
+                    "which a build that was given must cover.",
+                    "Test code is not compiled unless a package set is told to,",
+                    "and two components whose modules are both called Main need a directory each."
+                  ]
+              )
+          | rp <- uncovered
           ]
         ]
     )
@@ -459,7 +489,7 @@ moduleLayerNeedsCompiler =
 compiledForModuleLayer :: CompiledModules -> ModuleContext -> IO (Maybe CompiledModule)
 compiledForModuleLayer compiled ctx =
   if moduleLayerNeedsCompiler
-    then compiledModuleOf (moduleContextModule ctx) compiled
+    then compiledModuleOf (moduleContextPath ctx) compiled
     else pure Nothing
 
 -- | Each level judges exactly the annotations naming its own rules, which is

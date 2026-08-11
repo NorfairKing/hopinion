@@ -173,15 +173,16 @@ cleanChecks // {
       src = builders.sourceDirOf name generatingPackage.src;
       # The abstention is the project phase's, so both runs go all the way
       # through it, which is also the path the check builders take.
-      facts = hieDirs: builders.packageOutputFor { inherit name src hieDirs; };
+      facts = hieRoots: builders.packageOutputFor { inherit name src hieRoots; };
       # The redirect is part of the command and not a line after it. An
       # interpolated script spans lines, so a redirect written outside it lands
       # on its own line and captures nothing, which is a green test that read an
       # empty file.
-      statsInto = file: hieDirs: ''
+      statsInto = file: hieRoots: ''
+        ${builders.hieArguments hieRoots}
         ${hopinion}/bin/hopinion project \
-          --package ${facts hieDirs} \
-          --source ${name}=${src} ${lib.concatMapStringsSep " " (d: "--hie-directory ${d}") hieDirs} \
+          --package ${facts hieRoots} \
+          --source ${name}=${src} $hieArgs \
           --expect-packages ${name} \
           --out ${file}-out \
           --stats 2>/dev/null > ${file}
@@ -206,6 +207,36 @@ cleanChecks // {
       fi
       touch $out
     '';
+
+  # A build that covers less than was read from it is a failure, not a quieter
+  # check. Without this, the two ways of learning nothing about a module look
+  # identical in every report: the build never compiled it, or there was no build
+  # at all. The first is a hole and the second is a mode.
+  #
+  # The hole is made rather than waited for: one module's answer is deleted from
+  # a tree that was complete, which is what a package set that does not compile
+  # test code, or a collection that lost one of two modules called Main, leaves
+  # behind.
+  e2e-incomplete-artifacts-are-a-failure =
+    let
+      name = generatingPackage.pname;
+      src = builders.sourceDirOf name generatingPackage.src;
+      short = runCommand "hopinion-hie-missing-one" { } ''
+        cp -r --no-preserve=mode,ownership ${(builders.addHieOutput generatingPackage).hie} $out
+        find $out -name 'Store.hie' -delete
+      '';
+      report = runCommand "e2e-incomplete-artifacts-report" { } ''
+        ${builders.hieArguments [ short ]}
+        ${hopinion}/bin/hopinion project \
+          --package ${builders.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
+          --source ${name}=${src} $hieArgs \
+          --expect-packages ${name} \
+          --out $out
+      '';
+    in
+    expectOutputContains "e2e-incomplete-artifacts-are-a-failure"
+      "No .hie file for hopinion/src/Hopinion/Store.hs"
+      "${report}/report.txt";
 
   # A source mapping that names nothing is the same silent degradation as a
   # missing fact file, one flag over, so it is a complaint rather than a quiet

@@ -254,7 +254,7 @@ obligationsUnmetIn pkg gen =
 -- full of them is not a repository full of reads.
 couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query Bool
 couldGenerateAnInstance compiled s =
-  liftIO (couldGenerateMentionOf obligationClass (moduleRefModule (obligationTemplateHaskellModuleRef s)) compiled)
+  liftIO (couldGenerateMentionOf obligationClass (obligationTemplateHaskellFile s) compiled)
 
 -- | Every module of this package's library that uses Template Haskell at all,
 -- which is what threatens the set of instances the library declares: a
