@@ -17,11 +17,11 @@ Deliberately absent, so the bootstrap stays small enough to finish:
   the follow-ons: the shape of a `Rule` value is what the bootstrap discovers, and
   generating it before knowing the shape is backwards.
 - The types tier. **`.hie` files came in anyway**, which was not the plan: the
-  obligation rule abstains for every module that generates code, 114 of them on
-  the primary target, and an abstention rate like that makes the check's silence
-  worth nothing. Reading what the compiler wrote down is what discharges them,
-  and it turned out to be the smaller job. Types are still not read.
-  generated-code.md has the whole of it.
+  obligation rule abstained for every module that generated code, 114 of them on
+  the primary target, and a rate like that made the check's silence worth
+  nothing. Reading what the compiler wrote down is what discharged them, and it
+  turned out to be the smaller job. Types are still not read. generated-code.md
+  has the whole of it.
 - `fix`. `annotate` is in, because adoption depends on it and because on this
   target it is the only way the integration ever goes green.
 
@@ -40,8 +40,8 @@ four things sydtest would leave completely untested:
 | `CommentBareTodo` findings | 33 | 3 |
 
 Concretely, choosing sydtest would mean shipping a bootstrap in which the
-`DerivingVia` path is barely touched, the Template Haskell abstention path never
-fires, package pairing is tested against two pairs, and `annotate` runs on eleven
+`DerivingVia` path is barely touched, the generated-code path never fires,
+package pairing is tested against two pairs, and `annotate` runs on eleven
 findings. Every one of those is a place obligations.md predicts trouble, so every
 one of them should be under load in the bootstrap rather than after it.
 
@@ -70,7 +70,7 @@ are exercised, and nothing is exercised twice.
 |---|---|---|---|---|
 | `CommentBareTodo` | module | F2 CommentShape | 33 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
 | `HsGenValidInGenPackage` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
-| `TestGenValidSpecPerGenValid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
+| `TestGenValidSpecPerGenValid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, generated code, and annotations that survive serialisation |
 
 `CommentBareTodo` is the module-level choice rather than a declaration rule
 because comment attachment is the critical path, per comment-attachment.md.
@@ -281,6 +281,14 @@ Two things must not be cut even though they look like they could be.
 Haskell blind spot honest, and on this target that path fires for **100 modules**,
 so it is load-bearing from the first run rather than theoretical.
 
+**Amended by the bootstrap: abstentions were cut, and `CheckResult` carries
+findings alone.** The blind spot they were honest about is the one `.hie` files
+closed, so what was load-bearing was the blind spot, not the way of admitting to
+it. What remains of the requirement is that a module nothing could read must not
+be mistaken for a module with nothing wrong in it, and that is now the artifact
+coverage requirement plus the unread count, not a per-rule verdict. A rule says
+there is something to fix or there is not.
+
 **`ParseOutcome` in the facts**, because the project layer must treat an unparsed
 module as an error, and that is not expressible if extraction throws the failure
 away.
@@ -298,7 +306,7 @@ checks.${system} = { ... }
 ```
 
 The package set is passed as well as the sources, and that is what makes the
-difference between a check that abstains for 114 modules and one that answers.
+difference between a check that abstained for 114 modules and one that answers.
 It also means the check waits for a build of every package under it, with test
 code compiled, and holds that build to covering every module read.
 
@@ -314,9 +322,10 @@ Then, in order:
 2. Audit a **sample of 30**, drawn across all three checks, not the first 30. Every
    one is either genuine, or it is a hopinion bug. Record the false positive rate
    per check in corpus.md, since that is what decides shipping class.
-3. Check the abstentions. The obligation check should report abstaining for about
-   100 TH-affected modules. If it reports zero abstentions, the TH detection is
-   broken and the obligation numbers are lies.
+3. Check what was not read. Every module the compiler answered for is a module
+   the obligation check could decide about; the rest are counted and named. If
+   nothing is unread and nothing was compiled, the artifacts are not arriving and
+   the numbers are lies.
 4. `hopinion annotate` on a **clean branch of nix-ci**. Confirm the diff contains
    only comment insertions, at roughly 150 sites.
 5. `nix flake check` again. Green.
@@ -324,8 +333,8 @@ Then, in order:
 7. Repeat 1 and 2 on sydtest as the secondary target, expecting 3 and 7 and a small
    obligation number.
 
-Step 3 is the one most likely to be skipped and least safe to skip. A silently
-absent abstention looks exactly like compliance.
+Step 3 is the one most likely to be skipped and least safe to skip. A module that
+was silently never read looks exactly like a module with nothing wrong in it.
 
 Step 4's guardrail matters: `annotate` mutates a private working repository that is
 not this one. Clean branch, diff reviewed, nothing committed on its behalf.
@@ -342,16 +351,17 @@ The bootstrap is finished when all of these pass:
 3. Every rule has a `good.hs` finding nothing and a `bad.hs` finding something, via
    the generic per-rule spec. This is what pins `HsGenValidInGenPackage`, whose
    primary-target count is zero.
-4. `scripts/corpus-run.sh` prints per-rule findings **and abstentions** for both
-   repos, and every number is either explained in corpus.md or has become a
-   hopinion bug.
+4. `scripts/corpus-run.sh` prints per-rule findings, **what it could not read**
+   and the adoption debt, for both repos, and every number is either explained in
+   corpus.md or has become a hopinion bug.
 5. `CommentBareTodo` reports **33** on nix-ci and **3** on sydtest, matching the
    survey. These are the numbers the survey measured with high confidence, so
    disagreement means the parser or the attachment is wrong.
 6. `HsGenValidInGenPackage` reports **0** on nix-ci and **7** on sydtest.
 7. `TestGenValidSpecPerGenValid` reports a number near 114 on nix-ci, with the
-   gap against the survey's estimate explained, a sampled false positive rate
-   recorded, and roughly 100 modules abstained.
+   gap against the survey's estimate explained and a sampled false positive rate
+   recorded. The clause about roughly 100 abstained modules is void: with the
+   artifacts in, every one of them is answered instead.
 8. `nix flake check` in a branch of `~/src/nix-ci` is green after
    `hopinion annotate`, and the annotate diff touches only comments.
 
@@ -363,6 +373,15 @@ The bootstrap is finished when all of these pass:
    by default, so hopinion asking for artifacts is what compiled them for the
    first time in a long time. Six defects, none of them hopinion's, all of them
    real.
+
+   **The debt is being paid down rather than carried.** 122 of the 155 were
+   `TestGenValidSpecPerGenValid`, and every one of them is now a written
+   `genValidSpec` instead of a suppression: 12 in nix-ci-common-gen, 3 in
+   nix-ci-cache-gen, 17 in nix-ci-leader-gen, 33 in nix-ci-leader-api-gen and 55
+   in nix-ci-leader-data-gen, which is every persisted entity. The remaining 31
+   are all `CommentBareTodo`, and they stay suppressed because the work each one
+   names is not done. Rewriting a TODO into prose is not doing it, and a run that
+   did so was reverted for exactly that reason.
 
 Criteria 5 and 6 are the sharp ones. Criterion 7 is deliberately a range, because
 the survey's number is an approximation and replacing it with a real one is part of
