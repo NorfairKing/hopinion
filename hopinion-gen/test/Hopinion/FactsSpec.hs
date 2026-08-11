@@ -73,6 +73,11 @@ spec = do
   describe "ModuleRef" $ do
     genValidSpec @ModuleRef
     jsonSpec @ModuleRef
+    -- A module's identity is one column, so that a query has nothing to compare
+    -- but the whole of it. This is that column.
+    it "roundtrips through the text a fact stores it as" $
+      forAllValid $ \ref ->
+        parseModuleRef (moduleRefText ref) `shouldBe` Just ref
   describe "ScopeKey" $ do
     genValidSpec @ScopeKey
     jsonSpec @ScopeKey

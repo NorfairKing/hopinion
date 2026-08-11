@@ -116,7 +116,16 @@ newtype ComponentName = ComponentName {componentNameText :: Text}
   deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
   deriving (FromJSON, ToJSON) via (Autodocodec ComponentName)
 
-instance Validity ComponentName
+-- | No colon, which is true of every name cabal will accept and of the one this
+-- tool writes for a main library. It is said here because a module's identity
+-- is stored as @component:module@ in one column, and the colon that separates
+-- the halves has to be the first one.
+instance Validity ComponentName where
+  validate cn =
+    mconcat
+      [ genericValidate cn,
+        declare "the name holds no colon" (not (T.isInfixOf ":" (componentNameText cn)))
+      ]
 
 instance HasCodec ComponentName where
   codec = named "ComponentName" (dimapCodec ComponentName componentNameText codec)

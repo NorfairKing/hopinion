@@ -27,8 +27,7 @@ share
   [persistLowerCase|
 GeneratorFact
     package PackageName
-    component ComponentName
-    module ModuleKey
+    moduleRef ModuleRef
     kind ComponentKind
     span Span
     decl DeclName
@@ -61,8 +60,7 @@ carry pkg ctx =
       insert_
         GeneratorFact
           { generatorFactPackage = pkg,
-            generatorFactComponent = moduleContextComponentName ctx,
-            generatorFactModule = moduleContextModule ctx,
+            generatorFactModuleRef = moduleContextRef ctx,
             generatorFactKind = moduleContextComponent ctx,
             generatorFactSpan = instanceFactSpan i,
             generatorFactDecl = declOf (instanceFactScope i)
@@ -86,7 +84,7 @@ findings pkg _ = do
       rows <-
         selectList
           [GeneratorFactPackage ==. pkg, GeneratorFactKind ==. ComponentLib]
-          [Asc GeneratorFactModule]
+          [Asc GeneratorFactModuleRef]
       pure (findingsResult (map (findingFor . entityVal) rows))
 
 findingFor :: GeneratorFact -> Finding
@@ -94,12 +92,7 @@ findingFor g =
   Finding
     { findingRule = HsGenValidInGenPackage,
       findingScope =
-        ScopeOfDecl
-          ModuleRef
-            { moduleRefComponent = generatorFactComponent g,
-              moduleRefModule = generatorFactModule g
-            }
-          (generatorFactDecl g),
+        ScopeOfDecl (generatorFactModuleRef g) (generatorFactDecl g),
       findingSpan = generatorFactSpan g,
       findingMessage = "A GenValid instance outside a -gen package."
     }

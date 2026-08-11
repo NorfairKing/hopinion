@@ -94,25 +94,22 @@ StoredPackage
 
 StoredModule
     package PackageName
-    component ComponentName
-    name ModuleKey
+    moduleRef ModuleRef
     path RelPath
     kind ComponentKind
     outcome ParseOutcome
-    Primary package component name
+    Primary package moduleRef
     deriving Show Eq
 
 StoredExpectedModule
     package PackageName
-    component ComponentName
-    name ModuleKey
-    Primary package component name
+    moduleRef ModuleRef
+    Primary package moduleRef
     deriving Show Eq
 
 StoredAnnotation
     package PackageName
-    component ComponentName
-    module ModuleKey
+    moduleRef ModuleRef
     annotation AnnotationFact
     deriving Show Eq
 |]
@@ -237,40 +234,37 @@ writePackageEnvelope ::
   PackageName ->
   PackageRole ->
   RelPath ->
-  [(ComponentName, ModuleKey)] ->
+  [ModuleRef] ->
   SqlPersistT (NoLoggingT (ResourceT IO)) ()
 writePackageEnvelope name role cabal expected = do
   insertKey
     (StoredPackageKey name)
     StoredPackage {storedPackageName = name, storedPackageRole = role, storedPackageCabal = cabal}
   mapM_
-    ( \(component, m) ->
+    ( \ref ->
         insertKey
-          (StoredExpectedModuleKey name component m)
+          (StoredExpectedModuleKey name ref)
           StoredExpectedModule
             { storedExpectedModulePackage = name,
-              storedExpectedModuleComponent = component,
-              storedExpectedModuleName = m
+              storedExpectedModuleModuleRef = ref
             }
     )
     expected
 
 writeModuleEnvelope ::
   PackageName ->
-  ComponentName ->
-  ModuleKey ->
+  ModuleRef ->
   RelPath ->
   ComponentKind ->
   ParseOutcome ->
   [AnnotationFact] ->
   SqlPersistT (NoLoggingT (ResourceT IO)) ()
-writeModuleEnvelope pkg component name path kind outcome annotations = do
+writeModuleEnvelope pkg ref path kind outcome annotations = do
   insertKey
-    (StoredModuleKey pkg component name)
+    (StoredModuleKey pkg ref)
     StoredModule
       { storedModulePackage = pkg,
-        storedModuleComponent = component,
-        storedModuleName = name,
+        storedModuleModuleRef = ref,
         storedModulePath = path,
         storedModuleKind = kind,
         storedModuleOutcome = outcome
@@ -280,8 +274,7 @@ writeModuleEnvelope pkg component name path kind outcome annotations = do
         insert_
           StoredAnnotation
             { storedAnnotationPackage = pkg,
-              storedAnnotationComponent = component,
-              storedAnnotationModule = name,
+              storedAnnotationModuleRef = ref,
               storedAnnotationAnnotation = a
             }
     )
@@ -314,36 +307,31 @@ packagePairs = do
 
 modulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [StoredModule]
 modulesOf name =
-  map entityVal <$> selectList [StoredModulePackage ==. name] [Asc StoredModuleName]
+  map entityVal <$> selectList [StoredModulePackage ==. name] [Asc StoredModuleModuleRef]
 
 -- | Every suppression in the store, which is what the project phase judges.
 storedAnnotations :: SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
 storedAnnotations =
   map (storedAnnotationAnnotation . entityVal)
-    <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationComponent, Asc StoredAnnotationModule, Asc StoredAnnotationId]
+    <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationModuleRef, Asc StoredAnnotationId]
 
 -- | What a package's cabal file says its components hold, by component, since
 -- @Main@ is declared by every one that has a @main-is@ and covering one of them
 -- is not covering the others.
-expectedModulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [(ComponentName, ModuleKey)]
+expectedModulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [ModuleRef]
 expectedModulesOf name =
-  map ((\m -> (storedExpectedModuleComponent m, storedExpectedModuleName m)) . entityVal)
+  map (storedExpectedModuleModuleRef . entityVal)
     <$> selectList
       [StoredExpectedModulePackage ==. name]
-      [Asc StoredExpectedModuleComponent, Asc StoredExpectedModuleName]
+      [Asc StoredExpectedModuleModuleRef]
 
 -- | Every module that could not be read, which the project phase treats as an
 -- error rather than as a module with nothing in it.
-storedOutcomes :: SqlPersistT (NoLoggingT (ResourceT IO)) [(PackageName, ComponentName, ModuleKey, RelPath, ParseOutcome)]
+storedOutcomes :: SqlPersistT (NoLoggingT (ResourceT IO)) [(PackageName, ModuleRef, RelPath, ParseOutcome)]
 storedOutcomes = do
-  ms <- selectList [] [Asc StoredModulePackage, Asc StoredModuleComponent, Asc StoredModuleName]
+  ms <- selectList [] [Asc StoredModulePackage, Asc StoredModuleModuleRef]
   pure
-    [ ( storedModulePackage m,
-        storedModuleComponent m,
-        storedModuleName m,
-        storedModulePath m,
-        storedModuleOutcome m
-      )
+    [ (storedModulePackage m, storedModuleModuleRef m, storedModulePath m, storedModuleOutcome m)
     | Entity _ m <- ms
     ]
 
@@ -356,7 +344,7 @@ annotationsOfPackage pkg =
   map (storedAnnotationAnnotation . entityVal)
     <$> selectList
       [StoredAnnotationPackage ==. pkg]
-      [Asc StoredAnnotationComponent, Asc StoredAnnotationModule, Asc StoredAnnotationId]
+      [Asc StoredAnnotationModuleRef, Asc StoredAnnotationId]
 
 writeMeta :: SqlPersistT (NoLoggingT (ResourceT IO)) ()
 writeMeta =

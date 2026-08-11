@@ -121,7 +121,7 @@ runProjectCommand hieDirs packageDirs expectedNames mOut = do
         -- from the merged facts. That is also what keeps this path and the
         -- one-process path asking about the same set.
         outcomes <- storedOutcomes
-        compiled <- liftIO (compiledModulesFor hieDirs [(mk, rp) | (_, _, mk, rp, _) <- outcomes])
+        compiled <- liftIO (compiledModulesFor hieDirs [(moduleRefModule ref, rp) | (_, ref, rp, _) <- outcomes])
         projectReport <- projectReportFor (map PackageName expectedNames) compiled
         pure (mconcat (map fst reports) <> projectReport)
 
@@ -277,7 +277,7 @@ writePackage hieDirs root pm = do
     pkg
     (packageModelRole pm)
     (packageModelCabal pm)
-    [ (componentModelName c, m)
+    [ ModuleRef {moduleRefComponent = componentModelName c, moduleRefModule = m}
     | c <- packageModelComponents pm,
       m <- componentModelDeclaredModules c
     ]
@@ -294,8 +294,7 @@ writePackage hieDirs root pm = do
     writeContext ctx = do
       writeModuleEnvelope
         pkg
-        (moduleContextComponentName ctx)
-        (moduleContextModule ctx)
+        (moduleContextRef ctx)
         (moduleContextPath ctx)
         (moduleContextComponent ctx)
         (moduleContextOutcome ctx)
@@ -533,7 +532,7 @@ storeProblems expected = do
   -- By component, not by module name: every component with a @main-is@
   -- declares a module called Main, and covering one of them is not covering
   -- the others.
-  covered <- traverse (\p -> (,) p . map (\m -> (storedModuleComponent m, storedModuleName m)) <$> modulesOf p) present
+  covered <- traverse (\p -> (,) p . map storedModuleModuleRef <$> modulesOf p) present
   declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
   pure
     ( concat
@@ -551,18 +550,18 @@ storeProblems expected = do
                   [ "Package",
                     T.unpack (packageNameText p),
                     "declares module",
-                    T.unpack (moduleKeyText m),
+                    T.unpack (moduleKeyText (moduleRefModule ref)),
                     "in",
-                    T.unpack (componentNameText c),
+                    T.unpack (componentNameText (moduleRefComponent ref)),
                     "but its facts do not cover it"
                   ]
               )
-          | (p, ms) <- declared,
-            (c, m) <- ms,
-            (c, m) `notElem` concat [there | (q, there) <- covered, q == p]
+          | (p, refs) <- declared,
+            ref <- refs,
+            ref `notElem` concat [there | (q, there) <- covered, q == p]
           ],
-          [ T.pack (unwords ["Module", T.unpack (moduleKeyText m), "failed to parse"])
-          | (_, _, m, _, ParseFailed _ _) <- outcomes
+          [ T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleRefModule ref)), "failed to parse"])
+          | (_, ref, _, ParseFailed _ _) <- outcomes
           ]
         ]
     )

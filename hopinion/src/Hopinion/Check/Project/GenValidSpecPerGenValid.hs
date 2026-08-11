@@ -42,8 +42,7 @@ share
   [persistLowerCase|
 ObligationMade
     package PackageName
-    component ComponentName
-    module ModuleKey
+    moduleRef ModuleRef
     kind ComponentKind
     span Span
     decl DeclName
@@ -52,16 +51,14 @@ ObligationMade
 
 ObligationMet
     package PackageName
-    component ComponentName
-    module ModuleKey
+    moduleRef ModuleRef
     kind ComponentKind
     typeHead TypeHead
     deriving Show Eq
 
 ObligationTemplateHaskell
     package PackageName
-    component ComponentName
-    module ModuleKey
+    moduleRef ModuleRef
     kind ComponentKind
     file RelPath
     use TemplateHaskellUse
@@ -106,8 +103,7 @@ carry pkg ctx = do
         insert_
           ObligationTemplateHaskell
             { obligationTemplateHaskellPackage = pkg,
-              obligationTemplateHaskellComponent = component,
-              obligationTemplateHaskellModule = name,
+              obligationTemplateHaskellModuleRef = ref,
               obligationTemplateHaskellKind = kind,
               obligationTemplateHaskellFile = moduleContextPath ctx,
               obligationTemplateHaskellUse = use
@@ -117,16 +113,14 @@ carry pkg ctx = do
     UsesQuasiQuotes -> record UsesQuasiQuotes
     UsesSplices -> record UsesSplices
   where
-    name = moduleContextModule ctx
-    component = moduleContextComponentName ctx
+    ref = moduleContextRef ctx
     kind = moduleContextComponent ctx
 
     made inst =
       insert_
         ObligationMade
           { obligationMadePackage = pkg,
-            obligationMadeComponent = component,
-            obligationMadeModule = name,
+            obligationMadeModuleRef = ref,
             obligationMadeKind = kind,
             obligationMadeSpan = instanceFactSpan inst,
             obligationMadeDecl = declOf (instanceFactScope inst),
@@ -137,8 +131,7 @@ carry pkg ctx = do
       insert_
         ObligationMet
           { obligationMetPackage = pkg,
-            obligationMetComponent = component,
-            obligationMetModule = name,
+            obligationMetModuleRef = ref,
             obligationMetKind = kind,
             obligationMetTypeHead = th
           }
@@ -171,7 +164,7 @@ perPackage compiled pairs pkg = do
     map entityVal
       <$> selectList
         [ObligationMadePackage ==. pkg, ObligationMadeKind ==. ComponentLib]
-        [Asc ObligationMadeComponent, Asc ObligationMadeModule, Asc ObligationMadeId]
+        [Asc ObligationMadeModuleRef, Asc ObligationMadeId]
   role <- packageRoleOf pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
@@ -215,7 +208,7 @@ perPackage compiled pairs pkg = do
 -- full of them is not a repository full of reads.
 couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query Bool
 couldGenerateAnInstance compiled s =
-  liftIO (couldGenerateMentionOf obligationClass (obligationTemplateHaskellModule s) compiled)
+  liftIO (couldGenerateMentionOf obligationClass (moduleRefModule (obligationTemplateHaskellModuleRef s)) compiled)
 
 -- | Every module of one component that uses Template Haskell at all, which is
 -- what threatens the set of instances the component declares: a quasiquote
@@ -226,7 +219,7 @@ templateHaskellModulesOf pkg kind =
   map entityVal
     <$> selectList
       [ObligationTemplateHaskellPackage ==. pkg, ObligationTemplateHaskellKind ==. kind]
-      [Asc ObligationTemplateHaskellModule]
+      [Asc ObligationTemplateHaskellModuleRef]
 
 -- | Only the modules that splice, which is what threatens the conclusion that a
 -- call appears nowhere.
@@ -247,7 +240,7 @@ splicingModulesOf pkg kind =
         ObligationTemplateHaskellKind ==. kind,
         ObligationTemplateHaskellUse ==. UsesSplices
       ]
-      [Asc ObligationTemplateHaskellModule]
+      [Asc ObligationTemplateHaskellModuleRef]
 
 -- | The head type constructor with applied arguments dropped, so
 -- @genValidSpec \@(Allowed (Set Int))@ satisfies the obligation arising from
@@ -273,10 +266,7 @@ findingFor m =
     { findingRule = TestGenValidSpecPerGenValid,
       findingScope =
         ScopeOfDecl
-          ModuleRef
-            { moduleRefComponent = obligationMadeComponent m,
-              moduleRefModule = obligationMadeModule m
-            }
+          (obligationMadeModuleRef m)
           (obligationMadeDecl m),
       findingSpan = obligationMadeSpan m,
       findingMessage =

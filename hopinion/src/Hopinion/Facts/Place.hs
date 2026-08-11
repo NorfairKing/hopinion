@@ -16,6 +16,8 @@ module Hopinion.Facts.Place
     parseSpan,
     wholeFileSpan,
     ModuleRef (..),
+    moduleRefText,
+    parseModuleRef,
     ScopeKey (..),
     scopeKeyModule,
   )
@@ -149,9 +151,6 @@ wholeFileSpan rp =
   let start = Position {positionLine = 1, positionCol = 1}
    in Span {spanFile = rp, spanStart = start, spanEnd = start}
 
--- | Coarse and portable across the fact boundary. Deliberately no
--- statement-level variant: a portable statement address would have to be an
--- index path into a syntax tree, which breaks under editing.
 -- | Which module, in which component.
 --
 -- Both halves, because a module name is not an identity: every component with a
@@ -161,7 +160,8 @@ data ModuleRef = ModuleRef
   { moduleRefComponent :: !ComponentName,
     moduleRefModule :: !ModuleKey
   }
-  deriving stock (Show, Eq, Ord, Generic)
+  -- Read because persistent asks it of anything in a composite key.
+  deriving stock (Show, Read, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ModuleRef)
 
 instance Validity ModuleRef
@@ -173,6 +173,42 @@ instance HasCodec ModuleRef where
         <$> requiredField "component" "the component that claims it" .= moduleRefComponent
         <*> requiredField "module" "the module's own name" .= moduleRefModule
 
+-- | A module's identity in one column, as @component:module@.
+--
+-- One column because a fact spread over two of them is a fact a query can
+-- compare half of, and half of an identity is what let one component's @Main@
+-- answer for another's. Written this way a join has nothing to compare but the
+-- whole thing.
+--
+-- The component comes first because a module name may not hold a colon and a
+-- component name may not either, so the first one separates them. Neither can
+-- hold a newline, and nothing here needs it to.
+moduleRefText :: ModuleRef -> Text
+moduleRefText r =
+  T.concat [componentNameText (moduleRefComponent r), ":", moduleKeyText (moduleRefModule r)]
+
+parseModuleRef :: Text -> Maybe ModuleRef
+parseModuleRef t = case T.breakOn ":" t of
+  (_, rest) | T.null rest -> Nothing
+  (component, rest) ->
+    Just
+      ModuleRef
+        { moduleRefComponent = ComponentName component,
+          moduleRefModule = ModuleKey (T.drop 1 rest)
+        }
+
+instance PersistField ModuleRef where
+  toPersistValue = toPersistValue . moduleRefText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a module reference") Right (parseModuleRef t)
+
+instance PersistFieldSql ModuleRef where
+  sqlType _ = SqlString
+
+-- | Coarse and portable across the fact boundary. Deliberately no
+-- statement-level variant: a portable statement address would have to be an
+-- index path into a syntax tree, which breaks under editing.
 data ScopeKey
   = ScopeOfFile !ModuleRef
   | ScopeOfDecl !ModuleRef !DeclName
