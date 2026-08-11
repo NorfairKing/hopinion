@@ -32,7 +32,6 @@ GeneratorFact
     kind ComponentKind
     span Span
     decl DeclName
-    Primary package component module
     deriving Show Eq
 |]
 
@@ -59,8 +58,7 @@ carry pkg ctx =
   case [i | i <- moduleContextInstances ctx, instanceFactClass i == "GenValid"] of
     [] -> pure ()
     (i : _) ->
-      repsert
-        (GeneratorFactKey pkg (moduleContextComponentName ctx) (moduleContextModule ctx))
+      insert_
         GeneratorFact
           { generatorFactPackage = pkg,
             generatorFactComponent = moduleContextComponentName ctx,

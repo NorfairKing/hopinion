@@ -10,10 +10,17 @@
 -- with facts is join them. One table per fact, owned by the rule that writes
 -- it, so a rule brings its own schema the way it brings its own check.
 --
--- Every table keys on the package and module it came from rather than on a
--- generated id, which is what makes combining stores a copy: ids from two
--- packages would collide, names never do. That is also why 'mergeStore' needs
--- to know no rule's schema at all.
+-- A fact is a row rather than a keyed entry. There is nothing to key one on:
+-- two instances in one module are two facts, and inventing an ordinal to tell
+-- them apart is inventing a way to get it wrong. The one that was got wrong is
+-- worth naming: keying a fact on its package and module meant that two
+-- components with a module called Main had one fact overwrite the other, and
+-- the rule reported a call that was written down as missing.
+--
+-- What the natural keys bought was a merge that copies rows, since identifiers
+-- SQLite chose in one store mean nothing in another. 'mergeStore' leaves them
+-- behind instead, so a fact arrives as a new row, and it still needs to know no
+-- rule's schema at all.
 module Hopinion.Store
   ( withStore,
     withMemoryStore,
@@ -58,6 +65,14 @@ import Hopinion.Facts
 -- what no rule has to write: which packages and modules were read, what the
 -- cabal file claims, and every suppression, whatever level it names.
 --
+-- The first four are keyed on what they are about, because they are indexes: a
+-- package is read once, a module is read once, and a second row for either is a
+-- mistake worth hearing about. They are written with an insert rather than an
+-- upsert so that the mistake is heard.
+--
+-- Suppressions are not an index. A module has as many as it has, so they are
+-- rows, and rows have nothing to collide on.
+--
 -- Suppressions are one opaque column rather than a spread of them, because
 -- nothing queries into one: the matcher folds over them in Haskell, and the
 -- relational shape is for facts rules join on.
@@ -98,9 +113,7 @@ StoredAnnotation
     package PackageName
     component ComponentName
     module ModuleKey
-    ordinal Int
     annotation AnnotationFact
-    Primary package component module ordinal
     deriving Show Eq
 |]
 
@@ -140,31 +153,75 @@ mergeStore path = do
   incoming <- liftIO (readEverything path)
   mapM_ insertAll incoming
   where
-    insertAll :: (Text, [[PersistValue]]) -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
-    insertAll (t, rows) = mapM_ (insertRow t) rows
+    insertAll :: Table -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
+    insertAll t = mapM_ (insertRow t) (tableRows t)
 
-    insertRow :: Text -> [PersistValue] -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
-    insertRow _ [] = pure ()
+    insertRow :: Table -> [PersistValue] -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
     insertRow t row =
       rawExecute
         ( T.concat
             [ "INSERT OR IGNORE INTO ",
-              quoted t,
-              " VALUES (",
+              quoted (tableName t),
+              " (",
+              T.intercalate "," (map quoted (tableColumns t)),
+              ") VALUES (",
               T.intercalate "," (replicate (length row) "?"),
               ")"
             ]
         )
         row
 
-readEverything :: FilePath -> IO [(Text, [[PersistValue]])]
+-- | One table of another store, named column by column so that the row a fact
+-- arrives as is not the row it is written as.
+data Table = Table
+  { tableName :: !Text,
+    tableColumns :: ![Text],
+    tableRows :: ![[PersistValue]]
+  }
+
+-- | Everything in another store, minus the row identifiers.
+--
+-- A fact is a row rather than a keyed entry, so its identifier is the one
+-- SQLite gave it and means nothing outside the store it was written in. Copying
+-- it would make two packages' facts collide on numbers neither of them chose,
+-- which is what the composite natural keys used to exist to avoid. Leaving it
+-- out lets each row arrive as a new one, which is what appending means.
+--
+-- Insert or ignore, still: package stores are disjoint by construction, and the
+-- one row every store holds is the format stamp, which the project phase reads
+-- to refuse a store written by another version of the tool.
+readEverything :: FilePath -> IO [Table]
 readEverything path =
   runResourceT $
     runNoLoggingT $
       withSqliteConnInfo (withoutWal (mkSqliteConnectionInfo (T.pack path))) $
         runReaderT $ do
           names <- rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name" []
-          traverse (\(Single t) -> (,) t <$> allRows t) names
+          traverse (\(Single t) -> tableOf t) names
+
+tableOf :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) Table
+tableOf t = do
+  columns <- filter (/= "id") <$> columnsOf t
+  rows <- rowsOf t columns
+  pure Table {tableName = t, tableColumns = columns, tableRows = rows}
+
+-- | What a table's columns are called, asked of the database rather than known,
+-- so that a rule bringing a new table is merged without this learning that it
+-- exists.
+columnsOf :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) [Text]
+columnsOf t = do
+  rows <- runConduit (rawQuery (T.concat ["PRAGMA table_info(", quoted t, ")"]) [] .| CL.consume)
+  pure [name | (_ : PersistText name : _) <- rows]
+
+rowsOf :: Text -> [Text] -> SqlPersistT (NoLoggingT (ResourceT IO)) [[PersistValue]]
+rowsOf _ [] = pure []
+rowsOf t columns =
+  runConduit
+    ( rawQuery
+        (T.concat ["SELECT ", T.intercalate "," (map quoted columns), " FROM ", quoted t])
+        []
+        .| CL.consume
+    )
 
 -- | A connection that only reads. Left to itself it sets journal_mode=WAL,
 -- which is a write, and a package's store under Nix is in the store and read
@@ -172,9 +229,6 @@ readEverything path =
 -- one is a write.
 withoutWal :: SqliteConnectionInfo -> SqliteConnectionInfo
 withoutWal = runIdentity . walEnabled (const (Identity False))
-
-allRows :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) [[PersistValue]]
-allRows t = runConduit (rawQuery (T.concat ["SELECT * FROM ", quoted t]) [] .| CL.consume)
 
 quoted :: Text -> Text
 quoted t = T.concat ["\"", T.replace "\"" "\"\"" t, "\""]
@@ -186,12 +240,12 @@ writePackageEnvelope ::
   [(ComponentName, ModuleKey)] ->
   SqlPersistT (NoLoggingT (ResourceT IO)) ()
 writePackageEnvelope name role cabal expected = do
-  repsert
+  insertKey
     (StoredPackageKey name)
     StoredPackage {storedPackageName = name, storedPackageRole = role, storedPackageCabal = cabal}
   mapM_
     ( \(component, m) ->
-        repsert
+        insertKey
           (StoredExpectedModuleKey name component m)
           StoredExpectedModule
             { storedExpectedModulePackage = name,
@@ -211,7 +265,7 @@ writeModuleEnvelope ::
   [AnnotationFact] ->
   SqlPersistT (NoLoggingT (ResourceT IO)) ()
 writeModuleEnvelope pkg component name path kind outcome annotations = do
-  repsert
+  insertKey
     (StoredModuleKey pkg component name)
     StoredModule
       { storedModulePackage = pkg,
@@ -222,18 +276,16 @@ writeModuleEnvelope pkg component name path kind outcome annotations = do
         storedModuleOutcome = outcome
       }
   mapM_
-    ( \(i, a) ->
-        repsert
-          (StoredAnnotationKey pkg component name i)
+    ( \a ->
+        insert_
           StoredAnnotation
             { storedAnnotationPackage = pkg,
               storedAnnotationComponent = component,
               storedAnnotationModule = name,
-              storedAnnotationOrdinal = i,
               storedAnnotationAnnotation = a
             }
     )
-    (zip [0 ..] annotations)
+    annotations
 
 packageNames :: SqlPersistT (NoLoggingT (ResourceT IO)) [PackageName]
 packageNames = map (storedPackageName . entityVal) <$> selectList [] [Asc StoredPackageName]
@@ -268,7 +320,7 @@ modulesOf name =
 storedAnnotations :: SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
 storedAnnotations =
   map (storedAnnotationAnnotation . entityVal)
-    <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationModule, Asc StoredAnnotationOrdinal]
+    <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationComponent, Asc StoredAnnotationModule, Asc StoredAnnotationId]
 
 -- | What a package's cabal file says its components hold, by component, since
 -- @Main@ is declared by every one that has a @main-is@ and covering one of them
@@ -304,7 +356,7 @@ annotationsOfPackage pkg =
   map (storedAnnotationAnnotation . entityVal)
     <$> selectList
       [StoredAnnotationPackage ==. pkg]
-      [Asc StoredAnnotationModule, Asc StoredAnnotationOrdinal]
+      [Asc StoredAnnotationComponent, Asc StoredAnnotationModule, Asc StoredAnnotationId]
 
 writeMeta :: SqlPersistT (NoLoggingT (ResourceT IO)) ()
 writeMeta =

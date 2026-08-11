@@ -44,22 +44,18 @@ ObligationMade
     package PackageName
     component ComponentName
     module ModuleKey
-    ordinal Int
     kind ComponentKind
     span Span
     decl DeclName
     typeHead TypeHead
-    Primary package component module ordinal
     deriving Show Eq
 
 ObligationMet
     package PackageName
     component ComponentName
     module ModuleKey
-    ordinal Int
     kind ComponentKind
     typeHead TypeHead
-    Primary package component module ordinal
     deriving Show Eq
 
 ObligationTemplateHaskell
@@ -69,7 +65,6 @@ ObligationTemplateHaskell
     kind ComponentKind
     file RelPath
     use TemplateHaskellUse
-    Primary package component module
     deriving Show Eq
 |]
 
@@ -99,20 +94,16 @@ obligationCombinator = "genValidSpec"
 
 carry :: PackageName -> ModuleContext -> Carry
 carry pkg ctx = do
-  mapM_ made (zip [0 ..] [i | i <- moduleContextInstances ctx, instanceFactClass i == obligationClass])
+  mapM_ made [i | i <- moduleContextInstances ctx, instanceFactClass i == obligationClass]
   mapM_
     met
-    ( zip
-        [0 ..]
-        [ typeAppFactHead ta
-        | ta <- moduleContextTypeApps ctx,
-          typeAppFactFunction ta == obligationCombinator
-        ]
-    )
+    [ typeAppFactHead ta
+    | ta <- moduleContextTypeApps ctx,
+      typeAppFactFunction ta == obligationCombinator
+    ]
   let record :: TemplateHaskellUse -> Carry
       record use =
-        repsert
-          (ObligationTemplateHaskellKey pkg component name)
+        insert_
           ObligationTemplateHaskell
             { obligationTemplateHaskellPackage = pkg,
               obligationTemplateHaskellComponent = component,
@@ -130,28 +121,24 @@ carry pkg ctx = do
     component = moduleContextComponentName ctx
     kind = moduleContextComponent ctx
 
-    made (i, inst) =
-      repsert
-        (ObligationMadeKey pkg component name i)
+    made inst =
+      insert_
         ObligationMade
           { obligationMadePackage = pkg,
             obligationMadeComponent = component,
             obligationMadeModule = name,
-            obligationMadeOrdinal = i,
             obligationMadeKind = kind,
             obligationMadeSpan = instanceFactSpan inst,
             obligationMadeDecl = declOf (instanceFactScope inst),
             obligationMadeTypeHead = instanceFactType inst
           }
 
-    met (i, th) =
-      repsert
-        (ObligationMetKey pkg component name i)
+    met th =
+      insert_
         ObligationMet
           { obligationMetPackage = pkg,
             obligationMetComponent = component,
             obligationMetModule = name,
-            obligationMetOrdinal = i,
             obligationMetKind = kind,
             obligationMetTypeHead = th
           }
@@ -184,7 +171,7 @@ perPackage compiled pairs pkg = do
     map entityVal
       <$> selectList
         [ObligationMadePackage ==. pkg, ObligationMadeKind ==. ComponentLib]
-        [Asc ObligationMadeModule, Asc ObligationMadeOrdinal]
+        [Asc ObligationMadeComponent, Asc ObligationMadeModule, Asc ObligationMadeId]
   role <- packageRoleOf pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
