@@ -53,7 +53,6 @@ ObligationMade
 
 ObligationMet
     package PackageName
-    moduleRef ModuleRef
     kind ComponentKind
     typeHead TypeHead
     deriving Show Eq
@@ -133,7 +132,6 @@ carry pkg ctx = do
       insert_
         ObligationMet
           { obligationMetPackage = pkg,
-            obligationMetModuleRef = ref,
             obligationMetKind = kind,
             obligationMetTypeHead = th
           }
@@ -160,7 +158,7 @@ findings compiled = do
 -- splices is downgraded to an abstention rather than reported.
 perPackage :: CompiledModules -> PackageName -> Query CheckResult
 perPackage compiled pkg = do
-  generating <- templateHaskellModulesOf pkg ComponentLib
+  generating <- libraryModulesUsingTemplateHaskell pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
         mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- unknowable]
@@ -174,11 +172,11 @@ perPackage compiled pkg = do
       maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) <$> cabalOfObligedPackage pkg
     GenPackage gen -> do
       unmet <- obligationsUnmetIn pkg gen
-      testSplicing <- splicingModulesOf gen ComponentTest
+      splicing <- testSuiteSplices gen
       pure $
-        if null testSplicing
-          then findingsResult (map findingFor unmet)
-          else mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
+        if splicing
+          then mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
+          else findingsResult (map findingFor unmet)
   pure (generatingAbstentions <> rest)
 
 -- | Where to say that this package has nowhere to put a test, which is its
@@ -258,24 +256,30 @@ couldGenerateAnInstance :: CompiledModules -> ObligationTemplateHaskell -> Query
 couldGenerateAnInstance compiled s =
   liftIO (couldGenerateMentionOf obligationClass (moduleRefModule (obligationTemplateHaskellModuleRef s)) compiled)
 
--- | Every module of one component that uses Template Haskell at all, which is
--- what threatens the set of instances the component declares: a quasiquote
--- generates instances as readily as a splice does, and @persistLowerCase@ is
--- the corpus's commonest source of instances nothing can see.
-templateHaskellModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
-templateHaskellModulesOf pkg kind =
+-- | Every module of this package's library that uses Template Haskell at all,
+-- which is what threatens the set of instances the library declares: a
+-- quasiquote generates instances as readily as a splice does, and
+-- @persistLowerCase@ is the corpus's commonest source of instances nothing can
+-- see.
+--
+-- These are asked about one by one afterwards, so they come back whole and in
+-- module order.
+libraryModulesUsingTemplateHaskell :: PackageName -> Query [ObligationTemplateHaskell]
+libraryModulesUsingTemplateHaskell pkg =
   map entityVal
     <$> select
       ( do
           generating <- from (table @ObligationTemplateHaskell)
           where_ (generating ^. ObligationTemplateHaskellPackage ==. val pkg)
-          where_ (generating ^. ObligationTemplateHaskellKind ==. val kind)
+          where_ (generating ^. ObligationTemplateHaskellKind ==. val ComponentLib)
           orderBy [asc (generating ^. ObligationTemplateHaskellModuleRef)]
           pure generating
       )
 
--- | Only the modules that splice, which is what threatens the conclusion that a
--- call appears nowhere.
+-- | Whether anything in this package's test suites splices, which is what
+-- threatens the conclusion that a call appears nowhere. Whether, rather than
+-- which: the conclusion is drawn once for the whole suite, so one splice
+-- anywhere in it is the whole answer.
 --
 -- A quasiquote is not enough for that conclusion to be doubted. Its expansion is
 -- a function of a body written in the file, so a test suite whose only Template
@@ -285,17 +289,17 @@ templateHaskellModulesOf pkg kind =
 -- treating those as blinding silenced every obligation the rule finds on two of
 -- the corpus repositories, including ones confirmed by hand as genuinely
 -- untested. corpus.md carries the counts.
-splicingModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
-splicingModulesOf pkg kind =
-  map entityVal
+testSuiteSplices :: PackageName -> Query Bool
+testSuiteSplices pkg =
+  not . null
     <$> select
       ( do
           splicing <- from (table @ObligationTemplateHaskell)
           where_ (splicing ^. ObligationTemplateHaskellPackage ==. val pkg)
-          where_ (splicing ^. ObligationTemplateHaskellKind ==. val kind)
+          where_ (splicing ^. ObligationTemplateHaskellKind ==. val ComponentTest)
           where_ (splicing ^. ObligationTemplateHaskellUse ==. val UsesSplices)
-          orderBy [asc (splicing ^. ObligationTemplateHaskellModuleRef)]
-          pure splicing
+          limit 1
+          pure (splicing ^. ObligationTemplateHaskellId)
       )
 
 findingFor :: ObligationMade -> Finding

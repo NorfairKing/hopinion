@@ -247,7 +247,6 @@ writePackage hieDirs root pm = do
         pkg
         (moduleContextRef ctx)
         (moduleContextPath ctx)
-        (moduleContextComponent ctx)
         (moduleContextOutcome ctx)
         (moduleContextAnnotations ctx)
       mapM_ (\r -> carryOf r pkg ctx) allRules

@@ -69,8 +69,10 @@
 
 # What a module may be called when it is qualified. Esqueleto is imported
 # unqualified, so that a query reads as the query it is rather than as a column
-# of E dots, and persistent is qualified beside it because the two disagree
-# about what ==. means.
+# of E dots. Persistent is what esqueleto re-exports minus the operators the two
+# disagree about, so what is left to import from persistent directly is types and
+# writes, and those come in by explicit list. Either would need one of these
+# names to be qualified.
 - modules:
   - name: Database.Persist
     as: [DB]

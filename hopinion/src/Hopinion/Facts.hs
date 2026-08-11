@@ -551,7 +551,7 @@ instance HasCodec FormatVersion where
   codec = named "FormatVersion" (dimapCodec FormatVersion formatVersionInt codec)
 
 currentFormatVersion :: FormatVersion
-currentFormatVersion = FormatVersion 2
+currentFormatVersion = FormatVersion 3
 
 newtype ToolVersion = ToolVersion {toolVersionText :: Text}
   deriving stock (Show, Eq, Ord, Generic)

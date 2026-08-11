@@ -106,7 +106,6 @@ StoredModule
     package PackageName
     moduleRef ModuleRef
     path RelPath
-    kind ComponentKind
     outcome ParseOutcome
     Primary package moduleRef
     deriving Show Eq
@@ -285,18 +284,16 @@ writeModuleEnvelope ::
   PackageName ->
   ModuleRef ->
   RelPath ->
-  ComponentKind ->
   ParseOutcome ->
   [AnnotationFact] ->
   Carry
-writeModuleEnvelope pkg ref path kind outcome annotations = do
+writeModuleEnvelope pkg ref path outcome annotations = do
   insertKey
     (StoredModuleKey pkg ref)
     StoredModule
       { storedModulePackage = pkg,
         storedModuleModuleRef = ref,
         storedModulePath = path,
-        storedModuleKind = kind,
         storedModuleOutcome = outcome
       }
   mapM_
