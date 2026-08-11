@@ -19,6 +19,14 @@ The finding is reported at the instance, not at the missing test. That is where 
 reviewer wants it, it is where the annotation belongs, and it means the reporting
 location and the annotation location coincide so the whole design stays uniform.
 
+Said as the query it is: a left join from the obligations a package's library
+makes to the calls the gen package's test suite makes, on the type head, keeping
+the rows where the right side is null. That is the whole of the rule, and it is
+what the other five will be with another class and another combinator in them.
+Which is the argument for a database holding the facts rather than a file of
+records: not that the facts are large, because they are tens of kilobytes, but
+that this family of rules is a family of joins.
+
 ## The table, from measured practice
 
 | Class set | Required combinator | Instances in corpus | Calls in corpus | Apparent gap |

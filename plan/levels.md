@@ -78,7 +78,14 @@ granularity paid for itself.
 A store is migrated for the envelope and for every rule that brought a schema,
 whether or not that rule writes anything into it, and that is what keeps merging
 two stores and querying one rule-agnostic: `mergeStore` asks the other database
-what tables it has and copies them, and knows no rule's schema at all.
+what tables it has and what their columns are called, and knows no rule's schema
+at all.
+
+What it does know, and has to, is that a row identifier means nothing outside
+the store that assigned it. So it leaves them behind and lets each row arrive as
+a new one. That is what a fact is: an appended row, not a keyed entry. The
+alternative was tried and cost a false positive on the flagship rule, because
+inventing a key for a fact is inventing a way for two facts to be one.
 
 The cost is per store opened, which is once per package derivation and once for
 the project. Measured with three rules, by opening a store, running every
