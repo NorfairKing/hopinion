@@ -36,3 +36,16 @@ spec = describe "sameSourceFile" $ do
 
   it "ignores a leading dot, which is how a build often names its own directory" $
     sameSourceFile "./src/Thing.hs" (RelPath [relfile|thing/src/Thing.hs|]) `shouldBe` True
+
+  -- A file name on its own is not an identity, and this is the case that says
+  -- so: Main.hs ends the path of every component that has a main-is, so
+  -- accepting it would let one test suite's compiled module be read as
+  -- another's, which is the whole reason the file is checked at all.
+  it "refuses a bare file name, which would match every component's Main" $ do
+    sameSourceFile "Main.hs" (RelPath [relfile|thing-gen/testa/Main.hs|]) `shouldBe` False
+    sameSourceFile "Main.hs" (RelPath [relfile|thing-gen/testb/Main.hs|]) `shouldBe` False
+
+  -- Agreeing about nothing read as agreement, because every pair drawn from an
+  -- empty list agrees.
+  it "refuses a path with nothing in it" $
+    sameSourceFile "" (RelPath [relfile|thing/src/Thing.hs|]) `shouldBe` False

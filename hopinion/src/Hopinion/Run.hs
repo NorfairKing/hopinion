@@ -532,7 +532,7 @@ storeProblems expected = do
   -- By component, not by module name: every component with a @main-is@
   -- declares a module called Main, and covering one of them is not covering
   -- the others.
-  covered <- traverse (\p -> (,) p . map storedModuleModuleRef <$> modulesOf p) present
+  covered <- M.fromList <$> traverse (\p -> (,) p . S.fromList . map storedModuleModuleRef <$> modulesOf p) present
   declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
   pure
     ( concat
@@ -558,7 +558,7 @@ storeProblems expected = do
               )
           | (p, refs) <- declared,
             ref <- refs,
-            ref `notElem` concat [there | (q, there) <- covered, q == p]
+            not (S.member ref (M.findWithDefault S.empty p covered))
           ],
           [ T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleRefModule ref)), "failed to parse"])
           | (_, ref, _, ParseFailed _ _) <- outcomes

@@ -23,7 +23,9 @@ where
 
 import Control.Monad (filterM)
 import qualified Data.ByteString as BS
-import Data.List (intercalate, isPrefixOf, sort)
+import Data.List (intercalate, isPrefixOf, sort, sortOn)
+import Data.List.NonEmpty (NonEmpty (..))
+import qualified Data.List.NonEmpty as NE
 import Data.Maybe (catMaybes)
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -148,7 +150,42 @@ data PackageModel = PackageModel
 discoverPackages :: SourceRoot -> Path Abs Dir -> IO (Either Text [PackageModel])
 discoverPackages root from = do
   cabalFiles <- packageCabalFiles from
-  sequence <$> traverse (readPackageModel root) cabalFiles
+  models <- traverse (readPackageModel root) cabalFiles
+  pure (sequence models >>= assertNamesAreUnique)
+  where
+    -- A package name is what every fact is filed under and what a gen package
+    -- is paired by, so two cabal files claiming one name is a repository this
+    -- tool cannot reason about: it would file both packages' facts as one
+    -- package's. Said here, as a complaint about the repository, because the
+    -- alternative is either a fact quietly overwriting another or a constraint
+    -- violation from inside the store, and neither is something a person can
+    -- act on.
+    assertNamesAreUnique :: [PackageModel] -> Either Text [PackageModel]
+    assertNamesAreUnique models =
+      case [group | group@(_ :| (_ : _)) <- byName models] of
+        [] -> Right models
+        (clashing : _) -> Left (twoPackagesCalled clashing)
+
+    -- NonEmpty because a group of equals has at least the one it is a group of,
+    -- which is what lets the message name the package without a partial
+    -- function to get at it.
+    byName :: [PackageModel] -> [NonEmpty PackageModel]
+    byName models =
+      NE.groupBy
+        (\x y -> packageModelName x == packageModelName y)
+        (sortOn packageModelName models)
+
+    twoPackagesCalled :: NonEmpty PackageModel -> Text
+    twoPackagesCalled clashing@(first :| _) =
+      T.pack
+        ( unwords
+            ( [ "Two packages are called",
+                T.unpack (packageNameText (packageModelName first)),
+                "and one name is all the facts of either can be filed under:"
+              ]
+                ++ [T.unpack (relPathText (packageModelCabal m)) | m <- NE.toList clashing]
+            )
+        )
 
 -- | The cabal file of every package under a directory, in name order so that a
 -- run is reproducible. A directory with more than one is read through the first,

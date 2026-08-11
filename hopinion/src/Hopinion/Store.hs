@@ -48,6 +48,7 @@ module Hopinion.Store
 where
 
 import Conduit (runConduit, (.|))
+import Control.Exception (throwIO)
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.Logger (NoLoggingT, runNoLoggingT)
 import Control.Monad.Reader (runReaderT)
@@ -205,10 +206,30 @@ tableOf t = do
 -- | What a table's columns are called, asked of the database rather than known,
 -- so that a rule bringing a new table is merged without this learning that it
 -- exists.
+--
+-- A table with no columns is not a table, so it is a failure rather than an
+-- empty answer. Read the other way, a name this could not read would be a
+-- table quietly not merged, which is a rule's facts quietly missing, which for
+-- an obligation rule is a finding against code that is perfectly fine. Every
+-- other silent hole in this store has cost a false positive already.
 columnsOf :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) [Text]
 columnsOf t = do
   rows <- runConduit (rawQuery (T.concat ["PRAGMA table_info(", quoted t, ")"]) [] .| CL.consume)
-  pure [name | (_ : PersistText name : _) <- rows]
+  let named = [name | (_ : PersistText name : _) <- rows]
+  if length named == length rows && not (null named)
+    then pure named
+    else
+      liftIO
+        ( throwIO
+            ( userError
+                ( unwords
+                    [ "Could not read the columns of",
+                      T.unpack t,
+                      "in a store being merged, so its rows would have been dropped in silence."
+                    ]
+                )
+            )
+        )
 
 rowsOf :: Text -> [Text] -> SqlPersistT (NoLoggingT (ResourceT IO)) [[PersistValue]]
 rowsOf _ [] = pure []

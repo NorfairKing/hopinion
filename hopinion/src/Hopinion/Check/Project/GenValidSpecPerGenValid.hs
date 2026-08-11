@@ -172,8 +172,8 @@ perPackage compiled pairs pkg = do
     -- cabal file where a reader would look for the gen package that is not
     -- there.
     NoGenPackage -> do
-      made <- obligationsMadeIn pkg
-      if null made
+      anyMade <- packageMakesAnObligation pkg
+      if not anyMade
         then pure noResult
         else do
           cabal <- packageCabalOf pkg
@@ -187,19 +187,22 @@ perPackage compiled pairs pkg = do
           else mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
   pure (generatingAbstentions <> rest)
 
--- | The obligations this package's library makes, whether or not anything meets
--- them. Asked only where there is nowhere for a test to live, which is the one
--- case that reports the container rather than the obligations.
-obligationsMadeIn :: PackageName -> Query [ObligationMade]
-obligationsMadeIn pkg =
-  map entityVal
+-- | Whether this package's library makes any obligation at all.
+--
+-- Asked only where there is nowhere for a test to live, which is the case that
+-- reports the missing container once instead of every obligation under it. So
+-- the question is whether there are any, and an existence check says that,
+-- rather than fetching every row to look at the length of the list.
+packageMakesAnObligation :: PackageName -> Query Bool
+packageMakesAnObligation pkg =
+  not . null
     <$> select
       ( do
           made <- from (table @ObligationMade)
           where_ (made ^. ObligationMadePackage ==. val pkg)
           where_ (made ^. ObligationMadeKind ==. val ComponentLib)
-          orderBy [asc (made ^. ObligationMadeModuleRef), asc (made ^. ObligationMadeId)]
-          pure made
+          limit 1
+          pure (made ^. ObligationMadeId)
       )
 
 -- | The rule itself: an instance in this package's library with no call to the

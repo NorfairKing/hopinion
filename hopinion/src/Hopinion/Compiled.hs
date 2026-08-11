@@ -103,13 +103,24 @@ couldGenerateMentionOf name mk compiled = do
 -- relative to the package, and a module here is named relative to the
 -- repository. So they must agree as far back as the shorter one goes.
 --
+-- Two components at least, and that is the whole point of the function. A file
+-- name on its own is not an identity: @Main.hs@ ends the path of every
+-- component that has a @main-is@, so accepting it would let one test suite's
+-- compiled module be read as another's, which is what this exists to prevent.
+-- An empty path is not an identity either, and agreeing about nothing used to
+-- read as agreement, because every pair of an empty list agrees.
+--
 -- A build that hands the compiler an absolute path therefore matches nothing,
 -- since the directory it built in has no relation to the repository. That reads
 -- as "nothing known about this module", which is the safe direction and the
--- same answer as having no @.hie@ file at all.
+-- same answer as having no @.hie@ file at all. Under the builders this tool
+-- ships, cabal always compiles a package's own modules by a path relative to
+-- that package, so there are always at least two.
 sameSourceFile :: FilePath -> RelPath -> Bool
 sameSourceFile compiled rp =
-  and (zipWith (==) (backwards compiled) (backwards (T.unpack (relPathText rp))))
+  case (backwards compiled, backwards (T.unpack (relPathText rp))) of
+    (theirs@(_ : _ : _), ours@(_ : _ : _)) -> and (zipWith (==) theirs ours)
+    _ -> False
   where
     backwards = reverse . filter (/= ".") . splitDirectories
 
