@@ -531,6 +531,31 @@ directory in the repository for the combinator applied to that type; and all 7
 sampled type has no `genValidSpec` anywhere, and every sampled generator sits
 outside a gen package.
 
+### Re-measured over the whole population
+
+The sample above was drawn before the artifacts arrived, when the obligation
+rule was still abstaining about 114 modules. It has since been settled the only
+way a rate can be settled properly, which is by acting on everything the rule
+said rather than on a draw from it.
+
+All **122** `TestGenValidSpecPerGenValid` findings on nix-ci are now written
+`genValidSpec` calls in the package that declares the instance, across five gen
+packages, and those suites compile and pass. **0 false positives out of 122.**
+
+Three of the types did have a `genValidSpec` somewhere: `CompressionType`,
+`CurrencySymbol` and `CanonicalRepoUrl`, each in a different package's test
+suite. They are not false positives, they are the case the rule is for. A spec
+written next door covers the instance for exactly as long as that other package
+happens to mention the type, and on the day it stops the coverage goes with it
+and nothing says so. `CompressionType` is the sharpest of the three: the
+instance is declared in nix-ci-common-gen and the only thing exercising it lived
+in nix-ci-cache-gen. The other 119 had no `genValidSpec` anywhere in the
+repository.
+
+All **33** `CommentBareTodo` findings were read as well, which takes that rule's
+audit from a sample of 7 to the whole set: every one is a bare marker with
+nothing pointing at it. **0 false positives out of 33.**
+
 ## Timings
 
 Measured on the development machine, over the 22 packages of nix-ci.
@@ -547,6 +572,33 @@ without having measured. Changing one module re-parses one package and re-runs
 the project aggregation, and leaves the other 21 packages cached. The cold run is
 dominated by derivation setup rather than by parsing, which is the arithmetic
 that argued against a per-module derivation and still does.
+
+### What it costs a consuming repository
+
+The table above times hopinion reading source. It is not what nix-ci pays. The
+shipped path builds every package again to get the artifacts: `-O0`,
+`-fwrite-ide-info`, and test and benchmark code compiled. Those are different
+derivations from the release build's, so nothing is shared between them, and the
+question is what that second build adds to a repository that was already paying
+for the first.
+
+Measured by salting one source file and timing both checks from the same state,
+on the development machine, with every external dependency already in the store.
+
+| What changed | `checks.hopinion` | `checks.release` |
+|---|---|---|
+| Nothing | 0s | 0s |
+| A module in nix-ci-common, at the bottom of the graph | 152s | 194s |
+| A module in nix-ci-leader | 97s | 98s |
+
+So it roughly doubles the wall clock of a build that was happening anyway. Not a
+rounding error, and not the order-of-magnitude cost that would argue for running
+it on a schedule instead of on every check.
+
+Worth naming, because it is the opposite of what the flag list suggests: the
+artifact build is no slower than the release build beside it, and on the
+bottom-of-the-graph change it is faster. `-O0` is cheaper per module than `-O2`
+by more than the extra test and benchmark modules cost.
 
 ## Fact size
 
