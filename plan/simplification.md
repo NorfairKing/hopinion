@@ -1,91 +1,94 @@
-# What could go away
+# What went away
 
-A survey of what the tool carries that it does not need, made after the store
-rework. Nothing here is done: each item is a proposal with its cost, its risk,
-and what it would take back if it turns out to be wrong. As simple as it can be
-and no simpler, so an item that pays for itself stays and says why.
+A survey of what the tool carried and did not need, made after the store rework,
+and then acted on. Every item below is done. As simple as it can be and no
+simpler, so the second half of this document is the things that pay for
+themselves, with the reasons, so that a later reading does not have to
+rediscover why the obvious cut was left uncut.
 
-Every one of these is compiler-checked or covered by an existing test, so the
-risk column is mostly about judgement rather than about breakage.
+## A. Two fact fields nothing read
 
-## A. Two fact fields nothing reads
-
-`moduleContextDecls` and `moduleContextExtensions` are written by extraction and
+`moduleContextDecls` and `moduleContextExtensions` were written by extraction and
 read by nobody. The declarations are used inside extraction to build the comment
-context, as a local, and the field is set beside it out of habit.
+context, as a local, and the field was set beside it out of habit.
 
-The README already states the rule this breaks: *"Adding a field nothing reads
+The README already stated the rule this broke: *"Adding a field nothing reads
 would be dead code by the standards the tool enforces."* It lists the fields
-deferred for exactly that reason. These two slipped through the same net.
+deferred for exactly that reason. These two had slipped through the same net, and
+are now on the list with the rest.
 
-**Cost:** six lines. **Risk:** none, the compiler finds every reader.
-**Comes back with:** the declaration-order family needs the declarations, and a
-rule about extensions needs the extensions. Both are in rule-triage.md, and
-both should bring the field with them rather than find it waiting.
+Dropping the extension field left the parser's own `parsedModuleExtensions`
+unread, so that went too. Extension resolution stays, because it is what the
+parser is configured with rather than something anyone looks at. The
+declaration-order family and `HsFewExtensions` bring these back when they arrive.
 
 ## B. Two tables of the same four strings
 
-`componentKindText` and `parseComponentKind` are exported from `Hopinion.Facts`
-and used by nothing outside it, and the same is true of `packageRoleText` and
-`parsePackageRole`: their only callers are the `PersistField` instances beside
-them. Meanwhile `Hopinion.OptParse` writes its own `componentKindOf` mapping of
-`lib`, `app`, `test` and `bench` for the `--component` flag.
+`lib`, `app`, `test` and `bench` existed twice: once in `Hopinion.Facts`, which
+the store writes through, and once as `componentKindOf` in `Hopinion.OptParse`,
+which is what `--component` read and the copy a person actually types. The
+untested one was the one being typed.
 
-So the four strings a person can type exist twice, and the copy the person
-actually types is the one with no test over it.
+The flag reads through the store's table now, and its metavar is built from the
+same table, so the four spellings exist once.
 
-**Proposal:** unexport `componentKindText`, `packageRoleText` and
-`parsePackageRole`; keep `parseComponentKind` exported and have the flag use it.
-**Cost:** one table instead of two, three fewer exports. **Risk:** none.
+Departure from the proposal, which was to unexport the text functions: they stay
+exported, because each of the three enum-shaped columns is a serialisation and
+the standards ask for a roundtrip property over one. All three have one now, and
+each lookup table runs over every constructor instead of a list written by hand,
+so adding a component kind cannot leave one behind.
 
 ## C. Every pair, to answer one question
 
-The obligation rule asks `packagePairs` for every main-package and gen-package
-pair in the repository, then `testHome` scans that list for the package it is
-looking at, once per package. What it wants to know is one thing: where a test
-for this package would live.
+The obligation rule asked `packagePairs` for every main-package and gen-package
+pair in the repository, then scanned that list once per package for one answer:
+where a test for this package would live.
 
-`PackagePair` and `packagePairs` exist only to be scanned like this, and
-`GenPackage` is the answer type that would remain.
+`genPackageFor` answers it about one package, and `PackagePair` is gone. A store
+that never heard of a package now answers that it has nowhere for a test rather
+than guessing from the name.
 
-**Proposal:** `genPackageFor :: PackageName -> Query GenPackage`, which answers
-it in one query. **Cost:** a type, a query and a linear scan per package go,
-about twenty-five lines. **Risk:** low. The naming convention is the whole of
-the pairing, so there is nothing else in `packagePairs` to lose.
+## D. Run.hs was four concerns in one file
 
-## D. Run.hs is four concerns in one file
-
-618 lines, 36 top-level definitions, and four subjects: the commands, the three
-phases, the report files, and the byte-level splicing that `annotate` does.
-
-Two of those belong elsewhere and would go without argument:
-
-- **The splicing**, which is `annotateFile`, `splitOnNewline` and `spliceLines`, is
-  `Hopinion.Annotation`'s business. It is also the only code in the tool that
-  works on bytes rather than text, deliberately, so that a byte the decoder
-  replaced is not written back; that reason is worth keeping next to the
-  annotation code it serves. Moving it gives `Annotation` its first IO.
-- **The report files**, which are `writeReportTo`, `readReportFrom`, `factsFile`,
-  `reportDataFile`, `reportTextFile` and `sourcesForReport`, are
-  `Hopinion.Report`'s.
-
-What is left is commands and phases, which is what the module's haddock says it
+618 lines over four subjects: the commands, the three phases, the report files,
+and the byte-level splicing that `annotate` does. The last two have moved, and
+what is left is commands and phases, which is what the module's haddock says it
 is.
 
-**Cost:** pure code motion, about 150 lines moved. **Risk:** none, though it is
-the sort of change that makes a diff look larger than it is.
+- The splicing is `Hopinion.Annotation`'s, along with the reason it works on
+  bytes rather than text: a byte the decoder replaced must not be written back.
+  That gave `Annotation` its first IO, and the lenient read behind it went to
+  `Project`, which is the module that knows how to find a file at all.
+- The three names a package's output directory holds are `Hopinion.Report`'s,
+  together, because a directory with some of them is a directory the next command
+  cannot use.
 
 ## E. A two-constructor type for one question, asked once
 
-`NeedsCompiler`, `moduleLayerNeeds` and the case over them are fourteen lines
-saying whether any module rule takes the compiler's answer. The house style
+`NeedsCompiler` is a `Bool` named `moduleLayerNeedsCompiler`. The house style
 prefers a named two-constructor type over a `Bool` for a domain flag, and this
-is not a domain flag: it is a question about the contents of the registry, asked
-in one place and never stored.
+was not one: it is a question about what is in the registry, asked in one place
+and never stored.
 
-**Proposal:** a `Bool` named `moduleLayerNeedsCompiler`. **Cost:** ten lines.
-**Risk:** it argues with the style guide, so it is the one item here I would not
-do without you saying so.
+## Beyond the list
+
+Three things the survey did not name, found while doing it:
+
+- **Two columns nothing read.** A module's component kind in the envelope, whose
+  component is already in the module reference beside it, and the module an
+  obligation was met in, which nothing points at because findings point at the
+  made side. The format stamp went up one, which is what it is for.
+- **Persistent's filter lists.** Every question the store answered was assembled
+  in Haskell out of rows it had fetched. They are esqueleto queries now, and the
+  ones that were logic became logic in SQL: whether the store was written by
+  another version of the tool, a generator outside a gen package, and where to
+  report that a package has nowhere to put a test.
+- **Two queries that fetched to count.** Both are existence checks now, and the
+  two Template Haskell queries say which side of the join they are about instead
+  of taking a component kind that only ever had one value at the call site.
+
+The version stamp also got the test it never had. Both halves of it always agreed
+before, because one binary wrote and read them.
 
 ## What stays, and why
 
@@ -108,9 +111,10 @@ do without you saying so.
   command by hand too.
 - **`insertKey` for the envelope and `insert_` for facts.** Two ways to write,
   for the reason `Store.hs` gives: the envelope is an index whose second row is
-  a mistake, and a fact is a row.
-
-## Order
-
-A and B first, because they are subtractions with no judgement in them. Then C,
-which removes a type. Then D, which is motion. E only if you want it.
+  a mistake, and a fact is a row. The stamp is the one upsert, because the
+  project phase stamps its own store and then merges stores that each carry a
+  stamp of their own.
+- **`InstanceOrigin` on every instance fact.** Written, and read by no rule yet.
+  It stays because obligations.md turns on it: 177 instances in the corpus arrive
+  through `DerivingVia`, and an obligation engine that cannot tell how an
+  instance arrived cannot say what it is an instance of.
