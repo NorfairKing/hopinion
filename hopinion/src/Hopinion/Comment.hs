@@ -1,7 +1,15 @@
 {-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
--- | Blocking and attachment.
+-- | What a comment is, and what it is about.
+--
+-- The shapes live here rather than with the other facts because this module is
+-- what gives them meaning: a comment's style decides whether a suppression may
+-- sit in it, and its attachment is computed by the pass below and read by every
+-- comment rule.
+--
 --
 -- Twenty-one comment rules and the whole annotation mechanism stand on this
 -- one function, and it fails silently when wrong, so it is computed here in an
@@ -13,7 +21,10 @@
 -- The single most consequential decision: a blank line between a comment and
 -- the code below it means the comment is not attached to that code.
 module Hopinion.Comment
-  ( RawComment (..),
+  ( CommentStyle (..),
+    Attachment (..),
+    CommentFact (..),
+    RawComment (..),
     CommentContext (..),
     mkCommentContext,
     CommentBlock (..),
@@ -24,6 +35,8 @@ module Hopinion.Comment
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Map.Strict (Map)
@@ -33,8 +46,100 @@ import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
+import Data.Validity.Containers ()
+import Data.Validity.Text ()
 import GHC.Generics (Generic)
-import Hopinion.Facts
+import Hopinion.Facts.Decl
+import Hopinion.Facts.Name
+import Hopinion.Facts.Place
+
+data CommentStyle
+  = StyleLine
+  | StyleBlock
+  | StyleHaddockNext
+  | StyleHaddockPrev
+  | StyleHaddockNamed
+  | StylePragma
+  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec CommentStyle)
+
+instance Validity CommentStyle
+
+instance HasCodec CommentStyle where
+  codec =
+    named "CommentStyle" $
+      stringConstCodec
+        ( (StyleLine, "line")
+            :| [ (StyleBlock, "block"),
+                 (StyleHaddockNext, "haddock-next"),
+                 (StyleHaddockPrev, "haddock-prev"),
+                 (StyleHaddockNamed, "haddock-named"),
+                 (StylePragma, "pragma")
+               ]
+        )
+
+-- | 'Unattached' is a real outcome and not a failure: an unattached comment is
+-- ignored by every rule that needs a subject, and an unattached annotation is
+-- an error.
+--
+-- 'AttachedToStatement' carries the enclosing declaration as well as the
+-- statement's span, because the portable scope key is only as fine as a
+-- declaration and would otherwise not be recoverable for a comment inside one.
+data Attachment
+  = AttachedToDecl !DeclName
+  | AttachedToStatement !DeclName !Span
+  | AttachedToFile
+  | AttachedToExportList
+  | Unattached
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Attachment)
+
+instance Validity Attachment
+
+-- | A string for the three that are only themselves, an object for the two
+-- that carry what they are about. The two shapes cannot be confused, which is
+-- what makes the choice disjoint.
+instance HasCodec Attachment where
+  codec =
+    named "Attachment" $
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          ( stringConstCodec
+              ( (AttachedToFile, "file")
+                  :| [(AttachedToExportList, "export-list"), (Unattached, "unattached")]
+              )
+          )
+          ( object "AttachedTo" $
+              (,)
+                <$> requiredField "decl" "the declaration it is about" .= fst
+                <*> optionalField "statement" "the statement it is about, when it is one" .= snd
+          )
+    where
+      fromEither = either id (\(d, mSpan) -> maybe (AttachedToDecl d) (AttachedToStatement d) mSpan)
+      toEither = \case
+        AttachedToDecl d -> Right (d, Nothing)
+        AttachedToStatement d s -> Right (d, Just s)
+        other -> Left other
+
+data CommentFact = CommentFact
+  { commentFactSpan :: !Span,
+    commentFactStyle :: !CommentStyle,
+    commentFactText :: !Text,
+    commentFactAttachment :: !Attachment
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec CommentFact)
+
+instance Validity CommentFact
+
+instance HasCodec CommentFact where
+  codec =
+    object "CommentFact" $
+      CommentFact
+        <$> requiredField "span" "where the comment block is" .= commentFactSpan
+        <*> requiredField "style" "what sort of comment it is" .= commentFactStyle
+        <*> requiredField "text" "the block's text, comment markers stripped" .= commentFactText
+        <*> requiredField "attachment" "what it is about" .= commentFactAttachment
 
 data RawComment = RawComment
   { rawCommentSpan :: !Span,

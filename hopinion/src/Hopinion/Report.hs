@@ -1,5 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | The output contract.
@@ -16,7 +17,11 @@
 -- reports with nothing under them.
 module Hopinion.Report
   ( RunReport (..),
+    Complaint (..),
     Complaints (..),
+    complaintsOf,
+    complaintsFindings,
+    complaintsFailures,
     RunStats (..),
     emptyReport,
     complaintsReport,
@@ -46,6 +51,7 @@ import qualified Data.Aeson.Types as JSON
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LB
 import Data.Either (lefts, rights)
+import qualified Data.HashMap.Strict as HM
 import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
 import Data.Maybe (mapMaybe)
@@ -59,7 +65,7 @@ import Data.Validity
 import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
-import Hopinion.Annotation (OverBroad (..))
+import Hopinion.Annotation (OverBroad (..), suppressionFor)
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Rule
@@ -73,56 +79,76 @@ import System.Directory (createDirectoryIfMissing)
 import System.FilePath ((</>))
 import System.IO (Handle, hIsTerminalDevice)
 
+-- | One thing a run has to complain about.
+--
+-- Five kinds and one list, because every one of them fails the run and the only
+-- code that treats them differently is the rendering, which cases over them
+-- anyway. As five lists this was five appends in the Semigroup, five empties in
+-- the Monoid, five fields in the codec and five ways to add a kind and forget
+-- one of them.
+--
+-- A reader must still be able to tell "the code is wrong" from "the tool could
+-- not tell", which is what 'ComplaintFailure' is: it carries no position,
+-- because there is no code to point at.
+data Complaint
+  = ComplaintFinding !Finding
+  | ComplaintUnused !AnnotationFact
+  | ComplaintOverBroad !OverBroad
+  | ComplaintProblem !AnnotationProblem
+  | ComplaintFailure !Text
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Complaint)
+
+instance Validity Complaint
+
+instance HasCodec Complaint where
+  codec =
+    named "Complaint" $
+      object "Complaint" $
+        discriminatedUnionCodec "kind" enc dec
+    where
+      enc = \case
+        ComplaintFinding f -> ("finding", mapToEncoder f (requiredField' "finding"))
+        ComplaintUnused a -> ("unused", mapToEncoder a (requiredField' "unused"))
+        ComplaintOverBroad o -> ("over-broad", mapToEncoder o (requiredField' "over-broad"))
+        ComplaintProblem p -> ("problem", mapToEncoder p (requiredField' "problem"))
+        ComplaintFailure t -> ("failure", mapToEncoder t (requiredField' "failure"))
+      dec =
+        HM.fromList
+          [ ("finding", ("code a rule reported on", mapToDecoder ComplaintFinding (requiredField' "finding"))),
+            ("unused", ("a suppression that answers for nothing", mapToDecoder ComplaintUnused (requiredField' "unused"))),
+            ("over-broad", ("a suppression answering for more than one finding", mapToDecoder ComplaintOverBroad (requiredField' "over-broad"))),
+            ("problem", ("a comment that meant to be a suppression", mapToDecoder ComplaintProblem (requiredField' "problem"))),
+            ("failure", ("what stopped the tool from being able to tell", mapToDecoder ComplaintFailure (requiredField' "failure")))
+          ]
+
 -- | Everything a run has to complain about. A clean run is 'mempty', which is
 -- the whole of what 'isClean' has to ask.
 --
 -- Separate from 'RunStats' because the two answer different questions and a
 -- caller almost always wants one of them: a wrapper deciding whether to fail
 -- reads only this, and reading a count by mistake cannot happen.
-data Complaints = Complaints
-  { complaintsFindings :: ![Finding],
-    complaintsUnused :: ![AnnotationFact],
-    complaintsOverBroad :: ![OverBroad],
-    complaintsProblems :: ![AnnotationProblem],
-    -- | What stopped the tool from being able to tell, as opposed to what is
-    -- wrong with the code. Both fail a run, and a reader must be able to tell
-    -- them apart, which is what the rendering does.
-    complaintsFailures :: ![Text]
-  }
+newtype Complaints = Complaints {complaintList :: [Complaint]}
   deriving stock (Show, Eq, Generic)
+  deriving newtype (Semigroup, Monoid)
   deriving (FromJSON, ToJSON) via (Autodocodec Complaints)
 
 instance Validity Complaints
 
-instance Semigroup Complaints where
-  a <> b =
-    Complaints
-      { complaintsFindings = complaintsFindings a ++ complaintsFindings b,
-        complaintsUnused = complaintsUnused a ++ complaintsUnused b,
-        complaintsOverBroad = complaintsOverBroad a ++ complaintsOverBroad b,
-        complaintsProblems = complaintsProblems a ++ complaintsProblems b,
-        complaintsFailures = complaintsFailures a ++ complaintsFailures b
-      }
-
-instance Monoid Complaints where
-  mempty =
-    Complaints
-      { complaintsFindings = [],
-        complaintsUnused = [],
-        complaintsOverBroad = [],
-        complaintsProblems = [],
-        complaintsFailures = []
-      }
-
 instance HasCodec Complaints where
-  codec =
-    object "Complaints" $
-      Complaints
-        <$> optionalFieldWithOmittedDefault "findings" [] "code the rules reported on" .= complaintsFindings
-        <*> optionalFieldWithOmittedDefault "unused" [] "suppressions that answer for nothing" .= complaintsUnused
-        <*> optionalFieldWithOmittedDefault "over-broad" [] "suppressions answering for more than one finding" .= complaintsOverBroad
-        <*> optionalFieldWithOmittedDefault "problems" [] "comments that meant to be suppressions and are not" .= complaintsProblems
-        <*> optionalFieldWithOmittedDefault "failures" [] "what stopped the tool from being able to tell" .= complaintsFailures
+  codec = named "Complaints" (dimapCodec Complaints complaintList codec)
+
+-- | The findings alone, which is what adoption and the finding count want.
+complaintsFindings :: Complaints -> [Finding]
+complaintsFindings cs = [f | ComplaintFinding f <- complaintList cs]
+
+-- | The failures alone, which is what a caller asking "could the tool tell at
+-- all" wants, and what a test asserting the answer to that asks.
+complaintsFailures :: Complaints -> [Text]
+complaintsFailures cs = [t | ComplaintFailure t <- complaintList cs]
+
+complaintsOf :: [Complaint] -> Complaints
+complaintsOf = Complaints
 
 -- | What the run counted, which is as true of a clean run as of a dirty one.
 data RunStats = RunStats
@@ -221,8 +247,12 @@ isClean :: RunReport -> Bool
 isClean report = runReportComplaints report == mempty
 
 -- | A report that is nothing but the tool saying it could not do its job.
-failedReport :: Text -> RunReport
-failedReport t = complaintsReport mempty {complaintsFailures = [t]}
+-- | A report whose only content is that the tool could not tell, for as many
+-- reasons as it has. Plural because a caller that can name several is a caller
+-- whose reader should see several: each one is a fix, and hearing them one run
+-- at a time is one build apiece.
+failedReport :: [Text] -> RunReport
+failedReport ts = complaintsReport (complaintsOf (map ComplaintFailure ts))
 
 -- | Reports cross a process boundary the same way facts do, and for the same
 -- reason: the layer that produces one is not the layer that decides what it
@@ -250,18 +280,17 @@ emptySourceMap = SourceMap M.empty
 -- | The files a caller has to read for 'renderReport' to have anything to show.
 reportFiles :: RunReport -> [RelPath]
 reportFiles report =
-  let complaints = runReportComplaints report
-   in nub
-        ( map
-            spanFile
-            ( concat
-                [ map findingSpan (complaintsFindings complaints),
-                  map annotationFactSpan (complaintsUnused complaints),
-                  map (annotationFactSpan . overBroadAnnotation) (complaintsOverBroad complaints),
-                  map annotationProblemSpan (complaintsProblems complaints)
-                ]
-            )
-        )
+  nub (mapMaybe (fmap spanFile . complaintSpan) (complaintList (runReportComplaints report)))
+
+-- | Where a complaint is, when it is anywhere. A failure is the one that is
+-- not: there is no code to point at.
+complaintSpan :: Complaint -> Maybe Span
+complaintSpan = \case
+  ComplaintFinding f -> Just (findingSpan f)
+  ComplaintUnused a -> Just (annotationFactSpan a)
+  ComplaintOverBroad o -> Just (annotationFactSpan (overBroadAnnotation o))
+  ComplaintProblem p -> Just (annotationProblemSpan p)
+  ComplaintFailure _ -> Nothing
 
 -- | Deterministic and free of escape sequences, which is both what a test can
 -- assert on and what belongs in a build log.
@@ -306,15 +335,26 @@ diagnosticFor sm@(SourceMap sources) report =
 -- tool could not do, then what is wrong with the code, then what is wrong with
 -- the suppressions written about it.
 reportsIn :: SourceMap -> RunReport -> [D.Report String]
-reportsIn sources report =
-  let complaints = runReportComplaints report
-   in concat
-        [ map failureReport (complaintsFailures complaints),
-          map (problemReport sources) (complaintsProblems complaints),
-          map (findingReport sources) (sortOn findingSpan (complaintsFindings complaints)),
-          map (unusedReport sources) (complaintsUnused complaints),
-          map (overBroadReport sources) (complaintsOverBroad complaints)
-        ]
+reportsIn sources report = map (complaintReport sources) (sortOn ordering (complaintList (runReportComplaints report)))
+  where
+    -- What the tool could not do, then what is wrong with the code, then what
+    -- is wrong with the suppressions written about it. Findings among
+    -- themselves are in source order, which is how a reader walks a file.
+    ordering :: Complaint -> (Int, Maybe Span)
+    ordering c = case c of
+      ComplaintFailure _ -> (0, Nothing)
+      ComplaintProblem _ -> (1, complaintSpan c)
+      ComplaintFinding _ -> (2, complaintSpan c)
+      ComplaintUnused _ -> (3, complaintSpan c)
+      ComplaintOverBroad _ -> (4, complaintSpan c)
+
+complaintReport :: SourceMap -> Complaint -> D.Report String
+complaintReport sources = \case
+  ComplaintFailure t -> failureReport t
+  ComplaintProblem p -> problemReport sources p
+  ComplaintFinding f -> findingReport sources f
+  ComplaintUnused a -> unusedReport sources a
+  ComplaintOverBroad o -> overBroadReport sources o
 
 -- | A caller must be able to tell "the code is bad" from "the tool could not
 -- tell", so a failure carries no position: there is no code to point at.
@@ -344,8 +384,10 @@ findingReport sources f =
         [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
           D.Hint
             ( unwords
-                [ "To suppress, put this against the code it concerns and say why:",
-                  concat ["-- [allow:", rid, "] <reason>"]
+                [ if isWholeFileSpan (findingSpan f)
+                    then "To suppress, put this anywhere in the file and say why:"
+                    else "To suppress, put this against the code it concerns and say why:",
+                  T.unpack (suppressionFor f "<reason>")
                 ]
             )
         ]
@@ -496,7 +538,7 @@ sourcesForReport roots report = do
   found <- traverse readOne (reportFiles report)
   pure
     ( SourceMap (M.fromList (rights found)),
-      mempty {complaintsFailures = lefts found}
+      complaintsOf (map ComplaintFailure (lefts found))
     )
   where
     readOne rp = do

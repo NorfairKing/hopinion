@@ -1,6 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | What a rule is, and what running one produces.
@@ -13,7 +12,6 @@ module Hopinion.Rule
     CheckResult (..),
     ModuleCheck (..),
     moduleCheckFindings,
-    moduleCheckNeedsCompiler,
     PackageCheck (..),
     ProjectCheck (..),
     Carry,
@@ -35,6 +33,7 @@ import Data.Text (Text)
 import Data.Validity
 import Database.Persist.Sql (Migration)
 import GHC.Generics (Generic)
+import Hopinion.Comment
 import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule.Id
@@ -112,28 +111,15 @@ data RuleImpl
 -- carries nothing, because everything it reads has become a finding by the
 -- time the module phase returns.
 --
--- Which of the two it is says whether it needs what the compiler wrote down as
--- well as what the parser did, and saying it in the type is what lets the
--- module phase read a @.hie@ file only when some rule can actually look at one.
--- A rule cannot be wrong about this in silence: taking the argument is the only
--- way to have it.
---
--- Both stay pure. What is deferred is the reading, which the phase does before
--- it calls either.
-data ModuleCheck
-  = FromSource !(ModuleContext -> CheckResult)
-  | FromSourceAndCompiler !(Maybe CompiledModule -> ModuleContext -> CheckResult)
+-- Pure, and over the source alone. A module rule that wants what the compiler
+-- wrote down would take it as a second argument, and the module phase would
+-- read a file for it; that existed before any rule needed it, so it went, and
+-- it comes back with the first rule that does. What a package or project rule
+-- asks the compiler is unaffected, since those already run in IO.
+newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
 
--- | Whether a module rule needs a @.hie@ file read for the module it is about.
-moduleCheckNeedsCompiler :: ModuleCheck -> Bool
-moduleCheckNeedsCompiler = \case
-  FromSource _ -> False
-  FromSourceAndCompiler _ -> True
-
-moduleCheckFindings :: ModuleCheck -> Maybe CompiledModule -> ModuleContext -> CheckResult
-moduleCheckFindings mc compiled ctx = case mc of
-  FromSource f -> f ctx
-  FromSourceAndCompiler f -> f compiled ctx
+moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
+moduleCheckFindings (FromSource f) = f
 
 data PackageCheck = PackageCheck
   { packageCheckMigration :: Migration,

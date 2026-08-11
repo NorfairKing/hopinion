@@ -53,14 +53,18 @@ import GHC.Types.Name.Occurrence (occNameString)
 import GHC.Unit.Module (moduleName, moduleNameString)
 import GHC.Unit.Module.ModIface (mi_insts)
 
--- | One module as the compiler saw it.
+-- | What one module's @.hie@ file is worth to a rule.
 --
--- Names and not declarations, because a @.hie@ file keeps no shape for
--- generated code: a splice's whole expansion arrives as one leaf node carrying
--- the union of every annotation and every name it produced, so which class went
--- with which type is not recoverable from it. What a name set does answer, and
--- answer soundly, is the negative: a name occurring nowhere in the compiled
--- module was generated nowhere in it either.
+-- Which is what its generated code named, and nothing else. A @.hie@ file keeps
+-- no shape for generated code: a splice's whole expansion arrives as one leaf
+-- node carrying the union of every name it produced, so which class went with
+-- which type is not recoverable from it, and what a module declares is read
+-- from its interface instead.
+--
+-- The names of a module's ordinary code are not carried, because nothing asks:
+-- what the parser read is what the rules read it from. Building the union of
+-- them cost a second walk of the whole tree and a set per module, for an
+-- answer the interface gives exactly.
 --
 -- This is the seam where more of the file arrives. A @.hie@ file also holds the
 -- type of every node and the span of every occurrence, which is what the rules
@@ -74,9 +78,7 @@ data CompiledModule = CompiledModule
     -- Every component with a @main-is@ has one called @Main@, and two of them
     -- are told apart by the file they came from and by nothing else.
     compiledModuleFile :: !FilePath,
-    compiledModuleNames :: !(Set Text),
-    -- | One set per splice expansion: see 'generatedOf'. What this answers that
-    -- the flat set cannot is whether two names arrived together.
+    -- | One set per splice expansion: see 'generatedOf'.
     compiledModuleGenerated :: ![Set Text]
   }
   deriving (Show, Eq, Generic)
@@ -98,21 +100,16 @@ readCompiledModule path = do
           CompiledModule
             { compiledModuleName = T.pack (moduleNameString (moduleName (hie_module file))),
               compiledModuleFile = hie_hs_file file,
-              compiledModuleNames = S.unions (map namesOf asts),
               compiledModuleGenerated = concatMap generatedOf asts
             }
     -- Forced here so that a file this compiler cannot read fails inside the
     -- catch rather than later, where the answer would be an exception in the
     -- middle of a run instead of a rule knowing nothing.
-    _ <- evaluate (S.size (compiledModuleNames compiled))
     _ <- evaluate (length (compiledModuleGenerated compiled))
     pure compiled
   pure $ case result of
     Left (e :: SomeException) -> Left (T.pack (displayException e))
     Right compiled -> Right compiled
-
-namesOf :: HieAST a -> Set Text
-namesOf ast = S.union (namesAt ast) (S.unions (map namesOf (nodeChildren ast)))
 
 namesAt :: HieAST a -> Set Text
 namesAt ast =
@@ -122,22 +119,27 @@ namesAt ast =
       Right n <- M.keys (nodeIdentifiers info)
     ]
 
--- | The name sets of the nodes that look like a splice's expansion.
+-- | The name sets of the nodes that name more than one thing at once.
 --
--- A splice arrives as one childless node carrying the union of every name it
--- produced, where ordinary code keeps its tree and its leaves name one thing or
--- nothing. So a childless node naming two things is what generated code looks
--- like from here, and it is the only place two names can be known to have
--- arrived together.
+-- Generated code arrives as one node carrying the union of every name it
+-- produced, where ordinary code spreads its names across a leaf each. So a node
+-- naming two things is what an expansion looks like from here, and it is the
+-- only place two names can be known to have arrived together.
+--
+-- Not only childless nodes, which is what this asked for first and which was
+-- measured wrong: a declaration splice does collapse to a leaf, and an
+-- expression splice keeps children. Asking for leaves therefore found every
+-- generated instance and no generated call at all, which is the half the met
+-- side needs. Ordinary code produces no such node in the fixture that measures
+-- this.
 --
 -- That togetherness is the whole point. Whether a test suite generated
 -- @genValidSpec \@T@ cannot be answered by a module-wide name set, which says
 -- only that both names occur somewhere; it can be answered by asking whether
 -- any one expansion names both.
 generatedOf :: HieAST a -> [Set Text]
-generatedOf ast = case nodeChildren ast of
-  [] -> [names | let names = namesAt ast, S.size names > 1]
-  kids -> concatMap generatedOf kids
+generatedOf ast =
+  [names | let { names = namesAt ast }, S.size names > 1] ++ concatMap generatedOf (nodeChildren ast)
 
 -- | One instance a module declares, however it came to declare it.
 --
@@ -184,8 +186,15 @@ readDeclaredInstances path = do
 
 -- | An instance whose head is not a type constructor is not one an obligation
 -- can be about, since there is no type to write @genValidSpec \@T@ at.
+--
+-- The last of the head types rather than the first, because the first can be a
+-- kind: an interface records the invisible arguments too, and a class whose
+-- parameter is poly-kinded has its kind in front. Measured, not read from the
+-- manual:  Gennable Widget@ arrives as @[TYPE, Widget]@ and
+--  Show Written@ as @[Written]@. The obligation rules are all about
+-- single-parameter classes, where the last is the one that was written.
 declaredInstanceOf :: IfaceClsInst -> Maybe DeclaredInstance
-declaredInstanceOf inst = case ifInstTys inst of
+declaredInstanceOf inst = case reverse (ifInstTys inst) of
   (Just tycon : _) ->
     Just
       DeclaredInstance

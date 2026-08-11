@@ -15,6 +15,7 @@ module Hopinion.Facts.Place
     spanText,
     parseSpan,
     wholeFileSpan,
+    isWholeFileSpan,
     ModuleRef (..),
     moduleRefText,
     parseModuleRef,
@@ -150,6 +151,17 @@ wholeFileSpan :: RelPath -> Span
 wholeFileSpan rp =
   let start = Position {positionLine = 1, positionCol = 1}
    in Span {spanFile = rp, spanStart = start, spanEnd = start}
+
+-- | Whether this span is a whole file rather than something in one.
+--
+-- Nothing in a file starts and ends in the same place, so the empty span is the
+-- encoding, and this is the name for it. Two things read it and would otherwise
+-- each carry their own idea of what it means: the renderer, which has to widen
+-- such a span to a line before it can underline anything, and the suppression,
+-- which has to be file-scoped because a site-scoped comment at the top of a
+-- file attaches to nothing and is rejected.
+isWholeFileSpan :: Span -> Bool
+isWholeFileSpan sp = spanStart sp == spanEnd sp
 
 -- | Which module, in which component.
 --

@@ -11,9 +11,9 @@ import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)
-import Hopinion.Comment (RawComment)
+import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
-import Hopinion.Report (Complaints, RunReport, RunStats)
+import Hopinion.Report (Complaint, Complaints, RunReport, RunStats)
 import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
 
@@ -99,6 +99,8 @@ instance GenValid GenPackage
 instance GenValid Finding
 
 instance GenValid OverBroad
+
+instance GenValid Complaint
 
 instance GenValid Complaints
 

@@ -9,6 +9,7 @@ module Hopinion (hopinion) where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
@@ -65,7 +66,7 @@ hopinion = do
           settings
           [SourceRoot {sourceRootDir = root, sourceRootPrefix = Nothing}]
           Nothing
-          (runModuleLayer Nothing facts)
+          (runModuleLayer facts)
       exitWith (verdict report)
     DispatchJudge dirs -> do
       results <- traverse readReportFrom dirs

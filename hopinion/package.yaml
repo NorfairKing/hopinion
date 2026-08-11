@@ -49,6 +49,7 @@ library:
   - opt-env-conf
   - prettyprinter
   - text
+  - unordered-containers
   - validity
   - validity-aeson
   - validity-containers

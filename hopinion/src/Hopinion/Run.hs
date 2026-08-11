@@ -81,8 +81,8 @@ runPackageCommand :: HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe FileP
 runPackageCommand hieDirs root dir mOut = do
   eModels <- discoverPackages root dir
   case eModels of
-    Left err -> pure (failedReport err)
-    Right [] -> pure (failedReport (T.pack (unwords ["No cabal file under", toFilePath dir])))
+    Left err -> pure (failedReport [err])
+    Right [] -> pure (failedReport [T.pack (unwords ["No cabal file under", toFilePath dir])])
     Right (pm : _) -> do
       traverse_ (createDirectoryIfMissing True) mOut
       withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
@@ -98,7 +98,7 @@ runProjectCommand :: HieDirectories -> [FilePath] -> [Text] -> Maybe FilePath ->
 runProjectCommand hieDirs packageDirs expectedNames mOut = do
   earlier <- traverse readReportFrom packageDirs
   case sequence earlier of
-    Left err -> pure (failedReport err)
+    Left err -> pure (failedReport [err])
     Right reports -> do
       traverse_ (createDirectoryIfMissing True) mOut
       withStore storeMigrations (maybe ":memory:" (</> factsFile) mOut) $ do
@@ -124,14 +124,14 @@ runProjectCommand hieDirs packageDirs expectedNames mOut = do
 
 projectReportFor :: [PackageName] -> CompiledModules -> Query RunReport
 projectReportFor expected compiled = case NE.nonEmpty (nub (sort expected)) of
-  Nothing -> pure (failedReport "The project layer was given no packages to expect.")
+  Nothing -> pure (failedReport ["The project layer was given no packages to expect."])
   Just neExpected -> runProjectPhase neExpected compiled
 
 -- | One module, for an editor or for debugging the parser. The context comes
 -- from flags rather than from a cabal file, so this command never needs to
 -- discover anything.
 runModuleCommand :: Path Rel File -> [Text] -> ComponentKind -> IO RunReport
-runModuleCommand file extensions component = runModuleLayer Nothing <$> factsForFile file extensions component
+runModuleCommand file extensions component = runModuleLayer <$> factsForFile file extensions component
 
 -- | One file's facts, with the file itself standing in for the module name.
 -- Used by the module command and by the tests, so that neither reaches around
@@ -209,7 +209,7 @@ withPackages :: SourceRoot -> ([PackageModel] -> IO RunReport) -> IO RunReport
 withPackages root act = do
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
-    Left err -> pure (failedReport err)
+    Left err -> pure (failedReport [err])
     Right models -> act models
 
 -- | One package, read once: the module phase over every module in it, writing
@@ -247,10 +247,8 @@ writePackage hieDirs root pm = do
       m <- componentModelDeclaredModules c
     ]
   mapM_ writeContext contexts
-  moduleReports <-
-    liftIO (traverse (\ctx -> flip runModuleLayer ctx <$> compiledForModuleLayer compiled ctx) contexts)
   pure
-    ( mconcat moduleReports <> complaintsReport mempty {complaintsProblems = stray},
+    ( mconcat (map runModuleLayer contexts) <> complaintsReport (complaintsOf (map ComplaintProblem stray)),
       compiled
     )
   where
@@ -327,11 +325,13 @@ layerReport level result inScope =
       sup = applySuppression annotations (checkResultFindings result)
    in RunReport
         { runReportComplaints =
-            mempty
-              { complaintsFindings = suppressionRemaining sup,
-                complaintsUnused = suppressionUnused sup,
-                complaintsOverBroad = suppressionOverBroad sup
-              },
+            complaintsOf
+              ( concat
+                  [ map ComplaintFinding (suppressionRemaining sup),
+                    map ComplaintUnused (suppressionUnused sup),
+                    map ComplaintOverBroad (suppressionOverBroad sup)
+                  ]
+              ),
           runReportStats =
             RunStats
               { runStatsUnread = [],
@@ -360,20 +360,21 @@ layerReport level result inScope =
 -- preprocessor's input holds no Haskell, so the Haskell rules have nothing to
 -- say about it and say nothing; 'runStatsUnread' is what keeps that from
 -- reading as compliance.
-runModuleLayer :: Maybe CompiledModule -> ModuleContext -> RunReport
-runModuleLayer compiled mf =
+runModuleLayer :: ModuleContext -> RunReport
+runModuleLayer mf =
   let report = layerReport LevelModule (resultFor (moduleContextOutcome mf)) (moduleContextAnnotations mf)
    in report
         { runReportComplaints =
-            (runReportComplaints report)
-              { complaintsProblems = moduleContextAnnotationProblems mf,
-                complaintsFailures = failures (moduleContextOutcome mf)
-              },
+            runReportComplaints report
+              <> complaintsOf
+                ( map ComplaintProblem (moduleContextAnnotationProblems mf)
+                    ++ map ComplaintFailure (failures (moduleContextOutcome mf))
+                ),
           runReportStats = (runReportStats report) {runStatsUnread = unread (moduleContextOutcome mf)}
         }
   where
     resultFor = \case
-      ParsedOk -> foldMap (\c -> c compiled mf) moduleChecks
+      ParsedOk -> foldMap (\c -> c mf) moduleChecks
       ParseFailed _ _ -> noResult
       NotHaskellSource -> noResult
 
@@ -411,16 +412,24 @@ runPackagePhase pkg compiled = do
 -- package wrote for it, and over what a build said about all of them.
 runProjectPhase :: NonEmpty PackageName -> CompiledModules -> Query RunReport
 runProjectPhase expected compiled = do
-  problems <- storeProblems expected compiled
-  case problems of
-    (err : _) -> pure (failedReport err)
-    [] -> do
+  -- Asked once and used twice: which modules a build did not account for is
+  -- both the failure below and, subtracted from what was read, the count of
+  -- what it did account for.
+  uncovered <- liftIO (uncoveredModules compiled)
+  problems <- storeProblems expected uncovered
+  -- Every problem, not the first. They are all reasons this run could not
+  -- conclude anything, and a build that missed a dozen modules names a dozen
+  -- rather than one per attempt, which at a rebuild apiece is the difference
+  -- between one fix and twelve.
+  if not (null problems)
+    then pure (failedReport problems)
+    else do
       results <- traverse perRule (rulesAtLevel LevelProject)
       report <- layerReport LevelProject (mconcat results) <$> storedAnnotations
       -- Counted here because this is the layer that sees every module, and
       -- counted at all because a run with no build behind it produces the same
       -- findings as a clean one and has asked the compiler nothing.
-      answered <- liftIO (answeredForCount compiled)
+      answered <- liftIO (answeredCount compiled uncovered)
       pure report {runReportStats = (runReportStats report) {runStatsCompiled = answered}}
   where
     perRule r = case ruleImpl r of
@@ -432,13 +441,12 @@ runProjectPhase expected compiled = do
 -- otherwise turn into a silently satisfied obligation: a package whose facts
 -- never arrived, a module the cabal file declares and nothing could read, or a
 -- module a build was supposed to have compiled and did not.
-storeProblems :: NonEmpty PackageName -> CompiledModules -> Query [Text]
-storeProblems expected compiled = do
+storeProblems :: NonEmpty PackageName -> [RelPath] -> Query [Text]
+storeProblems expected uncovered = do
   present <- packageNames
   otherVersion <- writtenByAnotherVersion
   modules <- storedModules
   declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
-  uncovered <- liftIO (uncoveredModules compiled)
   -- By component, not by module name: every component with a @main-is@
   -- declares a module called Main, and covering one of them is not covering
   -- the others.
@@ -489,27 +497,8 @@ storeProblems expected compiled = do
         ]
     )
 
-moduleChecks :: [Maybe CompiledModule -> ModuleContext -> CheckResult]
+moduleChecks :: [ModuleContext -> CheckResult]
 moduleChecks = [moduleCheckFindings c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
-
--- | Whether the module phase needs a @.hie@ file read for the module it is
--- about, which is whether any module rule is one that can look at one.
---
--- Asked of the registry rather than declared anywhere, so a rule that starts
--- taking the compiler's answer is a rule this notices, and one that stops is a
--- read that stops happening.
-moduleLayerNeedsCompiler :: Bool
-moduleLayerNeedsCompiler =
-  any moduleCheckNeedsCompiler [c | r <- rulesAtLevel LevelModule, ModuleRule c <- [ruleImpl r]]
-
--- | What to hand the module phase for one module: the compiler's answer when
--- some rule there can use it, and nothing when none can, which is when reading
--- it would be work nobody asked for.
-compiledForModuleLayer :: CompiledModules -> ModuleContext -> IO (Maybe CompiledModule)
-compiledForModuleLayer compiled ctx =
-  if moduleLayerNeedsCompiler
-    then compiledModuleOf (moduleContextPath ctx) compiled
-    else pure Nothing
 
 -- | Each level judges exactly the annotations naming its own rules, which is
 -- what keeps unused-annotation detection sound without a global pass.

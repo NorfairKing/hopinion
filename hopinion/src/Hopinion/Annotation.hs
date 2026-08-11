@@ -17,7 +17,7 @@ module Hopinion.Annotation
     applySuppression,
     linesByNumber,
     insertionLineFor,
-    annotationTextFor,
+    suppressionFor,
     annotationPlan,
     insertAt,
     annotateFile,
@@ -37,6 +37,7 @@ import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
 import Data.Validity
 import GHC.Generics (Generic)
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot, sourceFileIn)
 import Hopinion.Rule
@@ -240,14 +241,24 @@ insertionLineFor lineMap sp = go (positionLine (spanStart sp))
       let s = T.strip line
        in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
 
-annotationTextFor :: Int -> RuleId -> Text
-annotationTextFor indent ruleId' =
+-- | The suppression that answers for this finding, which is the same text
+-- whether it is being written into the file or offered to a reader.
+--
+-- Two forms, and the finding decides which: a finding about a whole file needs
+-- the file-scoped one, because a site-scoped comment at the top of a file
+-- attaches to nothing and the next run reports it as a broken suppression. That
+-- case arrives with generated code, whose findings are at no line.
+--
+-- The reason is left to the caller to finish, except when annotating, where the
+-- adoption reason is the truthful one.
+suppressionFor :: Finding -> Text -> Text
+suppressionFor f reason =
   T.concat
-    [ T.replicate indent " ",
-      "-- [allow:",
-      ruleIdText ruleId',
+    [ "-- [allow:",
+      if isWholeFileSpan (findingSpan f) then "file:" else "",
+      ruleIdText (findingRule f),
       "] ",
-      adoptionReasonText
+      reason
     ]
 
 -- | Which lines to insert, and where, so that running the tool again is clean
@@ -257,19 +268,24 @@ annotationTextFor indent ruleId' =
 -- file's bytes rather than to this decoded text. Deciding where to insert
 -- needs the text; splicing must not touch a byte it did not put there.
 annotationPlan :: [Finding] -> [Text] -> M.Map Int [Text]
-annotationPlan findings ls = M.mapWithKey linesFor byRule
+annotationPlan findings ls = M.mapWithKey indented byLine
   where
-    byRule :: M.Map Int [RuleId]
-    byRule =
+    -- By the text rather than by the rule, because two findings of one rule at
+    -- one line can want different text: one about the file and one about the
+    -- code in it.
+    byLine :: M.Map Int [Text]
+    byLine =
       M.fromListWith
         (\a b -> filter (`notElem` b) a ++ b)
-        [(insertionLineFor lineMap (findingSpan f), [findingRule f]) | f <- findings]
+        [ (insertionLineFor lineMap (findingSpan f), [suppressionFor f adoptionReasonText])
+        | f <- findings
+        ]
 
     lineMap = linesByNumber ls
 
-    linesFor line rules =
+    indented line texts =
       let indent = maybe 0 (T.length . T.takeWhile (== ' ')) (M.lookup line lineMap)
-       in map (annotationTextFor indent) rules
+       in map (T.append (T.replicate indent " ")) texts
 
 -- | Splice new elements in above the given one-based positions, working from
 -- the bottom so that earlier insertions do not move later ones.

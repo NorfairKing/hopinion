@@ -8,6 +8,7 @@ import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Annotation
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
@@ -79,6 +80,19 @@ spec = do
               annotationFactReason = ReasonAdoption,
               annotationFactSpan = spanAt 1
             }
+
+  -- What the report offers a reader and what annotate writes into the file are
+  -- the same text, from here, because a hint that suggests something the parser
+  -- then rejects is worse than no hint. The rejection is real: a site-scoped
+  -- comment at the top of a file is attached to the file, and 'parseAnnotation'
+  -- refuses that above.
+  describe "suppressionFor" $ do
+    it "is site-scoped for a finding about code" $
+      suppressionFor todoFinding {findingSpan = spanAt 7} "because"
+        `shouldBe` "-- [allow:CommentBareTodo] because"
+    it "is file-scoped for a finding about a whole file" $
+      suppressionFor todoFinding {findingSpan = wholeFileSpan exampleFile} "because"
+        `shouldBe` "-- [allow:file:CommentBareTodo] because"
 
   describe "applySuppression" $ do
     it "leaves an unannotated finding alone" $
@@ -212,10 +226,16 @@ todoFinding =
 exampleModule :: ModuleRef
 exampleModule = ModuleRef {moduleRefComponent = ComponentName "lib", moduleRefModule = ModuleKey "Thing"}
 
+-- | A span of a whole line, which is the shape a real one has: GHC gives an
+-- extent, and a span that starts and ends in one place is the encoding of a
+-- whole file rather than of anything in one. See 'isWholeFileSpan'.
 spanAt :: Int -> Span
 spanAt line =
-  let p = Position {positionLine = line, positionCol = 1}
-   in Span {spanFile = exampleFile, spanStart = p, spanEnd = p}
+  Span
+    { spanFile = exampleFile,
+      spanStart = Position {positionLine = line, positionCol = 1},
+      spanEnd = Position {positionLine = line, positionCol = 40}
+    }
 
 -- | A path spelled out here rather than parsed, so that a spec asserting on a
 -- span is not also asserting that the parser works.

@@ -35,6 +35,9 @@ spec = do
   describe "OverBroad" $ do
     genValidSpec @OverBroad
     jsonSpec @OverBroad
+  describe "Complaint" $ do
+    genValidSpec @Complaint
+    jsonSpec @Complaint
   describe "Complaints" $ do
     genValidSpec @Complaints
     jsonSpec @Complaints
@@ -70,7 +73,7 @@ spec = do
     pureGoldenTextFile (resourceDir </> "failure.golden") $
       renderReport
         emptySourceMap
-        (failedReport "No facts for expected package lonely.")
+        (failedReport ["No facts for expected package lonely."])
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

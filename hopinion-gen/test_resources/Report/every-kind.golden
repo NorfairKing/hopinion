@@ -1,16 +1,16 @@
-[error BROKEN_SUPPRESSION]: Unknown rule id: NoSuchRule
-     ╭──▶ thing/src/Thing.hs@16:1-16:56
-     │
-  16 │ -- [allow:NoSuchRule] Names a rule that does not exist.
-     • ┬──────────────────────────────────────────────────────
-     • ╰╸ this suppression
-─────╯
-
 [error BROKEN_SUPPRESSION]: This file is in no cabal component, so no suppression in it is ever judged. Add the module to its component, or delete the file.
      ╭──▶ thing/src/Stray.hs@1:1-1:19
      │
    1 │ module Stray where
      • ┬─────────────────
+     • ╰╸ this suppression
+─────╯
+
+[error BROKEN_SUPPRESSION]: Unknown rule id: NoSuchRule
+     ╭──▶ thing/src/Thing.hs@16:1-16:56
+     │
+  16 │ -- [allow:NoSuchRule] Names a rule that does not exist.
+     • ┬──────────────────────────────────────────────────────
      • ╰╸ this suppression
 ─────╯
 

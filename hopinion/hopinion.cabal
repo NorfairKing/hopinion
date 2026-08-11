@@ -20,6 +20,7 @@ library
       Hopinion.Deferred
       Hopinion.Extract
       Hopinion.Facts
+      Hopinion.Facts.Decl
       Hopinion.Facts.Name
       Hopinion.Facts.Place
       Hopinion.OptParse
@@ -74,6 +75,7 @@ library
     , prettyprinter
     , resourcet
     , text
+    , unordered-containers
     , validity
     , validity-aeson
     , validity-containers

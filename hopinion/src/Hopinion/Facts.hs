@@ -9,21 +9,30 @@
 -- layer, so they carry codecs and a version stamp. Both producer and consumer
 -- are the same binary within one evaluation, so the version fields exist to
 -- turn a mismatch into a loud failure rather than to read old facts.
+--
+-- **A type belongs to whatever gives it meaning, and lives here only when
+-- nothing does.** A rule's own facts are in that rule's module, in the table it
+-- brought. What a comment is and what it is about are in 'Hopinion.Comment',
+-- which is the pass that decides attachment. Names, places and declarations are
+-- leaves, re-exported here so that a module needing one need not import three.
+--
+-- What is left is what extraction produces and more than one thing reads: the
+-- module context, the shape of an instance, the version stamps. The suppression
+-- types are here for a duller reason, which is that
+-- 'Hopinion.Annotation' needs 'Finding' to say what a suppression answers for,
+-- and moving them there would make this module and that one import each other.
+-- 'Finding' becoming a leaf would settle it.
 module Hopinion.Facts
   ( module Hopinion.Facts.Name,
     module Hopinion.Facts.Place,
+    module Hopinion.Facts.Decl,
     NonEmptyText,
     nonEmptyText,
     nonEmptyTextText,
     ComponentKind (..),
     ParseOutcome (..),
-    DeclKind (..),
-    DeclFact (..),
     InstanceOrigin (..),
     InstanceFact (..),
-    CommentStyle (..),
-    Attachment (..),
-    CommentFact (..),
     AnnotationPrecision (..),
     Reason (..),
     adoptionReason,
@@ -69,6 +78,8 @@ import Data.Validity.Text ()
 import Database.Persist (PersistField (..), PersistValue (..))
 import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
+import Hopinion.Comment (CommentFact (..))
+import Hopinion.Facts.Decl
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
 import Hopinion.Hie (CompiledModule (..), DeclaredInstance (..))
@@ -155,57 +166,6 @@ instance HasCodec ParseOutcome where
         NotHaskellSource -> Left NotHaskellSource
         ParseFailed l m -> Right (l, m)
 
-data DeclKind
-  = DeclValue
-  | DeclSignature
-  | DeclData
-  | DeclNewtype
-  | DeclTypeSynonym
-  | DeclClass
-  | DeclInstance
-  | DeclPattern
-  | DeclForeign
-  | DeclOther
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec DeclKind)
-
-instance Validity DeclKind
-
-instance HasCodec DeclKind where
-  codec =
-    named "DeclKind" $
-      stringConstCodec
-        ( (DeclValue, "value")
-            :| [ (DeclSignature, "signature"),
-                 (DeclData, "data"),
-                 (DeclNewtype, "newtype"),
-                 (DeclTypeSynonym, "type-synonym"),
-                 (DeclClass, "class"),
-                 (DeclInstance, "instance"),
-                 (DeclPattern, "pattern"),
-                 (DeclForeign, "foreign"),
-                 (DeclOther, "other")
-               ]
-        )
-
-data DeclFact = DeclFact
-  { declFactName :: !DeclName,
-    declFactKind :: !DeclKind,
-    declFactSpan :: !Span
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec DeclFact)
-
-instance Validity DeclFact
-
-instance HasCodec DeclFact where
-  codec =
-    object "DeclFact" $
-      DeclFact
-        <$> requiredField "name" "the declaration's name" .= declFactName
-        <*> requiredField "kind" "what sort of declaration it is" .= declFactKind
-        <*> requiredField "span" "where it is" .= declFactSpan
-
 -- | A closed sum on purpose: a seventh form forces every site to be
 -- reconsidered rather than falling into a catch-all, and a missed form is a
 -- silently unsatisfied obligation.
@@ -271,94 +231,6 @@ instance HasCodec InstanceFact where
         <*> requiredField "origin" "which syntactic form it arrived in" .= instanceFactOrigin
         <*> requiredField "span" "where it is" .= instanceFactSpan
         <*> requiredField "scope" "the scope an annotation about it attaches to" .= instanceFactScope
-
-data CommentStyle
-  = StyleLine
-  | StyleBlock
-  | StyleHaddockNext
-  | StyleHaddockPrev
-  | StyleHaddockNamed
-  | StylePragma
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec CommentStyle)
-
-instance Validity CommentStyle
-
-instance HasCodec CommentStyle where
-  codec =
-    named "CommentStyle" $
-      stringConstCodec
-        ( (StyleLine, "line")
-            :| [ (StyleBlock, "block"),
-                 (StyleHaddockNext, "haddock-next"),
-                 (StyleHaddockPrev, "haddock-prev"),
-                 (StyleHaddockNamed, "haddock-named"),
-                 (StylePragma, "pragma")
-               ]
-        )
-
--- | 'Unattached' is a real outcome and not a failure: an unattached comment is
--- ignored by every rule that needs a subject, and an unattached annotation is
--- an error.
---
--- 'AttachedToStatement' carries the enclosing declaration as well as the
--- statement's span, because the portable scope key is only as fine as a
--- declaration and would otherwise not be recoverable for a comment inside one.
-data Attachment
-  = AttachedToDecl !DeclName
-  | AttachedToStatement !DeclName !Span
-  | AttachedToFile
-  | AttachedToExportList
-  | Unattached
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Attachment)
-
-instance Validity Attachment
-
--- | A string for the three that are only themselves, an object for the two
--- that carry what they are about. The two shapes cannot be confused, which is
--- what makes the choice disjoint.
-instance HasCodec Attachment where
-  codec =
-    named "Attachment" $
-      dimapCodec fromEither toEither $
-        disjointEitherCodec
-          ( stringConstCodec
-              ( (AttachedToFile, "file")
-                  :| [(AttachedToExportList, "export-list"), (Unattached, "unattached")]
-              )
-          )
-          ( object "AttachedTo" $
-              (,)
-                <$> requiredField "decl" "the declaration it is about" .= fst
-                <*> optionalField "statement" "the statement it is about, when it is one" .= snd
-          )
-    where
-      fromEither = either id (\(d, mSpan) -> maybe (AttachedToDecl d) (AttachedToStatement d) mSpan)
-      toEither = \case
-        AttachedToDecl d -> Right (d, Nothing)
-        AttachedToStatement d s -> Right (d, Just s)
-        other -> Left other
-
-data CommentFact = CommentFact
-  { commentFactSpan :: !Span,
-    commentFactStyle :: !CommentStyle,
-    commentFactText :: !Text,
-    commentFactAttachment :: !Attachment
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec CommentFact)
-
-instance Validity CommentFact
-
-instance HasCodec CommentFact where
-  codec =
-    object "CommentFact" $
-      CommentFact
-        <$> requiredField "span" "where the comment block is" .= commentFactSpan
-        <*> requiredField "style" "what sort of comment it is" .= commentFactStyle
-        <*> requiredField "text" "the block's text, comment markers stripped" .= commentFactText
-        <*> requiredField "attachment" "what it is about" .= commentFactAttachment
 
 data AnnotationPrecision
   = PrecisionFile

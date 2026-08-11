@@ -1,15 +1,17 @@
 {-# LANGUAGE OverloadedStrings #-}
 
--- | The reader, against a @.hie@ file a compiler really wrote.
+-- | The two readers, against files a compiler really wrote.
 --
 -- This is the one component that is locked to a compiler version, and it is
 -- exercised end to end only through the Nix checks, three derivations away from
 -- where a failure would be. So the fixture is compiled here, by the @ghc@ that
 -- is on the path, which is the same one that built this suite.
 --
--- No fixture directory: the module is two lines and its point is what the
--- compiler makes of it, so writing it out beside the assertion says more than a
--- file elsewhere would.
+-- The fixture really splices, because everything these readers exist for is
+-- about code that is not in the source. Two modules, because Template Haskell
+-- will not run a splice defined in the module that splices it, which is also
+-- why the assertions below can be about names that appear in one file and not
+-- the other.
 module Hopinion.HieSpec (spec) where
 
 import qualified Data.Set as S
@@ -21,53 +23,148 @@ import System.Process (readProcess)
 import Test.Syd
 
 spec :: Spec
-spec = describe "readCompiledModule" $ do
-  it "reads the names a module mentions, generated ones included" $
-    withCompiled fixture $ \compiled -> do
-      compiledModuleName compiled `shouldBe` "Fixture"
-      let names = compiledModuleNames compiled
-      -- Written in the source, so nothing clever is being asserted yet.
-      S.member "written" names `shouldBe` True
-      -- Not written anywhere: the deriving clause is what makes GHC mention it,
-      -- and finding it here is the whole reason a .hie file is read at all.
-      S.member "Show" names `shouldBe` True
-      S.member "NeverMentioned" names `shouldBe` False
+spec = do
+  describe "readCompiledModule" $ do
+    -- The met side of an obligation rests on exactly this: two names that
+    -- arrived together in one expansion. A module-wide name set would say only
+    -- that both occur somewhere in the file.
+    it "keeps the names of one splice expansion together" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        compiledModuleName compiled `shouldBe` "Fixture"
+        let together names = S.member "probe" names && S.member "Widget" names
+        any together (compiledModuleGenerated compiled) `shouldBe` True
 
-  it "records the file it was compiled from, which is what tells two Mains apart" $
-    withCompiled fixture $ \compiled ->
-      -- As GHC was given it, which is why the path this is matched against is
-      -- compared by trailing components rather than as text. See
-      -- 'Hopinion.Compiled.sameSourceFile'.
-      takeFileName (compiledModuleFile compiled) `shouldBe` "Fixture.hs"
+    it "does not claim two names arrived together when neither was generated" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        let together names = S.member "written" names && S.member "NeverMentioned" names
+        any together (compiledModuleGenerated compiled) `shouldBe` False
 
-  it "reports a file that is not a .hie file rather than throwing" $
-    withSystemTempDirectory "hopinion-hie" $ \tmp -> do
-      let path = tmp </> "Fixture.hie"
-      writeFile path "this is not a hie file"
-      result <- readCompiledModule path
-      case result of
-        Left _ -> pure ()
-        Right compiled -> expectationFailure (unwords ["Read a module out of nothing:", show compiled])
+    it "records the file it was compiled from, which is what tells two Mains apart" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        -- As GHC was given it, which is why the path this is matched against is
+        -- compared by trailing components rather than as text. See
+        -- 'Hopinion.Compiled.sameSourceFile'.
+        takeFileName (compiledModuleFile compiled) `shouldBe` "Fixture.hs"
 
+    it "reports a file that is not a .hie file rather than throwing" $
+      withSystemTempDirectory "hopinion-hie" $ \tmp -> do
+        let path = tmp </> "Fixture.hie"
+        writeFile path "this is not a hie file"
+        result <- readCompiledModule path
+        case result of
+          Left _ -> pure ()
+          Right compiled -> expectationFailure (unwords ["Read a module out of nothing:", show compiled])
+
+  describe "readDeclaredInstances" $ do
+    -- The made side of an obligation rests on this: an instance that is in the
+    -- module and in no source anybody wrote. Nothing in Fixture.hs mentions
+    -- Gennable at all.
+    it "finds an instance a splice generated" $
+      withCompiled $ \tmp -> do
+        instances <- readingInstances (tmp </> "Fixture.hi")
+        DeclaredInstance {declaredInstanceClass = "Gennable", declaredInstanceType = "Widget"}
+          `elem` instances
+          `shouldBe` True
+
+    it "finds one the compiler derived, which is also in no source" $
+      withCompiled $ \tmp -> do
+        instances <- readingInstances (tmp </> "Fixture.hi")
+        DeclaredInstance {declaredInstanceClass = "Show", declaredInstanceType = "Written"}
+          `elem` instances
+          `shouldBe` True
+
+    it "reports a file that is not an interface rather than throwing" $
+      withSystemTempDirectory "hopinion-hie" $ \tmp -> do
+        let path = tmp </> "Fixture.hi"
+        writeFile path "this is not an interface"
+        result <- readDeclaredInstances path
+        case result of
+          Left _ -> pure ()
+          Right instances -> expectationFailure (unwords ["Read instances out of nothing:", show instances])
+
+-- | What the splice is made of. Defined here rather than in the module that
+-- splices it, because a quotation is resolved where it is written and a splice
+-- cannot run code from its own module.
+generator :: String
+generator =
+  unlines
+    [ "{-# LANGUAGE TemplateHaskell #-}",
+      "module Generator (Widget (..), Gennable, probe, spliceInstance, spliceCall) where",
+      "",
+      "import Language.Haskell.TH (Dec, Exp, Q)",
+      "",
+      "data Widget = Widget",
+      "",
+      "class Gennable a",
+      "",
+      "probe :: Widget -> ()",
+      "probe _ = ()",
+      "",
+      "spliceInstance :: Q [Dec]",
+      "spliceInstance = [d| instance Gennable Widget |]",
+      "",
+      "spliceCall :: Q Exp",
+      "spliceCall = [| probe Widget |]"
+    ]
+
+-- | Nothing here names @Gennable@, and nothing here names @probe@ at a
+-- @Widget@. Both are in the compiled module all the same, which is the whole
+-- reason these files are read.
 fixture :: String
 fixture =
   unlines
-    [ "module Fixture where",
+    [ "{-# LANGUAGE TemplateHaskell #-}",
+      "module Fixture where",
+      "",
+      "import Generator",
       "",
       "data Written = Written",
       "  deriving (Show)",
       "",
       "written :: Written",
-      "written = Written"
+      "written = Written",
+      "",
+      "$(spliceInstance)",
+      "",
+      "called :: ()",
+      "called = $(spliceCall)"
     ]
 
 -- | Compiled by the @ghc@ on the path, which is the one that built this suite,
--- so the file under test is one this reader is supposed to be able to read.
-withCompiled :: String -> (CompiledModule -> IO ()) -> IO ()
-withCompiled source act = withSystemTempDirectory "hopinion-hie" $ \tmp -> do
-  writeFile (tmp </> "Fixture.hs") source
-  _ <- readProcess "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", tmp, "-hiedir", tmp, tmp </> "Fixture.hs"] ""
-  result <- readCompiledModule (tmp </> "Fixture.hie")
+-- so the files under test are ones these readers are supposed to be able to
+-- read.
+withCompiled :: (FilePath -> IO ()) -> IO ()
+withCompiled act = withSystemTempDirectory "hopinion-hie" $ \tmp -> do
+  writeFile (tmp </> "Generator.hs") generator
+  writeFile (tmp </> "Fixture.hs") fixture
+  _ <-
+    readProcess
+      "ghc"
+      [ "-v0",
+        "-fwrite-ide-info",
+        "-outputdir",
+        tmp,
+        "-hiedir",
+        tmp,
+        "-i" ++ tmp,
+        tmp </> "Fixture.hs"
+      ]
+      ""
+  act tmp
+
+readingCompiled :: FilePath -> IO CompiledModule
+readingCompiled path = do
+  result <- readCompiledModule path
   case result of
-    Left err -> expectationFailure (T.unpack err)
-    Right compiled -> act compiled
+    Left err -> fail (T.unpack err)
+    Right compiled -> pure compiled
+
+readingInstances :: FilePath -> IO [DeclaredInstance]
+readingInstances path = do
+  result <- readDeclaredInstances path
+  case result of
+    Left err -> fail (T.unpack err)
+    Right instances -> pure instances

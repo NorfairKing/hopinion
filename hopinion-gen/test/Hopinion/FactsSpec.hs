@@ -6,6 +6,7 @@ module Hopinion.FactsSpec (spec) where
 import Data.Char (isAlphaNum, isUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Id

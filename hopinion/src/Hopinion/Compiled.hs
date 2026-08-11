@@ -12,7 +12,7 @@ module Hopinion.Compiled
     CompiledModules,
     compiledModulesFor,
     uncoveredModules,
-    answeredForCount,
+    answeredCount,
     compiledModuleOf,
     declaredInstancesOf,
     couldGenerateUseOf,
@@ -170,14 +170,13 @@ uncoveredModules cm = case compiledModulesDirs cm of
 -- | How many modules a build answered for, which is every module here when a
 -- build was given and none when one was not.
 --
--- The subtraction rather than a second walk of the file system: coverage is
--- required, so what is not uncovered is covered.
-answeredForCount :: CompiledModules -> IO Int
-answeredForCount cm = case compiledModulesDirs cm of
+-- Takes what is uncovered rather than asking again, because the caller has just
+-- asked and the answer is a stat per module: coverage is required, so what is
+-- not uncovered is covered.
+answeredCount :: CompiledModules -> [RelPath] -> IO Int
+answeredCount cm uncovered = case compiledModulesDirs cm of
   HieDirectories [] -> pure 0
-  _ -> do
-    uncovered <- uncoveredModules cm
-    pure (M.size (compiledModulesByFile cm) - length uncovered)
+  _ -> pure (M.size (compiledModulesByFile cm) - length uncovered)
 
 anyDirectoryHolds :: HieDirectories -> FilePath -> IO Bool
 anyDirectoryHolds (HieDirectories dirs) relative =
