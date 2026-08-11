@@ -17,7 +17,6 @@ module Hopinion.Extract
 where
 
 import Data.Maybe (mapMaybe)
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import GHC.Hs
@@ -57,8 +56,6 @@ extractModuleContext input parsed =
           moduleContextPath = rp,
           moduleContextComponent = extractInputComponent input,
           moduleContextComponentName = extractInputComponentName input,
-          moduleContextExtensions = parsedModuleExtensions parsed,
-          moduleContextDecls = decls,
           moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
           moduleContextComments = attached,
           moduleContextAnnotations = annotations,
@@ -85,8 +82,6 @@ emptyModuleContext input =
       moduleContextPath = extractInputRelPath input,
       moduleContextComponent = extractInputComponent input,
       moduleContextComponentName = extractInputComponentName input,
-      moduleContextExtensions = S.empty,
-      moduleContextDecls = [],
       moduleContextInstances = [],
       moduleContextComments = [],
       moduleContextAnnotations = [],

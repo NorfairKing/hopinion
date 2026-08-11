@@ -56,7 +56,6 @@ import qualified Data.Aeson.Types as JSON
 import Data.Bifunctor (first)
 import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
-import Data.Set (Set)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -516,9 +515,6 @@ data ModuleContext = ModuleContext
     -- | Which component, by name, so that two modules GHC both calls Main are
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
-    moduleContextExtensions :: !(Set Text),
-    -- | Source order, and that order is data rather than incidental.
-    moduleContextDecls :: ![DeclFact],
     moduleContextInstances :: ![InstanceFact],
     moduleContextComments :: ![CommentFact],
     moduleContextAnnotations :: ![AnnotationFact],

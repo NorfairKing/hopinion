@@ -17,17 +17,14 @@ module Hopinion.Parse
 where
 
 import Data.Maybe (fromMaybe)
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified GHC.Data.EnumSet as EnumSet
 import GHC.Data.FastString (FastString, mkFastString, unpackFS)
 import qualified GHC.Data.StringBuffer as SB
 import GHC.Driver.Config.Parser (initParserOpts)
 import GHC.Driver.Session
   ( DynFlags,
     defaultDynFlags,
-    extensionFlags,
     xopt,
     xopt_set,
     xopt_unset,
@@ -81,7 +78,6 @@ data ParsedModule = ParsedModule
     parsedModuleComments :: ![RawComment],
     parsedModuleTypeApps :: ![TypeAppFact],
     parsedModuleTemplateHaskell :: !TemplateHaskellUse,
-    parsedModuleExtensions :: !(S.Set Text),
     -- | The line the @module@ keyword is on, if there is a header.
     parsedModuleHeaderLine :: !(Maybe Int),
     -- | The parenthesised export list, from its opening paren to its closing
@@ -124,7 +120,6 @@ parseHaskellModule input = do
                         parsedModuleComments = commentsOf located,
                         parsedModuleTypeApps = typeAppsOf located,
                         parsedModuleTemplateHaskell = templateHaskellOf located,
-                        parsedModuleExtensions = extensionsOf flags,
                         parsedModuleHeaderLine = headerLineOf located,
                         parsedModuleExportListSpan = exportListSpanOf located
                       }
@@ -181,10 +176,6 @@ blankCppDirectives = unlines . go . lines
     isDirective s = case dropWhile (== ' ') s of
       ('#' : _) -> True
       _ -> False
-
-extensionsOf :: DynFlags -> S.Set Text
-extensionsOf flags =
-  S.fromList (map (T.pack . show) (EnumSet.toList (extensionFlags flags) :: [LangExt.Extension]))
 
 startOfFile :: Position
 startOfFile = Position {positionLine = 1, positionCol = 1}

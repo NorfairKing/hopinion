@@ -434,9 +434,11 @@ judges only module-rule suppressions, so it is not the command that weeds.
 ## Deferred from the plan, deliberately
 
 - Fact fields no bootstrap rule reads: imports, exports, per-declaration
-  reference sets, signatures, fields, and Haddock identifier references. Adding
-  a field nothing reads would be dead code by the standards the tool enforces.
-  They come back with the rules that need them.
+  reference sets, signatures, fields, Haddock identifier references, the
+  declaration list, and the effective extension set. Adding a field nothing
+  reads would be dead code by the standards the tool enforces. They come back
+  with the rules that need them, which for the last two are the
+  declaration-order family and `HsFewExtensions`.
 - `RuleId` carries three rules rather than all 125, and there is no
   `ImplUnimplemented`, since with three implemented rules it would have no
   inhabitant. Both arrive with the codegen, which is the first follow-on.
