@@ -46,6 +46,8 @@ module Hopinion.Facts
     parseComponentKind,
     packageRoleText,
     parsePackageRole,
+    templateHaskellUseText,
+    parseTemplateHaskellUse,
   )
 where
 
@@ -641,9 +643,11 @@ componentKindText = \case
   ComponentTest -> "test"
   ComponentBench -> "bench"
 
+-- | What @--component@ accepts as well as what a row stores, so the spellings a
+-- person can type are the spellings the store uses and there is one table of
+-- them rather than two.
 parseComponentKind :: Text -> Maybe ComponentKind
-parseComponentKind t =
-  lookup t [(componentKindText k, k) | k <- [ComponentLib, ComponentApp, ComponentTest, ComponentBench]]
+parseComponentKind t = lookup t [(componentKindText k, k) | k <- [minBound .. maxBound]]
 
 packageRoleText :: PackageRole -> Text
 packageRoleText = \case
@@ -651,7 +655,7 @@ packageRoleText = \case
   RoleGen -> "gen"
 
 parsePackageRole :: Text -> Maybe PackageRole
-parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [RoleMain, RoleGen]]
+parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [minBound .. maxBound]]
 
 templateHaskellUseText :: TemplateHaskellUse -> Text
 templateHaskellUseText = \case

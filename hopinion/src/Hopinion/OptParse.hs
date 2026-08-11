@@ -14,7 +14,7 @@ where
 
 import Data.Text (Text)
 import qualified Data.Text as T
-import Hopinion.Facts (ComponentKind (..))
+import Hopinion.Facts (ComponentKind (..), componentKindText, parseComponentKind)
 import Hopinion.Rule.Id (RuleId, parseRuleId)
 import OptEnvConf
 import Paths_hopinion (version)
@@ -228,10 +228,10 @@ parseModule = do
   component <-
     setting
       [ help "Which sort of component the module belongs to",
-        reader (maybeReader componentKindOf),
+        reader (maybeReader (parseComponentKind . T.pack)),
         option,
         long "component",
-        metavar "lib|app|test|bench",
+        metavar (T.unpack (T.intercalate "|" (map componentKindText [minBound .. maxBound]))),
         value ComponentLib
       ]
   dump <-
@@ -264,16 +264,6 @@ parseSourceRoot = do
         value ""
       ]
   pure RawSourceRoot {rawSourceRootDir = dir, rawSourceRootPrefix = if null prefix then Nothing else Just prefix}
-
-componentKindOf :: String -> Maybe ComponentKind
-componentKindOf s =
-  lookup
-    s
-    [ ("lib", ComponentLib),
-      ("app", ComponentApp),
-      ("test", ComponentTest),
-      ("bench", ComponentBench)
-    ]
 
 parseExplain :: Parser Dispatch
 parseExplain = do

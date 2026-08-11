@@ -84,6 +84,11 @@ spec = do
   describe "ComponentKind" $ do
     genValidSpec @ComponentKind
     jsonSpec @ComponentKind
+    -- The spelling a row stores is also the spelling @--component@ accepts, so
+    -- this covers the flag and the column at once.
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \k ->
+        parseComponentKind (componentKindText k) `shouldBe` Just k
   describe "ComponentName" $ do
     genValidSpec @ComponentName
     jsonSpec @ComponentName
@@ -129,9 +134,15 @@ spec = do
   describe "TemplateHaskellUse" $ do
     genValidSpec @TemplateHaskellUse
     jsonSpec @TemplateHaskellUse
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \u ->
+        parseTemplateHaskellUse (templateHaskellUseText u) `shouldBe` Just u
   describe "PackageRole" $ do
     genValidSpec @PackageRole
     jsonSpec @PackageRole
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \r ->
+        parsePackageRole (packageRoleText r) `shouldBe` Just r
   describe "FormatVersion" $ do
     genValidSpec @FormatVersion
     jsonSpec @FormatVersion
