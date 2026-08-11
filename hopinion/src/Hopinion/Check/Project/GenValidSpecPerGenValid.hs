@@ -75,6 +75,15 @@ rule =
       ruleText =
         "A GenValid instance creates an obligation: genValidSpec @T must be called\
         \ in the test suite of that package's gen package.",
+      ruleWhy =
+        "A generator nothing runs is a generator nobody has checked. genValid can\
+        \ produce values the type's own Validity instance rejects, and\
+        \ shrinkValid can shrink to them, and every property built on it inherits\
+        \ that quietly: the failures it reports are about values the code was\
+        \ never meant to see. genValidSpec asserts exactly the two things the\
+        \ instance promises, and it is one line. The spec belongs to the package\
+        \ that declares the instance, because a spec written next door disappears\
+        \ the day that other package stops mentioning the type.",
       ruleImpl =
         ProjectRule
           ProjectCheck

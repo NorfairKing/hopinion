@@ -196,6 +196,7 @@ explainRule rid =
    in T.unlines
         [ ruleIdText (ruleId r),
           ruleText r,
+          ruleWhy r,
           T.concat
             [ "From ",
               guideRefFile (ruleGuide r),

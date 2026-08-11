@@ -36,7 +36,8 @@ lands before rule volume arrives.
   `app/Main.hs` containing only `main = hopinionMain`.
 - `RuleId` as a closed enum carrying **all** rule ids from rule-triage.md,
   including the unimplemented ones, so the registry meta-check is meaningful from
-  day one. `ruleLevel`, `ruleClass`, `ruleGuideFile`, `ruleText`.
+  day one. `ruleLevel`, `ruleClass`, `ruleGuideFile`, `ruleText`, and `ruleWhy`,
+  which is the one a reader stopped by a finding actually needs.
 - Project discovery: walk for `.cabal`, read with `Cabal-syntax`, resolve
   per-module extension sets.
 - Parse with `ghc-lib-parser`. Comment attachment per comment-attachment.md.

@@ -164,7 +164,16 @@ data Rule = Rule
   { ruleId :: !RuleId,
     ruleClass :: !Class,
     ruleGuide :: !GuideRef,
+    -- | What the rule asks for, in one sentence.
     ruleText :: !Text,
+    -- | Why it asks for it: what goes wrong in code that does not, said well
+    -- enough that a reader who has just been stopped by it can decide whether
+    -- to fix the code or to write the suppression.
+    --
+    -- A rule that cannot answer this is a rule nobody will believe, and a
+    -- suppression written by someone who was never told why is a suppression
+    -- written to make a check shut up.
+    ruleWhy :: !Text,
     ruleImpl :: !RuleImpl
   }
 

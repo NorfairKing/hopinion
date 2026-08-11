@@ -42,6 +42,12 @@ rule =
       ruleText =
         "A GenValid instance in a package's own library gets compiled into the\
         \ executable. Move it to the matching -gen package.",
+      ruleWhy =
+        "A generator is test code, and an instance in the library is linked into\
+        \ everything that depends on the library, so the shipped executable\
+        \ carries QuickCheck and the generators with it. The -gen package exists\
+        \ so that dependency stops at the test suite, which is also what keeps a\
+        \ generator free to be as slow or as elaborate as the property needs.",
       ruleImpl =
         PackageRule
           PackageCheck

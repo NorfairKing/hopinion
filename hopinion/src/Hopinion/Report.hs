@@ -65,7 +65,7 @@ import Data.Validity
 import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
-import Hopinion.Annotation (OverBroad (..), suppressionFor)
+import Hopinion.Annotation (OverBroad (..), insertionLineFor, linesByNumber, suppressionFor)
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Rule
@@ -382,15 +382,41 @@ findingReport sources f =
         (T.unpack (findingMessage f))
         [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
         [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
-          D.Hint
-            ( unwords
-                [ if isWholeFileSpan (findingSpan f)
-                    then "To suppress, put this anywhere in the file and say why:"
-                    else "To suppress, put this against the code it concerns and say why:",
-                  T.unpack (suppressionFor f "<reason>")
-                ]
-            )
+          D.Note (T.unpack (ruleWhy rule)),
+          D.Hint (suppressionHint sources f)
         ]
+
+-- | Where to write the suppression, named as a place rather than gestured at.
+--
+-- The line is the one @annotate@ would write above, computed the same way, so
+-- a reader who follows this by hand lands where the tool would have put it. It
+-- is not always the line the finding points at: a suppression above a comment
+-- attaches to the comment rather than to the code, so the insertion point is
+-- the first line below that is not itself a comment.
+--
+-- Without the source there is no line to name, which is what a project run
+-- from fact files alone has, so it says the same thing in the way that does
+-- not need it.
+suppressionHint :: SourceMap -> Finding -> String
+suppressionHint (SourceMap srcs) f =
+  unwords
+    [ "To suppress, write this",
+      place ++ ", and say why:",
+      T.unpack (suppressionFor f "<reason>")
+    ]
+  where
+    place :: String
+    place
+      | isWholeFileSpan (findingSpan f) = "anywhere in the file"
+      | otherwise = case M.lookup (spanFile (findingSpan f)) srcs of
+          Nothing -> "on the line above the code it points at"
+          Just src ->
+            unwords
+              [ "directly above line",
+                show (insertionLineFor (linesByNumber (T.lines src)) (findingSpan f)),
+                "of",
+                T.unpack (relPathText (spanFile (findingSpan f)))
+              ]
 
 unusedReport :: SourceMap -> AnnotationFact -> D.Report String
 unusedReport sources a =
