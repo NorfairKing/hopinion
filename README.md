@@ -57,6 +57,7 @@ tooling outside `plan/` may depend on it.
 | plan/comment-attachment.md | The critical path. What a comment is about |
 | plan/obligations.md | The engine that finds missing code rather than bad code |
 | plan/generated-code.md | Reading what Template Haskell generated, so a rule need not switch itself off |
+| plan/simplification.md | What the tool carries that it does not need. Proposals, not decisions |
 
 Documents inside `plan/` reference each other by bare filename.
 
