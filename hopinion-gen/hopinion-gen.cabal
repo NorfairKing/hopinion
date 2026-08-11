@@ -191,6 +191,7 @@ test-suite hopinion-test
       Hopinion.ProjectSpec
       Hopinion.ReportSpec
       Hopinion.RuleSpec
+      Hopinion.StoreSpec
       Hopinion.TestResourcesSpec
       Paths_hopinion_gen
   hs-source-dirs:
@@ -212,6 +213,7 @@ test-suite hopinion-test
     , hopinion-hie
     , path
     , path-io
+    , persistent
     , process
     , sydtest
     , sydtest-aeson

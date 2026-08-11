@@ -34,8 +34,10 @@ module Hopinion.Store
     StoredAnnotation (..),
     StoredMeta (..),
     -- | The envelope's columns, so that a rule can join what it wrote against
-    -- what it can rely on being there.
+    -- what it can rely on being there, and its keys, so that a caller can write
+    -- a row into a table the envelope keys itself.
     EntityField (..),
+    Key (..),
     envelopeMigration,
     writePackageEnvelope,
     writeModuleEnvelope,
@@ -77,8 +79,9 @@ type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 --
 -- The first four are keyed on what they are about, because they are indexes: a
 -- package is read once, a module is read once, and a second row for either is a
--- mistake worth hearing about. They are written with an insert rather than an
--- upsert so that the mistake is heard.
+-- mistake worth hearing about. Those are written with an insert rather than an
+-- upsert so that the mistake is heard. The stamp is the exception, and
+-- 'writeMeta' says why.
 --
 -- Suppressions are not an index. A module has as many as it has, so they are
 -- rows, and rows have nothing to collide on.

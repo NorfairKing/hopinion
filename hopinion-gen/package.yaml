@@ -41,6 +41,7 @@ tests:
     - hopinion-gen
     - path
     - path-io
+    - persistent
     - process
     - sydtest
     - sydtest-aeson
