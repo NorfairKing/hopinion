@@ -457,11 +457,21 @@ Haskell abstentions where it reported none: the fact store and the two rule
 modules that own tables all use persistent's quasi-quoter, so three of its own
 modules generate code. That is the rule working, not a regression.
 
-Those three are also the first abstentions to be discharged rather than lived
-with. Given hopinion's own `.hie` files, all three go away, since what those
-quasiquotes generate mentions no class an obligation is about. The corpus run
-above does not pass any, so its numbers are the source-only ones and are
-unchanged; generated-code.md has the measurement and what it cost to get.
+Those three are also the first abstentions discharged rather than lived with.
+Given hopinion's own `.hie` files all three go away, since what those quasiquotes
+generate mentions no class an obligation is about, and the Nix builders now
+always hand them over: `checksFor` takes the package set that built the code, so
+hopinion checking itself under `nix flake check` abstains no times at all.
+
+**Every abstention count on this page is a source-only count**, which is what
+`scripts/corpus-run.sh` measures and what it is for: it runs the built tool over
+four checked-out repositories that nothing here builds, in about two seconds
+total, so it says what the standards cost against source alone. Building nix-ci,
+sydtest and centjes with `-fwrite-ide-info` to lower these numbers would cost
+minutes per run and buy the fast loop nothing, so the numbers stay comparable
+across repositories and the discharge is measured where the build already exists:
+on hopinion itself, and by `e2e-artifacts-discharge-abstentions`, which fails
+unless the artifacts changed the answer.
 
 Measured with `--post-build-hook true` and `--no-substitute`, and with a salt in
 the derivation name so that every timed run is a real build. Without the first,

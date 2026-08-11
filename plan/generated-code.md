@@ -208,19 +208,21 @@ stopped weeder being usable.
 
 weeder-nix already solves the artifact half, and the shape carries over, though
 the code is hopinion's own rather than a dependency on it. A consuming flake
-passes a package set and a list of names rather than a source tree:
+passes a package set as well as its source tree:
 
 ```nix
-hopinion.lib.x86_64-linux.checksWithArtifactsFor {
+hopinion.lib.x86_64-linux.checksFor {
+  src = ./.;
   haskellPackages = pkgs.haskellPackages;
-  packages = [ "foobar" "foobar-gen" ];
 }
 ```
 
-From one package the set gives both halves: its source is what hopinion reads,
-and the same package overridden with `-fwrite-ide-info` and an extra output
-gives the `.hie` files for the code that source generates. Optimisation is off,
-since only the artifacts are wanted.
+The set is not optional, and only Nix has to be able to run this tool, so there
+is no source-only entry point to reach for by accident. The tree is what hopinion
+reads, so that a finding's path is the path its reader has, and the same package
+overridden with `-fwrite-ide-info` and an extra output gives the `.hie` files for
+the code that tree generates. Optimisation is off, since only the artifacts are
+wanted.
 
 Two things about that output are load-bearing, and both were found by watching
 it go wrong:

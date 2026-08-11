@@ -155,26 +155,28 @@ in
   # purpose is a builder nobody has watched fail.
   inherit discoverPackages sourceOf sourceDirOf addHieOutput packageOutput packageOutputFor projectOutput judge checksOver;
 
-  # checksFor { src = ./.; } is what a consuming flake calls.
-  checksFor = { src, packages ? discoverPackages src }:
-    checksOver (map (n: { name = n; src = sourceOf src n; }) packages);
-
-  # checksWithArtifactsFor { haskellPackages = pkgs.haskellPackages; packages = [ "foo" "foo-gen" ]; }
-  # is the same check with the compiler's answers in hand.
+  # checksFor { src = ./.; inherit (pkgs) haskellPackages; } is what a consuming
+  # flake calls.
   #
-  # One package set gives both halves: a package's own source is what hopinion
-  # reads, and that package built with -fwrite-ide-info is what tells it what a
-  # splice generated. Taking the two from one set is what makes the reader and
-  # the compiler that wrote the files agree on a version by construction.
+  # The package set is not optional, and that is the point. What a rule can tell
+  # about a module that generates code depends on having the compiler's answer
+  # about that module, and a rule that abstains is a rule that ran and said
+  # nothing. Asking for the set here is what makes every run of these builders a
+  # run with the answers in hand.
   #
-  # The cost is a build, which is the whole difference from checksFor: the
-  # source-only form needs none and abstains for every module that generates
-  # code.
-  checksWithArtifactsFor = { haskellPackages, packages }:
+  # Both halves come from one place. The repository's own tree is what hopinion
+  # reads, so that a finding's path is the path its reader has, and the same
+  # package built with @-fwrite-ide-info@ is what says what a splice generated.
+  # Taking the second from the set that built the code is what makes the reader
+  # and the compiler that wrote the files agree on a version by construction.
+  #
+  # The cost is that a check waits for a build. Nothing here wants the code, so
+  # that build is unoptimised, and it is a build the repository does anyway.
+  checksFor = { src, haskellPackages, packages ? discoverPackages src }:
     checksOver (map
       (n: {
         name = n;
-        src = sourceDirOf n haskellPackages.${n}.src;
+        src = sourceOf src n;
         hieDirs = [ (addHieOutput haskellPackages.${n}).hie ];
       })
       packages);

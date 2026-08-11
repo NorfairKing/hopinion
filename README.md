@@ -216,14 +216,20 @@ met by the absence of a call from a whole test suite, and generated code there
 can make the call, so an unmet obligation is downgraded to an abstention when the
 gen package's test suite splices. See obligations.md.
 
-**The abstention is a floor, not the answer.** Given a build's `.hie` files, via
-`--hie-directory` or the `checksWithArtifactsFor` builder, hopinion asks the
-compiler what a module really generated and abstains only where the answer is
-"something that could be one of these". On hopinion's own three generating
-modules that is three abstentions down to none: they quasiquote a persistent
-schema, which mentions no class an obligation is about. See generated-code.md
-for what each of GHC's three artifacts can and cannot answer, and why it is
-`.hie` rather than `-ddump-splices`.
+**The abstention is a floor, not the answer.** Given a build's `.hie` files,
+hopinion asks the compiler what a module really generated and abstains only where
+the answer is "something that could be one of these". On hopinion's own three
+generating modules that is three abstentions down to none: they quasiquote a
+persistent schema, which mentions no class an obligation is about.
+
+`checksFor` takes the package set that built the code and hands the files over,
+so a run through the Nix builders always has them and there is no source-only
+path to fall into by forgetting a flag. Two things still abstain with them in
+hand: a module whose name set does hold the class, because a splice's whole
+expansion arrives as one node and presence proves nothing, and a module the build
+never produced a file for. See generated-code.md for what each of GHC's three
+artifacts can and cannot answer, and why it is `.hie` rather than
+`-ddump-splices`.
 
 ## What the bootstrap settled
 

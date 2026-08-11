@@ -190,8 +190,8 @@ let
   '';
 in
 {
-  # checksFor { src = ./.; } is what a consuming flake calls.
-  checksFor = { src, packages ? discoverPackages src }:
+  # checksFor { src = ./.; inherit (pkgs) haskellPackages; } is the call.
+  checksFor = { src, haskellPackages, packages ? discoverPackages src }:
     let facts = map (factsFor src) packages;
     in lib.listToAttrs (map (n: lib.nameValuePair "hopinion-${n}" (packageCheck src n)) packages)
     // {
@@ -235,7 +235,10 @@ checks.${system} = {
               nixpkgs-fmt.enable = true; nixpkgs-fmt.excludes = [ ".*/default.nix" ];
               cabal2nix.enable = true; };
   };
-} // self.lib.${system}.checksFor { src = ./.; };   # hopinion on itself
+} // self.lib.${system}.checksFor {                # hopinion on itself
+  src = ./.;
+  inherit (pkgs) haskellPackages;
+};
 ```
 
 `check-plan.sh` becoming a flake check is worth doing now: the plan already has a
@@ -285,7 +288,8 @@ Additive, on a branch, and reviewable as a diff of about fifteen lines:
 # ~/src/nix-ci/flake.nix
 inputs.hopinion.url = "path:/home/syd/src/hopinion";   # git+ssh later
 ...
-checks.${system} = { ... } // hopinion.lib.${system}.checksFor { src = ./.; };
+checks.${system} = { ... }
+  // hopinion.lib.${system}.checksFor { src = ./.; inherit (pkgs) haskellPackages; };
 ```
 
 Then, in order:

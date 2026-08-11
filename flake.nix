@@ -111,25 +111,39 @@
           };
         };
       }
-      // self.lib.${system}.checksFor {
-        src = ./.;
-        # Named rather than discovered, because the example repositories under
-        # hopinion-gen/test_resources are packages too and are deliberately not
-        # this one's.
-        packages = [ "hopinion" "hopinion-gen" ];
-      }
-      // {
-        # The same check with the compiler's answers in hand, which is the only
-        # place the artifact path is exercised end to end. hopinion's own three
-        # generating modules are the subject: they quasiquote a persistent
-        # schema, which mentions no class any obligation is about, so this
-        # abstains where the source-only check above cannot.
-        hopinion-with-artifacts =
-          (self.lib.${system}.checksWithArtifactsFor {
+      # hopinion on itself, through the same builders a consuming flake calls, so
+      # that the path this repository runs is the path it ships.
+      // (
+        let
+          own = self.lib.${system}.checksFor {
+            src = ./.;
             inherit (pkgs) haskellPackages;
+            # Named rather than discovered, because the example repositories under
+            # hopinion-gen/test_resources are packages too and are deliberately
+            # not this one's.
             packages = [ "hopinion" "hopinion-hie" "hopinion-gen" ];
-          }).hopinion;
-      }
+          };
+        in
+        own // {
+          # The builders above must hand the compiler's answers over, and nothing
+          # else here would notice if they stopped: a run without them abstains,
+          # and an abstention is a rule that ran and said nothing. So this asserts
+          # it where it matters, on the repository's own report rather than on a
+          # fixture. hopinion's three generating modules quasiquote a persistent
+          # schema, which mentions no class an obligation is about, so with the
+          # files in hand there is nothing left to abstain about.
+          hopinion-abstains-nowhere =
+            pkgs.runCommand "hopinion-abstains-nowhere" { } ''
+              if grep -q template-haskell ${own.hopinion-project-output}/report.json
+              then
+                echo "hopinion abstained about its own generated code, so the .hie files were not read."
+                cat ${own.hopinion-project-output}/report.json
+                exit 1
+              fi
+              touch $out
+            '';
+        }
+      )
       // import ./nix/e2e.nix {
         inherit pkgs;
         hopinion = self.packages.${system}.default;

@@ -47,11 +47,20 @@ let
     touch $out
   '';
 
-  # Every check of a project that is clean must pass, under the real builders a
-  # consuming flake calls.
+  # Every check of a project that is clean must pass, over the builder every
+  # entry point goes through.
+  #
+  # Not 'checksFor', because these example packages are in no package set and are
+  # never built: they are the fixture the checks are asserted against, not
+  # Haskell anybody compiles. So this is also the one place the builders run with
+  # no compiler answers at all, which is the case a repository with an
+  # unbuildable package would hit.
   cleanChecks =
     lib.mapAttrs' (n: v: lib.nameValuePair "e2e-clean-${n}" v)
-      ((import ./checks.nix { inherit pkgs hopinion; }).checksFor { src = examples.clean; });
+      (builders.checksOver
+        (map
+          (n: { name = n; src = builders.sourceOf examples.clean n; })
+          (builders.discoverPackages examples.clean)));
 
   dirtyPackages = builders.discoverPackages examples.dirty;
 
