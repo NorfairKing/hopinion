@@ -89,7 +89,7 @@ the finding should be reported:
 
 ```haskell
 instance ToJSON InternalCursor where
-  -- [allow:TestJsonspecPerJsonType] This never crosses a process boundary,
+  -- [allow:TestJsonSpecPerJsonType] This never crosses a process boundary,
   -- it only exists for the debug endpoint's pretty printer.
 ```
 

@@ -51,9 +51,17 @@ lands before rule volume arrives.
   `HsNewtypeNotSynonym` (declaration-attached, 3 findings on the corpus) and
   `CommentBareTodo` (comment-attached, 36 findings).
 
-**Done when:** `nix flake check` passes, and `scripts/corpus-run.sh` reports
-exactly 3 and 36 findings for those two rules with zero abstentions, and
-`annotate` on a scratch copy of nix-ci reaches a fixed point on the second run.
+  **Amended by the bootstrap:** three rules, one per level, because the levels
+  are the risk and two module rules would have exercised one of the three.
+  `CommentBareTodo` at module level, `HsGenValidInGenPackage` at package level
+  and `TestGenValidSpecPerGenValid` at project level, which is also the first
+  obligation rule and the reason the fact store exists. bootstrap.md carries the
+  choice and why.
+
+**Done when:** `nix flake check` passes, `scripts/corpus-run.sh` reports the
+counts corpus.md records for the rules that exist, `annotate` on a scratch copy
+of nix-ci reaches a fixed point on the second run, and nix-ci's own
+`nix flake check` passes with hopinion in it.
 
 The three properties that must be live at the end of M0, because everything after
 depends on them: `annotate` idempotence, split-equals-`check` equivalence, and
@@ -72,7 +80,7 @@ why it goes first.
 | `CommentDanglingHaddockRef` | 2 |
 | `HsPreferredLibraries` | 4 |
 | `HsLambdaCase` | 6 |
-| `HsGenvalidInGenPackage` | 7 |
+| `HsGenValidInGenPackage` | 7 |
 | `CommentChangelogNarrative` | 16 |
 | `HsNoCustomShowRead` | 24 |
 | `CommentUncheckedClaim` | 24 |
@@ -179,7 +187,7 @@ is late rather than early despite the value.
   corpus arrive through `deriving ... via`**, mostly the autodocodec idiom, so an
   engine that only understands `instance C T where` would miss most of the JSON
   instances it exists to check. See obligations.md.
-- `TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+- `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
   `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
   `HsInstancesLawAbiding`, `TestTestLaws`.
 - Then the remaining project-tier rules: `HsTestDescribeOrder`,

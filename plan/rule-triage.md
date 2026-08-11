@@ -133,7 +133,7 @@ meta-check enumerates, and what an `[allow:...]` annotation names.
 | `HsPackageDirMatchesName` | Each package in a directory matching its name, at the root | B | layout | error | |
 | `HsSrcAndTestDirs` | Library code in `src/`, tests in `test/` | B | layout | error | |
 | `HsAppOnlyMain` | `app/` contains only `main = specificMainHere` | B | syntax | error | Nothing in `app/` can be imported or tested |
-| `HsGenvalidInGenPackage` | Generators live in `<package>-gen` | B | layout | error | No `GenValid` instance outside a `-gen` package |
+| `HsGenValidInGenPackage` | Generators live in `<package>-gen` | B | layout | error | No `GenValid` instance outside a `-gen` package |
 | `HsTestSuiteNaming` | Test suite `<package>-test`, in `<package>-gen` | B | layout | error | Cabal metadata only |
 | `HsSpecFilePerModule` | `src/Foo/Bar.hs` is tested in `test/Foo/BarSpec.hs` | C | layout | ratchet | Both directions. An untested module carries a file-scope annotation. High volume at adoption |
 | `HsNoSectionHeadersInCode` | No `-- * section header` outside the export list | B | comment | error | |
@@ -183,8 +183,8 @@ meta-check enumerates, and what an `[allow:...]` annotation names.
 | `TestPreferPropertyTesting` | Prefer property testing in general | D | | | |
 | `TestTestableTopLevel` | A helper with real logic becomes an exported top-level function | B | syntax | warn | Same check as `HsWhereHoldingLogic` |
 | `TestParallelNoPollution` | All tests run in parallel, avoid test pollution | D | | | Not statically decidable |
-| `TestGenvalidspecPerGenvalid` | `genValidSpec @T` for every `GenValid` instance | C | project | error | Obligation |
-| `TestJsonspecPerJsonType` | `jsonSpec @T` for every `ToJSON` plus `FromJSON` type | C | project | error | Obligation |
+| `TestGenValidSpecPerGenValid` | `genValidSpec @T` for every `GenValid` instance | C | project | error | Obligation |
+| `TestJsonSpecPerJsonType` | `jsonSpec @T` for every `ToJSON` plus `FromJSON` type | C | project | error | Obligation |
 | `TestTestLaws` | If code has laws, test them | C | project | error | Same engine as `HsInstancesLawAbiding` |
 | `TestExactAssertions` | `shouldBe` over `shouldSatisfy` | B | syntax | warn | |
 | `TestAssertWholeValues` | Assert whole values, not picked-out fields | B | syntax | warn | Two or more `shouldBe` on field selectors of the same expression in one do-block |
@@ -298,7 +298,7 @@ work, because they group onto a handful of shared extractions.
 3. **The obligation engine** (one config-driven table of the form: for each
    instance of class set C on type T in package P, a call `combinator @T` must
    exist in P-gen): `HsInstancesLawAbiding`, `TestTestLaws`,
-   `TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+   `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
    `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
    `HsSpecFilePerModule`. **7 rules.** Highest value per unit of effort in the
    whole design, and the only family that finds missing code rather than bad
@@ -306,7 +306,7 @@ work, because they group onto a handful of shared extractions.
 
 4. **Layout pass** (file tree plus cabal metadata, no Haskell parsing):
    `HsStackYamlAtRoot`, `HsPackageDirMatchesName`, `HsSrcAndTestDirs`,
-   `HsGenvalidInGenPackage`, `HsTestSuiteNaming`, `HsPreferredLibraries`,
+   `HsGenValidInGenPackage`, `HsTestSuiteNaming`, `HsPreferredLibraries`,
    `HsNoLenses`, `ProcNoMocking`, `LoopsDocumentedPerProject`, `NixUseFlakes`.
    **10 rules.**
 

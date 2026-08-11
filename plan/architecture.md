@@ -3,9 +3,17 @@
 ## Recommendation
 
 A standalone binary over `ghc-lib-parser` that parses the whole project in one
-process, in the shape of hlint and ormolu. No GHC plugin. No build required.
-Types come from `.hie` files as an optional enrichment that four rules depend on
-and nothing else notices.
+process, in the shape of hlint and ormolu. No GHC plugin. The parse needs no
+build. What the compiler wrote down comes from `.hie` files beside it.
+
+**Amended by the bootstrap:** those files began as an optional enrichment for
+four rules and are not optional any more. Only Nix has to be able to run this
+tool, the builders it ships always pass them, and a build that covers less than
+was read from it fails the run rather than leaving a rule to answer from
+ignorance. See generated-code.md. The substrate argument below is unaffected,
+because it is about what the parser needs, not about what the checks want: the
+tool is still not in the build's dependency closure, and a module can still be
+read with no build at all.
 
 The reason cross-module information does not force a heavyweight design is that
 **none of the cross-module rules need types. They need a global symbol table.**
@@ -29,7 +37,7 @@ Eleven rules are `project` tier. Sorted by what they need:
 
 **Six are obligations**, and they need no resolution at all, only token-level
 queries over the whole project: `HsInstancesLawAbiding`, `TestTestLaws`,
-`TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+`TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
 `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`. The query is "an
 instance head names type `T` in package `P`, so a call `combinator @T` must
 appear in `P-gen`". Both halves are syntax.
@@ -232,7 +240,7 @@ Per the standards, self-hosted:
 <tool>/src/Tool/Check/*.hs      one module per rule, citing its id
 <tool>/src/Tool/Annotation.hs   parse, attach, match, unused
 <tool>/src/Tool/Report.hs
-<tool>/src/Tool/Hie.hs          optional enrichment
+<tool>-hie/                     reading .hie, in its own package: see generated-code.md
 <tool>/app/Main.hs              main = toolMain
 <tool>-gen/                     generators plus <tool>-test
 ```

@@ -81,7 +81,7 @@ Confidence is in the pattern, not in the rule.
 | `HsNoCustomShowRead` | 2 | 22 | 24 | high | Hand-written `Show`/`Read` instances |
 | `CommentUncheckedClaim` | 2 | 22 | 24 | medium | Phrase list, will need tuning |
 | `CommentChangelogNarrative` | 7 | 9 | 16 | high | Phrase list |
-| `HsGenvalidInGenPackage` | 7 | 0 | 7 | high | Files, not instances. All in sydtest |
+| `HsGenValidInGenPackage` | 7 | 0 | 7 | high | Files, not instances. All in sydtest |
 | `HsLambdaCase` | 2 | 4 | 6 | low | Only the single-equation form is greppable |
 | `HsPreferredLibraries` | 3 | 1 | 4 | high | Denylisted deps in cabal files |
 | `HsNewtypeNotSynonym` | 0 | 3 | 3 | high | Nearly clean already |
@@ -239,8 +239,8 @@ example repository is the `~/src/nix-ci9` checkout.
 | Rule | nix-ci | sydtest | hopinion | Survey said |
 |---|---|---|---|---|
 | `CommentBareTodo` | 33 | 2 | 0 | 33 and 3 |
-| `HsGenvalidInGenPackage` | 0 | 7 | 0 | 0 and 7 |
-| `TestGenvalidspecPerGenvalid` | 122 | 0 | 0 | about 115 and about 1 |
+| `HsGenValidInGenPackage` | 0 | 7 | 0 | 0 and 7 |
+| `TestGenValidSpecPerGenValid` | 122 | 0 | 0 | about 115 and about 1 |
 
 Three numbers need saying.
 
@@ -253,7 +253,7 @@ that reading the comment is not bare, and holding the block together is the same
 decision comment-attachment.md makes everywhere else. nix-ci agrees exactly at
 33, so this is one disagreement in 36 rather than a systematic gap.
 
-**`TestGenvalidspecPerGenvalid` is 122 against a survey estimate of about
+**`TestGenValidSpecPerGenValid` is 122 against a survey estimate of about
 115.** The survey subtracted call sites from instances, which double counts
 neither and misses two things hopinion sees: an instance whose type is tested at
 one instantiation and not another still counts once, and instances arriving
@@ -267,7 +267,7 @@ bracket the answer: 98 library modules contain a literal `$(`, and 125 enable a
 Template Haskell extension and contain something splice-shaped. The exact count
 sits between them, as it should.
 
-`HsGenvalidInGenPackage` reports nothing on the primary target, so its
+`HsGenValidInGenPackage` reports nothing on the primary target, so its
 positive evidence comes from the two other places bootstrap.md named: its own
 fixture pair, and sydtest, where all 7 findings are distinct modules of
 `sydtest-mutation-runtime`, a package with no gen package to hold them.
@@ -509,9 +509,9 @@ Which one is a decision rather than a measurement.
 
 Audited by hand: 7 of the 33 `CommentBareTodo` findings on nix-ci, drawn across
 the file list rather than from the front; 25 of the 122
-`TestGenvalidspecPerGenvalid` findings, each checked by searching every test
+`TestGenValidSpecPerGenValid` findings, each checked by searching every test
 directory in the repository for the combinator applied to that type; and all 7
-`HsGenvalidInGenPackage` findings on sydtest.
+`HsGenValidInGenPackage` findings on sydtest.
 
 **39 findings audited, 0 false positives.** Every sampled TODO is bare, every
 sampled type has no `genValidSpec` anywhere, and every sampled generator sits

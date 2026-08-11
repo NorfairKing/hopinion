@@ -20,8 +20,14 @@ Three artifacts, and they are not close to equivalent.
 | `.hie` | the typechecked tree, names resolved | a build | yes |
 
 All three need a build, which hopinion deliberately does not have, so whichever
-is used has to be an optional input that a Nix layer supplies and the tool works
-without.
+is used has to be an input that a Nix layer supplies.
+
+**Corrected by doing it:** "and the tool works without" is how this was written
+and it is not how it ended up. Working without means abstaining, and a check that
+abstains for 114 modules has told you nothing about 114 modules. So the input is
+optional only in the sense that there is no build in a bare source tree: the
+builders always pass it, and passing it is a promise to cover every module, held
+to at the end of the run.
 
 ### The splice dump does not survive being read back
 
@@ -244,6 +250,14 @@ satisfiable:
   `dontCheck` leaves 2 files where 16 are wanted, and the 13 missing ones are
   the spec modules. `buildTestsWithoutRunning` compiles them without running
   them, since only the files are wanted.
+
+  Benchmarks come with them, because hopinion reads those modules too and every
+  rule is on for them. The price is that adopting hopinion requires a
+  repository's test and benchmark code to compile, and the first repository it
+  was pointed at failed there: `nix-ci-cache-gen`'s benchmark referred to
+  `NoContent` without importing it, and had done for as long as nobody compiled
+  it. That is a defect worth surfacing, but it surfaces as a compiler error
+  inside a check named after a package, which is a poor way to hear it.
 - **Each component's files are kept apart.** Every component with a `main-is`
   declares a module called `Main`, cabal writes each to `Main.hie`, and one
   merged tree can hold one of them. Eighteen packages in the corpus have more

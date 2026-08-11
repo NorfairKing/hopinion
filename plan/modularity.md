@@ -145,13 +145,13 @@ combinator taking a comparator covers all of them.
 
 **F7 Obligation** (7). A table row. **Zero lines of code each**, per
 obligations.md.
-`TestGenvalidspecPerGenvalid`, `TestJsonspecPerJsonType`,
+`TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
 `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
 `TestTestLaws`, `HsInstancesLawAbiding`, `HsSpecFilePerModule`
 
 **F8 Layout** (12). A predicate on the project model. No Haskell parsing.
 `HsStackYamlAtRoot`, `HsPackageDirMatchesName`, `HsSrcAndTestDirs`,
-`HsTestSuiteNaming`, `HsGenvalidInGenPackage`, `HsPreferredLibraries`,
+`HsTestSuiteNaming`, `HsGenValidInGenPackage`, `HsPreferredLibraries`,
 `HsNoLenses`, `ProcNoMocking`, `LoopsDocumentedPerProject`,
 `NixUseFlakes`, `NixOverlayLocation`, `NixModuleNaming`
 

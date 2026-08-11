@@ -16,7 +16,12 @@ Deliberately absent, so the bootstrap stays small enough to finish:
 - The `RuleId` enum for all 125 rules, and the codegen that will produce it. See
   the follow-ons: the shape of a `Rule` value is what the bootstrap discovers, and
   generating it before knowing the shape is backwards.
-- The types tier and `.hie` files.
+- The types tier. **`.hie` files came in anyway**, which was not the plan: the
+  obligation rule abstains for every module that generates code, 114 of them on
+  the primary target, and an abstention rate like that makes the check's silence
+  worth nothing. Reading what the compiler wrote down is what discharges them,
+  and it turned out to be the smaller job. Types are still not read.
+  generated-code.md has the whole of it.
 - `fix`. `annotate` is in, because adoption depends on it and because on this
   target it is the only way the integration ever goes green.
 
@@ -64,18 +69,18 @@ are exercised, and nothing is exercised twice.
 | Rule | Level | Family | nix-ci | What it proves |
 |---|---|---|---|---|
 | `CommentBareTodo` | module | F2 CommentShape | 33 | Parse, comment blocking, attachment, annotation matching at declaration and statement scope |
-| `HsGenvalidInGenPackage` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
-| `TestGenvalidspecPerGenvalid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
+| `HsGenValidInGenPackage` | package | F8 Layout | **0** | Cabal reading, package role, module facts aggregated across a package |
+| `TestGenValidSpecPerGenValid` | project | F7 Obligation | ~114 | The fact boundary, 8-way package pairing, instance discovery including `DerivingVia`, type-application matching, TH abstention, and annotations that survive serialisation |
 
 `CommentBareTodo` is the module-level choice rather than a declaration rule
 because comment attachment is the critical path, per comment-attachment.md.
 
-`TestGenvalidspecPerGenvalid` is deliberately the hardest thing in the whole
+`TestGenValidSpecPerGenValid` is deliberately the hardest thing in the whole
 design. It is in the bootstrap because it is the only check that exercises the fact
 boundary, and a fact boundary that is not exercised is a fact boundary that is
 wrong.
 
-**`HsGenvalidInGenPackage` reporting zero on nix-ci needs saying plainly.**
+**`HsGenValidInGenPackage` reporting zero on nix-ci needs saying plainly.**
 nix-ci already satisfies the layout rules, so the package layer is genuinely quiet
 there. A criterion of "reports 0" would be satisfied by a check that always returns
 nothing, so the positive case comes from two other places instead: the per-rule
@@ -292,10 +297,20 @@ checks.${system} = { ... }
   // hopinion.lib.${system}.checksFor { src = ./.; inherit (pkgs) haskellPackages; };
 ```
 
+The package set is passed as well as the sources, and that is what makes the
+difference between a check that abstains for 114 modules and one that answers.
+It also means the check waits for a build of every package under it, with test
+code compiled, and holds that build to covering every module read.
+
 Then, in order:
 
 1. `nix flake check` in nix-ci. Expect it to fail with roughly 150 findings. That
    failure is the deliverable.
+
+   Expect the first failures to be about coverage rather than about code: a
+   package whose modules the build did not account for fails the project phase by
+   name. That is the requirement working, and each one is either a builder bug or
+   a repository that cannot be covered as it stands.
 2. Audit a **sample of 30**, drawn across all three checks, not the first 30. Every
    one is either genuine, or it is a hopinion bug. Record the false positive rate
    per check in corpus.md, since that is what decides shipping class.
@@ -325,7 +340,7 @@ The bootstrap is finished when all of these pass:
    codec round trip, attachment ormolu-invariance, attachment totality over all
    1030 corpus modules, `annotate` fixed point, and split-equals-`check`.
 3. Every rule has a `good.hs` finding nothing and a `bad.hs` finding something, via
-   the generic per-rule spec. This is what pins `HsGenvalidInGenPackage`, whose
+   the generic per-rule spec. This is what pins `HsGenValidInGenPackage`, whose
    primary-target count is zero.
 4. `scripts/corpus-run.sh` prints per-rule findings **and abstentions** for both
    repos, and every number is either explained in corpus.md or has become a
@@ -333,8 +348,8 @@ The bootstrap is finished when all of these pass:
 5. `CommentBareTodo` reports **33** on nix-ci and **3** on sydtest, matching the
    survey. These are the numbers the survey measured with high confidence, so
    disagreement means the parser or the attachment is wrong.
-6. `HsGenvalidInGenPackage` reports **0** on nix-ci and **7** on sydtest.
-7. `TestGenvalidspecPerGenvalid` reports a number near 114 on nix-ci, with the
+6. `HsGenValidInGenPackage` reports **0** on nix-ci and **7** on sydtest.
+7. `TestGenValidSpecPerGenValid` reports a number near 114 on nix-ci, with the
    gap against the survey's estimate explained, a sampled false positive rate
    recorded, and roughly 100 modules abstained.
 8. `nix flake check` in a branch of `~/src/nix-ci` is green after
@@ -362,9 +377,9 @@ than an hour.
    Check it against 33 immediately.
 6. `Annotation`, then `annotate`. Fixed point on a nix-ci branch.
 7. `Facts` codecs and the `package` command writing facts. Round trip tests.
-8. `HsGenvalidInGenPackage`. Package layer done, pinned by fixtures and by
+8. `HsGenValidInGenPackage`. Package layer done, pinned by fixtures and by
    sydtest.
-9. `Index`, the `project` command, and `TestGenvalidspecPerGenvalid`. Fact
+9. `Index`, the `project` command, and `TestGenValidSpecPerGenValid`. Fact
    boundary done, split equivalence test live, TH abstention observable.
 10. `nix/checks.nix` and the nix-ci integration. Time the cold and warm runs.
 

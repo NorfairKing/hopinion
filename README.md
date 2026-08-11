@@ -88,6 +88,24 @@ As given, in order:
    against the whole. Budget and family assignment in modularity.md: 63 of 80
    rules cost 12 lines or fewer, and test code per rule is zero.
 
+Added since, in the order they were settled. These came from building the thing
+and are as binding as the six above:
+
+7. **Only Nix has to be able to run it.** Running by hand stays possible where it
+   costs nothing, and the interactive commands rely on it, but no design decision
+   is made to keep a non-Nix path working.
+8. **A rule must not answer from ignorance.** Where the source cannot say,
+   hopinion asks what the compiler wrote down, and where that cannot say either
+   it abstains and says so. An abstention is a first-class output for this
+   reason, and `--stats` counts them.
+9. **A build's answers must be complete.** Given any `.hie` directories they have
+   to cover every module read, because a module a build left out is
+   indistinguishable at the point of use from a run with no build, and that
+   silence reads as compliance. See generated-code.md.
+10. **A rule's logic belongs in its query.** Facts are relational and the joins
+    happen in SQL, so a rule is its query plus what to say about the rows, and
+    the parts that are not joins stay Haskell.
+
 ## Why a new tool
 
 The four existing tools own four territories, and almost none of the standards
@@ -240,6 +258,13 @@ hold the class, because a splice's whole expansion arrives as one node and
 presence proves nothing. See generated-code.md for what each of GHC's three
 artifacts can and cannot answer, and why it is `.hie` rather than
 `-ddump-splices`.
+
+**The cost of that, stated plainly:** adopting hopinion requires a repository's
+test and benchmark code to compile. Cabal does not build either unless it is
+told to, so both had gone uncompiled in the first repository this was pointed at
+and both had rotted, in a benchmark, in two separate ways. Finding that is
+arguably the tool working, but it lands as a compiler error inside a check named
+after a package, which is not how anyone wants to hear it.
 
 ## What the bootstrap settled
 
