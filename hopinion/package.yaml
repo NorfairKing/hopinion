@@ -36,6 +36,7 @@ library:
   - path
   - http-api-data
   - path-pieces
+  - esqueleto
   - persistent
   - persistent-sqlite
   - monad-logger

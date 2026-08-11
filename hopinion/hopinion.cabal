@@ -57,6 +57,7 @@ library
     , containers
     , diagnose
     , directory
+    , esqueleto
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex

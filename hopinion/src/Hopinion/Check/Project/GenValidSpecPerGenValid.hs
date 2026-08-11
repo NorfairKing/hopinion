@@ -3,6 +3,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | [check:ref GenValidSpecPerGenValid]
 module Hopinion.Check.Project.GenValidSpecPerGenValid
@@ -15,10 +16,9 @@ where
 
 import Control.Monad (filterM)
 import Control.Monad.IO.Class (liftIO)
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
-import Database.Persist
+import Database.Esqueleto.Experimental
 import Database.Persist.TH
 import Hopinion.Compiled (CompiledModules, couldGenerateMentionOf)
 import Hopinion.Facts
@@ -31,12 +31,14 @@ import Hopinion.Store
 --
 -- One table per fact rather than one per rule: an obligation made and an
 -- obligation met are different things, found in different packages, and the
--- check is the join between them. Template Haskell gets its own table too,
--- because "this module holds code nothing can read" is a third fact rather than
--- a column of either, and it is read against both sides of the join.
+-- check is the join between them, which is a left join and a null check rather
+-- than two lists folded together in Haskell. Template Haskell gets its own
+-- table too, because "this module holds code nothing can read" is a third fact
+-- rather than a column of either, and it is read against both sides of the join.
 --
--- Every key begins with the package, which is what lets two packages' stores be
--- combined by copying rows.
+-- No keys. A fact is a row, two instances in one module are two rows, and there
+-- is nothing to overwrite. A module's identity is one column rather than two,
+-- so a join has nothing to compare but the whole of it.
 share
   [mkPersist sqlSettings, mkMigrate "obligationMigration"]
   [persistLowerCase|
@@ -160,11 +162,6 @@ findings compiled = do
 perPackage :: CompiledModules -> [PackagePair] -> PackageName -> Query CheckResult
 perPackage compiled pairs pkg = do
   generating <- templateHaskellModulesOf pkg ComponentLib
-  made <-
-    map entityVal
-      <$> selectList
-        [ObligationMadePackage ==. pkg, ObligationMadeKind ==. ComponentLib]
-        [Asc ObligationMadeModuleRef, Asc ObligationMadeId]
   role <- packageRoleOf pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
@@ -174,21 +171,70 @@ perPackage compiled pairs pkg = do
     -- put the test, so report the missing container once instead, against the
     -- cabal file where a reader would look for the gen package that is not
     -- there.
-    NoGenPackage ->
+    NoGenPackage -> do
+      made <- obligationsMadeIn pkg
       if null made
         then pure noResult
         else do
           cabal <- packageCabalOf pkg
           pure (maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) cabal)
     GenPackage gen -> do
-      tested <- testedTypes gen
+      unmet <- obligationsUnmetIn pkg gen
       testSplicing <- splicingModulesOf gen ComponentTest
-      let unmet = [m | m <- made, not (S.member (obligationMadeTypeHead m) tested)]
       pure $
         if null testSplicing
           then findingsResult (map findingFor unmet)
           else mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
   pure (generatingAbstentions <> rest)
+
+-- | The obligations this package's library makes, whether or not anything meets
+-- them. Asked only where there is nowhere for a test to live, which is the one
+-- case that reports the container rather than the obligations.
+obligationsMadeIn :: PackageName -> Query [ObligationMade]
+obligationsMadeIn pkg =
+  map entityVal
+    <$> select
+      ( do
+          made <- from (table @ObligationMade)
+          where_ (made ^. ObligationMadePackage ==. val pkg)
+          where_ (made ^. ObligationMadeKind ==. val ComponentLib)
+          orderBy [asc (made ^. ObligationMadeModuleRef), asc (made ^. ObligationMadeId)]
+          pure made
+      )
+
+-- | The rule itself: an instance in this package's library with no call to the
+-- combinator anywhere in the gen package's test suite.
+--
+-- A left join and a null check, which is what "this is required and it is
+-- missing" is. It is written as a query rather than as a fold over two lists
+-- because that is what it is, and because the five obligation rules still to
+-- come are this same query with another class and another combinator in it.
+--
+-- The join is on the type head alone. That is deliberately lossy and is the
+-- whole of obligations.md's answer to @genValidSpec \@(Allowed (Set Int))@: it
+-- answers "is this type tested at all" rather than "is this instantiation
+-- tested", and the stricter question produces findings nobody wants.
+obligationsUnmetIn :: PackageName -> PackageName -> Query [ObligationMade]
+obligationsUnmetIn pkg gen =
+  map entityVal
+    <$> select
+      ( do
+          (made :& met) <-
+            from
+              ( table @ObligationMade
+                  `leftJoin` table @ObligationMet
+                    `on` ( \(made :& met) ->
+                             met ?. ObligationMetTypeHead ==. just (made ^. ObligationMadeTypeHead)
+                               &&. met ?. ObligationMetPackage ==. just (val gen)
+                               &&. met ?. ObligationMetKind ==. just (val ComponentTest)
+                         )
+              )
+          where_ (made ^. ObligationMadePackage ==. val pkg)
+          where_ (made ^. ObligationMadeKind ==. val ComponentLib)
+          where_ (isNothing (met ?. ObligationMetTypeHead))
+          orderBy [asc (made ^. ObligationMadeModuleRef), asc (made ^. ObligationMadeId)]
+          pure made
+      )
 
 -- | Whether this module's generated code could hold an instance of the class,
 -- which is the whole of what the abstention claims.
@@ -217,9 +263,14 @@ couldGenerateAnInstance compiled s =
 templateHaskellModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
 templateHaskellModulesOf pkg kind =
   map entityVal
-    <$> selectList
-      [ObligationTemplateHaskellPackage ==. pkg, ObligationTemplateHaskellKind ==. kind]
-      [Asc ObligationTemplateHaskellModuleRef]
+    <$> select
+      ( do
+          generating <- from (table @ObligationTemplateHaskell)
+          where_ (generating ^. ObligationTemplateHaskellPackage ==. val pkg)
+          where_ (generating ^. ObligationTemplateHaskellKind ==. val kind)
+          orderBy [asc (generating ^. ObligationTemplateHaskellModuleRef)]
+          pure generating
+      )
 
 -- | Only the modules that splice, which is what threatens the conclusion that a
 -- call appears nowhere.
@@ -235,20 +286,15 @@ templateHaskellModulesOf pkg kind =
 splicingModulesOf :: PackageName -> ComponentKind -> Query [ObligationTemplateHaskell]
 splicingModulesOf pkg kind =
   map entityVal
-    <$> selectList
-      [ ObligationTemplateHaskellPackage ==. pkg,
-        ObligationTemplateHaskellKind ==. kind,
-        ObligationTemplateHaskellUse ==. UsesSplices
-      ]
-      [Asc ObligationTemplateHaskellModuleRef]
-
--- | The head type constructor with applied arguments dropped, so
--- @genValidSpec \@(Allowed (Set Int))@ satisfies the obligation arising from
--- @instance GenValid (Allowed a)@.
-testedTypes :: PackageName -> Query (S.Set TypeHead)
-testedTypes gen =
-  S.fromList . map (obligationMetTypeHead . entityVal)
-    <$> selectList [ObligationMetPackage ==. gen, ObligationMetKind ==. ComponentTest] []
+    <$> select
+      ( do
+          splicing <- from (table @ObligationTemplateHaskell)
+          where_ (splicing ^. ObligationTemplateHaskellPackage ==. val pkg)
+          where_ (splicing ^. ObligationTemplateHaskellKind ==. val kind)
+          where_ (splicing ^. ObligationTemplateHaskellUse ==. val UsesSplices)
+          orderBy [asc (splicing ^. ObligationTemplateHaskellModuleRef)]
+          pure splicing
+      )
 
 -- | Where the test satisfying an obligation from this package must live. A gen
 -- package tests itself; a main package is tested by its gen package, and a main

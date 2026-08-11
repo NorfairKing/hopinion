@@ -2,11 +2,12 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | [check:ref GenValidInGenPackage]
 module Hopinion.Check.Package.GenValidInGenPackage (rule, GeneratorFact (..)) where
 
-import Database.Persist
+import Database.Esqueleto.Experimental
 import Database.Persist.TH
 import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
@@ -17,11 +18,9 @@ import Hopinion.Store
 -- | This rule's table, defined here because this rule is the only thing that
 -- writes it and the only thing that reads it.
 --
--- One generator per module, which is all this reports on: the fix is to move
--- the module's generators rather than each instance separately, so a second row
--- would be a row nothing looks at. Keying on the module is what says so. It is
--- also what lets two packages' stores be combined by copying, since no two
--- packages can produce the same key.
+-- One row per module that has a generator, which is all this reports on: the
+-- fix is to move the module's generators rather than each instance separately,
+-- so only the first instance of a module is written.
 share
   [mkPersist sqlSettings, mkMigrate "generatorMigration"]
   [persistLowerCase|
@@ -81,11 +80,16 @@ findings pkg _ = do
   case role of
     Just RoleGen -> pure noResult
     _ -> do
-      rows <-
-        selectList
-          [GeneratorFactPackage ==. pkg, GeneratorFactKind ==. ComponentLib]
-          [Asc GeneratorFactModuleRef]
-      pure (findingsResult (map (findingFor . entityVal) rows))
+      generators <-
+        select
+          ( do
+              g <- from (table @GeneratorFact)
+              where_ (g ^. GeneratorFactPackage ==. val pkg)
+              where_ (g ^. GeneratorFactKind ==. val ComponentLib)
+              orderBy [asc (g ^. GeneratorFactModuleRef)]
+              pure g
+          )
+      pure (findingsResult (map (findingFor . entityVal) generators))
 
 findingFor :: GeneratorFact -> Finding
 findingFor g =

@@ -66,3 +66,15 @@
       within: []
 
 - ignore: { name: "Use camelCase" }
+
+# What a module may be called when it is qualified. Esqueleto is imported
+# unqualified, so that a query reads as the query it is rather than as a column
+# of E dots, and persistent is qualified beside it because the two disagree
+# about what ==. means.
+- modules:
+  - name: Database.Persist
+    as: [DB]
+  - name: Database.Persist.Sql
+    as: [DB]
+  - name: Database.Esqueleto.Experimental
+    as: [E]
