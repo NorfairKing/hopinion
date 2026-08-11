@@ -1,8 +1,8 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
--- | Discovery: which packages a repository has, what is in them, and which of
--- them pair up.
+-- | Discovery: which packages a repository has, what is in them, and how to read
+-- one of their files.
 --
 -- Packages are found by walking for @.cabal@ files rather than by reading
 -- @stack.yaml@, because the cabal file is what the build reads and walking
@@ -18,6 +18,7 @@ module Hopinion.Project
     discoverPackages,
     readPackageModel,
     unclaimedSourceFiles,
+    readSource,
   )
 where
 
@@ -30,6 +31,8 @@ import Data.Maybe (catMaybes)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Encoding.Error as TE
 import qualified Distribution.ModuleName as CabalModule
 import Distribution.PackageDescription
   ( BuildInfo (..),
@@ -387,6 +390,12 @@ unclaimedSourceFiles pm = do
   let dirs = S.toList (S.fromList (concatMap componentModelSourceDirs (packageModelComponents pm)))
   present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) dirs
   pure (S.toAscList (S.difference (S.fromList present) claimed))
+
+-- | Lenient decoding, because a byte sequence this tool cannot decode is not
+-- the same problem as a module that does not parse, and conflating them would
+-- make the parse-failure signal useless.
+readSource :: FilePath -> IO Text
+readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
 
 -- | Whether a directory is, or is under, something the cabal file declares as
 -- data.

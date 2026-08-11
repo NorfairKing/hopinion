@@ -31,20 +31,29 @@ module Hopinion.Report
     renderStats,
     encodeReport,
     decodeReport,
+    factsFile,
+    writeReportTo,
+    readReportFrom,
+    sourcesForReport,
   )
 where
 
 import Autodocodec
+import Control.Monad (filterM)
 import Data.Aeson (FromJSON, ToJSON)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Types as JSON
+import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LB
+import Data.Either (lefts, rights)
 import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
+import Data.Maybe (mapMaybe)
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
 import Data.Validity
 import Data.Validity.Containers ()
@@ -52,11 +61,16 @@ import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
 import Hopinion.Annotation (OverBroad (..))
 import Hopinion.Facts
+import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (ruleFor)
+import Path (toFilePath)
+import Path.IO (doesFileExist)
 import Prettyprinter (defaultLayoutOptions, layoutPretty, unAnnotate)
 import Prettyprinter.Render.Text (renderStrict)
+import System.Directory (createDirectoryIfMissing)
+import System.FilePath ((</>))
 import System.IO (Handle, hIsTerminalDevice)
 
 -- | Everything a run has to complain about. A clean run is 'mempty', which is
@@ -411,3 +425,75 @@ renderStats report =
 abstentionsByReason :: RunStats -> M.Map AbstentionReason Int
 abstentionsByReason stats =
   M.fromListWith (+) [(abstentionReason a, 1 :: Int) | a <- runStatsAbstentions stats]
+
+-- | What a package's output directory holds: the facts for a later command to
+-- read, the report as data for a later command to judge, and the report as text
+-- for a person to read. Named together because a directory with some of them is
+-- a directory the next command cannot use.
+factsFile :: FilePath
+factsFile = "facts.db"
+
+reportDataFile :: FilePath
+reportDataFile = "report.json"
+
+reportTextFile :: FilePath
+reportTextFile = "report.txt"
+
+-- | A report as an artifact: the data, and the rendering.
+--
+-- The rendering is written by whoever has the source rather than by whatever
+-- judges the report later, because rendering needs the source.
+--
+-- Encoded here rather than written through a text handle, because a report is
+-- drawn with box-drawing characters and a Nix build runs under the C locale,
+-- where writing one through the locale encoding fails outright.
+writeReportTo :: FilePath -> SourceMap -> RunReport -> IO ()
+writeReportTo dir sources report = do
+  createDirectoryIfMissing True dir
+  LB.writeFile (dir </> reportDataFile) (encodeReport report)
+  BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport sources report))
+
+readReportFrom :: FilePath -> IO (Either Text (RunReport, Text))
+readReportFrom dir = do
+  contents <- LB.readFile (dir </> reportDataFile)
+  case decodeReport contents of
+    Left err -> pure (Left (T.pack (unwords [dir ++ ":", T.unpack err])))
+    Right report -> do
+      rendered <- TE.decodeUtf8 <$> BS.readFile (dir </> reportTextFile)
+      pure (Right (report, rendered))
+
+-- | The source of every file the report points into, so that findings can be
+-- shown against the code rather than only located, and a complaint for every
+-- file the roots given do not account for.
+--
+-- One root per package, because the project layer runs on fact files whose
+-- paths are repository-relative while the sources it is given are per-package
+-- subtrees. Getting that mapping wrong used to mean a report with nothing under
+-- it and nobody the wiser, which is the same silent degradation the fact-file
+-- check exists to prevent, one flag over. So it is a complaint, and the report
+-- carries it.
+sourcesForReport :: [SourceRoot] -> RunReport -> IO (SourceMap, Complaints)
+sourcesForReport roots report = do
+  found <- traverse readOne (reportFiles report)
+  pure
+    ( SourceMap (M.fromList (rights found)),
+      mempty {complaintsFailures = lefts found}
+    )
+  where
+    readOne rp = do
+      existing <- filterM doesFileExist (mapMaybe (`sourceFileIn` rp) roots)
+      case existing of
+        [] ->
+          pure
+            ( Left
+                ( T.pack
+                    ( unwords
+                        [ "No source for",
+                          T.unpack (relPathText rp) ++ ",",
+                          "so it cannot be shown against its code.",
+                          "Pass --source PREFIX=DIR for the package it is in."
+                        ]
+                    )
+                )
+            )
+        (path : _) -> Right . (,) rp <$> readSource (toFilePath path)

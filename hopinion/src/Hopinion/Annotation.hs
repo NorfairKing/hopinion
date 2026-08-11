@@ -20,21 +20,28 @@ module Hopinion.Annotation
     annotationTextFor,
     annotationPlan,
     insertAt,
+    annotateFile,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Char8 as BS8
 import Data.List (sortOn)
 import qualified Data.Map.Strict as M
 import Data.Ord (Down (..))
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
+import qualified Data.Text.Encoding.Error as TE
 import Data.Validity
 import GHC.Generics (Generic)
 import Hopinion.Facts
+import Hopinion.Project (SourceRoot, sourceFileIn)
 import Hopinion.Rule
 import Hopinion.Rule.Id
+import Path (toFilePath)
 
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than
@@ -272,3 +279,49 @@ insertAt plan xs = foldl insertOne xs (sortOn (Down . fst) (M.toList plan))
     insertOne acc (line, new) =
       let (before, after) = splitAt (line - 1) acc
        in before ++ new ++ after
+
+-- | Insert a suppression above every finding in one file, and say how many were
+-- inserted.
+--
+-- Rewriting happens on the file's bytes, not on decoded text.
+--
+-- Reading is deliberately lenient, because a byte sequence this tool cannot
+-- decode is not the same problem as a module that does not parse. Writing the
+-- decoded text back would turn that leniency into data loss: every byte the
+-- decoder replaced would be replaced on disk too. Lines are bytes between
+-- newlines whatever the encoding, so splitting there and splicing in the new
+-- lines leaves every existing byte exactly as it was, trailing newline
+-- included.
+annotateFile :: SourceRoot -> [Finding] -> RelPath -> IO Int
+annotateFile root findings relFile =
+  -- annotate is a development command run at a repository root, so every
+  -- reported path is one this root can resolve.
+  case sourceFileIn root relFile of
+    Nothing -> pure 0
+    Just path -> do
+      let mine = [f | f <- findings, spanFile (findingSpan f) == relFile]
+      raw <- BS.readFile (toFilePath path)
+      let byteLines = splitOnNewline raw
+      let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
+      let annotated = insertAt (M.map (map TE.encodeUtf8) plan) byteLines
+      BS.writeFile (toFilePath path) (spliceLines raw annotated)
+      pure (length annotated - length byteLines)
+
+-- | The file's lines, as bytes. A trailing newline leaves no empty line after
+-- it, so that rejoining is the identity when nothing was inserted.
+splitOnNewline :: BS.ByteString -> [BS.ByteString]
+splitOnNewline bs
+  | BS.null bs = []
+  | otherwise =
+      let pieces = BS8.split '\n' bs
+       in if BS.isSuffixOf (BS8.pack "\n") bs then init' pieces else pieces
+  where
+    init' xs = take (length xs - 1) xs
+
+-- | Rejoin, keeping the original file's answer to whether it ends in a newline.
+spliceLines :: BS.ByteString -> [BS.ByteString] -> BS.ByteString
+spliceLines original ls =
+  let joined = BS8.intercalate (BS8.pack "\n") ls
+   in if BS.null original || BS.isSuffixOf (BS8.pack "\n") original
+        then BS.append joined (BS8.pack "\n")
+        else joined
