@@ -305,7 +305,6 @@ data PackageRole = RoleMain | RoleGen
 
 data ProjectIndex = ProjectIndex
   { projectIndexPackages :: !(Map PackageName PackageFacts)
-  , projectIndexPairs :: ![PackagePair]
   , projectIndexInstances :: ![OwnedInstance]
   , projectIndexTypeApps :: !(Map Text [OwnedSpan])
   , projectIndexExpected :: !(NonEmpty PackageName)
@@ -316,8 +315,9 @@ data ProjectIndex = ProjectIndex
 carried in the index so that the completeness assertion cannot be skipped by
 forgetting to call it. Absent input is an error, never an empty set.
 
-`PackagePair` pairs `foo` with `foo-gen` and is what the obligation engine
-resolves against. A package with no gen package is a distinct case the pairing
+Pairing `foo` with `foo-gen` is what the obligation engine resolves against, and
+the built tool asks it of the store one package at a time rather than holding a
+table of every pair. A package with no gen package is a distinct case the answer
 type must represent rather than silently drop, since 13 of nix-ci's 23 packages
 have no gen package.
 

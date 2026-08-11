@@ -150,7 +150,6 @@ spec = do
     genValidSpec @ToolVersion
     jsonSpec @ToolVersion
   describe "GenPackage" $ genValidSpec @GenPackage
-  describe "PackagePair" $ genValidSpec @PackagePair
 
 isPascalCase :: Text -> Bool
 isPascalCase t = case T.uncons t of

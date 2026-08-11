@@ -96,8 +96,6 @@ instance GenValid ToolVersion
 
 instance GenValid GenPackage
 
-instance GenValid PackagePair
-
 instance GenValid Finding
 
 instance GenValid AbstentionReason

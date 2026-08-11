@@ -69,27 +69,31 @@ carry pkg ctx =
       ScopeOfDecl _ d -> d
       ScopeOfFile _ -> DeclName ""
 
--- | A gen package is where generators belong, so it is the one package this
+-- | A generator in the library of a package whose role is main, which is the
+-- whole rule as one query. A gen package is where generators belong, so joining
+-- the envelope's own table for the role is what makes it the one package this
 -- says nothing about.
 --
 -- Nothing here asks the compiler anything: an instance in the wrong package is
--- one that is written down, and where it is written is the whole rule.
+-- one that is written down, and where it is written is all of this.
 findings :: PackageName -> CompiledModules -> Query CheckResult
 findings pkg _ = do
-  role <- packageRoleOf pkg
-  case role of
-    Just RoleGen -> pure noResult
-    _ -> do
-      generators <-
-        select
-          ( do
-              g <- from (table @GeneratorFact)
-              where_ (g ^. GeneratorFactPackage ==. val pkg)
-              where_ (g ^. GeneratorFactKind ==. val ComponentLib)
-              orderBy [asc (g ^. GeneratorFactModuleRef)]
-              pure g
-          )
-      pure (findingsResult (map (findingFor . entityVal) generators))
+  generators <-
+    select
+      ( do
+          (g :& p) <-
+            from
+              ( table @GeneratorFact
+                  `innerJoin` table @StoredPackage
+                    `on` (\(g :& p) -> g ^. GeneratorFactPackage ==. p ^. StoredPackageName)
+              )
+          where_ (g ^. GeneratorFactPackage ==. val pkg)
+          where_ (g ^. GeneratorFactKind ==. val ComponentLib)
+          where_ (p ^. StoredPackageRole ==. val RoleMain)
+          orderBy [asc (g ^. GeneratorFactModuleRef)]
+          pure g
+      )
+  pure (findingsResult (map (findingFor . entityVal) generators))
 
 findingFor :: GeneratorFact -> Finding
 findingFor g =

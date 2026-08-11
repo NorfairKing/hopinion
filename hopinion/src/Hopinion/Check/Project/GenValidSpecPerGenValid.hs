@@ -145,8 +145,7 @@ carry pkg ctx = do
 findings :: CompiledModules -> Query CheckResult
 findings compiled = do
   names <- packageNames
-  pairs <- packagePairs
-  mconcat <$> traverse (perPackage compiled pairs) names
+  mconcat <$> traverse (perPackage compiled) names
 
 -- | Template Haskell threatens completeness, not truth, and the two sides of
 -- the join are threatened differently.
@@ -159,25 +158,20 @@ findings compiled = do
 -- anywhere in the gen package's test suite, and generated code in that test
 -- suite can make the call. So an obligation left unmet in a test suite that
 -- splices is downgraded to an abstention rather than reported.
-perPackage :: CompiledModules -> [PackagePair] -> PackageName -> Query CheckResult
-perPackage compiled pairs pkg = do
+perPackage :: CompiledModules -> PackageName -> Query CheckResult
+perPackage compiled pkg = do
   generating <- templateHaskellModulesOf pkg ComponentLib
-  role <- packageRoleOf pkg
   unknowable <- filterM (couldGenerateAnInstance compiled) generating
   let generatingAbstentions =
         mconcat [abstain AbstainedTemplateHaskell (wholeFileSpan (obligationTemplateHaskellFile s)) | s <- unknowable]
-  rest <- case testHome pairs pkg role of
+  home <- genPackageFor pkg
+  rest <- case home of
     -- The obligation would fire at every instance in a package with nowhere to
     -- put the test, so report the missing container once instead, against the
     -- cabal file where a reader would look for the gen package that is not
     -- there.
-    NoGenPackage -> do
-      anyMade <- packageMakesAnObligation pkg
-      if not anyMade
-        then pure noResult
-        else do
-          cabal <- packageCabalOf pkg
-          pure (maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) cabal)
+    NoGenPackage ->
+      maybe noResult (abstain AbstainedNoGenPackage . wholeFileSpan) <$> cabalOfObligedPackage pkg
     GenPackage gen -> do
       unmet <- obligationsUnmetIn pkg gen
       testSplicing <- splicingModulesOf gen ComponentTest
@@ -187,22 +181,27 @@ perPackage compiled pairs pkg = do
           else mconcat [abstain AbstainedSplicingTestSuite (obligationMadeSpan m) | m <- unmet]
   pure (generatingAbstentions <> rest)
 
--- | Whether this package's library makes any obligation at all.
+-- | Where to say that this package has nowhere to put a test, which is its
+-- cabal file, and only if its library makes any obligation at all.
 --
--- Asked only where there is nowhere for a test to live, which is the case that
--- reports the missing container once instead of every obligation under it. So
--- the question is whether there are any, and an existence check says that,
--- rather than fetching every row to look at the length of the list.
-packageMakesAnObligation :: PackageName -> Query Bool
-packageMakesAnObligation pkg =
-  not . null
-    <$> select
+-- Both halves of that in one query: the join to the envelope's own table is what
+-- makes an answer here mean "there is something to report, and this is where",
+-- so the case with nothing to report is an empty answer rather than a second
+-- question.
+cabalOfObligedPackage :: PackageName -> Query (Maybe RelPath)
+cabalOfObligedPackage pkg =
+  fmap unValue
+    <$> selectOne
       ( do
-          made <- from (table @ObligationMade)
+          (made :& p) <-
+            from
+              ( table @ObligationMade
+                  `innerJoin` table @StoredPackage
+                    `on` (\(made :& p) -> made ^. ObligationMadePackage ==. p ^. StoredPackageName)
+              )
           where_ (made ^. ObligationMadePackage ==. val pkg)
           where_ (made ^. ObligationMadeKind ==. val ComponentLib)
-          limit 1
-          pure (made ^. ObligationMadeId)
+          pure (p ^. StoredPackageCabal)
       )
 
 -- | The rule itself: an instance in this package's library with no call to the
@@ -298,16 +297,6 @@ splicingModulesOf pkg kind =
           orderBy [asc (splicing ^. ObligationTemplateHaskellModuleRef)]
           pure splicing
       )
-
--- | Where the test satisfying an obligation from this package must live. A gen
--- package tests itself; a main package is tested by its gen package, and a main
--- package with no gen package has nowhere for the test to go.
-testHome :: [PackagePair] -> PackageName -> Maybe PackageRole -> GenPackage
-testHome pairs pkg role = case role of
-  Just RoleGen -> GenPackage pkg
-  _ -> case [packagePairGen p | p <- pairs, packagePairMain p == pkg] of
-    (g : _) -> g
-    [] -> NoGenPackage
 
 findingFor :: ObligationMade -> Finding
 findingFor m =

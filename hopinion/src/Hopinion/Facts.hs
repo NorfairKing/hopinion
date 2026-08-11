@@ -37,7 +37,6 @@ module Hopinion.Facts
     moduleContextRef,
     PackageRole (..),
     GenPackage (..),
-    PackagePair (..),
     FormatVersion (..),
     currentFormatVersion,
     ToolVersion (..),
@@ -566,22 +565,14 @@ instance HasCodec ToolVersion where
 currentToolVersion :: ToolVersion
 currentToolVersion = ToolVersion "0.0.0"
 
--- | A package with no gen package is a case the pairing type represents rather
--- than silently drops.
+-- | Where a test for some package lives. A package with nowhere for one to go is
+-- a case this represents rather than silently drops.
 data GenPackage
   = NoGenPackage
   | GenPackage !PackageName
   deriving stock (Show, Eq, Generic)
 
 instance Validity GenPackage
-
-data PackagePair = PackagePair
-  { packagePairMain :: !PackageName,
-    packagePairGen :: !GenPackage
-  }
-  deriving stock (Show, Eq, Generic)
-
-instance Validity PackagePair
 
 -- | The enum-shaped envelope types go to the database as the spelling they
 -- already have, rather than through Show and Read, so a stored row stays

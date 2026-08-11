@@ -120,8 +120,15 @@ runProjectCommand hieDirs packageDirs expectedNames mOut = do
         -- This process never saw the source, so the modules to look up come
         -- from the merged facts. That is also what keeps this path and the
         -- one-process path asking about the same set.
-        outcomes <- storedOutcomes
-        compiled <- liftIO (compiledModulesFor hieDirs [(moduleRefModule ref, rp) | (_, ref, rp, _) <- outcomes])
+        modules <- storedModules
+        compiled <-
+          liftIO
+            ( compiledModulesFor
+                hieDirs
+                [ (moduleRefModule (storedModuleModuleRef m), storedModulePath m)
+                | m <- modules
+                ]
+            )
         projectReport <- projectReportFor (map PackageName expectedNames) compiled
         pure (mconcat (map fst reports) <> projectReport)
 
@@ -527,24 +534,23 @@ runProjectPhase expected compiled = do
 storeProblems :: NonEmpty PackageName -> Query [Text]
 storeProblems expected = do
   present <- packageNames
-  meta <- metaOf
-  outcomes <- storedOutcomes
+  otherVersion <- writtenByAnotherVersion
+  modules <- storedModules
+  declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
   -- By component, not by module name: every component with a @main-is@
   -- declares a module called Main, and covering one of them is not covering
   -- the others.
-  covered <- M.fromList <$> traverse (\p -> (,) p . S.fromList . map storedModuleModuleRef <$> modulesOf p) present
-  declared <- traverse (\p -> (,) p <$> expectedModulesOf p) present
+  let covered =
+        M.fromListWith
+          S.union
+          [(storedModulePackage m, S.singleton (storedModuleModuleRef m)) | m <- modules]
   pure
     ( concat
         [ [ T.pack (unwords ["No facts for expected package", T.unpack (packageNameText p)])
           | p <- NE.toList expected,
             p `notElem` present
           ],
-          [ "The fact store was written by a different version of the tool."
-          | m <- meta,
-            storedMetaFormatVersion m /= formatVersionInt currentFormatVersion
-              || storedMetaToolVersion m /= toolVersionText currentToolVersion
-          ],
+          ["The fact store was written by a different version of the tool." | otherVersion],
           [ T.pack
               ( unwords
                   [ "Package",
@@ -560,8 +566,9 @@ storeProblems expected = do
             ref <- refs,
             not (S.member ref (M.findWithDefault S.empty p covered))
           ],
-          [ T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleRefModule ref)), "failed to parse"])
-          | (_, ref, _, ParseFailed _ _) <- outcomes
+          [ T.pack (unwords ["Module", T.unpack (moduleKeyText (moduleRefModule (storedModuleModuleRef m))), "failed to parse"])
+          | m <- modules,
+            ParseFailed _ _ <- [storedModuleOutcome m]
           ]
         ]
     )

@@ -2,6 +2,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | The fact store: what one package's phase leaves behind for the phases that
 -- can see further.
@@ -22,7 +23,9 @@
 -- behind instead, so a fact arrives as a new row, and it still needs to know no
 -- rule's schema at all.
 module Hopinion.Store
-  ( withStore,
+  ( Carry,
+    Query,
+    withStore,
     withMemoryStore,
     mergeStore,
     StoredPackage (..),
@@ -30,20 +33,20 @@ module Hopinion.Store
     StoredExpectedModule (..),
     StoredAnnotation (..),
     StoredMeta (..),
+    -- | The envelope's columns, so that a rule can join what it wrote against
+    -- what it can rely on being there.
+    EntityField (..),
     envelopeMigration,
     writePackageEnvelope,
     writeModuleEnvelope,
     packageNames,
-    packageRoleOf,
-    packageCabalOf,
-    packagePairs,
-    modulesOf,
+    genPackageFor,
+    storedModules,
     storedAnnotations,
     annotationsOfPackage,
     writeMeta,
     expectedModulesOf,
-    storedOutcomes,
-    metaOf,
+    writtenByAnotherVersion,
   )
 where
 
@@ -57,10 +60,16 @@ import qualified Data.Conduit.List as CL
 import Data.Functor.Identity (Identity (..))
 import Data.Text (Text)
 import qualified Data.Text as T
-import Database.Persist
-import Database.Persist.Sqlite
+import Database.Esqueleto.Experimental
+import Database.Persist.Sqlite (SqliteConnectionInfo, mkSqliteConnectionInfo, walEnabled, withSqliteConnInfo)
 import Database.Persist.TH
 import Hopinion.Facts
+
+-- | Writing to the store, and reading from it. Named so that a rule's signature
+-- says which of the two it is doing without naming a backend.
+type Carry = SqlPersistT (NoLoggingT (ResourceT IO)) ()
+
+type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 
 -- | The envelope's own tables. What every rule can rely on being there, and
 -- what no rule has to write: which packages and modules were read, what the
@@ -121,7 +130,7 @@ StoredAnnotation
 -- Written without WAL, because a store written with it stays in WAL mode, and
 -- reading a WAL database needs to create files beside it. A package's store
 -- lives in the Nix store, where nothing can be created beside anything.
-withStore :: [Migration] -> FilePath -> SqlPersistT (NoLoggingT (ResourceT IO)) a -> IO a
+withStore :: [Migration] -> FilePath -> Query a -> IO a
 withStore migrations path act =
   runResourceT $
     runNoLoggingT $
@@ -133,7 +142,7 @@ withStore migrations path act =
 -- | The same store with nowhere to put it, which is what the one-process run
 -- uses. Running the layered path and the all-in-one path over the same code is
 -- the whole reason the two can be asserted to agree.
-withMemoryStore :: [Migration] -> SqlPersistT (NoLoggingT (ResourceT IO)) a -> IO a
+withMemoryStore :: [Migration] -> Query a -> IO a
 withMemoryStore migrations = withStore migrations ":memory:"
 
 -- | Copy everything out of another store into this one.
@@ -146,22 +155,22 @@ withMemoryStore migrations = withStore migrations ":memory:"
 -- first version of this deadlocked against the store it was reading. Two
 -- connections also keep clear of the limit of ten attached databases, which
 -- twenty-three packages would have walked straight into.
-mergeStore :: FilePath -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
+mergeStore :: FilePath -> Carry
 mergeStore path = do
   incoming <- liftIO (readEverything path)
   mapM_ insertAll incoming
   where
-    insertAll :: Table -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
-    insertAll t = mapM_ (insertRow t) (tableRows t)
+    insertAll :: IncomingTable -> Carry
+    insertAll t = mapM_ (insertRow t) (incomingTableRows t)
 
-    insertRow :: Table -> [PersistValue] -> SqlPersistT (NoLoggingT (ResourceT IO)) ()
+    insertRow :: IncomingTable -> [PersistValue] -> Carry
     insertRow t row =
       rawExecute
         ( T.concat
             [ "INSERT OR IGNORE INTO ",
-              quoted (tableName t),
+              quoted (incomingTableName t),
               " (",
-              T.intercalate "," (map quoted (tableColumns t)),
+              T.intercalate "," (map quoted (incomingTableColumns t)),
               ") VALUES (",
               T.intercalate "," (replicate (length row) "?"),
               ")"
@@ -171,10 +180,10 @@ mergeStore path = do
 
 -- | One table of another store, named column by column so that the row a fact
 -- arrives as is not the row it is written as.
-data Table = Table
-  { tableName :: !Text,
-    tableColumns :: ![Text],
-    tableRows :: ![[PersistValue]]
+data IncomingTable = IncomingTable
+  { incomingTableName :: !Text,
+    incomingTableColumns :: ![Text],
+    incomingTableRows :: ![[PersistValue]]
   }
 
 -- | Everything in another store, minus the row identifiers.
@@ -188,7 +197,7 @@ data Table = Table
 -- Insert or ignore, still: package stores are disjoint by construction, and the
 -- one row every store holds is the format stamp, which the project phase reads
 -- to refuse a store written by another version of the tool.
-readEverything :: FilePath -> IO [Table]
+readEverything :: FilePath -> IO [IncomingTable]
 readEverything path =
   runResourceT $
     runNoLoggingT $
@@ -197,11 +206,11 @@ readEverything path =
           names <- rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name" []
           traverse (\(Single t) -> tableOf t) names
 
-tableOf :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) Table
+tableOf :: Text -> Query IncomingTable
 tableOf t = do
   columns <- filter (/= "id") <$> columnsOf t
   rows <- rowsOf t columns
-  pure Table {tableName = t, tableColumns = columns, tableRows = rows}
+  pure IncomingTable {incomingTableName = t, incomingTableColumns = columns, incomingTableRows = rows}
 
 -- | What a table's columns are called, asked of the database rather than known,
 -- so that a rule bringing a new table is merged without this learning that it
@@ -212,7 +221,7 @@ tableOf t = do
 -- table quietly not merged, which is a rule's facts quietly missing, which for
 -- an obligation rule is a finding against code that is perfectly fine. Every
 -- other silent hole in this store has cost a false positive already.
-columnsOf :: Text -> SqlPersistT (NoLoggingT (ResourceT IO)) [Text]
+columnsOf :: Text -> Query [Text]
 columnsOf t = do
   rows <- runConduit (rawQuery (T.concat ["PRAGMA table_info(", quoted t, ")"]) [] .| CL.consume)
   let named = [name | (_ : PersistText name : _) <- rows]
@@ -231,7 +240,7 @@ columnsOf t = do
             )
         )
 
-rowsOf :: Text -> [Text] -> SqlPersistT (NoLoggingT (ResourceT IO)) [[PersistValue]]
+rowsOf :: Text -> [Text] -> Query [[PersistValue]]
 rowsOf _ [] = pure []
 rowsOf t columns =
   runConduit
@@ -256,7 +265,7 @@ writePackageEnvelope ::
   PackageRole ->
   RelPath ->
   [ModuleRef] ->
-  SqlPersistT (NoLoggingT (ResourceT IO)) ()
+  Carry
 writePackageEnvelope name role cabal expected = do
   insertKey
     (StoredPackageKey name)
@@ -279,7 +288,7 @@ writeModuleEnvelope ::
   ComponentKind ->
   ParseOutcome ->
   [AnnotationFact] ->
-  SqlPersistT (NoLoggingT (ResourceT IO)) ()
+  Carry
 writeModuleEnvelope pkg ref path kind outcome annotations = do
   insertKey
     (StoredModuleKey pkg ref)
@@ -301,73 +310,129 @@ writeModuleEnvelope pkg ref path kind outcome annotations = do
     )
     annotations
 
-packageNames :: SqlPersistT (NoLoggingT (ResourceT IO)) [PackageName]
-packageNames = map (storedPackageName . entityVal) <$> selectList [] [Asc StoredPackageName]
+packageNames :: Query [PackageName]
+packageNames =
+  map unValue
+    <$> select
+      ( do
+          p <- from (table @StoredPackage)
+          orderBy [asc (p ^. StoredPackageName)]
+          pure (p ^. StoredPackageName)
+      )
 
-packageRoleOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) (Maybe PackageRole)
-packageRoleOf name = fmap storedPackageRole <$> get (StoredPackageKey name)
+-- | Where a test satisfying an obligation from this package has to live.
+--
+-- A gen package tests itself. A main package is tested by the gen package named
+-- after it, and one with no such package has nowhere for the test to go. That
+-- naming convention is the whole of the pairing, so this asks after one package
+-- rather than building a table of every pair in the repository to scan.
+genPackageFor :: PackageName -> Query GenPackage
+genPackageFor pkg = do
+  role <-
+    fmap unValue
+      <$> selectOne
+        ( do
+            p <- from (table @StoredPackage)
+            where_ (p ^. StoredPackageName ==. val pkg)
+            pure (p ^. StoredPackageRole)
+        )
+  case role of
+    Just RoleGen -> pure (GenPackage pkg)
+    Just RoleMain -> generatorPackageNamed (genNameOf pkg)
+    -- A package the store never heard of has no facts, so it has made no
+    -- obligation that needs a home.
+    Nothing -> pure NoGenPackage
 
-packageCabalOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) (Maybe RelPath)
-packageCabalOf name = fmap storedPackageCabal <$> get (StoredPackageKey name)
+genNameOf :: PackageName -> PackageName
+genNameOf pkg = PackageName (T.concat [packageNameText pkg, "-gen"])
 
--- | Which package tests which. A gen package is named after the package it
--- generates for, and that convention is the whole of this.
-packagePairs :: SqlPersistT (NoLoggingT (ResourceT IO)) [PackagePair]
-packagePairs = do
-  names <- packageNames
-  mains <- map (storedPackageName . entityVal) <$> selectList [StoredPackageRole ==. RoleMain] [Asc StoredPackageName]
-  pure
-    [ PackagePair
-        { packagePairMain = m,
-          packagePairGen =
-            let g = PackageName (T.concat [packageNameText m, "-gen"])
-             in if g `elem` names then GenPackage g else NoGenPackage
-        }
-    | m <- mains
-    ]
+generatorPackageNamed :: PackageName -> Query GenPackage
+generatorPackageNamed gen =
+  maybe NoGenPackage (GenPackage . unValue)
+    <$> selectOne
+      ( do
+          p <- from (table @StoredPackage)
+          where_ (p ^. StoredPackageName ==. val gen)
+          pure (p ^. StoredPackageName)
+      )
 
-modulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [StoredModule]
-modulesOf name =
-  map entityVal <$> selectList [StoredModulePackage ==. name] [Asc StoredModuleModuleRef]
+-- | Every module the store knows about, which is what tells the project phase
+-- both what to look for a build's output for and which modules could not be
+-- read.
+storedModules :: Query [StoredModule]
+storedModules =
+  map entityVal
+    <$> select
+      ( do
+          m <- from (table @StoredModule)
+          orderBy [asc (m ^. StoredModulePackage), asc (m ^. StoredModuleModuleRef)]
+          pure m
+      )
 
 -- | Every suppression in the store, which is what the project phase judges.
-storedAnnotations :: SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
+storedAnnotations :: Query [AnnotationFact]
 storedAnnotations =
-  map (storedAnnotationAnnotation . entityVal)
-    <$> selectList [] [Asc StoredAnnotationPackage, Asc StoredAnnotationModuleRef, Asc StoredAnnotationId]
+  map unValue
+    <$> select
+      ( do
+          a <- from (table @StoredAnnotation)
+          orderBy
+            [ asc (a ^. StoredAnnotationPackage),
+              asc (a ^. StoredAnnotationModuleRef),
+              asc (a ^. StoredAnnotationId)
+            ]
+          pure (a ^. StoredAnnotationAnnotation)
+      )
+
+-- | Only this package's suppressions, which is what the package phase judges.
+annotationsOfPackage :: PackageName -> Query [AnnotationFact]
+annotationsOfPackage pkg =
+  map unValue
+    <$> select
+      ( do
+          a <- from (table @StoredAnnotation)
+          where_ (a ^. StoredAnnotationPackage ==. val pkg)
+          orderBy [asc (a ^. StoredAnnotationModuleRef), asc (a ^. StoredAnnotationId)]
+          pure (a ^. StoredAnnotationAnnotation)
+      )
 
 -- | What a package's cabal file says its components hold, by component, since
 -- @Main@ is declared by every one that has a @main-is@ and covering one of them
 -- is not covering the others.
-expectedModulesOf :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [ModuleRef]
+expectedModulesOf :: PackageName -> Query [ModuleRef]
 expectedModulesOf name =
-  map (storedExpectedModuleModuleRef . entityVal)
-    <$> selectList
-      [StoredExpectedModulePackage ==. name]
-      [Asc StoredExpectedModuleModuleRef]
+  map unValue
+    <$> select
+      ( do
+          e <- from (table @StoredExpectedModule)
+          where_ (e ^. StoredExpectedModulePackage ==. val name)
+          orderBy [asc (e ^. StoredExpectedModuleModuleRef)]
+          pure (e ^. StoredExpectedModuleModuleRef)
+      )
 
--- | Every module that could not be read, which the project phase treats as an
--- error rather than as a module with nothing in it.
-storedOutcomes :: SqlPersistT (NoLoggingT (ResourceT IO)) [(PackageName, ModuleRef, RelPath, ParseOutcome)]
-storedOutcomes = do
-  ms <- selectList [] [Asc StoredModulePackage, Asc StoredModuleModuleRef]
-  pure
-    [ (storedModulePackage m, storedModuleModuleRef m, storedModulePath m, storedModuleOutcome m)
-    | Entity _ m <- ms
-    ]
+-- | Whether anything in here was written by a tool that is not this one.
+--
+-- The project phase runs on stores other processes wrote, so this is the
+-- question the stamp exists to answer, and it is asked of the rows rather than
+-- of a list of them in Haskell.
+writtenByAnotherVersion :: Query Bool
+writtenByAnotherVersion =
+  not . null
+    <$> select
+      ( do
+          m <- from (table @StoredMeta)
+          let sameFormat = m ^. StoredMetaFormatVersion ==. val (formatVersionInt currentFormatVersion)
+          let sameTool = m ^. StoredMetaToolVersion ==. val (toolVersionText currentToolVersion)
+          where_ (not_ (sameFormat &&. sameTool))
+          limit 1
+          pure (m ^. StoredMetaFormatVersion)
+      )
 
-metaOf :: SqlPersistT (NoLoggingT (ResourceT IO)) [StoredMeta]
-metaOf = map entityVal <$> selectList [] []
-
--- | Only this package's suppressions, which is what the package phase judges.
-annotationsOfPackage :: PackageName -> SqlPersistT (NoLoggingT (ResourceT IO)) [AnnotationFact]
-annotationsOfPackage pkg =
-  map (storedAnnotationAnnotation . entityVal)
-    <$> selectList
-      [StoredAnnotationPackage ==. pkg]
-      [Asc StoredAnnotationModuleRef, Asc StoredAnnotationId]
-
-writeMeta :: SqlPersistT (NoLoggingT (ResourceT IO)) ()
+-- | An upsert, unlike everything else the envelope writes, because the project
+-- phase stamps its own store and then merges stores that each carry a stamp of
+-- their own. Writing the same stamp twice is what that path does rather than a
+-- mistake to hear about.
+writeMeta :: Carry
 writeMeta =
   repsert
     (StoredMetaKey (formatVersionInt currentFormatVersion))

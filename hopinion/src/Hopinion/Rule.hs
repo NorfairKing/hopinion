@@ -34,17 +34,16 @@ module Hopinion.Rule
 where
 
 import Autodocodec
-import Control.Monad.Logger (NoLoggingT)
-import Control.Monad.Trans.Resource (ResourceT)
 import Data.Aeson (FromJSON, ToJSON)
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Data.Validity
-import Database.Persist.Sql (Migration, SqlPersistT)
+import Database.Persist.Sql (Migration)
 import GHC.Generics (Generic)
 import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule.Id
+import Hopinion.Store (Carry, Query)
 
 data Finding = Finding
   { findingRule :: !RuleId,
@@ -199,12 +198,6 @@ data ProjectCheck = ProjectCheck
     projectCheckCarry :: PackageName -> ModuleContext -> Carry,
     projectCheckFindings :: CompiledModules -> Query CheckResult
   }
-
--- | Writing to the store, and reading from it. Named so that a rule's signature
--- says which of the two it is doing without naming a backend.
-type Carry = SqlPersistT (NoLoggingT (ResourceT IO)) ()
-
-type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 
 ruleLevel :: Rule -> Level
 ruleLevel r = case ruleImpl r of
