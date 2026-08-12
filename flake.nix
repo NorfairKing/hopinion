@@ -57,12 +57,6 @@
       packages.${system} = {
         default = pkgs.hopinionRelease;
       };
-      # The reusable check builders, so another repository can run hopinion over
-      # itself without depending on anything but this flake.
-      lib.${system} = import ./nix/checks.nix {
-        inherit pkgs;
-        hopinion = self.packages.${system}.default;
-      };
       checks.${system} = {
         release = self.packages.${system}.default;
         shell = self.devShells.${system}.default;
@@ -115,9 +109,8 @@
       # that the path this repository runs is the path it ships.
       // (
         let
-          own = self.lib.${system}.makeHopinionCheck {
+          own = pkgs.hopinion.makeHopinionCheck {
             src = ./.;
-            inherit (pkgs) haskellPackages;
             # Named rather than discovered, because the example repositories under
             # hopinion-gen/test_resources are packages too and are deliberately
             # not this one's.
@@ -149,7 +142,7 @@
       // import ./nix/e2e.nix {
         inherit pkgs;
         hopinion = self.packages.${system}.default;
-        builders = self.lib.${system};
+        builders = pkgs.hopinion;
         # Owned by Hopinion.ExampleSpec, which asserts in one process every
         # property the checks here rest on. One set of examples, two ways of
         # running it.
