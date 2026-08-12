@@ -10,7 +10,7 @@
 # The shape under test is that producing a report always succeeds and only
 # judging one fails. So the assertions come in pairs: the report of a dirty
 # project is built and read, and the judgement over it is watched failing.
-{ pkgs, hopinion, builders, examples, generatingPackage }:
+{ pkgs, hopinion, examples, generatingPackage }:
 let
   inherit (pkgs) lib runCommand;
 
@@ -56,17 +56,17 @@ let
   # no compiler answers at all, which is the case a repository with an
   # unbuildable package would hit.
   cleanCheck =
-    builders.checkOver "e2e-clean"
+    hopinion.checkOver "e2e-clean"
       (map
-        (n: { name = n; src = builders.sourceOf examples.clean n; })
-        (builders.discoverPackages examples.clean));
+        (n: { name = n; src = hopinion.sourceOf examples.clean n; })
+        (hopinion.discoverPackages examples.clean));
 
-  dirtyPackages = builders.discoverPackages examples.dirty;
+  dirtyPackages = hopinion.discoverPackages examples.dirty;
 
   # Built, not judged, so it exists to be read even though the project it
   # describes is dirty. This is the property the split is for.
-  dirtyPackageReport = builders.packageOutput examples.dirty "thing";
-  dirtyProjectReport = builders.projectOutput examples.dirty dirtyPackages;
+  dirtyPackageReport = hopinion.packageOutput examples.dirty "thing";
+  dirtyProjectReport = hopinion.projectOutput examples.dirty dirtyPackages;
 
   judgeOf = reports:
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
@@ -139,7 +139,7 @@ in
       supplied = lib.filter (n: n != "lonely") dirtyPackages;
       withheld = runCommand "e2e-withheld-facts-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--package ${builders.packageOutput examples.dirty n}") supplied} \
+          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.packageOutput examples.dirty n}") supplied} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';
@@ -167,16 +167,16 @@ in
   e2e-artifacts-are-read =
     let
       name = generatingPackage.pname;
-      src = builders.sourceDirOf name generatingPackage.src;
+      src = hopinion.sourceDirOf name generatingPackage.src;
       # The count is the project phase.s, so both runs go all the way through it,
       # which is also the path the check builders take.
-      facts = hieRoots: builders.packageOutputFor { inherit name src hieRoots; };
+      facts = hieRoots: hopinion.packageOutputFor { inherit name src hieRoots; };
       # The redirect is part of the command and not a line after it. An
       # interpolated script spans lines, so a redirect written outside it lands
       # on its own line and captures nothing, which is a green test that read an
       # empty file.
       statsInto = file: hieRoots: ''
-        ${builders.hieArguments hieRoots}
+        ${hopinion.hieArguments hieRoots}
         ${hopinion}/bin/hopinion project \
           --package ${facts hieRoots} \
           --source ${name}=${src} $hieArgs \
@@ -187,7 +187,7 @@ in
     in
     runCommand "e2e-artifacts-are-read" { } ''
       ${statsInto "without.txt" [ ]}
-      ${statsInto "with.txt" [ (builders.addHieOutput generatingPackage).hie ]}
+      ${statsInto "with.txt" [ (hopinion.addHieOutput generatingPackage).hie ]}
 
       without=$(sed -n 's/^modules the compiler answered for: //p' without.txt)
       with=$(sed -n 's/^modules the compiler answered for: //p' with.txt)
@@ -217,15 +217,15 @@ in
   e2e-incomplete-artifacts-are-a-failure =
     let
       name = generatingPackage.pname;
-      src = builders.sourceDirOf name generatingPackage.src;
+      src = hopinion.sourceDirOf name generatingPackage.src;
       short = runCommand "hopinion-hie-missing-one" { } ''
-        cp -r --no-preserve=mode,ownership ${(builders.addHieOutput generatingPackage).hie} $out
+        cp -r --no-preserve=mode,ownership ${(hopinion.addHieOutput generatingPackage).hie} $out
         find $out -name 'Store.hie' -delete
       '';
       report = runCommand "e2e-incomplete-artifacts-report" { } ''
-        ${builders.hieArguments [ short ]}
+        ${hopinion.hieArguments [ short ]}
         ${hopinion}/bin/hopinion project \
-          --package ${builders.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
+          --package ${hopinion.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
           --source ${name}=${src} $hieArgs \
           --expect-packages ${name} \
           --out $out
@@ -242,7 +242,7 @@ in
     let
       misdirected = runCommand "e2e-wrong-source-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--package ${builders.packageOutput examples.dirty n}") dirtyPackages} \
+          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.packageOutput examples.dirty n}") dirtyPackages} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';

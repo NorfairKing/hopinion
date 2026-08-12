@@ -41,7 +41,7 @@
       pkgs = import nixpkgs {
         inherit system;
         overlays = [
-          self.overlays.default
+          (import ./nix/overlay.nix)
           (import (validity + "/nix/overlay.nix"))
           (import (autodocodec + "/nix/overlay.nix"))
           (import (safe-coloured-text + "/nix/overlay.nix"))
@@ -53,9 +53,8 @@
       };
     in
     {
-      overlays.default = import ./nix/overlay.nix;
       packages.${system} = {
-        default = pkgs.hopinionRelease;
+        default = pkgs.hopinion;
       };
       checks.${system} = {
         release = self.packages.${system}.default;
@@ -141,8 +140,7 @@
       )
       // import ./nix/e2e.nix {
         inherit pkgs;
-        hopinion = self.packages.${system}.default;
-        builders = pkgs.hopinion;
+        inherit (pkgs) hopinion;
         # Owned by Hopinion.ExampleSpec, which asserts in one process every
         # property the checks here rest on. One set of examples, two ways of
         # running it.
@@ -158,7 +156,6 @@
         name = "hopinion-shell";
         packages = p: builtins.attrValues p.hopinionPackages;
         withHoogle = true;
-        doBenchmark = true;
         buildInputs = with pkgs; [
           # scripts/corpus-run.sh times its runs with it.
           bc

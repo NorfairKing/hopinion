@@ -18,8 +18,6 @@ in
     passthru = (old.passthru or { }) // builders;
   });
 
-  hopinionRelease = hopinionExe;
-
   haskellPackages = prev.haskellPackages.override (old: {
     overrides = final.lib.composeExtensions (old.overrides or (_: _: { })) (self: super:
       let
