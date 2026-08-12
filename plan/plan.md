@@ -1,71 +1,18 @@
-# hopinion: project plan
+# Plan
 
-Milestones, each with a command that decides whether it is done. Ordering is
-driven by corpus.md rather than by which machinery is interesting, which changed
-the sequence: guards with near-zero adoption debt come before the heuristic
+One milestone per group of rules, each with the command that decides whether it
+is done. The ordering is driven by adoption cost rather than by which machinery
+is interesting: guards with near-zero current volume come before the heuristic
 comment checks, and the comment fixer comes before the comment rules because it
-deletes a third of the total debt without generating a single annotation.
+would delete a third of the total debt without generating a single suppression.
 
-## Feedback loops
+The counts in brackets are what the corpus survey measured or estimated. See
+rule-triage.md for every rule, modularity.md for the shape each one takes, and
+context.md for the invariants and for what the numbers currently are.
 
-Per the standards, stated before the work starts, cheapest first.
-
-1. `stack build hopinion --pedantic`
-2. `stack test hopinion --pedantic`
-3. `nix flake check`
-4. `scripts/corpus-run.sh`, which runs the built tool over `~/src/sydtest` and
-   `~/src/nix-ci` and prints findings per rule and what it could not read. Not a test, since
-   it depends on repos outside the flake, and the numbers are the input to every
-   shipping-class decision.
-5. `plan/scripts/check-plan.sh`, which asserts these documents stay internally
-   consistent. Runs in `nix flake check` once the flake exists.
-
-Of these, only loop 5 exists today, along with `plan/scripts/survey.sh` which produced
-corpus.md. Loops 1 to 4 arrive with M0, and `corpus-run.sh` is the one to write
-first inside M0, because every later milestone's completion criterion cites it.
-
-Loop 4 is the one that distinguishes this project. A rule is not done when it
-compiles, it is done when its finding count on the corpus is understood.
-
-## M0: The spine
-
-Everything except rules. The risk in this project is concentrated here, so it all
-lands before rule volume arrives.
-
-- `flake.nix`, `stack.yaml`, `hopinion/` and `hopinion-gen/` per the layout rules,
-  `app/Main.hs` containing only `main = hopinionMain`.
-- `RuleId` as a closed enum carrying **all** rule ids from rule-triage.md,
-  including the unimplemented ones, so the registry meta-check is meaningful from
-  day one. `ruleLevel`, `ruleClass`, `ruleGuideFile`, `ruleText`, and `ruleWhy`,
-  which is the one a reader stopped by a finding actually needs.
-- Project discovery: walk for `.cabal`, read with `Cabal-syntax`, resolve
-  per-module extension sets.
-- Parse with `ghc-lib-parser`. Comment attachment per comment-attachment.md.
-- `Finding`, `Annotation`, `ScopeKey`, `ModuleFacts`, `ProjectIndex` per
-  data-model.md, with `HasCodec` instances and a format version.
-- Annotation parsing, matching, and unused-annotation reporting.
-- Commands: `check`, `module`, `package`, `project`, `explain`,
-  `list-rules`. Output contract per architecture.md.
-- Nix: one derivation per package, one project derivation, both wired into
-  `checks`.
-- **Two rules only**, chosen to exercise both attachment paths and nothing else:
-  `HsNewtypeNotSynonym` (declaration-attached, 3 findings on the corpus) and
-  `CommentBareTodo` (comment-attached, 36 findings).
-
-  **Amended by the bootstrap:** three rules, one per level, because the levels
-  are the risk and two module rules would have exercised one of the three.
-  `CommentBareTodo` at module level, `HsGenValidInGenPackage` at package level
-  and `TestGenValidSpecPerGenValid` at project level, which is also the first
-  obligation rule and the reason the fact store exists. bootstrap.md carries the
-  choice and why.
-
-**Done when:** `nix flake check` passes, `scripts/corpus-run.sh` reports the
-counts corpus.md records for the rules that exist, a suppression written for
-every finding makes a scratch copy of nix-ci clean, and nix-ci's own
-`nix flake check` passes with hopinion in it.
-
-The two properties that must be live at the end of M0, because everything after
-depends on them: split-equals-`check` equivalence and ormolu invariance.
+**M0, the spine, is built.** Three rules, one per level, running over three real
+repositories and over this one. What it settled, and what it cost, is in
+context.md.
 
 ## M1: Guards
 
@@ -137,8 +84,8 @@ table of layout findings that can be read as a to-do list.
 The bulk of the comment rules, now that the fixer has removed the formatting
 noise and M1 has proved the attachment pass on easy cases.
 
-`CommentPositionalReference` (224, with the comparative-use refinement from
-corpus.md), `HsNoSectionHeadersInCode` (89),
+`CommentPositionalReference` (224, with the comparative-use refinement the
+survey found), `HsNoSectionHeadersInCode` (89),
 `CommentRestatedLiteral`, `CommentArgumentPosition`,
 `CommentDanglingName` (now module-local, see below),
 `CommentDuplicatesSignature`, `CommentHaddockRestatesConstant`,
@@ -147,7 +94,7 @@ corpus.md), `HsNoSectionHeadersInCode` (89),
 
 **Done when:** `nix flake check` passes, and every rule in this set has a measured
 false positive rate on a hand-audited sample of 50 corpus findings, recorded in
-corpus.md. A rule above 10% goes back to `warn` and does not ship.
+context.md. A rule above 10% goes back to `warn` and does not ship.
 
 The hand audit is the only part of this plan that cannot be automated, and it is
 what earns these rules the right to fail CI.
@@ -186,7 +133,7 @@ is late rather than early despite the value.
 - Instance discovery across all five syntactic forms. **177 instances in the
   corpus arrive through `deriving ... via`**, mostly the autodocodec idiom, so an
   engine that only understands `instance C T where` would miss most of the JSON
-  instances it exists to check. See obligations.md.
+  instances it exists to check. See context.md.
 - `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
   `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
   `HsInstancesLawAbiding`, `TestTestLaws`.
@@ -209,7 +156,7 @@ reconciled against the survey's gap estimate with every difference explained.
 Note from the survey that the cheap literal-operand approximation of
 `HsNoSemigroupOnText` already finds 1,481 occurrences with no types at all, so
 it belongs in M5 as a syntactic check and M7 only widens it. That reordering means
-M7 is smaller than architecture.md implied.
+M7 is smaller than the survey implied.
 
 Enable `-fwrite-ide-info` in the normal build rather than a variant, accepting the
 one-time cache invalidation.

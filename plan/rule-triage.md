@@ -34,7 +34,7 @@ for.
 **Class**, the confidence gate a check must clear before it ships. Every rule is
 on by default and every finding fails, so this is not a runtime setting. It says
 how much annotation traffic the check is expected to generate, which determines
-whether it is ready to ship and in what order. See annotations.md.
+whether it is ready to ship and in what order.
 
 | | |
 |---|---|
@@ -62,7 +62,7 @@ meta-check enumerates, and what an `[allow:...]` annotation names.
 | `CommentHaddockWhenUnclear` | Haddock when name and type do not carry the contract | D | | | Positive direction is not checkable |
 | `CommentRestatesCode` | No restating the code | B | comment | warn | Word bag of the comment against split identifiers of the annotated decl |
 | `CommentTestNarration` | No obvious test narration (`-- Run the query`) | B | comment | warn | Phrase list plus do-statement position, scoped to `*Spec.hs`. Higher confidence than the general case |
-| `CommentDanglingName` | No mentioning a variable or function name | B | comment | error | Comment names an identifier the annotated decl does not reference. Module-local: needs no name table, so open imports do not weaken it. See corpus.md |
+| `CommentDanglingName` | No mentioning a variable or function name | B | comment | error | Comment names an identifier the annotated decl does not reference. Module-local: needs no name table, so open imports do not weaken it |
 | `CommentDanglingHaddockRef` | A Haddock `'name'` reference must resolve | B | project | error | Discovered by the corpus survey, not in the guides. 2 findings in 1030 modules, so a guard. Implements `CommentTruth` |
 | `CommentArgumentPosition` | No mentioning an argument position | B | comment | error | Phrases like first argument, second arg, third parameter |
 | `CommentRestatedLiteral` | No restating a literal value | B | comment | error | Literal in the comment also appears in the annotated code |
@@ -260,7 +260,7 @@ Tier split: 13 `layout` and 3 `config`, 22 `syntax` and 23 `comment`,
 run it before building anything. `CommentDanglingName` and
 `CommentHaddockListsCallers` moved from `project` to `comment` tier, because
 their reformulated module-local form needs no name table and is therefore immune
-to the open-import problem measured in corpus.md. And
+to the open-import problem the survey measured. And
 `CommentDanglingHaddockRef` is a new rule that no guide file states, found by
 looking at what the corpus's 2,500 Haddock identifier references make checkable.
 

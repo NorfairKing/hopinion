@@ -1,7 +1,7 @@
 # hopinion
 
 Static analysis that enforces the code review standards. Read README.md, then
-`plan/bootstrap.md` for what the current shape came from.
+`plan/context.md` for what the current shape came from.
 
 ## Feedback loops
 
@@ -11,7 +11,7 @@ In order of increasing coverage and cost. Use the first that fails.
 2. `nix develop --command cabal test hopinion-test --test-options="--ai-executor"`
 3. `nix flake check`
 4. `scripts/corpus-run.sh`, which runs the built tool over the real repositories.
-   Every number it prints is either explained in `plan/corpus.md` or it is a bug.
+   Every number it prints is either explained in `plan/context.md` or it is a bug.
    It passes no `.hie` files, so what it prints is what source alone can decide,
    which is not what a Nix run produces.
 5. The consuming repository, which is `~/src/nix-ci9` on its `hopinion-bootstrap`

@@ -48,7 +48,7 @@ registration to one line per rule while making completeness a **compile-time**
 guarantee through `-Wincomplete-patterns`, so a registered-but-forgotten rule
 cannot exist. A `Map RuleId Rule` built from a list would have made this a
 runtime lookup returning `Maybe`, which would weaken `ruleLevel` from total to
-partial and undermine the level-based annotation judging in levels.md.
+partial and undermine the level-based annotation judging.
 
 Everything else about a rule lives in the rule's own module, including its
 metadata. There is no central table of levels, classes, guide references or
@@ -79,7 +79,7 @@ edited for every single rule.
 
 The lever that makes checks small is that `ModuleFacts` already carries the
 derived information, so a check is usually a list comprehension over it. From
-data-model.md, extraction already produces declarations in source order, the
+context.md, extraction already produces declarations in source order, the
 identifier occurrence set per declaration, comments with attachment and their
 Haddock identifier references, instances with their origin, and fields with their
 strictness.
@@ -144,7 +144,7 @@ combinator taking a comparator covers all of them.
 `HsOrderEntrypointFirst`
 
 **F7 Obligation** (7). A table row. **Zero lines of code each**, per
-obligations.md.
+context.md.
 `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`,
 `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
 `TestTestLaws`, `HsInstancesLawAbiding`, `HsSpecFilePerModule`
@@ -244,7 +244,7 @@ The whole procedure, for a rule in an existing family:
    runs one test per file, so a further case is a further file named `good*` or
    `bad*`, and still no test code.
 5. Run `stack test hopinion --pedantic --test-arguments "--golden-start"`.
-6. Run `scripts/corpus-run.sh` and record the finding count in corpus.md.
+6. Run `scripts/corpus-run.sh` and record the finding count in context.md.
 
 Steps 1 and 3 are the only edits outside the rule's own module and its
 resources,

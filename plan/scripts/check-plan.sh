@@ -20,11 +20,7 @@ SURVEY=$P/corpus/survey.tsv
 
 # README.md and CLAUDE.md stay at the repo root: they are the entry points and
 # survive the eventual deletion of plan/. Everything else is planning material.
-DOCS=(README.md CLAUDE.md
-      $P/rule-triage.md $P/annotations.md $P/annotation-syntax.md $P/architecture.md $P/levels.md
-      $P/data-model.md $P/comment-attachment.md $P/obligations.md $P/generated-code.md $P/corpus.md
-      $P/simplification.md $P/notes.md
-      $P/plan.md $P/modularity.md $P/bootstrap.md)
+DOCS=(README.md CLAUDE.md $P/context.md $P/rule-triage.md $P/plan.md $P/modularity.md)
 
 # The standards live in home-manager, not in this repo, so references to them are
 # expected to be unresolvable here.
@@ -96,21 +92,6 @@ if [ "$stated_tiers" != "$tL $tCfg $tS $tCm" ]; then
   fail "tier split prose says [$stated_tiers], table gives [$tL $tCfg $tS $tCm]"
 else ok "tier split matches the table"; fi
 
-lvl_module=$(rg -oN -e '^\| `syntax`, `comment` \| module \| ([0-9]+) \|' -r '$1' $P/levels.md)
-if [ "$lvl_module" != "$((tS + tCm))" ]; then
-  fail "levels.md says $lvl_module module-level rules, rule-triage.md gives $((tS + tCm))"
-else ok "levels.md module count agrees with rule-triage.md"; fi
-lvl_project=$(rg -oN -e '^\| `project` \| project \| ([0-9]+) \|' -r '$1' $P/levels.md)
-if [ "$lvl_project" != "$tP" ]; then
-  fail "levels.md says $lvl_project project-tier rules, rule-triage.md gives $tP"
-else ok "levels.md project count agrees with rule-triage.md"; fi
-arch_project=$(rg -oN -e '^([A-Za-z]+) rules are `project` tier' -r '$1' $P/architecture.md)
-case "$arch_project" in
-  Eleven) [ "$tP" = 11 ] || fail "architecture.md says Eleven project rules, table gives $tP" ;;
-  Twelve) [ "$tP" = 12 ] || fail "architecture.md says Twelve project rules, table gives $tP" ;;
-  *) fail "architecture.md project-tier count not recognised: '$arch_project'" ;;
-esac
-ok "architecture.md project count agrees with rule-triage.md"
 
 # 5. The corpus data exists and covers both repos.
 if [ ! -s "$SURVEY" ]; then fail "$SURVEY is missing or empty"
@@ -128,42 +109,12 @@ fi
 # 6. Every rule named in plan.md or bootstrap.md is a real rule id. This catches the
 # drift where a survey metric name gets mistaken for a rule name.
 unknown=0
-for doc in $P/plan.md $P/bootstrap.md; do
+for doc in $P/plan.md $P/context.md; do
   while IFS= read -r r; do
     rule_rows | rg -qxN -e "$r" || { fail "$doc names unknown rule '$r'"; unknown=1; }
   done < <(rg -oN -e "\`($ID)\`" -r '$1' "$doc" | sort -u)
 done
-[ "$unknown" = 0 ] && ok "every rule named in plan.md and bootstrap.md exists"
-
-# 6b. The bootstrap claims one check per level. Assert that from the triage's tiers
-# rather than trusting the prose, since swapping the example repo or a check is
-# exactly when this would drift.
-tier_of() { awk -F'|' -v want="$1" 'NF>=7 && /^\| `/ {id=$2; gsub(/[ `]/,"",id);
-  if (id==want) {t=$5; gsub(/[ `]/,"",t); print t}}' "$TRIAGE"; }
-level_of() { case "$(tier_of "$1")" in
-  syntax|comment) echo module ;; layout) echo package ;;
-  project|config) echo project ;; *) echo unknown ;; esac; }
-boot_claimed=""
-for r in $(rg -oN -e "^\| \`($ID)\` \| (module|package|project) \|" -r '$1' $P/bootstrap.md); do
-  claimed=$(rg -oN -e "^\| \`$r\` \| (module|package|project) \|" -r '$1' $P/bootstrap.md)
-  actual=$(level_of "$r")
-  boot_claimed="$boot_claimed $claimed"
-  [ "$claimed" = "$actual" ] ||
-    fail "bootstrap.md puts $r at level '$claimed', rule-triage.md tier implies '$actual'"
-done
-distinct=$(printf '%s\n' $boot_claimed | sort -u | wc -l)
-count=$(printf '%s\n' $boot_claimed | wc -w)
-if [ "$count" != 3 ] || [ "$distinct" != 3 ]; then
-  fail "bootstrap.md should carry 3 checks at 3 distinct levels, found $count at $distinct"
-else ok "bootstrap.md carries one check per level, agreeing with rule-triage.md"; fi
-
-# 6c. The bootstrap must name one primary example repo, and it must be one of the
-# repos the survey actually measured.
-primary=$(rg -oN -e '^## The example repo: ([a-z-]+)' -r '$1' $P/bootstrap.md)
-if [ -z "$primary" ]; then fail "bootstrap.md does not name a primary example repo"
-elif ! rg -qN -e "	$primary	" "$SURVEY"; then
-  fail "bootstrap.md's example repo '$primary' has no rows in $SURVEY"
-else ok "bootstrap.md's example repo ($primary) is covered by the survey"; fi
+[ "$unknown" = 0 ] && ok "every rule named in plan.md and context.md exists"
 
 # 7. Every milestone has a completion criterion.
 ms=$(rg -cN -e '^## M[0-9]+:' $P/plan.md)
@@ -173,14 +124,9 @@ if [ "$ms" != "$dones" ]; then
 else ok "all $ms milestones have a completion criterion"; fi
 
 # 8. Open decisions are split by owner.
-if ! rg -qN -e 'Yours to make' $P/notes.md || ! rg -qN -e 'Mine to settle' $P/notes.md; then
-  fail "plan/notes.md open decisions are not split into owned groups"
+if ! rg -qN -e 'Yours to make' $P/context.md || ! rg -qN -e 'Mine to settle' $P/context.md; then
+  fail "plan/context.md open decisions are not split into owned groups"
 else ok "open decisions are split by owner"; fi
-
-# 9. The resolution assumption the corpus refuted must stay refuted.
-if rg -qN -e 'nearly total, and resolution is nearly exact' $P/architecture.md; then
-  fail "architecture.md still asserts the refuted explicit-import assumption"
-else ok "the refuted resolution assumption is not asserted anywhere"; fi
 
 # 10. The family assignment in modularity.md is total and disjoint over the
 # enforceable rules. This keeps "hyper-modular" auditable: every rule has a known
