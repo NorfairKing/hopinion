@@ -30,16 +30,7 @@ in
         hopinionPkg = name:
           buildStrictly (overrideCabal
             (self.callPackage (../${name}) { })
-            (o: {
-              configureFlags = (o.configureFlags or [ ]) ++ [
-                "--ghc-options=-Wincomplete-uni-patterns"
-                "--ghc-options=-Wincomplete-record-updates"
-                "--ghc-options=-Wpartial-fields"
-                "--ghc-options=-Widentities"
-                "--ghc-options=-Wredundant-constraints"
-                "--ghc-options=-Wcpp-undef"
-                "--ghc-options=-Wunused-packages"
-              ];
+            (_: {
               doBenchmark = false;
               doHaddock = false;
               doCoverage = false;
