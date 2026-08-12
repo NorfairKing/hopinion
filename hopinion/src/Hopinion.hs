@@ -14,6 +14,7 @@ import Hopinion.Facts
 import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
+import Hopinion.Report.Render
 import Hopinion.Run
 import Path (parseRelDir, parseRelFile)
 import Path.IO (resolveDir')

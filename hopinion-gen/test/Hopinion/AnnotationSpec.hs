@@ -11,6 +11,7 @@ import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
+import Hopinion.Report.Render
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Run

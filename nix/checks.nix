@@ -134,9 +134,10 @@ in
   # purpose is a builder nobody has watched fail.
   inherit discoverPackages sourceOf sourceDirOf packageOutput packageOutputFor projectOutput judge checkOver hieArguments;
 
-  # The artifact half, separable for the same reason weeder-nix separates it: a
-  # repository that already builds with ide info wants only the collection.
-  inherit (hie) addHieOutput buildTestsWithoutRunning disableOptimisation withArtifacts;
+  # The collection half, which the end to end tests drive directly. The three
+  # transforms it composes stay inside hie.nix: they exist to build a package a
+  # second way, and nothing outside has wanted one on its own.
+  inherit (hie) addHieOutput;
 
   # makeHopinionCheck { src = ./.; } is what a consuming flake calls, and one
   # derivation is what it gets. Building it fails if the repository has anything

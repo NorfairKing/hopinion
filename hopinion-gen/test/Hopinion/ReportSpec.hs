@@ -13,6 +13,7 @@ import Hopinion.Annotation (OverBroad)
 import Hopinion.Facts.Gen ()
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
+import Hopinion.Report.Render
 import Hopinion.Rule (Finding)
 import Hopinion.Run
 import Path.IO (resolveDir')

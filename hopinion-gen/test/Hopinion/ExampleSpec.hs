@@ -16,6 +16,7 @@ import qualified Data.Text as T
 import Hopinion.Facts
 import Hopinion.Project
 import Hopinion.Report
+import Hopinion.Report.Render
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry

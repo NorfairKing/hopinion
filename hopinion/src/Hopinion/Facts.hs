@@ -26,19 +26,11 @@ module Hopinion.Facts
   ( module Hopinion.Facts.Name,
     module Hopinion.Facts.Place,
     module Hopinion.Facts.Decl,
-    NonEmptyText,
-    nonEmptyText,
-    nonEmptyTextText,
+    module Hopinion.Facts.Suppression,
     ComponentKind (..),
     ParseOutcome (..),
     InstanceOrigin (..),
     InstanceFact (..),
-    AnnotationPrecision (..),
-    Reason (..),
-    adoptionReason,
-    adoptionReasonText,
-    AnnotationFact (..),
-    AnnotationProblem (..),
     TypeAppFact (..),
     TemplateHaskellUse (..),
     CompiledModule (..),
@@ -63,57 +55,25 @@ where
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import qualified Data.Aeson as JSON
-import qualified Data.Aeson.Types as JSON
-import Data.Bifunctor (first)
 import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
-import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Data.Validity
 import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
 import Data.Validity.Path ()
 import Data.Validity.Text ()
-import Database.Persist (PersistField (..), PersistValue (..))
+import Database.Persist (PersistField (..))
 import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
 import Hopinion.Comment (CommentFact (..))
 import Hopinion.Facts.Decl
 import Hopinion.Facts.Name
+import Hopinion.Facts.Persist
 import Hopinion.Facts.Place
+import Hopinion.Facts.Suppression
 import Hopinion.Hie (CompiledModule (..), DeclaredInstance (..))
-import Hopinion.Rule.Id
-
--- | A suppression with no reason is a config exception with extra steps, so the
--- mandatory reason is unrepresentable to violate rather than checked at runtime.
---
--- Abstract on purpose: 'nonEmptyText' is the only way to make one, so a caller
--- cannot write the empty one by hand.
-newtype NonEmptyText = NonEmptyText Text
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec NonEmptyText)
-
-instance Validity NonEmptyText where
-  validate net@(NonEmptyText t) =
-    mconcat
-      [ genericValidate net,
-        declare "the text is not empty" (not (T.null t))
-      ]
-
-nonEmptyText :: Text -> Maybe NonEmptyText
-nonEmptyText t = if T.null t then Nothing else Just (NonEmptyText t)
-
-nonEmptyTextText :: NonEmptyText -> Text
-nonEmptyTextText (NonEmptyText t) = t
-
-instance HasCodec NonEmptyText where
-  codec =
-    named "NonEmptyText" $
-      bimapCodec
-        (maybe (Left "empty text where non-empty text was required") Right . nonEmptyText)
-        nonEmptyTextText
-        codec
 
 data ComponentKind
   = ComponentLib
@@ -231,98 +191,6 @@ instance HasCodec InstanceFact where
         <*> requiredField "origin" "which syntactic form it arrived in" .= instanceFactOrigin
         <*> requiredField "span" "where it is" .= instanceFactSpan
         <*> requiredField "scope" "the scope an annotation about it attaches to" .= instanceFactScope
-
-data AnnotationPrecision
-  = PrecisionFile
-  | PrecisionDecl
-  | PrecisionStatement !Span
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationPrecision)
-
-instance Validity AnnotationPrecision
-
-instance HasCodec AnnotationPrecision where
-  codec =
-    named "AnnotationPrecision" $
-      dimapCodec fromEither toEither $
-        disjointEitherCodec
-          (stringConstCodec ((PrecisionFile, "file") :| [(PrecisionDecl, "decl")]))
-          (object "PrecisionStatement" (requiredField "statement" "the statement it covers"))
-    where
-      fromEither = either id PrecisionStatement
-      toEither = \case
-        PrecisionStatement s -> Right s
-        other -> Left other
-
--- | Two constructors rather than a magic string, so the adoption-debt
--- meta-check is a pattern match.
-data Reason
-  = ReasonAdoption
-  | ReasonGiven !NonEmptyText
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Reason)
-
-instance Validity Reason
-
--- | Fixed, so the adoption-debt meta-check is a pattern match rather than a
--- string comparison scattered around.
-adoptionReason :: NonEmptyText
-adoptionReason = NonEmptyText "pre-existing at adoption"
-
-adoptionReasonText :: Text
-adoptionReasonText = nonEmptyTextText adoptionReason
-
--- | A reason is its text. The distinction the two constructors draw is which
--- text it is, so nothing is gained by writing that distinction down twice.
-instance HasCodec Reason where
-  codec = named "Reason" (dimapCodec fromText toText codec)
-    where
-      fromText t = if t == adoptionReason then ReasonAdoption else ReasonGiven t
-      toText = \case
-        ReasonAdoption -> adoptionReason
-        ReasonGiven t -> t
-
-data AnnotationFact = AnnotationFact
-  { annotationFactRule :: !RuleId,
-    annotationFactScope :: !ScopeKey,
-    annotationFactPrecision :: !AnnotationPrecision,
-    annotationFactReason :: !Reason,
-    annotationFactSpan :: !Span
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationFact)
-
-instance Validity AnnotationFact
-
-instance HasCodec AnnotationFact where
-  codec =
-    object "AnnotationFact" $
-      AnnotationFact
-        <$> requiredField "rule" "the rule it suppresses" .= annotationFactRule
-        <*> requiredField "scope" "what it covers" .= annotationFactScope
-        <*> requiredField "precision" "how precisely it is placed" .= annotationFactPrecision
-        <*> requiredField "reason" "why" .= annotationFactReason
-        <*> requiredField "span" "where the annotation itself is" .= annotationFactSpan
-
--- | A comment that meant to be a suppression and is not one. Carried in the
--- facts rather than raised at extraction time, because the project layer has
--- to see it too, and because a suppression that silently suppresses nothing is
--- the failure this whole mechanism exists to prevent.
-data AnnotationProblem = AnnotationProblem
-  { annotationProblemSpan :: !Span,
-    annotationProblemMessage :: !Text
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationProblem)
-
-instance Validity AnnotationProblem
-
-instance HasCodec AnnotationProblem where
-  codec =
-    object "AnnotationProblem" $
-      AnnotationProblem
-        <$> requiredField "span" "where the annotation is" .= annotationProblemSpan
-        <*> requiredField "message" "what is wrong with it" .= annotationProblemMessage
 
 data TypeAppFact = TypeAppFact
   { typeAppFactFunction :: !Text,
@@ -488,20 +356,6 @@ instance PersistField ParseOutcome where
 
 instance PersistFieldSql ParseOutcome where
   sqlType _ = SqlString
-
-instance PersistField AnnotationFact where
-  toPersistValue = toPersistValue . TE.decodeUtf8 . LB.toStrict . JSON.encode . toJSONViaCodec
-  fromPersistValue = fromPersistValueViaCodec
-
-instance PersistFieldSql AnnotationFact where
-  sqlType _ = SqlString
-
-fromPersistValueViaCodec :: (HasCodec a) => PersistValue -> Either Text a
-fromPersistValueViaCodec v = do
-  t <- fromPersistValue v
-  case JSON.eitherDecode (LB.fromStrict (TE.encodeUtf8 t)) of
-    Left err -> Left (T.pack err)
-    Right value -> first T.pack (JSON.parseEither parseJSONViaCodec value)
 
 componentKindText :: ComponentKind -> Text
 componentKindText = \case
