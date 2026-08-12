@@ -6,22 +6,6 @@ dependencies:
 
 library:
   source-dirs: src
-  # What persistent's generated code needs, and nothing else. A rule that owns a
-  # table needed fifteen pragmas before this, of which fourteen were these, and
-  # eighty rules would have been a thousand lines of pragma. TemplateHaskell and
-  # QuasiQuotes deliberately stay per-module: they change how a file is parsed,
-  # and a module that generates code should say so at the top of itself.
-  default-extensions:
-  - DataKinds
-  - DerivingStrategies
-  - FlexibleInstances
-  - GADTs
-  - GeneralizedNewtypeDeriving
-  - MultiParamTypeClasses
-  - StandaloneDeriving
-  - TypeFamilies
-  - TypeOperators
-  - UndecidableInstances
   dependencies:
   - Cabal-syntax
   - aeson
