@@ -1,0 +1,8 @@
+# Deliberately no exceptions: hs/no-weeder-exceptions bans them, and hopinion is
+# its own first subject. The entries below are roots rather than exceptions.
+type-class-roots = true
+roots = [
+  "^Main.main$",
+  # Cabal generates this module and nothing in the source calls it.
+  "^Paths_.*",
+]

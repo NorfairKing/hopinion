@@ -1,0 +1,49 @@
+name: hopinion-gen
+version: 0.0.0
+
+extra-source-files:
+- test_resources/**/*
+
+dependencies:
+- base >= 4.7 && < 5
+
+library:
+  source-dirs: src
+  dependencies:
+  - genvalidity
+  - genvalidity-containers
+  - genvalidity-aeson
+  - genvalidity-path
+  - genvalidity-text
+  - hopinion
+  - text
+
+tests:
+  hopinion-test:
+    main: Main.hs
+    source-dirs: test
+    build-tools:
+    - sydtest-discover
+    - ormolu
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N
+    dependencies:
+    - bytestring
+    - containers
+    - directory
+    - filepath
+    - genvalidity-sydtest
+    - genvalidity-sydtest-aeson
+    - hopinion
+    - hopinion-hie
+    - hopinion-gen
+    - path
+    - path-io
+    - persistent
+    - process
+    - sydtest
+    - sydtest-aeson
+    - temporary
+    - text

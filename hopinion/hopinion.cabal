@@ -1,0 +1,96 @@
+cabal-version: 1.12
+
+-- This file has been generated from package.yaml by hpack version 0.38.3.
+--
+-- see: https://github.com/sol/hpack
+
+name:           hopinion
+version:        0.0.0
+build-type:     Simple
+
+library
+  exposed-modules:
+      Hopinion
+      Hopinion.Annotation
+      Hopinion.Check.Comment.BareTodo
+      Hopinion.Check.Package.GenValidInGenPackage
+      Hopinion.Check.Project.GenValidSpecPerGenValid
+      Hopinion.Comment
+      Hopinion.Compiled
+      Hopinion.Deferred
+      Hopinion.Extract
+      Hopinion.Facts
+      Hopinion.Facts.Decl
+      Hopinion.Facts.Name
+      Hopinion.Facts.Place
+      Hopinion.OptParse
+      Hopinion.Parse
+      Hopinion.Project
+      Hopinion.Report
+      Hopinion.Rule
+      Hopinion.Rule.Id
+      Hopinion.Rule.Registry
+      Hopinion.Run
+      Hopinion.Store
+  other-modules:
+      Paths_hopinion
+  hs-source-dirs:
+      src
+  default-extensions:
+      DataKinds
+      DerivingStrategies
+      FlexibleInstances
+      GADTs
+      GeneralizedNewtypeDeriving
+      MultiParamTypeClasses
+      StandaloneDeriving
+      TypeFamilies
+      TypeOperators
+      UndecidableInstances
+  build-depends:
+      Cabal-syntax
+    , aeson
+    , async
+    , autodocodec
+    , base >=4.7 && <5
+    , bytestring
+    , conduit
+    , containers
+    , diagnose
+    , directory
+    , esqueleto
+    , filepath
+    , ghc-lib-parser
+    , ghc-lib-parser-ex
+    , hopinion-hie
+    , http-api-data
+    , monad-logger
+    , mtl
+    , opt-env-conf
+    , path
+    , path-io
+    , path-pieces
+    , persistent
+    , persistent-sqlite
+    , prettyprinter
+    , resourcet
+    , text
+    , unordered-containers
+    , validity
+    , validity-aeson
+    , validity-containers
+    , validity-path
+    , validity-text
+  default-language: Haskell2010
+
+executable hopinion
+  main-is: Main.hs
+  other-modules:
+      Paths_hopinion
+  hs-source-dirs:
+      app
+  ghc-options: -threaded -rtsopts -with-rtsopts=-N8
+  build-depends:
+      base >=4.7 && <5
+    , hopinion
+  default-language: Haskell2010

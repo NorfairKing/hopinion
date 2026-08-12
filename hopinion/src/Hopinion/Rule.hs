@@ -1,0 +1,190 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | What a rule is, and what running one produces.
+--
+-- Checks are values in a registry rather than instances of a class: no generic
+-- code is polymorphic in a check type, so a record of functions is the right
+-- encoding.
+module Hopinion.Rule
+  ( Finding (..),
+    CheckResult (..),
+    ModuleCheck (..),
+    moduleCheckFindings,
+    PackageCheck (..),
+    ProjectCheck (..),
+    Carry,
+    Query,
+    ruleLevel,
+    ruleMigrations,
+    carryOf,
+    noResult,
+    findingsResult,
+    Rule (..),
+    RuleImpl (..),
+    scopeOfComment,
+  )
+where
+
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
+import Data.Text (Text)
+import Data.Validity
+import Database.Persist.Sql (Migration)
+import GHC.Generics (Generic)
+import Hopinion.Comment
+import Hopinion.Compiled (CompiledModules)
+import Hopinion.Facts
+import Hopinion.Rule.Id
+import Hopinion.Store (Carry, Query)
+
+data Finding = Finding
+  { findingRule :: !RuleId,
+    -- | Coarse, and portable across the fact boundary.
+    findingScope :: !ScopeKey,
+    -- | Precise, for the report and for statement-level annotation matching.
+    findingSpan :: !Span,
+    findingMessage :: !Text
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Finding)
+
+instance Validity Finding
+
+instance HasCodec Finding where
+  codec =
+    object "Finding" $
+      Finding
+        <$> requiredField "rule" "the rule that produced it" .= findingRule
+        <*> requiredField "scope" "what it is about, portably" .= findingScope
+        <*> requiredField "span" "where it is" .= findingSpan
+        <*> requiredField "message" "what is wrong" .= findingMessage
+
+-- | What a rule has to say, which is what it found and nothing else.
+--
+-- There is no third answer. A rule that cannot tell would have to be told
+-- something it does not have, and every way that happens is either a demand on
+-- the build, which fails the run, or a question narrowed until it is answerable.
+-- See generated-code.md.
+newtype CheckResult = CheckResult
+  { checkResultFindings :: [Finding]
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity CheckResult
+
+instance Semigroup CheckResult where
+  a <> b =
+    CheckResult
+      { checkResultFindings = checkResultFindings a ++ checkResultFindings b
+      }
+
+instance Monoid CheckResult where
+  mempty = noResult
+
+noResult :: CheckResult
+noResult = CheckResult {checkResultFindings = []}
+
+findingsResult :: [Finding] -> CheckResult
+findingsResult fs = CheckResult {checkResultFindings = fs}
+
+-- | What a rule does, and where its findings come from.
+--
+-- A rule above the module level owns a table: the migration that creates it,
+-- what it writes into it out of one module, and the query it answers with. The
+-- envelope never learns what is in that table, which is why adding a rule adds
+-- no case to anything here.
+--
+-- The constructor is also the level. There is no separate field to disagree
+-- with it, and it is also the scope of what a build had to say: a module rule
+-- sees its own module's, a package rule its package's, a project rule every
+-- one. The envelope hands over the material and takes no view on what any of it
+-- means, so a rule that cares about generated code decides for itself what to
+-- make of it rather than being told by a fact computed on its behalf.
+data RuleImpl
+  = ModuleRule !ModuleCheck
+  | PackageRule !PackageCheck
+  | ProjectRule !ProjectCheck
+
+-- | A rule that can only see one module at a time, and needs nothing else. It
+-- carries nothing, because everything it reads has become a finding by the
+-- time the module phase returns.
+--
+-- Pure, and over the source alone. A module rule that wants what the compiler
+-- wrote down would take it as a second argument, and the module phase would
+-- read a file for it; that existed before any rule needed it, so it went, and
+-- it comes back with the first rule that does. What a package or project rule
+-- asks the compiler is unaffected, since those already run in IO.
+newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
+
+moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
+moduleCheckFindings (FromSource f) = f
+
+data PackageCheck = PackageCheck
+  { packageCheckMigration :: Migration,
+    packageCheckCarry :: PackageName -> ModuleContext -> Carry,
+    packageCheckFindings :: PackageName -> CompiledModules -> Query CheckResult
+  }
+
+data ProjectCheck = ProjectCheck
+  { projectCheckMigration :: Migration,
+    projectCheckCarry :: PackageName -> ModuleContext -> Carry,
+    projectCheckFindings :: CompiledModules -> Query CheckResult
+  }
+
+ruleLevel :: Rule -> Level
+ruleLevel r = case ruleImpl r of
+  ModuleRule _ -> LevelModule
+  PackageRule _ -> LevelPackage
+  ProjectRule _ -> LevelProject
+
+-- | Every table a rule brought, so that a store is created with room for all of
+-- them whether or not anything writes one.
+ruleMigrations :: [Rule] -> [Migration]
+ruleMigrations rules =
+  [ m
+  | r <- rules,
+    m <- case ruleImpl r of
+      ModuleRule _ -> []
+      PackageRule c -> [packageCheckMigration c]
+      ProjectRule c -> [projectCheckMigration c]
+  ]
+
+-- | What this rule writes out of one module, or nothing when it writes nothing.
+carryOf :: Rule -> PackageName -> ModuleContext -> Carry
+carryOf r pkg ctx = case ruleImpl r of
+  ModuleRule _ -> pure ()
+  PackageRule c -> packageCheckCarry c pkg ctx
+  ProjectRule c -> projectCheckCarry c pkg ctx
+
+-- | Every rule owns its own metadata, so there is no central table of levels,
+-- classes or guide references to edit when a rule is added.
+data Rule = Rule
+  { ruleId :: !RuleId,
+    ruleClass :: !Class,
+    ruleGuide :: !GuideRef,
+    -- | What the rule asks for, in one sentence.
+    ruleText :: !Text,
+    -- | Why it asks for it: what goes wrong in code that does not, said well
+    -- enough that a reader who has just been stopped by it can decide whether
+    -- to fix the code or to write the suppression.
+    --
+    -- A rule that cannot answer this is a rule nobody will believe, and a
+    -- suppression written by someone who was never told why is a suppression
+    -- written to make a check shut up.
+    ruleWhy :: !Text,
+    ruleImpl :: !RuleImpl
+  }
+
+-- | The scope an annotation about this comment would have to name. A comment
+-- inside a declaration is about that declaration as far as the portable scope
+-- key is concerned; statement precision is recovered from the span.
+scopeOfComment :: ModuleRef -> CommentFact -> ScopeKey
+scopeOfComment mk cf =
+  case commentFactAttachment cf of
+    AttachedToDecl d -> ScopeOfDecl mk d
+    AttachedToStatement d _ -> ScopeOfDecl mk d
+    AttachedToFile -> ScopeOfFile mk
+    AttachedToExportList -> ScopeOfFile mk
+    Unattached -> ScopeOfFile mk

@@ -1,0 +1,81 @@
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | The two example repositories the Nix end to end tests drive through the
+-- derivations, checked here in one process first.
+--
+-- Everything nix/e2e.nix asserts about these projects rests on properties of
+-- the projects themselves: which packages they hold, which layer each finding
+-- comes from, and which file the path check greps for. Those properties are
+-- cheap to check here and expensive to check there, so they are checked here,
+-- and a change to an example fails in seconds rather than after a Nix build.
+module Hopinion.ExampleSpec (spec) where
+
+import Data.List (nub, sort)
+import Data.Text (Text)
+import qualified Data.Text as T
+import Hopinion.Facts
+import Hopinion.Project
+import Hopinion.Report
+import Hopinion.Rule
+import Hopinion.Rule.Id
+import Hopinion.Rule.Registry
+import Hopinion.Run
+import Path.IO (resolveDir')
+import System.Directory (listDirectory)
+import System.FilePath ((</>))
+import Test.Syd
+
+resourceDir :: FilePath
+resourceDir = "test_resources/Example"
+
+spec :: Spec
+spec = do
+  it "has the two examples nix/e2e.nix names, and the golden of the dirty one" $ do
+    entries <- listDirectory resourceDir
+    sort entries `shouldBe` ["clean", "dirty", "dirty.golden"]
+
+  describe "clean" $
+    it "passes every check, which is what the Nix builders assert of it" $ do
+      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "clean")
+      runReportComplaints report `shouldBe` mempty
+
+  describe "dirty" $ do
+    -- The Nix check compares eval-time discovery against this same list, so it
+    -- is stated here too rather than only there.
+    it "holds the three packages discovery must find" $ do
+      let dir = resourceDir </> "dirty"
+      root <- rootAt dir
+      eModels <- discoverPackages root (sourceRootDir root)
+      case eModels of
+        Left err -> expectationFailure (T.unpack err)
+        Right models ->
+          sort (map packageModelName models)
+            `shouldBe` [PackageName "lonely", PackageName "thing", PackageName "thing-gen"]
+
+    -- Each builder needs something to fail on, and they fail at different
+    -- levels, so an example that lost a level would leave one of them green
+    -- whatever the tool did.
+    it "fails at every level" $ do
+      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "dirty")
+      complaintsFailures (runReportComplaints report) `shouldBe` []
+      sort (nub (map (ruleLevel . ruleFor . findingRule) (complaintsFindings (runReportComplaints report))))
+        `shouldBe` [LevelModule, LevelPackage, LevelProject]
+
+    -- The golden is where the file name the Nix path check greps for is
+    -- visible, so a rename of it here shows up as a change to this file.
+    it "reports what the Nix checks read back" $
+      goldenTextFile (resourceDir </> "dirty.golden") (renderedReportFor (resourceDir </> "dirty"))
+
+renderedReportFor :: FilePath -> IO Text
+renderedReportFor dir = do
+  root <- rootAt dir
+  report <- runCheck noHieDirectories root
+  (sources, missing) <- sourcesForReport [root] report
+  pure (renderReport sources (report <> complaintsReport missing))
+
+-- | A source root over a directory, resolved against the working directory the
+-- suite runs in, which is the package directory.
+rootAt :: FilePath -> IO SourceRoot
+rootAt dir = do
+  absDir <- resolveDir' dir
+  pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}
