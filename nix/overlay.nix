@@ -29,7 +29,6 @@ in
           buildStrictly (overrideCabal
             (self.callPackage (../${name}) { })
             (_: {
-              doBenchmark = false;
               doHaddock = false;
               doCoverage = false;
               doHoogle = false;
