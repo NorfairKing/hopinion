@@ -50,17 +50,16 @@ let
   # Every check of a project that is clean must pass, over the builder every
   # entry point goes through.
   #
-  # Not 'checksFor', because these example packages are in no package set and are
+  # Not 'makeHopinionCheck', because these example packages are in no package set and are
   # never built: they are the fixture the checks are asserted against, not
   # Haskell anybody compiles. So this is also the one place the builders run with
   # no compiler answers at all, which is the case a repository with an
   # unbuildable package would hit.
-  cleanChecks =
-    lib.mapAttrs' (n: v: lib.nameValuePair "e2e-clean-${n}" v)
-      (builders.checksOver
-        (map
-          (n: { name = n; src = builders.sourceOf examples.clean n; })
-          (builders.discoverPackages examples.clean)));
+  cleanCheck =
+    builders.checkOver "e2e-clean"
+      (map
+        (n: { name = n; src = builders.sourceOf examples.clean n; })
+        (builders.discoverPackages examples.clean));
 
   dirtyPackages = builders.discoverPackages examples.dirty;
 
@@ -72,7 +71,9 @@ let
   judgeOf = reports:
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
 in
-cleanChecks // {
+{
+  e2e-clean = cleanCheck;
+
   # Eval-time discovery must find the packages a person would name.
   e2e-discovers-every-package = runCommand "e2e-discovers-every-package" { } ''
     found="${lib.concatStringsSep " " (lib.sort (a: b: a < b) dirtyPackages)}"

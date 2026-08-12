@@ -114,30 +114,33 @@ let
     touch $out
   '';
 
-  # What every entry point below produces, over packages that have already been
-  # reduced to a name, a source and whatever artifacts there are.
-  checksOver = subjects:
-    lib.listToAttrs
-      (map (s: lib.nameValuePair "hopinion-output-${s.name}" (packageOutputFor s)) subjects)
-    // {
-      hopinion-project-output = projectOutputFor subjects;
-      # The project output is the union of everything, so judging it is judging
-      # the lot.
-      hopinion = judge "hopinion" [ (projectOutputFor subjects) ];
-    };
+  # One derivation over packages already reduced to a name, a source and
+  # whatever artifacts there are.
+  #
+  # What it produces is the project report, and what it depends on is the judge
+  # that reads it, so building this both fails on a finding and leaves the
+  # report where a person can read it. The per-package outputs are underneath,
+  # pulled in by the project one, which is why changing a single package
+  # rebuilds three derivations rather than all of them.
+  checkOver = name: subjects:
+    let report = projectOutputFor subjects;
+    in runCommand name { buildInputs = [ (judge "${name}-judge" [ report ]) ]; } ''
+      ln -s ${report} $out
+    '';
 in
 {
   # The pieces are exposed as well as the whole, so that the end to end tests
   # can drive them into their failing cases. A builder nothing can make fail on
   # purpose is a builder nobody has watched fail.
-  inherit discoverPackages sourceOf sourceDirOf packageOutput packageOutputFor projectOutput judge checksOver hieArguments;
+  inherit discoverPackages sourceOf sourceDirOf packageOutput packageOutputFor projectOutput judge checkOver hieArguments;
 
   # The artifact half, separable for the same reason weeder-nix separates it: a
   # repository that already builds with ide info wants only the collection.
   inherit (hie) addHieOutput buildTestsWithoutRunning disableOptimisation withArtifacts;
 
-  # checksFor { src = ./.; inherit (pkgs) haskellPackages; } is what a consuming
-  # flake calls.
+  # makeHopinionCheck { src = ./.; } is what a consuming flake calls, and one
+  # derivation is what it gets. Building it fails if the repository has anything
+  # to answer for, and succeeds with the report at its output otherwise.
   #
   # The package set is not optional, and that is the point. What a rule can tell
   # about a module that generates code depends on having the compiler's answer
@@ -155,11 +158,16 @@ in
   # cabal does not compile unless it is told to and which is where an obligation
   # is met. Nothing here wants the code, so that build is unoptimised and the
   # tests are compiled without being run.
-  checksFor = { src, haskellPackages, packages ? discoverPackages src }:
+  makeHopinionCheck =
+    { name ? "hopinion"
+    , src
+    , haskellPackages ? pkgs.haskellPackages
+    , packages ? discoverPackages src
+    }:
     let
       built = hie.withArtifacts { inherit haskellPackages packages; };
     in
-    checksOver (map
+    checkOver name (map
       (n: {
         name = n;
         src = sourceOf src n;

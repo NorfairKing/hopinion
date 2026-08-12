@@ -115,7 +115,7 @@
       # that the path this repository runs is the path it ships.
       // (
         let
-          own = self.lib.${system}.checksFor {
+          own = self.lib.${system}.makeHopinionCheck {
             src = ./.;
             inherit (pkgs) haskellPackages;
             # Named rather than discovered, because the example repositories under
@@ -124,7 +124,9 @@
             packages = [ "hopinion" "hopinion-hie" "hopinion-gen" ];
           };
         in
-        own // {
+        {
+          hopinion = own;
+
           # The builders above must hand the compiler's answers over, and nothing
           # else here would notice if they stopped: a run without them reads the
           # source alone, finds what the source says, and looks exactly like this
@@ -133,11 +135,11 @@
           # rather than on a fixture.
           hopinion-reads-what-the-compiler-wrote =
             pkgs.runCommand "hopinion-reads-what-the-compiler-wrote" { } ''
-              if grep -q '"compiled":0' ${own.hopinion-project-output}/report.json ||
-                 ! grep -q '"compiled":' ${own.hopinion-project-output}/report.json
+              if grep -q '"compiled":0' ${own}/report.json ||
+                 ! grep -q '"compiled":' ${own}/report.json
               then
                 echo "hopinion's own check says a build answered for no modules, so the artifacts were not read."
-                cat ${own.hopinion-project-output}/report.json
+                cat ${own}/report.json
                 exit 1
               fi
               touch $out

@@ -23,7 +23,7 @@ SURVEY=$P/corpus/survey.tsv
 DOCS=(README.md CLAUDE.md
       $P/rule-triage.md $P/annotations.md $P/annotation-syntax.md $P/architecture.md $P/levels.md
       $P/data-model.md $P/comment-attachment.md $P/obligations.md $P/generated-code.md $P/corpus.md
-      $P/simplification.md
+      $P/simplification.md $P/notes.md
       $P/plan.md $P/modularity.md $P/bootstrap.md)
 
 # The standards live in home-manager, not in this repo, so references to them are
@@ -173,8 +173,8 @@ if [ "$ms" != "$dones" ]; then
 else ok "all $ms milestones have a completion criterion"; fi
 
 # 8. Open decisions are split by owner.
-if ! rg -qN -e 'Yours to make' README.md || ! rg -qN -e 'Mine to settle' README.md; then
-  fail "README.md open decisions are not split into owned groups"
+if ! rg -qN -e 'Yours to make' $P/notes.md || ! rg -qN -e 'Mine to settle' $P/notes.md; then
+  fail "plan/notes.md open decisions are not split into owned groups"
 else ok "open decisions are split by owner"; fi
 
 # 9. The resolution assumption the corpus refuted must stay refuted.
