@@ -32,7 +32,8 @@ section-header count down to its column-zero subset, the corpus carries roughly
 
 Three consequences, and the first two change earlier decisions.
 
-**Adoption is a project, so `--annotate` is not optional.** Nobody hand-fixes
+**Adoption is a project, so writing the suppressions has to be mechanical.**
+Nobody hand-fixes
 6,300 findings before switching a tool on. The annotation-based adoption path in
 annotations.md is load-bearing rather than a convenience, and `--annotate` belongs
 in M0 rather than late.
@@ -112,7 +113,7 @@ widens coverage later.
 
 Worth flagging plainly: a rule with 1,481 violations in its author's own code is
 either an aspiration or a large refactoring project. Nothing about the tool
-depends on which, since `--annotate` handles either, but it is a decision worth
+depends on which, since a suppression handles either, but it is a decision worth
 making deliberately rather than discovering during adoption.
 
 ## Resolution feasibility, and a correction

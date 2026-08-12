@@ -131,9 +131,9 @@ findings to annotations with no source in hand. It is only as fine as a
 declaration, and that is sufficient because every project-level rule attaches to a
 declaration or a file.
 
-The span is precise and is used for the report, for `annotate` insertion points,
-and for statement-level annotation matching, which only ever happens at the module
-level where spans are available.
+The span is precise and is used for the report, for the line a suppression has
+to be written above, and for statement-level annotation matching, which only
+ever happens at the module level where spans are available.
 
 Matching is therefore:
 

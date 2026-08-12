@@ -3,7 +3,6 @@
 
 module Hopinion.AnnotationSpec (spec) where
 
-import qualified Data.ByteString as BS
 import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -17,14 +16,13 @@ import Hopinion.Rule.Id
 import Hopinion.Run
 import Path (mkRelFile)
 import Path.IO (resolveDir')
-import System.Directory (copyFile, createDirectoryIfMissing, doesDirectoryExist, listDirectory)
-import System.FilePath (makeRelative, takeExtension, (</>))
-import System.IO.Temp (withSystemTempDirectory)
+import System.Directory (listDirectory)
+import System.FilePath ((</>))
 import Test.Syd
 
 -- | One miniature repository per thing a suppression can be doing: answering
--- for a finding, waiting to be written, or no longer relevant. Each one beside
--- the golden of what the tool makes of it.
+-- for a finding, no longer relevant, or written somewhere it cannot attach.
+-- Each one beside the golden of what the tool makes of it.
 resourceDir :: FilePath
 resourceDir = "test_resources/Annotation"
 
@@ -33,11 +31,11 @@ spec = do
   it "has a project for each of the three states a suppression can be in" $ do
     entries <- listDirectory resourceDir
     sort entries
-      `shouldBe` [ "self-weeding",
+      `shouldBe` [ "misplaced",
+                   "misplaced.golden",
+                   "self-weeding",
                    "self-weeding.golden",
-                   "suppressed",
-                   "to-annotate",
-                   "to-annotate.golden"
+                   "suppressed"
                  ]
 
   describe "parseAnnotation" $ do
@@ -81,17 +79,23 @@ spec = do
               annotationFactSpan = spanAt 1
             }
 
-  -- What the report offers a reader and what annotate writes into the file are
-  -- the same text, from here, because a hint that suggests something the parser
-  -- then rejects is worse than no hint. The rejection is real: a site-scoped
-  -- comment at the top of a file is attached to the file, and 'parseAnnotation'
-  -- refuses that above.
+  -- The text the report offers a reader comes from here, so a suppression this
+  -- suggests and 'parseAnnotation' then rejects would be worse than no
+  -- suggestion at all. The rejection is real and is the case above: a
+  -- site-scoped comment that attaches to nothing is refused.
+  --
+  -- Which form is needed turns on two independent things, so there is a case
+  -- for each. A comment above a module header has a real span and a file scope.
+  -- A generated instance has a declaration scope and no line to point at.
   describe "suppressionFor" $ do
     it "is site-scoped for a finding about code" $
       suppressionFor todoFinding {findingSpan = spanAt 7} "because"
         `shouldBe` "-- [allow:CommentBareTodo] because"
     it "is file-scoped for a finding about a whole file" $
       suppressionFor todoFinding {findingSpan = wholeFileSpan exampleFile} "because"
+        `shouldBe` "-- [allow:file:CommentBareTodo] because"
+    it "is file-scoped for a finding whose comment attaches to no declaration" $
+      suppressionFor todoFinding {findingScope = ScopeOfFile exampleModule} "because"
         `shouldBe` "-- [allow:file:CommentBareTodo] because"
 
   describe "applySuppression" $ do
@@ -119,6 +123,12 @@ spec = do
               suppressionOverBroad = [OverBroad {overBroadAnnotation = a, overBroadCount = 2}]
             }
 
+  -- Written suppressions, read back and matched against the findings they
+  -- answer for. Between them the modules cover both forms: the site-scoped one
+  -- against a declaration, and the file-scoped one for the two placements where
+  -- a comment attaches to no declaration and a site-scoped suppression would be
+  -- refused. That second half is what the report offers for such a finding, so
+  -- this is where the offer is held to working.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
       report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "suppressed")
@@ -141,41 +151,24 @@ spec = do
     it "reports every suppression that has stopped being relevant" $
       goldenTextFile (resourceDir </> "self-weeding.golden") (renderedReportFor selfWeeding)
 
-  describe "to-annotate" $ do
-    -- The golden is the annotated tree, module for module, so between them the
-    -- goldens say what annotate does to a module: where it puts the annotation
-    -- relative to an existing comment, and that it leaves every other byte
-    -- alone. Latin1.hs holds a byte no UTF-8 decoder can read and ends without
-    -- a newline, and reading is lenient, so writing decoded text back would
-    -- replace both. Hence bytes rather than text.
-    scenarioDirRecur toAnnotate $ \path ->
-      if takeExtension path == ".hs"
-        then
-          it "is annotated as its golden says" $
-            goldenByteStringFile (goldenFor path) (annotatedFile path)
-        else
-          it "is the cabal file that makes this a project" $
-            takeExtension path `shouldBe` ".cabal"
+  -- A suppression can also fail by being somewhere it cannot attach, which is
+  -- not the same as being irrelevant: it answers for nothing because it reaches
+  -- nothing. One module per placement where that happens, so that a change to
+  -- comment attachment cannot quietly turn one of them into an accepted
+  -- suppression that covers more than whoever wrote it meant.
+  describe "misplaced" $ do
+    it "fails the run" $ do
+      report <- runCheck noHieDirectories =<< rootAt misplaced
+      isClean report `shouldBe` False
 
-    it "reaches a fixed point: one pass makes the tree clean, a second changes nothing" $
-      withCopyOfToAnnotate $ \project -> do
-        before' <- runCheck noHieDirectories =<< rootAt project
-        complaintsFindings (runReportComplaints before') `shouldNotBe` []
-
-        (_, inserted) <- runAnnotate noHieDirectories =<< rootAt project
-        inserted `shouldBe` length (complaintsFindings (runReportComplaints before'))
-        afterFirst <- readTree project
-
-        clean <- runCheck noHieDirectories =<< rootAt project
-        runReportComplaints clean `shouldBe` mempty
-
-        (_, insertedAgain) <- runAnnotate noHieDirectories =<< rootAt project
-        insertedAgain `shouldBe` 0
-        afterSecond <- readTree project
-        afterSecond `shouldBe` afterFirst
+    it "reports a site-scoped suppression in each place one cannot attach" $
+      goldenTextFile (resourceDir </> "misplaced.golden") (renderedReportFor misplaced)
 
 selfWeeding :: FilePath
 selfWeeding = resourceDir </> "self-weeding"
+
+misplaced :: FilePath
+misplaced = resourceDir </> "misplaced"
 
 -- | What a person would see, which is what the goldens are of.
 renderedReportFor :: FilePath -> IO Text
@@ -184,28 +177,6 @@ renderedReportFor dir = do
   report <- runCheck noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
   pure (renderReport sources (report <> complaintsReport missing))
-
-toAnnotate :: FilePath
-toAnnotate = resourceDir </> "to-annotate"
-
--- | The goldens mirror the project they are of, so a module and the golden of
--- its annotated self sit at the same place in two trees.
-goldenFor :: FilePath -> FilePath
-goldenFor path = resourceDir </> "to-annotate.golden" </> makeRelative toAnnotate path
-
--- | One module of the to-annotate project after a pass of @annotate@ over a
--- copy of it.
-annotatedFile :: FilePath -> IO BS.ByteString
-annotatedFile path = withCopyOfToAnnotate $ \project -> do
-  _ <- runAnnotate noHieDirectories =<< rootAt project
-  BS.readFile (project </> makeRelative toAnnotate path)
-
--- | @annotate@ writes to the tree it is given, so it gets a copy.
-withCopyOfToAnnotate :: (FilePath -> IO a) -> IO a
-withCopyOfToAnnotate act = withSystemTempDirectory "hopinion-annotate" $ \tmp -> do
-  let project = tmp </> "project"
-  copyTree toAnnotate project
-  act project
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.
@@ -264,33 +235,6 @@ parsedWith attachment style text =
         commentFactText = text,
         commentFactAttachment = attachment
       }
-
-copyTree :: FilePath -> FilePath -> IO ()
-copyTree from to = do
-  createDirectoryIfMissing True to
-  entries <- listDirectory from
-  mapM_ copyEntry entries
-  where
-    copyEntry e = do
-      isDir <- doesDirectoryExist (from </> e)
-      if isDir then copyTree (from </> e) (to </> e) else copyFile (from </> e) (to </> e)
-
--- | Bytes rather than text, because one of the modules in the tree is not
--- valid UTF-8 and staying that way is the point of the goldens above.
-readTree :: FilePath -> IO [(FilePath, BS.ByteString)]
-readTree dir = do
-  entries <- listDirectory dir
-  concat
-    <$> mapM
-      ( \e -> do
-          isDir <- doesDirectoryExist (dir </> e)
-          if isDir
-            then readTree (dir </> e)
-            else do
-              contents <- BS.readFile (dir </> e)
-              pure [(dir </> e, contents)]
-      )
-      entries
 
 withParsed :: Text -> (AnnotationFact -> IO ()) -> IO ()
 withParsed text act = case parsed text of

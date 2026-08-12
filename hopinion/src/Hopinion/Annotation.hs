@@ -1,9 +1,10 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
--- | Suppression annotations: parsing them, matching them against findings,
--- reporting the ones that suppress nothing, and inserting them.
+-- | Suppression annotations: parsing them, matching them against findings, and
+-- reporting the ones that suppress nothing.
 --
 -- The keystone is that an annotation suppressing nothing is an error. That is
 -- what makes on-by-default plus unlimited local escapes safe: suppressions
@@ -15,34 +16,23 @@ module Hopinion.Annotation
     OverBroad (..),
     Suppression (..),
     applySuppression,
-    linesByNumber,
-    insertionLineFor,
     suppressionFor,
-    annotationPlan,
-    insertAt,
-    annotateFile,
+    suppressionIsFileScoped,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
-import qualified Data.ByteString as BS
-import qualified Data.ByteString.Char8 as BS8
 import Data.List (sortOn)
 import qualified Data.Map.Strict as M
-import Data.Ord (Down (..))
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
-import qualified Data.Text.Encoding.Error as TE
 import Data.Validity
 import GHC.Generics (Generic)
 import Hopinion.Comment
 import Hopinion.Facts
-import Hopinion.Project (SourceRoot, sourceFileIn)
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import Path (toFilePath)
 
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than
@@ -216,128 +206,39 @@ applySuppression annotations findings =
       PrecisionDecl -> 1
       PrecisionFile -> 2
 
--- | Directly above the code the finding is about, below any comment already
--- sitting there.
---
--- ormolu inserts a blank line between a plain comment block and a Haddock
--- block that follows, which would detach an annotation written above one.
--- Inserting at the finding's own line lands the annotation between an
--- existing Haddock comment and its declaration, which ormolu leaves alone.
--- | The file's lines by number, which both of the things below want and
--- neither wants to build per finding.
-linesByNumber :: [Text] -> M.Map Int Text
-linesByNumber ls = M.fromList (zip [(1 :: Int) ..] ls)
-
-insertionLineFor :: M.Map Int Text -> Span -> Int
-insertionLineFor lineMap sp = go (positionLine (spanStart sp))
-  where
-    lastLine = maybe 0 fst (M.lookupMax lineMap)
-    go n
-      | n > lastLine = positionLine (spanStart sp)
-      | otherwise = case M.lookup n lineMap of
-          Just line | isCommentOnly line -> go (n + 1)
-          _ -> n
-    isCommentOnly line =
-      let s = T.strip line
-       in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
-
 -- | The suppression that answers for this finding, which is the same text
--- whether it is being written into the file or offered to a reader.
+-- whether it is being written into a file or offered to a reader.
 --
--- Two forms, and the finding decides which: a finding about a whole file needs
--- the file-scoped one, because a site-scoped comment at the top of a file
--- attaches to nothing and the next run reports it as a broken suppression. That
--- case arrives with generated code, whose findings are at no line.
+-- Two forms, and the finding decides which. A site-scoped comment only attaches
+-- to a declaration or to a statement, so a finding that is about neither needs
+-- the file-scoped form or the suppression it is offered would be rejected by
+-- the next run as attached to nothing.
 --
--- The reason is left to the caller to finish, except when annotating, where the
--- adoption reason is the truthful one.
+-- Both halves of the test are load-bearing and neither implies the other. A
+-- comment before the module header, in an export list, or at the end of a file
+-- has a real span and a file scope. A generated instance has a declaration
+-- scope and no line to point at, since the file it came from is all its span
+-- says.
+--
+-- The reason is left to the caller to finish.
 suppressionFor :: Finding -> Text -> Text
 suppressionFor f reason =
   T.concat
     [ "-- [allow:",
-      if isWholeFileSpan (findingSpan f) then "file:" else "",
+      if suppressionIsFileScoped f then "file:" else "",
       ruleIdText (findingRule f),
       "] ",
       reason
     ]
 
--- | Which lines to insert, and where, so that running the tool again is clean
--- and running @annotate@ again is a no-op.
+-- | Whether the suppression for this finding has to reach the whole file.
 --
--- The plan is separate from applying it because the caller applies it to the
--- file's bytes rather than to this decoded text. Deciding where to insert
--- needs the text; splicing must not touch a byte it did not put there.
-annotationPlan :: [Finding] -> [Text] -> M.Map Int [Text]
-annotationPlan findings ls = M.mapWithKey indented byLine
+-- Exported so the hint a reader is given and the text it offers cannot disagree
+-- about which form it is.
+suppressionIsFileScoped :: Finding -> Bool
+suppressionIsFileScoped f =
+  isWholeFileSpan (findingSpan f) || isFileScope (findingScope f)
   where
-    -- By the text rather than by the rule, because two findings of one rule at
-    -- one line can want different text: one about the file and one about the
-    -- code in it.
-    byLine :: M.Map Int [Text]
-    byLine =
-      M.fromListWith
-        (\a b -> filter (`notElem` b) a ++ b)
-        [ (insertionLineFor lineMap (findingSpan f), [suppressionFor f adoptionReasonText])
-        | f <- findings
-        ]
-
-    lineMap = linesByNumber ls
-
-    indented line texts =
-      let indent = maybe 0 (T.length . T.takeWhile (== ' ')) (M.lookup line lineMap)
-       in map (T.append (T.replicate indent " ")) texts
-
--- | Splice new elements in above the given one-based positions, working from
--- the bottom so that earlier insertions do not move later ones.
-insertAt :: M.Map Int [a] -> [a] -> [a]
-insertAt plan xs = foldl insertOne xs (sortOn (Down . fst) (M.toList plan))
-  where
-    insertOne acc (line, new) =
-      let (before, after) = splitAt (line - 1) acc
-       in before ++ new ++ after
-
--- | Insert a suppression above every finding in one file, and say how many were
--- inserted.
---
--- Rewriting happens on the file's bytes, not on decoded text.
---
--- Reading is deliberately lenient, because a byte sequence this tool cannot
--- decode is not the same problem as a module that does not parse. Writing the
--- decoded text back would turn that leniency into data loss: every byte the
--- decoder replaced would be replaced on disk too. Lines are bytes between
--- newlines whatever the encoding, so splitting there and splicing in the new
--- lines leaves every existing byte exactly as it was, trailing newline
--- included.
-annotateFile :: SourceRoot -> [Finding] -> RelPath -> IO Int
-annotateFile root findings relFile =
-  -- annotate is a development command run at a repository root, so every
-  -- reported path is one this root can resolve.
-  case sourceFileIn root relFile of
-    Nothing -> pure 0
-    Just path -> do
-      let mine = [f | f <- findings, spanFile (findingSpan f) == relFile]
-      raw <- BS.readFile (toFilePath path)
-      let byteLines = splitOnNewline raw
-      let plan = annotationPlan mine (map (TE.decodeUtf8With TE.lenientDecode) byteLines)
-      let annotated = insertAt (M.map (map TE.encodeUtf8) plan) byteLines
-      BS.writeFile (toFilePath path) (spliceLines raw annotated)
-      pure (length annotated - length byteLines)
-
--- | The file's lines, as bytes. A trailing newline leaves no empty line after
--- it, so that rejoining is the identity when nothing was inserted.
-splitOnNewline :: BS.ByteString -> [BS.ByteString]
-splitOnNewline bs
-  | BS.null bs = []
-  | otherwise =
-      let pieces = BS8.split '\n' bs
-       in if BS.isSuffixOf (BS8.pack "\n") bs then init' pieces else pieces
-  where
-    init' xs = take (length xs - 1) xs
-
--- | Rejoin, keeping the original file's answer to whether it ends in a newline.
-spliceLines :: BS.ByteString -> [BS.ByteString] -> BS.ByteString
-spliceLines original ls =
-  let joined = BS8.intercalate (BS8.pack "\n") ls
-   in if BS.null original || BS.isSuffixOf (BS8.pack "\n") original
-        then BS.append joined (BS8.pack "\n")
-        else joined
+    isFileScope = \case
+      ScopeOfFile _ -> True
+      ScopeOfDecl _ _ -> False

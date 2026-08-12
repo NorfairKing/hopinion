@@ -5,7 +5,9 @@ build-type: Simple
 
 library
   exposed-modules:
+      Header
       Thing
+      Trailing
   hs-source-dirs:
       src
   build-depends:

@@ -116,7 +116,7 @@ rebuilds, and a full re-check of every package is seconds.
 The plugin also loses on granularity in practice. A Haskell package built through
 `callCabal2nix` or `stack` is one derivation, so the plugin's per-module work is
 already cached at package granularity, which is exactly what the standalone tool
-gets without being in the build. And a plugin cannot run `annotate`, cannot see
+gets without being in the build. And a plugin cannot write suppressions, cannot see
 cabal or config files, produces findings only for modules GHC recompiles, and
 turns a checker bug into a build failure.
 

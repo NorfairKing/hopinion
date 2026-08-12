@@ -5,8 +5,9 @@ build-type: Simple
 
 library
   exposed-modules:
-      Thing
-      Latin1
+      AtTheEnd
+      InTheExportList
+      OverTheHeader
   hs-source-dirs:
       src
   build-depends:

@@ -25,6 +25,14 @@ Deliberately absent, so the bootstrap stays small enough to finish:
 - `fix`. `annotate` is in, because adoption depends on it and because on this
   target it is the only way the integration ever goes green.
 
+  **It went again once it had done that.** It wrote the 155 suppressions nix-ci
+  adopted with, which was the whole job, and it was the only broken thing in the
+  first review: for a comment attaching to the file or to nothing it wrote a
+  suppression that could not attach, and a second run inserted another rather
+  than nothing. Nothing else needed it, so removing it was cheaper than fixing
+  a writer with no remaining caller. The half of that bug which outlived it, in
+  the suppression the report offers a reader, is fixed rather than deleted.
+
 ## The example repo: nix-ci
 
 nix-ci, not sydtest. The deciding factor is not size, it is that nix-ci exercises
@@ -348,6 +356,11 @@ The bootstrap is finished when all of these pass:
 2. `stack test hopinion --pedantic` green, with the five property tests live: fact
    codec round trip, attachment ormolu-invariance, attachment totality over all
    1030 corpus modules, `annotate` fixed point, and split-equals-`check`.
+
+   Four of the five. The `annotate` fixed point went with `annotate`; what
+   stands in its place is that a suppression written at every finding makes the
+   tree clean, and that the form the report offers is one the parser accepts.
+
 3. Every rule has a `good.hs` finding nothing and a `bad.hs` finding something, via
    the generic per-rule spec. This is what pins `HsGenValidInGenPackage`, whose
    primary-target count is zero.

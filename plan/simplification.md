@@ -51,7 +51,7 @@ than guessing from the name.
 ## D. Run.hs was four concerns in one file
 
 618 lines over four subjects: the commands, the three phases, the report files,
-and the byte-level splicing that `annotate` does. The last two have moved, and
+and the byte-level splicing that `annotate` did. The last two have moved, and
 what is left is commands and phases, which is what the module's haddock says it
 is.
 

@@ -40,7 +40,7 @@ whether it is ready to ship and in what order. See annotations.md.
 |---|---|
 | `error` | Expected to reach zero false positives on the existing repo corpus. Ship freely. |
 | `warn` | Needs judgement, so expect a standing population of annotations. Ships only once the false positive rate makes annotating the residue honest. |
-| `ratchet` | High finding volume at adoption. Ships with `--annotate` and the population counted down. |
+| `ratchet` | High finding volume at adoption. Ships suppressed at every site, with the population counted down. |
 
 Rule ids are stable. They are what a check module cites, what the completeness
 meta-check enumerates, and what an `[allow:...]` annotation names.

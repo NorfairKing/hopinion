@@ -30,7 +30,6 @@ tests:
     - -rtsopts
     - -with-rtsopts=-N
     dependencies:
-    - bytestring
     - containers
     - directory
     - filepath

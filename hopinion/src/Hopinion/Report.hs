@@ -65,7 +65,7 @@ import Data.Validity
 import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
-import Hopinion.Annotation (OverBroad (..), insertionLineFor, linesByNumber, suppressionFor)
+import Hopinion.Annotation (OverBroad (..), suppressionFor, suppressionIsFileScoped)
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Rule
@@ -388,11 +388,15 @@ findingReport sources f =
 
 -- | Where to write the suppression, named as a place rather than gestured at.
 --
--- The line is the one @annotate@ would write above, computed the same way, so
--- a reader who follows this by hand lands where the tool would have put it. It
--- is not always the line the finding points at: a suppression above a comment
--- attaches to the comment rather than to the code, so the insertion point is
--- the first line below that is not itself a comment.
+-- A file-scoped suppression reaches the whole file and so needs no line. A
+-- site-scoped one has to attach to the code it is about, and which of the two
+-- this is is 'suppressionIsFileScoped', asked here rather than guessed so the
+-- place named and the text offered cannot disagree.
+--
+-- The line named is not always the one the finding points at. A comment written
+-- above another comment attaches to that comment rather than to the code under
+-- it, so the line to name is the first one at or below the finding that is not
+-- itself a comment.
 --
 -- Without the source there is no line to name, which is what a project run
 -- from fact files alone has, so it says the same thing in the way that does
@@ -407,16 +411,39 @@ suppressionHint (SourceMap srcs) f =
   where
     place :: String
     place
-      | isWholeFileSpan (findingSpan f) = "anywhere in the file"
+      | suppressionIsFileScoped f = "anywhere in the file"
       | otherwise = case M.lookup (spanFile (findingSpan f)) srcs of
           Nothing -> "on the line above the code it points at"
           Just src ->
             unwords
               [ "directly above line",
-                show (insertionLineFor (linesByNumber (T.lines src)) (findingSpan f)),
+                show (suppressionLineIn src (findingSpan f)),
                 "of",
                 T.unpack (relPathText (spanFile (findingSpan f)))
               ]
+
+-- | The line a site-scoped suppression has to be written above for it to attach
+-- to the code the finding is about.
+suppressionLineIn :: Text -> Span -> Int
+suppressionLineIn src sp = go (positionLine (spanStart sp))
+  where
+    lineMap :: M.Map Int Text
+    lineMap = M.fromList (zip [(1 :: Int) ..] (T.lines src))
+
+    lastLine :: Int
+    lastLine = maybe 0 fst (M.lookupMax lineMap)
+
+    go :: Int -> Int
+    go n
+      | n > lastLine = positionLine (spanStart sp)
+      | otherwise = case M.lookup n lineMap of
+          Just line | isCommentOnly line -> go (n + 1)
+          _ -> n
+
+    isCommentOnly :: Text -> Bool
+    isCommentOnly line =
+      let s = T.strip line
+       in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
 
 unusedReport :: SourceMap -> AnnotationFact -> D.Report String
 unusedReport sources a =

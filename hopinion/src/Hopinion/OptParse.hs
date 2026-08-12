@@ -46,7 +46,6 @@ data Dispatch
   | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) ![FilePath]
   | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath) ![FilePath]
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
-  | DispatchAnnotate !RawSourceRoot ![FilePath]
   | DispatchJudge ![FilePath]
   | DispatchListRules
   | DispatchExplain !RuleId
@@ -81,7 +80,6 @@ parseDispatch =
       command "module" "Check one module, for an editor or for debugging" parseModule,
       command "package" "Check one package and write its facts" parsePackage,
       command "project" "Check a project from package facts alone" parseProject,
-      command "annotate" "Insert a suppression for every current finding" (parseRepository DispatchAnnotate),
       command "judge" "Fail if any of these reports has something to answer for" parseJudge,
       command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
       command "explain" "Print a rule's text and where it comes from" parseExplain

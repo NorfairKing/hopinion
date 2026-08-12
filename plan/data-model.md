@@ -279,7 +279,7 @@ data AnnotationFact = AnnotationFact
 data AnnotationPrecision = PrecisionFile | PrecisionDecl | PrecisionStatement !Span
 
 data Reason
-  = ReasonAdoption                 -- inserted by `annotate`
+  = ReasonAdoption                 -- written when a repository adopted the tool
   | ReasonGiven !NonEmptyText      -- written by a person
 ```
 

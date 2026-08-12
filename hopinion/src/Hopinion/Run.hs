@@ -17,7 +17,6 @@ module Hopinion.Run
     factsForFile,
     factsForSource,
     runModuleLayer,
-    runAnnotate,
     listRules,
     explainRule,
     storeMigrations,
@@ -165,17 +164,6 @@ factsForSource rp extensions component src = do
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
     Right parsed -> pure (extractModuleContext extractInput parsed)
-
--- | Adoption: a suppression for every current finding, with a reason that is
--- truthful, greppable and countable, so the debt is a number that can only be
--- paid down.
-runAnnotate :: HieDirectories -> SourceRoot -> IO (RunReport, Int)
-runAnnotate hieDirs root = do
-  report <- runCheck hieDirs root
-  let findings = complaintsFindings (runReportComplaints report)
-  let files = nub (map (spanFile . findingSpan) findings)
-  inserted <- traverse (annotateFile root findings) files
-  pure (report, sum inserted)
 
 listRules :: Text
 listRules =

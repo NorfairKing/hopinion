@@ -35,12 +35,6 @@ hopinion = do
       -- The development loop is a decider, because a person running it wants
       -- the shell to know the answer.
       exitWith (verdict report)
-    DispatchAnnotate root hieDirs -> do
-      absRoot <- absolutise root
-      (report, inserted) <- runAnnotate (HieDirectories hieDirs) absRoot
-      TIO.putStrLn (T.pack (unwords ["Inserted", show inserted, "suppressions."]))
-      _ <- emit settings [absRoot] Nothing (statsReport (runReportStats report))
-      pure ()
     DispatchPackage root dir out hieDirs -> do
       absRoot <- absolutise root
       absDir <- resolveDir' dir

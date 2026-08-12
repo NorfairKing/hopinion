@@ -8,6 +8,11 @@ name:           hopinion-gen
 version:        0.0.0
 build-type:     Simple
 extra-source-files:
+    test_resources/Annotation/misplaced.golden
+    test_resources/Annotation/misplaced/thing/src/AtTheEnd.hs
+    test_resources/Annotation/misplaced/thing/src/InTheExportList.hs
+    test_resources/Annotation/misplaced/thing/src/OverTheHeader.hs
+    test_resources/Annotation/misplaced/thing/thing.cabal
     test_resources/Annotation/self-weeding.golden
     test_resources/Annotation/self-weeding/thing/src/Orphan.hs
     test_resources/Annotation/self-weeding/thing/src/Thing.hs
@@ -16,13 +21,10 @@ extra-source-files:
     test_resources/Annotation/suppressed/thing-gen/test/Main.hs
     test_resources/Annotation/suppressed/thing-gen/test/ThingChecks.hs
     test_resources/Annotation/suppressed/thing-gen/thing-gen.cabal
+    test_resources/Annotation/suppressed/thing/src/Header.hs
     test_resources/Annotation/suppressed/thing/src/Thing.hs
+    test_resources/Annotation/suppressed/thing/src/Trailing.hs
     test_resources/Annotation/suppressed/thing/thing.cabal
-    test_resources/Annotation/to-annotate.golden/thing/src/Latin1.hs
-    test_resources/Annotation/to-annotate.golden/thing/src/Thing.hs
-    test_resources/Annotation/to-annotate/thing/src/Latin1.hs
-    test_resources/Annotation/to-annotate/thing/src/Thing.hs
-    test_resources/Annotation/to-annotate/thing/thing.cabal
     test_resources/Comment/01-haddock-before-function.hs
     test_resources/Comment/01-haddock-before-function.hs.golden.json
     test_resources/Comment/02-between-signature-and-binding.hs
@@ -202,7 +204,6 @@ test-suite hopinion-test
     , sydtest-discover:sydtest-discover
   build-depends:
       base >=4.7 && <5
-    , bytestring
     , containers
     , directory
     , filepath

@@ -223,7 +223,7 @@ live. Three answers, and this needs deciding in M6 rather than discovering:
    package retroactively creates a hundred findings.
 2. The obligation arises and the finding says "no gen package exists". Honest, and
    it would fire for every instance in 42 packages, which is unusable without
-   `--annotate`.
+   a suppression at every site.
 3. The obligation arises only for packages that have a gen package, and a separate
    package-level rule reports that a package with instances has no gen package.
    One finding per package instead of hundreds.

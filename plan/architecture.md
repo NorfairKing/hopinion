@@ -261,6 +261,14 @@ code polymorphic in a check type, so there is no class to define.
      format-sensitive.
    - Property: `--annotate` reaches a fixed point. Running the tool after
      `--annotate` yields zero findings, and a second `--annotate` is a no-op.
+
+     **Void: `annotate` was removed once adoption was done.** It held for a
+     finding whose comment attaches to a declaration and failed for one that
+     attaches to the file or to nothing, where it wrote a suppression that
+     could not attach, left the finding standing, and inserted another on every
+     run. What replaced the property is narrower and true: the suppression the
+     report offers is one the parser accepts, which is
+     'suppressionIsFileScoped' and the misplaced fixture in AnnotationSpec.
      This is the strongest single test in the suite, because it exercises
      finding spans, annotation attachment and unused-annotation detection
      together.
@@ -278,7 +286,8 @@ code polymorphic in a check type, so there is no class to define.
 exist, because deleting a test in one package creates a finding at an instance in
 another, and renaming a function creates a stale comment three modules away.
 Filtering by changed file would hide exactly the findings that are hardest to
-notice by hand. `--annotate` covers the adoption case that diff mode was for, so
+notice by hand. Writing the suppressions covers the adoption case that diff mode
+was for, so
 there is no reason to keep a mode that can be silently wrong.
 
 ## Risks

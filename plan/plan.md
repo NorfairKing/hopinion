@@ -44,7 +44,7 @@ lands before rule volume arrives.
 - `Finding`, `Annotation`, `ScopeKey`, `ModuleFacts`, `ProjectIndex` per
   data-model.md, with `HasCodec` instances and a format version.
 - Annotation parsing, matching, and unused-annotation reporting.
-- Commands: `check`, `module`, `package`, `project`, `annotate`, `explain`,
+- Commands: `check`, `module`, `package`, `project`, `explain`,
   `list-rules`. Output contract per architecture.md.
 - Nix: one derivation per package, one project derivation, both wired into
   `checks`.
@@ -60,13 +60,12 @@ lands before rule volume arrives.
   choice and why.
 
 **Done when:** `nix flake check` passes, `scripts/corpus-run.sh` reports the
-counts corpus.md records for the rules that exist, `annotate` on a scratch copy
-of nix-ci reaches a fixed point on the second run, and nix-ci's own
+counts corpus.md records for the rules that exist, a suppression written for
+every finding makes a scratch copy of nix-ci clean, and nix-ci's own
 `nix flake check` passes with hopinion in it.
 
-The three properties that must be live at the end of M0, because everything after
-depends on them: `annotate` idempotence, split-equals-`check` equivalence, and
-ormolu invariance.
+The two properties that must be live at the end of M0, because everything after
+depends on them: split-equals-`check` equivalence and ormolu invariance.
 
 ## M1: Guards
 

@@ -12,7 +12,6 @@ hopinion check <dir>                  the whole project in one process
 hopinion module <file>                one module, for an editor
 hopinion package <dir> --out DIR       one package: its findings, and its facts
 hopinion project --package DIR ...     the project phase, over those
-hopinion annotate <dir>               a suppression for every current finding
 hopinion judge <report dir> ...       fail if any of those reports has anything in it
 hopinion list-rules                   the registry
 hopinion explain <RuleId>             a rule's text and where it comes from
@@ -159,7 +158,7 @@ fixtures.
 Reordering declarations stays manual because it fights `git blame`. But comment
 reflow is mechanical and safe, and it accounts for 2,302 of about 6,300 corpus
 findings, so `hopinion fix` repairs comment formatting rather than making anyone
-annotate a third of the debt. Prose rewriting stays out of it.
+suppress a third of the debt. Prose rewriting stays out of it.
 
 ## Open decisions
 
@@ -171,8 +170,8 @@ Yours to make, since they turn on preference or on things outside the repo:
    the guides both depend on it.
 2. **Is `HsNoSemigroupOnText` an aspiration or a refactoring project?** The
    corpus has **1,481 violations**, every sampled one genuine. Nothing in the tool
-   depends on the answer, since `--annotate` handles either, but discovering this
-   during adoption would be worse than deciding it now.
+   depends on the answer, since a suppression handles either, but discovering
+   this during adoption would be worse than deciding it now.
 3. **What does a law test look like in this stack?** `eqSpec`, `ordSpec`,
    `semigroupSpec`, `monoidSpec`, `validitySpec`: each called **zero** times across
    1030 modules, against 16 `Semigroup`/`Monoid` and 106 `Validity` instances. So
