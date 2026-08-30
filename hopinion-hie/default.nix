@@ -8,5 +8,5 @@ mkDerivation {
   libraryHaskellDepends = [
     base containers ghc text validity validity-containers validity-text
   ];
-  license = lib.licensesSpdx."AGPL-3.0-or-later";
+  license = "unknown";
 }

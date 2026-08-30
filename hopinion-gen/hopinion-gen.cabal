@@ -1,4 +1,4 @@
-cabal-version: 2.2
+cabal-version: 1.12
 
 -- This file has been generated from package.yaml by hpack version 0.38.3.
 --
@@ -6,10 +6,6 @@ cabal-version: 2.2
 
 name:           hopinion-gen
 version:        0.0.0
-author:         Tom Sydney Kerckhove
-maintainer:     syd@cs-syd.eu
-copyright:      Copyright (c) 2026 Tom Sydney Kerckhove
-license:        AGPL-3.0-or-later
 build-type:     Simple
 extra-source-files:
     test_resources/Annotation/misplaced.golden
@@ -187,8 +183,6 @@ library
       Hopinion.Rule.Gen
   other-modules:
       Paths_hopinion_gen
-  autogen-modules:
-      Paths_hopinion_gen
   hs-source-dirs:
       src
   ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
@@ -207,8 +201,6 @@ library
 executable hopinion-example
   main-is: Main.hs
   other-modules:
-      Paths_hopinion_gen
-  autogen-modules:
       Paths_hopinion_gen
   hs-source-dirs:
       app
@@ -237,8 +229,6 @@ test-suite hopinion-test
       Hopinion.RunSpec
       Hopinion.StoreSpec
       Hopinion.TestResourcesSpec
-      Paths_hopinion_gen
-  autogen-modules:
       Paths_hopinion_gen
   hs-source-dirs:
       test

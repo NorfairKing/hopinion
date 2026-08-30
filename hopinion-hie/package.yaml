@@ -1,9 +1,5 @@
 name: hopinion-hie
 version: 0.0.0
-license: AGPL-3.0-or-later
-author: "Tom Sydney Kerckhove"
-maintainer: "syd@cs-syd.eu"
-copyright: "Copyright (c) 2026 Tom Sydney Kerckhove"
 
 # The warnings this repository is held to. Here rather than in the Nix overlay,
 # so that a cabal build in the dev shell says what a Nix build would; the

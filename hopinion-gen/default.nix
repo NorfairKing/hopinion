@@ -22,6 +22,6 @@ mkDerivation {
     persistent process sydtest sydtest-aeson text
   ];
   testToolDepends = [ ormolu sydtest-discover ];
-  license = lib.licensesSpdx."AGPL-3.0-or-later";
+  license = "unknown";
   mainProgram = "hopinion-example";
 }

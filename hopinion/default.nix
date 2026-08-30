@@ -21,6 +21,6 @@ mkDerivation {
     validity-aeson validity-containers validity-path validity-text yaml
   ];
   executableHaskellDepends = [ base ];
-  license = lib.licensesSpdx."AGPL-3.0-or-later";
+  license = "unknown";
   mainProgram = "hopinion";
 }
