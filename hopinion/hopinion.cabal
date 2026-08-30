@@ -11,6 +11,9 @@ build-type:     Simple
 library
   exposed-modules:
       Hopinion.Annotation
+      Hopinion.Check.Comment.BareTodo
+      Hopinion.Check.Package.GenValidInGenPackage
+      Hopinion.Check.Project.GenValidSpecPerGenValid
       Hopinion.Comment
       Hopinion.Compiled
       Hopinion.Deferred
@@ -27,6 +30,7 @@ library
       Hopinion.Report.Render
       Hopinion.Rule
       Hopinion.Rule.Id
+      Hopinion.Rule.Registry
       Hopinion.Store
   other-modules:
       Paths_hopinion
