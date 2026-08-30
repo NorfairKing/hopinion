@@ -39,9 +39,9 @@ hopinion = hopinionWith builtinRules
 -- rule is a value and the rules a run is made of were the last thing in here
 -- that was a constant.
 --
--- Turning a rule off is not this: that is @hopinion.yaml@, which a repository
--- writes once and both halves of a run read, so a repository that only wants
--- fewer rules needs no executable of its own.
+-- Turning a rule off is not this: that is `hopinion.yaml` at the repository
+-- root, which a repository writes once and both halves of a run read, so a
+-- repository that only wants fewer rules needs no executable of its own.
 hopinionWith :: [Rule] -> IO ()
 hopinionWith rules = do
   -- Reports are drawn with box-drawing characters, and a Nix build runs under
@@ -61,17 +61,14 @@ hopinionWith rules = do
       exitWith (ExitFailure 1)
     Right rs -> run rs settings
 
--- | Which rules this run is to leave alone.
+-- | Which rules this run is to leave alone, which is what the repository's file
+-- says and nothing else. There is no flag for it: a run is not configured on a
+-- command line, so the answer cannot differ between the shell and the build.
 --
--- Where the repository's decision is found is the only thing that differs by
--- command. @check@ is handed a repository, so it looks beside it; the two
--- commands handed a package each are told where the file is, which is what
--- makes one file answer for both halves of a split run.
---
--- What a run was also told on the command line is unioned in rather than
--- winning, so a run can only ever leave more rules alone than the repository
--- decided against, never fewer. A check cannot be made quieter from outside the
--- repository it is checking.
+-- Where that file is found is the only thing that differs by command. @check@
+-- is handed a repository, so it looks beside it; the two commands handed no
+-- repository are told where it is, which is what makes one file answer for both
+-- halves of a split run.
 disabledFor :: Settings -> IO (Either Text [RuleId])
 disabledFor settings = do
   beside <- case settingDispatch settings of
@@ -81,7 +78,7 @@ disabledFor settings = do
   pure $ do
     here <- beside
     there <- told
-    pure (concat [choicesDisabled here, choicesDisabled there, settingAlsoDisabled settings])
+    pure (choicesDisabled here ++ choicesDisabled there)
 
 run :: RuleSet -> Settings -> IO ()
 run rs settings =

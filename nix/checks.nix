@@ -84,17 +84,17 @@ let
   choicesArgument = choices:
     if choices == null then "" else "--hopinion-file ${choices}";
 
-  toolCall = { pkg, choices }:
-    lib.concatStringsSep " " [ (exeOf pkg) (choicesArgument choices) ];
+  toolCall = { exe, choices }:
+    lib.concatStringsSep " " [ (exeOf exe) (choicesArgument choices) ];
 
   # One derivation per package, producing both halves at once: the findings its
   # own modules already yielded, and the facts the rules that can see further
   # asked to carry. There is no separate facts-only build, because this one
   # succeeds whatever it found.
-  packageOutputFor = { name, src, hieRoots ? [ ], pkg ? hopinion, choices ? null }:
+  packageOutputFor = { name, src, hieRoots ? [ ], exe ? hopinion, choices ? null }:
     runCommand "${name}-hopinion" { } ''
       ${hieArguments hieRoots}
-      ${toolCall { inherit pkg choices; }} package \
+      ${toolCall { inherit exe choices; }} package \
         --root ${src} \
         --rel-prefix ${name} \
         $hieArgs \
@@ -118,11 +118,11 @@ let
   # this process has none of the source the package runs read. Without them the
   # project phase would answer a question the package phase answered differently,
   # which is exactly the disagreement the split is asserted not to have.
-  projectOutputFor = { subjects, pkg ? hopinion, choices ? null }:
+  projectOutputFor = { subjects, exe ? hopinion, choices ? null }:
     runCommand "hopinion-project" { } ''
       ${hieArguments (lib.concatMap (s: s.hieRoots or [ ]) subjects)}
-      ${toolCall { inherit pkg choices; }} project \
-        ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor (s // { inherit pkg choices; })}") subjects} \
+      ${toolCall { inherit exe choices; }} project \
+        ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor (s // { inherit exe choices; })}") subjects} \
         ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
         $hieArgs \
         --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
@@ -139,8 +139,8 @@ let
   # executable. Judging needs no rules, since it reads a report rather than the
   # code, but a repository running an executable of its own should not have that
   # executable's reports read back by a different one.
-  judge = { name, outputs, pkg ? hopinion }: runCommand name { } ''
-    ${exeOf pkg} judge ${lib.concatStringsSep " " outputs}
+  judge = { name, outputs, exe ? hopinion }: runCommand name { } ''
+    ${exeOf exe} judge ${lib.concatStringsSep " " outputs}
     touch $out
   '';
 
@@ -152,12 +152,12 @@ let
   # report where a person can read it. The per-package outputs are underneath,
   # pulled in by the project one, which is why changing a single package
   # rebuilds three derivations rather than all of them.
-  checkOver = { name, subjects, pkg ? hopinion, choices ? null }:
-    let report = projectOutputFor { inherit subjects pkg choices; };
+  checkOver = { name, subjects, exe ? hopinion, choices ? null }:
+    let report = projectOutputFor { inherit subjects exe choices; };
     in
     runCommand name
       {
-        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit pkg; }) ];
+        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit exe; }) ];
       } ''
       ln -s ${report} $out
     '';
@@ -262,17 +262,20 @@ in
   # cabal does not compile unless it is told to and which is where an obligation
   # is met. Nothing here wants the code, so that build is unoptimised and the
   # tests are compiled without being run.
-  # Which rules run is not an argument here. A repository writes that in
-  # `hopinion.yaml` at its root, where `hopinion check` in a development shell
-  # reads it too, so the cheapest feedback loop and the slowest cannot disagree
-  # about which rules they ran. This finds the file and hands each derivation
-  # its path; nothing here reads it.
+  #
+  # Which rules run is not an argument here and is not an argument anywhere: a
+  # repository writes that in `hopinion.yaml` at its root, where `hopinion
+  # check` in a development shell reads it too, so the cheapest feedback loop
+  # and the slowest cannot disagree about which rules they ran. This finds the
+  # file and hands each derivation its path, because a package derivation is
+  # given one package's subtree and the repository root is not in it. Nothing
+  # here reads what the file says.
   makeHopinionCheck =
     { name ? "hopinion"
     , src
     , packages
     , haskellPackages ? pkgs.haskellPackages
-    , pkg ? hopinion
+    , exe ? hopinion
     }:
     let
       resolves = assertPackagesResolve { inherit src packages haskellPackages; };
@@ -280,7 +283,7 @@ in
       choicesAt = src + "/hopinion.yaml";
     in
     lib.seq resolves (checkOver {
-      inherit name pkg;
+      inherit name exe;
       choices = if builtins.pathExists choicesAt then choicesAt else null;
       subjects = map
         (n: {

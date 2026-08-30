@@ -26,11 +26,7 @@ data Settings = Settings
     -- | Where the repository says which rules it has decided against, when the
     -- command was given a package rather than a repository and so cannot look
     -- beside it.
-    settingHopinionFile :: !(Maybe FilePath),
-    -- | Rules to leave alone for this run alone, on top of whatever the file
-    -- says. A name nothing answers to is refused rather than ignored, because
-    -- ignoring it leaves the rule that was meant running.
-    settingAlsoDisabled :: ![RuleId]
+    settingHopinionFile :: !(Maybe FilePath)
   }
 
 -- | What the run counted as well as what it complained about, which is what
@@ -80,13 +76,14 @@ parseSettings = withoutConfig $ do
         long "stats",
         value NoStats
       ]
-  -- A repository turns a rule off in one place, which is the file. This says
-  -- where that file is, for the two commands that are handed a package rather
-  -- than a repository and so cannot find it themselves.
+  -- Where the file is, never what is in it. Nothing about a run is configured
+  -- on a command line: what a repository has decided is in the file, and this
+  -- is how a command that cannot find it is told where to look.
   --
-  -- @check@ is handed the repository, so it looks beside it and needs no flag;
-  -- passing one anyway is how a run over a tree whose file lives elsewhere is
-  -- told about it.
+  -- Two of them cannot. A package derivation is handed one package's subtree
+  -- and the repository root is not in it at all, and the project command is
+  -- handed fact files and no source whatever. @check@ is handed the repository,
+  -- so it looks beside it and is never passed this.
   settingHopinionFile <-
     optional
       ( setting
@@ -95,20 +92,6 @@ parseSettings = withoutConfig $ do
             option,
             long "hopinion-file",
             metavar "FILE"
-          ]
-      )
-  -- Not how a repository turns a rule off, and deliberately not what the check
-  -- builders pass: it is for finding out whether a rule is behind a failure
-  -- without editing anything. It can only add to the file, so a run with it is
-  -- never quieter than one without.
-  settingAlsoDisabled <-
-    many
-      ( setting
-          [ help "Also leave this rule alone, for one run. To turn a rule off for good, write it in .hopinion",
-            reader (maybeReader (parseRuleId . T.pack)),
-            option,
-            long "disable-rule",
-            metavar "RULE-ID"
           ]
       )
   pure Settings {..}

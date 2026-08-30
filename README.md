@@ -50,13 +50,17 @@ set, and `name` to call the derivation something else.
 
 ## Turning a rule off
 
-```nix
-pkgs.hopinion.makeHopinionCheck {
-  src = ./.;
-  packages = [ "your-package" ];
-  disabledRules = [ "CommentBareTodo" ];
-}
+`hopinion.yaml`, at the repository root:
+
+```yaml
+disabled-rules:
+  - CommentBareTodo
 ```
+
+A file rather than a flag, and no flag anywhere: `hopinion check` in a
+development shell reads the same file the check builders hand to every
+derivation, so the cheapest feedback loop and the slowest cannot disagree about
+which rules they ran.
 
 A rule that is off does not run, and every `[allow:]` for it is reported so it
 goes with the rule rather than sitting there. `hopinion list-rules` says which
@@ -82,7 +86,7 @@ main = hopinionWith (builtinRules ++ [myRule])
 pkgs.hopinion.makeHopinionCheck {
   src = ./.;
   packages = [ "your-package" ];
-  tool = "${yourTool}/bin/your-hopinion";
+  exe = yourTool;
 }
 ```
 

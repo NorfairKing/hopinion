@@ -98,7 +98,7 @@ let
   # is the whole of what this drives.
   withExtraRule = hopinion.internals.projectOutputFor {
     subjects = dirtySubjects;
-    pkg = exampleTool;
+    exe = exampleTool;
   };
 
   judgeOf = reports:
