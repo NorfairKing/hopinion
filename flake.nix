@@ -76,6 +76,18 @@
             hlint --hint=${./.hlint.yaml} ${src}
             touch $out
           '';
+        # The plan is a deliverable too, so its feedback loop lives in the same
+        # command as everything else.
+        plan = pkgs.runCommand "check-plan"
+          {
+            nativeBuildInputs = [ pkgs.bash pkgs.ripgrep pkgs.gawk pkgs.coreutils pkgs.findutils ];
+          } ''
+          cp -r ${./.}/. work
+          chmod -R +w work
+          cd work
+          bash plan/scripts/check-plan.sh
+          touch $out
+        '';
         pre-commit = pre-commit-hooks.lib.${system}.run {
           src = ./.;
           hooks = {
