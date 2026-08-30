@@ -24,6 +24,7 @@ library:
   - Cabal-syntax
   - aeson
   - autodocodec
+  - autodocodec-schema
   - yaml
   - bytestring
   - async

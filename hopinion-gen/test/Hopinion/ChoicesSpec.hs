@@ -1,42 +1,84 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.ChoicesSpec (spec) where
 
+import Autodocodec.Yaml (renderPlainSchemaViaCodec)
+import Data.List (sort)
+import qualified Data.Yaml as Yaml
 import Hopinion.Choices
+import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Id
+import System.Directory (listDirectory)
+import System.FilePath ((</>))
 import Test.Syd
+import Test.Syd.Validity
+import Test.Syd.Validity.Aeson
+
+resourceDir :: FilePath
+resourceDir = "test_resources/Choices"
 
 spec :: Spec
-spec = describe "parseChoices" $ do
-  it "reads the rules a repository has decided against" $
-    parseChoices "hopinion.yaml" "disabled-rules:\n  - CommentBareTodo\n"
-      `shouldBe` Right (Choices {choicesDisabled = [RuleId "CommentBareTodo"]})
+spec = do
+  it "has the goldens it reads and no others" $ do
+    entries <- listDirectory resourceDir
+    sort entries `shouldBe` ["schema.txt"]
 
-  -- A repository that has written the file and decided nothing yet has decided
-  -- nothing, rather than an Aeson exception about encountering Null.
-  it "reads a file holding nothing as nothing decided" $
-    parseChoices "hopinion.yaml" "" `shouldBe` Right noChoices
+  describe "Choices" $ do
+    genValidSpec @Choices
+    jsonSpec @Choices
 
-  it "reads a file holding only comments as nothing decided" $
-    parseChoices "hopinion.yaml" "# nothing yet\n" `shouldBe` Right noChoices
+    -- What hopinion.yaml accepts, drawn from the codec that accepts it. A
+    -- golden because the file is what a repository writes by hand: changing
+    -- what it may say is a decision, and this is where it is seen being made.
+    it "has the schema the golden says" $
+      goldenTextFile
+        (resourceDir </> "schema.txt")
+        (pure (renderPlainSchemaViaCodec @Choices))
 
-  it "reads an empty list as nothing decided" $
-    parseChoices "hopinion.yaml" "disabled-rules: []\n" `shouldBe` Right noChoices
+  describe "parseChoices" $ do
+    -- The whole file goes through the codec, and this is what holds it to that.
+    -- Everything `parseChoices` does around the codec is the unknown-key check,
+    -- so anything the codec writes must survive it. A field added to the codec
+    -- and not to whatever that check reads is a setting hopinion accepts and
+    -- then refuses, which fails here rather than on somebody's repository.
+    it "reads back whatever the codec writes" $
+      forAllValid $ \choices ->
+        parseChoices "hopinion.yaml" (Yaml.encode choices) `shouldBe` Right choices
 
-  -- A key nobody has heard of is a rule the writer believes is off and that
-  -- every run still makes, which is what a name that is not a rule id would be,
-  -- one line up.
-  it "refuses a key it does not know, rather than ignoring it" $
-    parseChoices "hopinion.yaml" "disabled_rules:\n  - CommentBareTodo\n"
-      `shouldBe` Left
-        "hopinion.yaml sets disabled_rules, which mean nothing here. A setting this \
-        \file does not know is a decision nothing acts on, so it is refused rather \
-        \than ignored. It knows: disabled-rules"
+    -- What an empty file means is what the codec says an empty mapping means,
+    -- rather than an answer written out beside it.
+    it "reads a file holding nothing as the codec reads a file holding no settings" $
+      parseChoices "hopinion.yaml" "" `shouldBe` parseChoices "hopinion.yaml" "{}\n"
 
-  it "refuses something that is not a set of settings" $
-    parseChoices "hopinion.yaml" "- CommentBareTodo\n"
-      `shouldBe` Left "hopinion.yaml holds something that is not a set of settings."
+    it "reads the rules a repository has decided against" $
+      parseChoices "hopinion.yaml" "disabled-rules:\n  - CommentBareTodo\n"
+        `shouldBe` Right (Choices {choicesDisabled = [RuleId "CommentBareTodo"]})
 
-  it "refuses a name that is not a rule id" $
-    parseChoices "hopinion.yaml" "disabled-rules:\n  - not an id\n"
-      `shouldSatisfy` either (const True) (const False)
+    it "reads a file holding nothing as nothing decided" $
+      parseChoices "hopinion.yaml" "" `shouldBe` Right noChoices
+
+    it "reads a file holding only comments as nothing decided" $
+      parseChoices "hopinion.yaml" "# nothing yet\n" `shouldBe` Right noChoices
+
+    it "reads an empty list as nothing decided" $
+      parseChoices "hopinion.yaml" "disabled-rules: []\n" `shouldBe` Right noChoices
+
+    -- A key nobody has heard of is a rule the writer believes is off and that
+    -- every run still makes, which is what a name that is not a rule id would be,
+    -- one line up. The keys it does know are the codec's, so this message names
+    -- them without anybody writing them down twice.
+    it "refuses a key it does not know, rather than ignoring it" $
+      parseChoices "hopinion.yaml" "disabled_rules:\n  - CommentBareTodo\n"
+        `shouldBe` Left
+          "hopinion.yaml sets disabled_rules, which mean nothing here. A setting this \
+          \file does not know is a decision nothing acts on, so it is refused rather \
+          \than ignored. It knows: disabled-rules"
+
+    it "refuses something that is not a set of settings" $
+      parseChoices "hopinion.yaml" "- CommentBareTodo\n"
+        `shouldBe` Left "hopinion.yaml holds something that is not a set of settings."
+
+    it "refuses a name that is not a rule id" $
+      parseChoices "hopinion.yaml" "disabled-rules:\n  - not an id\n"
+        `shouldSatisfy` either (const True) (const False)

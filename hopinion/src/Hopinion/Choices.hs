@@ -1,7 +1,9 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | What a repository has decided about the rules it is held to.
 --
@@ -30,6 +32,7 @@ module Hopinion.Choices
 where
 
 import Autodocodec
+import Autodocodec.Schema (ObjectSchema (..), jsonObjectSchemaViaCodec)
 import Data.Aeson (FromJSON, ToJSON)
 import qualified Data.Aeson as JSON
 import qualified Data.Aeson.Key as Key
@@ -37,6 +40,7 @@ import qualified Data.Aeson.KeyMap as KeyMap
 import qualified Data.Aeson.Types as JSON
 import Data.Bifunctor (first)
 import qualified Data.ByteString as BS
+import qualified Data.List.NonEmpty as NE
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
@@ -55,26 +59,37 @@ newtype Choices = Choices
 
 instance Validity Choices
 
--- | The keys this file may hold, named once so the codec below and the check
--- that refuses an unknown key cannot come to disagree about what is allowed.
-disabledRulesKey :: Text
-disabledRulesKey = "disabled-rules"
-
-knownKeys :: [Text]
-knownKeys = [disabledRulesKey]
-
 -- | Optional with an empty default, so a file that exists and says nothing is
 -- the same as no file. A repository that writes this to say something else
 -- later should not have to restate that it wants every rule.
+instance HasObjectCodec Choices where
+  objectCodec =
+    Choices
+      <$> optionalFieldWithOmittedDefault
+        "disabled-rules"
+        []
+        "the rules this repository has decided against, which no run of it makes"
+        .= choicesDisabled
+
 instance HasCodec Choices where
-  codec =
-    object "Choices" $
-      Choices
-        <$> optionalFieldWithOmittedDefault
-          disabledRulesKey
-          []
-          "the rules this repository has decided against, which no run of it makes"
-          .= choicesDisabled
+  codec = object "Choices" objectCodec
+
+-- | The keys this file may hold, read off the codec rather than written down
+-- beside it.
+--
+-- A second list would be a second answer: a field added to the codec and not to
+-- the list is a setting the codec accepts and 'parseChoices' refuses, which is
+-- the same silence in the other direction.
+knownKeys :: [Text]
+knownKeys = keysOf (jsonObjectSchemaViaCodec @Choices)
+  where
+    keysOf :: ObjectSchema -> [Text]
+    keysOf = \case
+      ObjectKeySchema key _ _ _ -> [key]
+      ObjectAnySchema -> []
+      ObjectAnyOfSchema ss -> concatMap keysOf (NE.toList ss)
+      ObjectOneOfSchema ss -> concatMap keysOf (NE.toList ss)
+      ObjectAllOfSchema ss -> concatMap keysOf (NE.toList ss)
 
 -- | What a repository that has not written the file has decided, which is
 -- nothing.
@@ -103,13 +118,21 @@ parseChoices path contents = do
       (\err -> said (unwords ["is not YAML:", Yaml.prettyPrintParseException err]))
       (Yaml.decodeEither' contents)
   case value of
-    JSON.Null -> Right noChoices
+    -- An empty file is a file that sets nothing, which the codec already has an
+    -- answer for. Handed on rather than answered here, so that what an empty
+    -- file means and what an empty object means cannot come apart.
+    JSON.Null -> viaCodec (JSON.Object mempty)
     JSON.Object o -> do
       assertOnlyKnownKeys (map Key.toText (KeyMap.keys o))
-      first (said . unwords . words) (JSON.parseEither parseJSONViaCodec value)
+      viaCodec value
     _ -> Left (said "holds something that is not a set of settings.")
   where
     said what = T.pack (unwords [path, what])
+
+    -- Everything this file means, the codec means. Nothing here reads a key or
+    -- a value for itself: the check above is over the key names alone, and they
+    -- come from the codec too.
+    viaCodec = first (said . unwords . words) . JSON.parseEither parseJSONViaCodec
 
     assertOnlyKnownKeys keys = case filter (`notElem` knownKeys) keys of
       [] -> Right ()

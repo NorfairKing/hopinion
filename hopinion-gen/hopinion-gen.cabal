@@ -25,6 +25,7 @@ extra-source-files:
     test_resources/Annotation/suppressed/thing/src/Thing.hs
     test_resources/Annotation/suppressed/thing/src/Trailing.hs
     test_resources/Annotation/suppressed/thing/thing.cabal
+    test_resources/Choices/schema.txt
     test_resources/Comment/01-haddock-before-function.hs
     test_resources/Comment/01-haddock-before-function.hs.golden.json
     test_resources/Comment/02-between-signature-and-binding.hs
@@ -237,7 +238,8 @@ test-suite hopinion-test
       ormolu:ormolu
     , sydtest-discover:sydtest-discover
   build-depends:
-      base >=4.7 && <5
+      autodocodec-yaml
+    , base >=4.7 && <5
     , containers
     , directory
     , filepath
@@ -253,4 +255,5 @@ test-suite hopinion-test
     , sydtest
     , sydtest-aeson
     , text
+    , yaml
   default-language: Haskell2010
