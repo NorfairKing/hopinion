@@ -10,16 +10,11 @@ import Data.GenValidity.Containers ()
 import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
-import Hopinion.Annotation (OverBroad)
-import Hopinion.Choices (Choices)
-import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
 import Hopinion.Report (Complaint, Complaints, RunReport, RunStats)
 import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
 import Test.QuickCheck (elements)
-
-instance GenValid RawComment
 
 -- | Built rather than filtered. An id is PascalCase and alphanumeric, which is
 -- narrow enough that rejection sampling over arbitrary text finds one about
@@ -34,8 +29,6 @@ instance GenValid RuleId where
     pure (RuleId (T.pack (initial : rest)))
   shrinkValid (RuleId t) = [RuleId (T.take n t) | n <- [1 .. T.length t - 1]]
 
-instance GenValid Level
-
 instance GenValid Class
 
 instance GenValid GuideRef
@@ -49,17 +42,6 @@ instance GenValid DeclName
 instance GenValid PackageName
 
 instance GenValid TypeHead
-
-instance GenValid NonEmptyText where
-  genValid = do
-    c <- genValid
-    t <- genValid
-    case nonEmptyText (T.cons c t) of
-      Just net -> pure net
-      -- Unreachable: a text with a character consed on is never empty. Written
-      -- as a retry rather than an error so the generator stays total.
-      Nothing -> genValid
-  shrinkValid _ = []
 
 instance GenValid Position
 
@@ -83,33 +65,7 @@ instance GenValid InstanceOrigin
 
 instance GenValid InstanceFact
 
-instance GenValid CommentStyle
-
-instance GenValid Attachment
-
-instance GenValid CommentFact
-
-instance GenValid AnnotationPrecision
-
-instance GenValid Reason
-
-instance GenValid AnnotationFact
-
-instance GenValid AnnotationProblem
-
-instance GenValid TypeAppFact
-
-instance GenValid TemplateHaskellUse
-
-instance GenValid PackageRole
-
-instance GenValid FormatVersion
-
-instance GenValid GenPackage
-
 instance GenValid Finding
-
-instance GenValid OverBroad
 
 instance GenValid Complaint
 
@@ -118,5 +74,3 @@ instance GenValid Complaints
 instance GenValid RunStats
 
 instance GenValid RunReport
-
-instance GenValid Choices

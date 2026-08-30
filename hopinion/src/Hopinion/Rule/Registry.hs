@@ -13,16 +13,12 @@
 module Hopinion.Rule.Registry (builtinRules, builtinRuleSet) where
 
 import Data.Text (Text)
-import qualified Hopinion.Check.Comment.BareTodo as BareTodo
-import qualified Hopinion.Check.Package.GenValidInGenPackage as GenValidInGenPackage
-import qualified Hopinion.Check.Project.GenValidSpecPerGenValid as GenValidSpecPerGenValid
+import qualified Hopinion.Check.Hs.NoCustomShowRead as NoCustomShowRead
 import Hopinion.Rule (Rule, RuleSet, ruleSet)
 
 builtinRules :: [Rule]
 builtinRules =
-  [ BareTodo.rule,
-    GenValidInGenPackage.rule,
-    GenValidSpecPerGenValid.rule
+  [ NoCustomShowRead.rule
   ]
 
 -- | The shipped rules as a set.

@@ -4,11 +4,9 @@
 
 -- | Extension resolution and the two passes over a module's text.
 --
--- Comments, type applications and Template Haskell use come from the token
--- stream, because that is a flat, complete list with exact spans and no
--- dependence on where exact-print annotations chose to hang a comment.
 -- Declarations and instances come from the parse tree, which is the only place
--- they exist.
+-- they exist. What is read off the token stream instead is read off it because
+-- that is a flat, complete list with exact spans.
 module Hopinion.Parse
   ( ParseInput (..),
     ParsedModule (..),
@@ -19,7 +17,7 @@ where
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
-import GHC.Data.FastString (FastString, mkFastString, unpackFS)
+import GHC.Data.FastString (mkFastString)
 import qualified GHC.Data.StringBuffer as SB
 import GHC.Driver.Config.Parser (initParserOpts)
 import GHC.Driver.Session
@@ -48,7 +46,6 @@ import GHC.Types.SrcLoc
     srcSpanStartLine,
   )
 import qualified GHC.Types.SrcLoc as SrcLoc
-import Hopinion.Comment (RawComment (..))
 import Hopinion.Facts
 import qualified Language.Haskell.GhclibParserEx.GHC.Driver.Session as ExSession
 import qualified Language.Haskell.GhclibParserEx.GHC.Parser as ExParser
@@ -74,9 +71,6 @@ data ParsedModule = ParsedModule
     -- | The text the spans in here refer to, which is the module's own source
     -- unless it uses CPP.
     parsedModuleSource :: !Text,
-    parsedModuleComments :: ![RawComment],
-    parsedModuleTypeApps :: ![TypeAppFact],
-    parsedModuleTemplateHaskell :: !TemplateHaskellUse,
     -- | The line the @module@ keyword is on, if there is a header.
     parsedModuleHeaderLine :: !(Maybe Int),
     -- | The parenthesised export list, from its opening paren to its closing
@@ -116,9 +110,6 @@ parseHaskellModule input = do
                     ParsedModule
                       { parsedModuleAst = ast,
                         parsedModuleSource = maybe (parseInputSource input) T.pack preprocessed,
-                        parsedModuleComments = commentsOf located,
-                        parsedModuleTypeApps = typeAppsOf located,
-                        parsedModuleTemplateHaskell = templateHaskellOf located,
                         parsedModuleHeaderLine = headerLineOf located,
                         parsedModuleExportListSpan = exportListSpanOf located
                       }
@@ -198,77 +189,6 @@ realToSpan rp rss =
       spanStart = Position {positionLine = srcSpanStartLine rss, positionCol = srcSpanStartCol rss},
       spanEnd = Position {positionLine = srcSpanEndLine rss, positionCol = srcSpanEndCol rss}
     }
-
-commentsOf :: [(Token, Span)] -> [RawComment]
-commentsOf toks =
-  [ RawComment {rawCommentSpan = sp, rawCommentText = T.pack text}
-  | (t, sp) <- toks,
-    Just text <- [commentText t]
-  ]
-
-commentText :: Token -> Maybe String
-commentText = \case
-  ITlineComment s _ -> Just s
-  ITblockComment s _ -> Just s
-  _ -> Nothing
-
--- | A splice or a quasiquote, and which, since the obligation engine reads the
--- two differently. GHC's whitespace-sensitive lexing separates the prefix @$@
--- of a splice from the @$@ operator, so this does not fire on ordinary
--- application.
-templateHaskellOf :: [(Token, Span)] -> TemplateHaskellUse
-templateHaskellOf toks
-  | any (isSplice . fst) toks = UsesSplices
-  | any (isQuasiQuote . fst) toks = UsesQuasiQuotes
-  | otherwise = NoTemplateHaskell
-  where
-    isSplice :: Token -> Bool
-    isSplice = \case
-      ITdollar -> True
-      ITdollardollar -> True
-      _ -> False
-
-    isQuasiQuote :: Token -> Bool
-    isQuasiQuote = \case
-      ITquasiQuote _ -> True
-      ITqQuasiQuote _ -> True
-      _ -> False
-
--- | @f \@T@ and @f \@(T a b)@, reported as the function's name and the head
--- type constructor with applied arguments dropped.
-typeAppsOf :: [(Token, Span)] -> [TypeAppFact]
-typeAppsOf = go
-  where
-    go ((fnTok, fnSpan) : (ITtypeApp, _) : rest)
-      | Just fn <- varName fnTok,
-        Just headName <- headTypeOf rest =
-          TypeAppFact
-            { typeAppFactFunction = fn,
-              typeAppFactHead = TypeHead headName,
-              typeAppFactSpan = fnSpan
-            }
-            : go rest
-    go (_ : rest) = go rest
-    go [] = []
-
-    headTypeOf ((IToparen, _) : rest) = headTypeOf rest
-    headTypeOf ((t, _) : _) = conName t
-    headTypeOf [] = Nothing
-
-varName :: Token -> Maybe Text
-varName = \case
-  ITvarid f -> Just (fsText f)
-  ITqvarid (_, f) -> Just (fsText f)
-  _ -> Nothing
-
-conName :: Token -> Maybe Text
-conName = \case
-  ITconid f -> Just (fsText f)
-  ITqconid (_, f) -> Just (fsText f)
-  _ -> Nothing
-
-fsText :: FastString -> Text
-fsText = T.pack . unpackFS
 
 headerLineOf :: [(Token, Span)] -> Maybe Int
 headerLineOf toks = case [sp | (ITmodule, sp) <- toks] of

@@ -19,7 +19,6 @@ module Hopinion.Project
     renderDiscoveryError,
     discoverPackages,
     readPackageModel,
-    unclaimedSourceFiles,
     readSource,
   )
 where
@@ -30,7 +29,6 @@ import Data.List (intercalate, isPrefixOf, sort, sortOn)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (catMaybes)
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -137,7 +135,6 @@ data ComponentModel = ComponentModel
 
 data PackageModel = PackageModel
   { packageModelName :: !PackageName,
-    packageModelRole :: !PackageRole,
     packageModelDir :: !(Path Abs Dir),
     -- | The cabal file, which is a real file to point a reader at where the
     -- directory it sits in is not.
@@ -272,7 +269,6 @@ readPackageModel root cabalFile = do
         ( Right
             PackageModel
               { packageModelName = PackageName name,
-                packageModelRole = if T.isSuffixOf "-gen" name then RoleGen else RoleMain,
                 packageModelDir = dir,
                 packageModelCabal = relCabal,
                 packageModelComponents = components,
@@ -415,48 +411,11 @@ extensionText = \case
 -- | Haskell files under a package's source directories that no component
 -- claims.
 --
--- These are invisible to every layer, so a suppression written in one can
--- neither be used nor reported unused, which is the silent accumulation the
--- annotation mechanism exists to prevent.
-unclaimedSourceFiles :: PackageModel -> IO [Path Abs File]
-unclaimedSourceFiles pm = do
-  let claimed = S.fromList [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
-  let dirs = S.toList (S.fromList (concatMap componentModelSourceDirs (packageModelComponents pm)))
-  present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) dirs
-  pure (S.toAscList (S.difference (S.fromList present) claimed))
-
 -- | Lenient decoding, because an undecodable byte sequence is not the same
 -- problem as a module that does not parse, and conflating them would make the
 -- parse-failure signal useless.
 readSource :: FilePath -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile f
-
--- | Whether a directory is, or is under, something the cabal file declares as
--- data.
-isDataPath :: [Path Abs Dir] -> Path Abs Dir -> Bool
-isDataPath dataPaths dir = any (\d -> d == dir || isProperPrefixOf d dir) dataPaths
-  where
-    isProperPrefixOf d x = case stripProperPrefix d x of
-      Just _ -> True
-      Nothing -> False
-
--- Two kinds of directory are somebody else's: one holding a cabal file is its
--- own package, and one the cabal file declares as data holds data. A declared
--- source directory need not exist, so absence is a normal answer.
-haskellFilesUnder :: [Path Abs Dir] -> Path Abs Dir -> IO [Path Abs File]
-haskellFilesUnder dataPaths dir
-  | isDataPath dataPaths dir = pure []
-  | otherwise = do
-      listed <- forgivingAbsence (listDir dir)
-      case listed of
-        Nothing -> pure []
-        Just (subs, files)
-          | any (\f -> fileExtension f == Just ".cabal") files -> pure []
-          | otherwise -> do
-              deeper <- traverse (haskellFilesUnder dataPaths) subs
-              pure (filter isHaskellSource files ++ concat deeper)
-  where
-    isHaskellSource f = fileExtension f `elem` map Just haskellExtensions
 
 -- | Each @extra-source-files@ entry, up to its first glob, and only the
 -- directory part of it. A package that declares something as extra source

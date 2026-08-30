@@ -1,0 +1,1 @@
+HsNoCustomShowRead	5:1-6:32 test_resources/Rule/HsNoCustomShowRead/written-read.hs	ScopeOfDecl (ModuleRef {moduleRefComponent = ComponentName {componentNameText = "lib"}, moduleRefModule = ModuleKey {moduleKeyText = "test_resources/Rule/HsNoCustomShowRead/written-read.hs"}}) (DeclName {declNameText = "instance Read Port"})	This Read instance is written out. Derive it instead.

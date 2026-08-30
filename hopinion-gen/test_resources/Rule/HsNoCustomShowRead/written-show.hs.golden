@@ -1,0 +1,1 @@
+HsNoCustomShowRead	5:1-6:21 test_resources/Rule/HsNoCustomShowRead/written-show.hs	ScopeOfDecl (ModuleRef {moduleRefComponent = ComponentName {componentNameText = "lib"}, moduleRefModule = ModuleKey {moduleKeyText = "test_resources/Rule/HsNoCustomShowRead/written-show.hs"}}) (DeclName {declNameText = "instance Show Token"})	This Show instance is written out. Derive it instead.

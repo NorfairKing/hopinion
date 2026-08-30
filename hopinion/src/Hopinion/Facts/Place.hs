@@ -11,16 +11,13 @@
 module Hopinion.Facts.Place
   ( Position (..),
     Span (..),
-    spanContains,
     spanText,
     parseSpan,
     wholeFileSpan,
-    isWholeFileSpan,
     ModuleRef (..),
     moduleRefText,
     parseModuleRef,
     ScopeKey (..),
-    scopeKeyModule,
   )
 where
 
@@ -135,13 +132,6 @@ instance HasCodec Span where
         <*> requiredField "start" "inclusive start" .= spanStart
         <*> requiredField "end" "exclusive end" .= spanEnd
 
--- | One span inside another, in the same file.
-spanContains :: Span -> Span -> Bool
-spanContains outer inner =
-  spanFile outer == spanFile inner
-    && spanStart outer <= spanStart inner
-    && spanEnd inner <= spanEnd outer
-
 -- | A whole file, for a finding whose subject is the file rather than anything
 -- in it.
 wholeFileSpan :: RelPath -> Span
@@ -151,14 +141,6 @@ wholeFileSpan rp =
 
 -- | Whether this span is a whole file rather than something in one.
 --
--- Nothing in a file starts and ends in the same place, so the empty span is the
--- encoding and this is the name for it. Two things read it and would otherwise
--- each carry their own idea of what it means: the renderer, which widens such a
--- span to a line before it can underline anything, and the suppression, which
--- has to be file-scoped.
-isWholeFileSpan :: Span -> Bool
-isWholeFileSpan sp = spanStart sp == spanEnd sp
-
 -- | Which module, in which component.
 --
 -- Both halves, because a module name is not an identity: every component with a
@@ -222,11 +204,6 @@ data ScopeKey
   deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
 
 instance Validity ScopeKey
-
-scopeKeyModule :: ScopeKey -> ModuleRef
-scopeKeyModule = \case
-  ScopeOfFile m -> m
-  ScopeOfDecl m _ -> m
 
 instance HasCodec ScopeKey where
   codec =

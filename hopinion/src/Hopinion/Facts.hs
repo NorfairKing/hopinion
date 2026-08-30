@@ -20,52 +20,29 @@ module Hopinion.Facts
   ( module Hopinion.Facts.Name,
     module Hopinion.Facts.Place,
     module Hopinion.Facts.Decl,
-    module Hopinion.Facts.Suppression,
     ComponentKind (..),
     ParseOutcome (..),
     InstanceOrigin (..),
     InstanceFact (..),
-    TypeAppFact (..),
-    TemplateHaskellUse (..),
-    CompiledModule (..),
-    DeclaredInstance (..),
     ModuleContext (..),
-    moduleContextRef,
-    PackageRole (..),
-    GenPackage (..),
-    FormatVersion (..),
-    currentFormatVersion,
     componentKindText,
     parseComponentKind,
-    packageRoleText,
-    parsePackageRole,
-    templateHaskellUseText,
-    parseTemplateHaskellUse,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
-import qualified Data.Aeson as JSON
-import qualified Data.ByteString.Lazy as LB
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
-import qualified Data.Text.Encoding as TE
 import Data.Validity
 import Data.Validity.Aeson ()
 import Data.Validity.Containers ()
 import Data.Validity.Path ()
 import Data.Validity.Text ()
-import Database.Persist (PersistField (..))
-import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
-import Hopinion.Comment (CommentFact (..))
 import Hopinion.Facts.Decl
 import Hopinion.Facts.Name
-import Hopinion.Facts.Persist
 import Hopinion.Facts.Place
-import Hopinion.Facts.Suppression
-import Hopinion.Hie (CompiledModule (..), DeclaredInstance (..))
 
 data ComponentKind
   = ComponentLib
@@ -184,57 +161,6 @@ instance HasCodec InstanceFact where
         <*> requiredField "span" "where it is" .= instanceFactSpan
         <*> requiredField "scope" "the scope an annotation about it attaches to" .= instanceFactScope
 
-data TypeAppFact = TypeAppFact
-  { typeAppFactFunction :: !Text,
-    typeAppFactHead :: !TypeHead,
-    typeAppFactSpan :: !Span
-  }
-  deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec TypeAppFact)
-
-instance Validity TypeAppFact
-
-instance HasCodec TypeAppFact where
-  codec =
-    object "TypeAppFact" $
-      TypeAppFact
-        <$> requiredField "function" "the function being applied" .= typeAppFactFunction
-        <*> requiredField "head" "the head type constructor applied to it" .= typeAppFactHead
-        <*> requiredField "span" "where the application is" .= typeAppFactSpan
-
--- | A parser cannot see what Template Haskell generates, so a module that uses
--- it records the fact, and the rules that care put the module to the compiler
--- rather than concluding that what they cannot see is not there.
---
--- Which of the two forms it is, because they hide different amounts: a splice
--- runs arbitrary code and what comes back appears nowhere in the file, where a
--- quasiquote expands one body that is in the file. A module doing both records
--- the splice, which is the weaker guarantee.
-data TemplateHaskellUse
-  = NoTemplateHaskell
-  | UsesQuasiQuotes
-  | UsesSplices
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec TemplateHaskellUse)
-
-instance Validity TemplateHaskellUse
-
-instance HasCodec TemplateHaskellUse where
-  codec =
-    named "TemplateHaskellUse" $
-      stringConstCodec
-        ( (NoTemplateHaskell, "no")
-            :| [(UsesQuasiQuotes, "quasiquotes"), (UsesSplices, "splices")]
-        )
-
--- | Which module this is, in which component, which is what a scope names.
-moduleContextRef :: ModuleContext -> ModuleRef
-moduleContextRef ctx =
-  ModuleRef
-    { moduleRefComponent = moduleContextComponentName ctx,
-      moduleRefModule = moduleContextModule ctx
-    }
-
 -- | Everything the parser saw about one module.
 --
 -- Never serialised, and that is the point: a rule that reads one runs in the
@@ -248,98 +174,11 @@ data ModuleContext = ModuleContext
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
     moduleContextInstances :: ![InstanceFact],
-    moduleContextComments :: ![CommentFact],
-    moduleContextAnnotations :: ![AnnotationFact],
-    moduleContextAnnotationProblems :: ![AnnotationProblem],
-    moduleContextTypeApps :: ![TypeAppFact],
-    moduleContextTemplateHaskell :: !TemplateHaskellUse,
     moduleContextOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)
 
 instance Validity ModuleContext
-
-data PackageRole
-  = RoleMain
-  | RoleGen
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec PackageRole)
-
-instance Validity PackageRole
-
-instance HasCodec PackageRole where
-  codec =
-    named "PackageRole" $
-      stringConstCodec ((RoleMain, "main") :| [(RoleGen, "gen")])
-
-newtype FormatVersion = FormatVersion {formatVersionInt :: Int}
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec FormatVersion)
-
-instance Validity FormatVersion
-
-instance HasCodec FormatVersion where
-  codec = named "FormatVersion" (dimapCodec FormatVersion formatVersionInt codec)
-
--- | Bumped whenever a store this tool writes stops being one an older build of
--- it could read: a column added, a column reinterpreted, a table renamed.
---
--- The only version the store carries. A tool version beside it could not work:
--- the stamp is keyed on the format, so a merged store's differing tool version
--- would be dropped by the insert, and two versions where one is never read is a
--- check that reads as stronger than it is.
-currentFormatVersion :: FormatVersion
-currentFormatVersion = FormatVersion 4
-
--- | Where a test for some package lives, and where it would live if it lived
--- anywhere: both carry the name, because a package with nowhere to put its
--- tests has all its obligations unmet, and saying which package is missing is
--- most of what the reader needs.
-data GenPackage
-  = NoGenPackage !PackageName
-  | GenPackage !PackageName
-  deriving stock (Show, Eq, Generic)
-
-instance Validity GenPackage
-
--- | The enum-shaped envelope types go to the database as the spelling they
--- already have, rather than through Show and Read, so a stored row stays
--- readable and a renamed constructor cannot silently change what was written.
-instance PersistField ComponentKind where
-  toPersistValue = toPersistValue . componentKindText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a component kind") Right (parseComponentKind t)
-
-instance PersistFieldSql ComponentKind where
-  sqlType _ = SqlString
-
-instance PersistField PackageRole where
-  toPersistValue = toPersistValue . packageRoleText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a package role") Right (parsePackageRole t)
-
-instance PersistFieldSql PackageRole where
-  sqlType _ = SqlString
-
-instance PersistField TemplateHaskellUse where
-  toPersistValue = toPersistValue . templateHaskellUseText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a Template Haskell use") Right (parseTemplateHaskellUse t)
-
-instance PersistFieldSql TemplateHaskellUse where
-  sqlType _ = SqlString
-
--- | Both of these have a shape rather than a spelling, and nothing queries into
--- one, so they are stored whole through the codec they already carry.
-instance PersistField ParseOutcome where
-  toPersistValue = toPersistValue . TE.decodeUtf8 . LB.toStrict . JSON.encode . toJSONViaCodec
-  fromPersistValue = fromPersistValueViaCodec
-
-instance PersistFieldSql ParseOutcome where
-  sqlType _ = SqlString
 
 componentKindText :: ComponentKind -> Text
 componentKindText = \case
@@ -348,26 +187,7 @@ componentKindText = \case
   ComponentTest -> "test"
   ComponentBench -> "bench"
 
--- | What @--component@ accepts as well as what a row stores, so the spellings a
--- person can type are the spellings the store uses and there is one table of
--- them rather than two.
+-- | What @--component@ accepts, so the spellings a person can type are the
+-- spellings this tool uses and there is one table of them rather than two.
 parseComponentKind :: Text -> Maybe ComponentKind
 parseComponentKind t = lookup t [(componentKindText k, k) | k <- [minBound .. maxBound]]
-
-packageRoleText :: PackageRole -> Text
-packageRoleText = \case
-  RoleMain -> "main"
-  RoleGen -> "gen"
-
-parsePackageRole :: Text -> Maybe PackageRole
-parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [minBound .. maxBound]]
-
-templateHaskellUseText :: TemplateHaskellUse -> Text
-templateHaskellUseText = \case
-  NoTemplateHaskell -> "no"
-  UsesQuasiQuotes -> "quasiquotes"
-  UsesSplices -> "splices"
-
-parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
-parseTemplateHaskellUse t =
-  lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]

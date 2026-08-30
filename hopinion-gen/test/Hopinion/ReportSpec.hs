@@ -9,7 +9,6 @@
 module Hopinion.ReportSpec (spec) where
 
 import Data.List (sort)
-import Hopinion.Annotation (OverBroad)
 import Hopinion.Facts.Gen ()
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
@@ -34,9 +33,6 @@ spec = do
   describe "Finding" $ do
     genValidSpec @Finding
     jsonSpec @Finding
-  describe "OverBroad" $ do
-    genValidSpec @OverBroad
-    jsonSpec @OverBroad
   describe "Complaint" $ do
     genValidSpec @Complaint
     jsonSpec @Complaint
@@ -60,12 +56,12 @@ spec = do
 
   it "has the repository the goldens are of, and the goldens" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["every-kind.golden", "failure.golden", "repo"]
+    sort entries `shouldBe` ["failure.golden", "finding.golden", "repo"]
 
-  it "shows a finding, a broken suppression, an unused one and an over-broad one" $
-    goldenTextFile (resourceDir </> "every-kind.golden") $ do
+  it "shows a finding against the code it is about" $
+    goldenTextFile (resourceDir </> "finding.golden") $ do
       root <- rootAt (resourceDir </> "repo")
-      report <- runCheck shippedRules noHieDirectories root
+      report <- runCheck shippedRules root
       (sources, missing) <- sourcesForReport [root] report
       pure (renderReport shippedRules sources (report <> complaintsReport missing))
 

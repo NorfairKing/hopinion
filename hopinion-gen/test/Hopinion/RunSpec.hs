@@ -28,7 +28,7 @@ spec = describe "explainRule" $ do
   -- restated here out of the same fields the code assembles it from.
   it "explains a rule this run makes" $
     goldenTextFile (resourceDir </> "runs.golden") $
-      pure $ case explainRule shippedRules (RuleId "CommentBareTodo") of
+      pure $ case explainRule shippedRules (RuleId "HsNoCustomShowRead") of
         Explained t -> t
         NoRuleCalled t -> t
 
@@ -37,10 +37,10 @@ spec = describe "explainRule" $ do
   -- make.
   it "explains a rule this repository has turned off, and says it is off" $
     goldenTextFile (resourceDir </> "turned-off.golden") $
-      case withoutRules [RuleId "CommentBareTodo"] shippedRules of
+      case withoutRules [RuleId "HsNoCustomShowRead"] shippedRules of
         Left err -> fail (T.unpack err)
         Right rs ->
-          pure $ case explainRule rs (RuleId "CommentBareTodo") of
+          pure $ case explainRule rs (RuleId "HsNoCustomShowRead") of
             Explained t -> t
             NoRuleCalled t -> t
 

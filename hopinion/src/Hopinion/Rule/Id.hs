@@ -8,8 +8,6 @@
 module Hopinion.Rule.Id
   ( RuleId (..),
     parseRuleId,
-    Level (..),
-    levelText,
     Class (..),
     classText,
     GuideRef (..),
@@ -78,26 +76,6 @@ instance HasCodec RuleId where
         (maybe (Left "not a rule id") Right . parseRuleId)
         ruleIdText
         codec
-
-data Level
-  = LevelModule
-  | LevelPackage
-  | LevelProject
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Level)
-
-instance Validity Level
-
-levelText :: Level -> Text
-levelText = \case
-  LevelModule -> "module"
-  LevelPackage -> "package"
-  LevelProject -> "project"
-
-instance HasCodec Level where
-  codec =
-    named "Level" $
-      stringConstCodec ((LevelModule, "module") :| [(LevelPackage, "package"), (LevelProject, "project")])
 
 -- | The confidence gate a rule cleared before it shipped, which @list-rules@
 -- prints and nothing else acts on.

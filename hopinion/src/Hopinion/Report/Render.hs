@@ -16,34 +16,29 @@ module Hopinion.Report.Render
     reportFiles,
     renderReport,
     printReport,
-    writeReportTo,
     sourcesForReport,
   )
 where
 
 import Control.Monad (filterM)
-import qualified Data.ByteString as BS
-import qualified Data.ByteString.Lazy as LB
 import Data.Either (lefts, rights)
 import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
 import Data.Maybe (mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
-import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
 import Data.Validity
 import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
 import GHC.Generics (Generic)
-import Hopinion.Annotation (OverBroad (..), suppressionFor, suppressionIsFileScoped)
 import Hopinion.Facts
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import Path (Abs, Dir, Path, toFilePath, (</>))
-import Path.IO (doesFileExist, ensureDir)
+import Path (toFilePath)
+import Path.IO (doesFileExist)
 import Prettyprinter (defaultLayoutOptions, layoutPretty, unAnnotate)
 import Prettyprinter.Render.Text (renderStrict)
 import System.IO (Handle, hIsTerminalDevice)
@@ -68,9 +63,6 @@ reportFiles report =
 complaintSpan :: Complaint -> Maybe Span
 complaintSpan = \case
   ComplaintFinding f -> Just (findingSpan f)
-  ComplaintUnused a -> Just (annotationFactSpan a)
-  ComplaintOverBroad o -> Just (annotationFactSpan (overBroadAnnotation o))
-  ComplaintProblem p -> Just (annotationProblemSpan p)
   ComplaintFailure _ -> Nothing
 
 -- | Deterministic and free of escape sequences, which is both what a test can
@@ -122,31 +114,17 @@ reportsIn rs sources report = map (complaintReport rs sources) (sortOn ordering 
     ordering :: Complaint -> (Int, Maybe Span)
     ordering c = case c of
       ComplaintFailure _ -> (0, Nothing)
-      ComplaintProblem _ -> (1, complaintSpan c)
       ComplaintFinding _ -> (2, complaintSpan c)
-      ComplaintUnused _ -> (3, complaintSpan c)
-      ComplaintOverBroad _ -> (4, complaintSpan c)
 
 complaintReport :: RuleSet -> SourceMap -> Complaint -> D.Report String
 complaintReport rs sources = \case
   ComplaintFailure t -> failureReport t
-  ComplaintProblem p -> problemReport sources p
   ComplaintFinding f -> findingReport rs sources f
-  ComplaintUnused a -> unusedReport sources a
-  ComplaintOverBroad o -> overBroadReport sources o
 
 -- | A caller must be able to tell "the code is bad" from "the tool could not
 -- tell", so a failure carries no position: there is no code to point at.
 failureReport :: Text -> D.Report String
 failureReport t = D.Err (Just "HOPINION_FAILED") (T.unpack t) [] []
-
-problemReport :: SourceMap -> AnnotationProblem -> D.Report String
-problemReport sources p =
-  D.Err
-    (Just "BROKEN_SUPPRESSION")
-    (T.unpack (annotationProblemMessage p))
-    [(positionOf sources (annotationProblemSpan p), D.This "this suppression")]
-    []
 
 -- | The rule id is the code, because it is also what a reader has to type to
 -- suppress the finding. The line from the standards goes under the marker, so
@@ -171,88 +149,8 @@ findingReport rs sources f =
             (T.unpack (findingMessage f))
             [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
             [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
-              D.Note (T.unpack (ruleWhy rule)),
-              D.Hint (suppressionHint sources f)
+              D.Note (T.unpack (ruleWhy rule))
             ]
-
--- | Where to write the suppression, named as a place rather than gestured at.
---
--- A file-scoped suppression reaches the whole file and needs no line; a
--- site-scoped one has to attach to the code it is about. Which it is comes from
--- 'suppressionIsFileScoped' rather than a guess, so the place named and the
--- text offered cannot disagree.
---
--- The line named is not always the one the finding points at: a comment above
--- another comment attaches to that comment, so the line to name is the first at
--- or below the finding that is not itself a comment. Without the source there
--- is no line to name, which is what a project run from fact files alone has.
-suppressionHint :: SourceMap -> Finding -> String
-suppressionHint (SourceMap srcs) f =
-  unwords
-    [ "To suppress, write this",
-      place ++ ", and say why:",
-      T.unpack (suppressionFor f "<reason>")
-    ]
-  where
-    place :: String
-    place
-      | suppressionIsFileScoped f = "anywhere in the file"
-      | otherwise = case M.lookup (spanFile (findingSpan f)) srcs of
-          Nothing -> "on the line above the code it points at"
-          Just src ->
-            unwords
-              [ "directly above line",
-                show (suppressionLineIn src (findingSpan f)),
-                "of",
-                T.unpack (relPathText (spanFile (findingSpan f)))
-              ]
-
--- | The line a site-scoped suppression has to be written above for it to attach
--- to the code the finding is about.
-suppressionLineIn :: Text -> Span -> Int
-suppressionLineIn src sp = go (positionLine (spanStart sp))
-  where
-    lineMap :: M.Map Int Text
-    lineMap = M.fromList (zip [(1 :: Int) ..] (T.lines src))
-
-    lastLine :: Int
-    lastLine = maybe 0 fst (M.lookupMax lineMap)
-
-    go :: Int -> Int
-    go n
-      | n > lastLine = positionLine (spanStart sp)
-      | otherwise = case M.lookup n lineMap of
-          Just line | isCommentOnly line -> go (n + 1)
-          _ -> n
-
-    isCommentOnly :: Text -> Bool
-    isCommentOnly line =
-      let s = T.strip line
-       in T.isPrefixOf "--" s || T.isPrefixOf "{-" s
-
-unusedReport :: SourceMap -> AnnotationFact -> D.Report String
-unusedReport sources a =
-  D.Err
-    (Just "UNUSED_SUPPRESSION")
-    (concat ["[allow:", T.unpack (ruleIdText (annotationFactRule a)), "] suppresses nothing."])
-    [(positionOf sources (annotationFactSpan a), D.This "nothing here is reported")]
-    [D.Hint "Remove it. A suppression that has outlived its reason is worse than no suppression."]
-
-overBroadReport :: SourceMap -> OverBroad -> D.Report String
-overBroadReport sources ob =
-  let a = overBroadAnnotation ob
-      n = overBroadCount ob
-   in D.Err
-        (Just "OVER_BROAD_SUPPRESSION")
-        ( unwords
-            [ concat ["[allow:", T.unpack (ruleIdText (annotationFactRule a)), "]"],
-              "suppresses",
-              show n,
-              "findings at once."
-            ]
-        )
-        [(positionOf sources (annotationFactSpan a), D.This "this suppression")]
-        [D.Hint "Place it on the statement instead, or fix one of them."]
 
 -- | GHC's end column is one past the last character, which is exactly what
 -- diagnose underlines up to.
@@ -287,15 +185,6 @@ endOfLine (SourceMap sources) rp line =
 -- The rendering is written by whoever has the source rather than by whatever
 -- judges the report later, because rendering needs the source.
 --
--- Encoded here rather than written through a text handle, because a report is
--- drawn with box-drawing characters and a Nix build runs under the C locale,
--- where writing one through the locale encoding fails outright.
-writeReportTo :: RuleSet -> Path Abs Dir -> SourceMap -> RunReport -> IO ()
-writeReportTo rs dir sources report = do
-  ensureDir dir
-  LB.writeFile (toFilePath (dir </> reportDataFile)) (encodeReport report)
-  BS.writeFile (toFilePath (dir </> reportTextFile)) (TE.encodeUtf8 (renderReport rs sources report))
-
 -- | The source of every file the report points into, and a complaint for every
 -- file the roots given do not account for.
 --
