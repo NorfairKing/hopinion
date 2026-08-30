@@ -24,11 +24,12 @@ module Hopinion.Rule
     Rule (..),
     RuleImpl (..),
     RuleSet,
+    RuleUse (..),
     ruleSet,
     emptyRuleSet,
     ruleSetRules,
     ruleSetTurnedOff,
-    ruleNamesOf,
+    useOf,
     ruleFor,
     rulesAtLevel,
     withoutRules,
@@ -39,9 +40,6 @@ where
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sort)
-import Data.Map.Strict (Map)
-import qualified Data.Map.Strict as M
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
@@ -191,7 +189,26 @@ data Rule = Rule
     ruleImpl :: !RuleImpl
   }
 
--- | The rules a run is made of, and the ones it has been told to leave alone.
+-- | Whether a rule in a set is one this run makes.
+--
+-- Two constructors rather than a 'Bool', and carried beside the rule rather
+-- than kept as a second list, because a rule that has been turned off is still
+-- a rule this run knows about: a suppression naming it is a suppression to
+-- remove, and a suppression naming a rule nobody has heard of is a typo.
+data RuleUse
+  = RuleRuns
+  | RuleTurnedOff
+  deriving stock (Show, Eq, Generic)
+
+instance Validity RuleUse
+
+-- | One rule, and whether this run makes it.
+data RuleEntry = RuleEntry
+  { entryRule :: !Rule,
+    entryUse :: !RuleUse
+  }
+
+-- | The rules a run is made of.
 --
 -- A value rather than a constant, because that is what "a repository adds rules
 -- of its own and turns some of these off" means. Everything that used to read a
@@ -199,14 +216,19 @@ data Rule = Rule
 -- halves of a run agree: the set that produced a report is the set that renders
 -- it and the set a suppression is judged against.
 --
--- The map is built once because every finding rendered asks it for the rule
--- that made it, which over a repository's worth of findings is a lookup per
--- finding rather than a scan per finding.
-data RuleSet = RuleSet
-  { ruleSetRules :: ![Rule],
-    ruleSetTurnedOff :: ![Rule],
-    ruleSetByName :: !(Map RuleId Rule)
-  }
+-- One list, in the order the rules were registered. It was two lists and a
+-- @Map RuleId Rule@ built from them, which is an index stored beside its own
+-- source: a state where the index disagrees with the lists was representable
+-- and meant nothing. What the index bought was a lookup per finding rather than
+-- a scan, over a list that is a hundred rules long at its largest, which is not
+-- worth a second copy of the data and an invariant to keep.
+--
+-- A @Map RuleId Rule@ on its own is the shape this looks like it wants and is
+-- not. A rule carries its own id, so a map keyed on one has a state where the
+-- key and the rule disagree; and building that map from a list is where a
+-- duplicate id would be silently resolved rather than loudly refused, which is
+-- the one thing 'ruleSet' exists to do.
+newtype RuleSet = RuleSet {ruleSetEntries :: [RuleEntry]}
 
 -- | A set from the rules that are to run and the ids that are not.
 --
@@ -223,16 +245,13 @@ ruleSet rules off = do
   assertEveryIdIsWellFormed
   assertNoDuplicates
   assertEveryTurnedOffRuleExists
-  pure
-    RuleSet
-      { ruleSetRules = running,
-        ruleSetTurnedOff = turnedOff,
-        ruleSetByName = M.fromList [(ruleId r, r) | r <- rules]
-      }
+  pure (RuleSet (map tagged rules))
   where
-    (turnedOff, running) = span' (\r -> ruleId r `elem` off) rules
-
-    span' p xs = ([x | x <- xs, p x], [x | x <- xs, not (p x)])
+    tagged r =
+      RuleEntry
+        { entryRule = r,
+          entryUse = if ruleId r `elem` off then RuleTurnedOff else RuleRuns
+        }
 
     -- A rule writes its own id as a literal, so this is where a literal that is
     -- not an id is caught. It has to be caught somewhere: a suppression naming
@@ -282,25 +301,46 @@ ruleSet rules off = do
 -- A real answer rather than a hole: a run with no rules finds nothing because
 -- nothing was asked, and @--stats@ says which of the two a quiet report is.
 emptyRuleSet :: RuleSet
-emptyRuleSet = RuleSet {ruleSetRules = [], ruleSetTurnedOff = [], ruleSetByName = M.empty}
+emptyRuleSet = RuleSet []
 
--- | Which ids this run knows and which of them it runs, which is what the
--- suppression parser needs and all it needs.
-ruleNamesOf :: RuleSet -> RuleNames
-ruleNamesOf rs =
-  RuleNames
-    { ruleNamesRunning = S.fromList (map ruleId (ruleSetRules rs)),
-      ruleNamesTurnedOff = S.fromList (map ruleId (ruleSetTurnedOff rs))
-    }
+-- | The rules that run, in the order they were registered.
+ruleSetRules :: RuleSet -> [Rule]
+ruleSetRules rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleRuns]
 
--- | The rule an id names, when this run has one.
+-- | The rules this repository has decided against, which are still rules it
+-- knows: a suppression naming one has a different thing wrong with it from a
+-- suppression naming nothing at all.
+ruleSetTurnedOff :: RuleSet -> [Rule]
+ruleSetTurnedOff rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleTurnedOff]
+
+-- | What this run makes of a name somebody wrote down.
+--
+-- Three answers in two types rather than a third type of its own: 'Nothing' is
+-- a name nothing here has ever answered to, which is a typo and means the rule
+-- whoever wrote it meant is still running.
+useOf :: RuleSet -> RuleId -> Maybe RuleUse
+useOf rs rid = entryUse <$> entryFor rs rid
+
+entryFor :: RuleSet -> RuleId -> Maybe RuleEntry
+entryFor rs rid = case [e | e <- ruleSetEntries rs, ruleId (entryRule e) == rid] of
+  (e : _) -> Just e
+  [] -> Nothing
+
+-- | The rule an id names, when this run runs one.
 --
 -- 'Maybe', where a closed enum made this total. What is bought by that is a
 -- repository being able to add a rule at all; what it costs is this one branch,
 -- and the branch is reachable rather than dead: a report is data on disk, so
 -- one produced by another rule set can be handed to this one to render.
+--
+-- A rule that has been turned off is not one, which is what keeps its
+-- suppressions out of every layer's judging. They are reported instead, by the
+-- parser when they are read from source and by the project layer when they
+-- arrive in facts some other run wrote.
 ruleFor :: RuleSet -> RuleId -> Maybe Rule
-ruleFor rs rid = M.lookup rid (ruleSetByName rs)
+ruleFor rs rid = case entryFor rs rid of
+  Just e | entryUse e == RuleRuns -> Just (entryRule e)
+  _ -> Nothing
 
 rulesAtLevel :: RuleSet -> Level -> [Rule]
 rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]
@@ -310,7 +350,7 @@ rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]
 withoutRules :: [RuleId] -> RuleSet -> Either Text RuleSet
 withoutRules off rs =
   ruleSet
-    (ruleSetRules rs ++ ruleSetTurnedOff rs)
+    (map entryRule (ruleSetEntries rs))
     (off ++ map ruleId (ruleSetTurnedOff rs))
 
 -- | The scope an annotation about this comment would have to name. A comment

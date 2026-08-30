@@ -141,7 +141,7 @@ moduleScenario rid path
           before' <- map findingMessage <$> findingsInModule rid path
           original <- TIO.readFile path
           formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
-          facts <- factsForSource (ruleNamesOf shippedRules) (RelPath relFile) [] ComponentLib formatted
+          facts <- factsForSource shippedRules (RelPath relFile) [] ComponentLib formatted
           let after' =
                 [ findingMessage f
                 | f <- complaintsFindings (runReportComplaints (runModuleLayer shippedRules facts)),

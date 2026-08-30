@@ -15,7 +15,7 @@ import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
-import Hopinion.Rule (Rule, RuleSet, ruleNamesOf, ruleSet, withoutRules)
+import Hopinion.Rule (Rule, RuleSet, ruleSet, withoutRules)
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
 import Path (parseRelDir, parseRelFile)
@@ -77,7 +77,7 @@ run rs settings =
       pure ()
     DispatchModule file extensions component dump -> do
       relFile <- parseRelFile file
-      facts <- factsForFile (ruleNamesOf rs) relFile extensions component
+      facts <- factsForFile rs relFile extensions component
       case dump of
         NoDumpComments -> pure ()
         DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleContextComments facts)

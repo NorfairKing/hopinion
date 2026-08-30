@@ -201,20 +201,20 @@ projectReportFor rs expected compiled = case NE.nonEmpty (nub (sort expected)) o
 -- discover anything.
 runModuleCommand :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO RunReport
 runModuleCommand rs file extensions component =
-  runModuleLayer rs <$> factsForFile (ruleNamesOf rs) file extensions component
+  runModuleLayer rs <$> factsForFile rs file extensions component
 
 -- | One file's facts, with the file itself standing in for the module name.
 -- Used by the module command and by the tests, so that neither reaches around
 -- the extraction path the real run uses.
-factsForFile :: RuleNames -> Path Rel File -> [Text] -> ComponentKind -> IO ModuleContext
-factsForFile names file extensions component = do
+factsForFile :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO ModuleContext
+factsForFile rs file extensions component = do
   src <- readSource (toFilePath file)
-  factsForSource names (RelPath file) extensions component src
+  factsForSource rs (RelPath file) extensions component src
 
 -- | The same, over source that is not on disk, which is what asking "would this
 -- reformatted module attach its comments the same way" needs.
-factsForSource :: RuleNames -> RelPath -> [Text] -> ComponentKind -> Text -> IO ModuleContext
-factsForSource names rp extensions component src = do
+factsForSource :: RuleSet -> RelPath -> [Text] -> ComponentKind -> Text -> IO ModuleContext
+factsForSource rs rp extensions component src = do
   let file = T.unpack (relPathText rp)
   let input =
         ParseInput
@@ -231,7 +231,7 @@ factsForSource names rp extensions component src = do
             -- The module command is given a file rather than a package, so
             -- there is no cabal file to say which component claims it.
             extractInputComponentName = ComponentName "lib",
-            extractInputRuleNames = names
+            extractInputRules = rs
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
@@ -294,7 +294,7 @@ withPackages root act = do
 -- want all of them.
 writePackage :: RuleSet -> HieDirectories -> SourceRoot -> PackageModel -> Query (RunReport, CompiledModules)
 writePackage rs hieDirs root pm = do
-  contexts <- liftIO (readModules (ruleNamesOf rs) (packageModelComponents pm))
+  contexts <- liftIO (readModules rs (packageModelComponents pm))
   -- One deferred read per module, shared by all three scopes, so a module some
   -- rule asks about is read once for the lot of them and a module nothing asks
   -- about is never opened.
@@ -347,11 +347,11 @@ writePackage rs hieDirs root pm = do
 -- module, because a thread per module means a parse per module in flight and
 -- the residency of a run becomes the residency of a repository. Contiguous
 -- chunks, so that concatenating them is the order they were in.
-readModules :: RuleNames -> [ComponentModel] -> IO [ModuleContext]
-readModules names components = do
+readModules :: RuleSet -> [ComponentModel] -> IO [ModuleContext]
+readModules rs components = do
   capabilities <- getNumCapabilities
   let work = [(cm, mm) | cm <- components, mm <- componentModelModules cm]
-  concat <$> mapConcurrently (traverse (uncurry (moduleContextFor names))) (chunksOf capabilities work)
+  concat <$> mapConcurrently (traverse (uncurry (moduleContextFor rs))) (chunksOf capabilities work)
 
 -- | Into at most @n@ contiguous pieces, as evenly as the length allows.
 chunksOf :: Int -> [a] -> [[a]]
@@ -363,15 +363,15 @@ chunksOf n xs
           go ys = let (here, rest) = splitAt size ys in here : go rest
        in go xs
 
-moduleContextFor :: RuleNames -> ComponentModel -> ModuleModel -> IO ModuleContext
-moduleContextFor names cm mm = do
+moduleContextFor :: RuleSet -> ComponentModel -> ModuleModel -> IO ModuleContext
+moduleContextFor rs cm mm = do
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm,
             extractInputComponentName = componentModelName cm,
-            extractInputRuleNames = names
+            extractInputRules = rs
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -548,19 +548,24 @@ storeProblems rs expected uncovered = do
           -- The package runs and this one are separate processes and can be
           -- given separate rule sets, which is a thing to be wrong about now
           -- that the set is a repository's to choose. A suppression naming a
-          -- rule this run does not have would otherwise belong to no level, so
-          -- it would neither answer for anything nor be reported unused, which
-          -- is the silent accumulation the whole mechanism exists to stop.
+          -- rule this run does not run belongs to no level, so it would neither
+          -- answer for anything nor be reported unused, which is the silent
+          -- accumulation the whole mechanism exists to stop.
+          --
+          -- Both ways of not running it, because a suppression read from source
+          -- is refused for either and one read from facts has to be too. The
+          -- parser said which; this cannot, since it never saw the comment, so
+          -- it says what it does know.
           [ T.pack
               ( unwords
                   [ "A suppression in the facts names",
                     T.unpack (ruleIdText (annotationFactRule a)) ++ ",",
-                    "which this run has no rule for.",
-                    "The package outputs and this run were built with different rule sets."
+                    "which this run does not run.",
+                    "The package outputs and this run were given different rule sets."
                   ]
               )
           | a <- annotations,
-            standingIn (ruleNamesOf rs) (annotationFactRule a) == RuleUnheardOf
+            useOf rs (annotationFactRule a) /= Just RuleRuns
           ],
           -- A build was given, so it answers for every module or it answers for
           -- none: a module it left out is one every rule is told nothing about,

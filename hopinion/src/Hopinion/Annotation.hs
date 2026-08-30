@@ -37,20 +37,20 @@ import Hopinion.Rule.Id
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than
 -- ignored.
-annotationsOf :: RuleNames -> ModuleRef -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
-annotationsOf names mk = foldr step ([], [])
+annotationsOf :: RuleSet -> ModuleRef -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
+annotationsOf rs mk = foldr step ([], [])
   where
     step cf (facts, problems)
       | not (T.isPrefixOf marker (T.stripStart (commentFactText cf))) = (facts, problems)
-      | otherwise = case parseAnnotation names mk cf of
+      | otherwise = case parseAnnotation rs mk cf of
           Right f -> (f : facts, problems)
           Left msg -> (facts, AnnotationProblem {annotationProblemSpan = commentFactSpan cf, annotationProblemMessage = msg} : problems)
 
 marker :: Text
 marker = "[allow"
 
-parseAnnotation :: RuleNames -> ModuleRef -> CommentFact -> Either Text AnnotationFact
-parseAnnotation names mk cf = do
+parseAnnotation :: RuleSet -> ModuleRef -> CommentFact -> Either Text AnnotationFact
+parseAnnotation rs mk cf = do
   assertNotHaddock
   (fileScoped, ruleText', reason) <- splitAnnotation (T.stripStart (commentFactText cf))
   ruleId' <- namedRule ruleText'
@@ -84,10 +84,10 @@ parseAnnotation names mk cf = do
     -- suppressions start accumulating in silence.
     namedRule t = do
       rid <- maybe (Left (unknown t)) Right (parseRuleId t)
-      case standingIn names rid of
-        RuleRuns -> Right rid
-        RuleUnheardOf -> Left (unknown t)
-        RuleTurnedOff ->
+      case useOf rs rid of
+        Just RuleRuns -> Right rid
+        Nothing -> Left (unknown t)
+        Just RuleTurnedOff ->
           Left
             ( T.concat
                 [ "This suppresses ",

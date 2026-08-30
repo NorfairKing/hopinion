@@ -3,23 +3,26 @@
 
 module Hopinion.AnnotationSpec (spec) where
 
+import Control.Monad (forM)
 import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Annotation
 import Hopinion.Comment
 import Hopinion.Facts
-import Hopinion.Project (SourceRoot (..))
+import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
+import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
-import Path (mkRelFile)
+import Path (mkRelFile, toFilePath)
 import Path.IO (resolveDir')
-import System.Directory (listDirectory)
+import System.Directory (createDirectoryIfMissing, listDirectory)
 import System.FilePath ((</>))
+import System.IO.Temp (withSystemTempDirectory)
 import Test.Syd
 
 -- | One miniature repository per thing a suppression can be doing: answering
@@ -136,6 +139,50 @@ spec = do
       report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "suppressed")
       runReportComplaints report `shouldBe` mempty
 
+  -- The package runs and the project run are separate processes, so they can be
+  -- given different rule sets. A suppression naming a rule the project run does
+  -- not run belongs to no level: it answers for nothing and is reported unused
+  -- by nobody, which is the silent accumulation the whole mechanism exists to
+  -- stop, arriving by the one door that does not go past the parser.
+  describe "a rule set that changed between the two halves of a run" $
+    it "reports a suppression in the facts naming a rule the project run has turned off" $
+      withSystemTempDirectory "hopinion-turned-off" $ \tmp -> do
+        root <- rootAt (resourceDir </> "suppressed")
+        withEverything <- either (expectationFailure . T.unpack) pure (ruleSet builtinRules [])
+        withoutTodo <-
+          either
+            (expectationFailure . T.unpack)
+            pure
+            (ruleSet builtinRules [RuleId "CommentBareTodo"])
+        eModels <- discoverPackages root (sourceRootDir root)
+        case eModels of
+          Left err -> expectationFailure (T.unpack err)
+          Right models -> do
+            names <- forM models $ \pm -> do
+              let name = packageNameText (packageModelName pm)
+              let dir = tmp </> T.unpack name
+              createDirectoryIfMissing True dir
+              absDir <- resolveDir' (toFilePath (packageModelDir pm))
+              report <- runPackageCommand withEverything noHieDirectories root absDir (Just dir)
+              (sources, _) <- sourcesForReport [root] report
+              writeReportTo withEverything dir sources report
+              pure name
+            report <-
+              runProjectCommand
+                withoutTodo
+                noHieDirectories
+                [tmp </> T.unpack n | n <- names]
+                names
+                Nothing
+            complaintsFailures (runReportComplaints report)
+              `shouldBe` [ "A suppression in the facts names CommentBareTodo, which this run does not \
+                           \run. The package outputs and this run were given different rule sets.",
+                           "A suppression in the facts names CommentBareTodo, which this run does not \
+                           \run. The package outputs and this run were given different rule sets.",
+                           "A suppression in the facts names CommentBareTodo, which this run does not \
+                           \run. The package outputs and this run were given different rule sets."
+                         ]
+
   -- The keystone. On-by-default with unlimited local escapes is only safe while
   -- a suppression cannot outlive its reason, so every way one can stop being
   -- relevant has to fail the run rather than sit there.
@@ -230,7 +277,7 @@ parsedIn = parsedWith (AttachedToDecl (DeclName "loose"))
 parsedWith :: Attachment -> CommentStyle -> Text -> Either Text AnnotationFact
 parsedWith attachment style text =
   parseAnnotation
-    (ruleNamesOf shippedRules)
+    shippedRules
     exampleModule
     CommentFact
       { commentFactSpan = spanAt 1,

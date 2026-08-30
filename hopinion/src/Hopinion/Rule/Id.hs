@@ -8,9 +8,6 @@
 module Hopinion.Rule.Id
   ( RuleId (..),
     parseRuleId,
-    RuleNames (..),
-    RuleStanding (..),
-    standingIn,
     Level (..),
     levelText,
     Class (..),
@@ -23,8 +20,6 @@ import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Char (isAlphaNum, isUpper)
 import Data.List.NonEmpty (NonEmpty (..))
-import Data.Set (Set)
-import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
@@ -39,7 +34,7 @@ import GHC.Generics (Generic)
 -- of its own that this module has never heard of, minus the ones it has decided
 -- against, so what makes an id real cannot be that this module listed it. It is
 -- that some rule in the set being run answers to it, which
--- 'standingIn' is the question for.
+-- 'Hopinion.Rule.useOf' is the question for.
 --
 -- The shape is still closed, which is what keeps it a name rather than a string,
 -- and the shape is what 'Validity' says. A rule writes its own id as a literal
@@ -74,8 +69,8 @@ instance Validity RuleId where
 -- | An id from the text it is written as, or nothing when that text is not one.
 --
 -- Syntax only. Whether a rule of this name exists is a different question with
--- a different answer for every repository, and 'standingIn' is where it is
--- asked.
+-- a different answer for every repository, and 'Hopinion.Rule.useOf' is where
+-- it is asked.
 parseRuleId :: Text -> Maybe RuleId
 parseRuleId t = let rid = RuleId t in if isValid rid then Just rid else Nothing
 
@@ -86,39 +81,6 @@ instance HasCodec RuleId where
         (maybe (Left "not a rule id") Right . parseRuleId)
         ruleIdText
         codec
-
--- | Which ids a run knows, split by whether it runs them.
---
--- Both halves, because a name this run does not run is two different things. An
--- id nothing has ever heard of is a typo in a suppression. An id this run knows
--- and has been told not to run is a suppression left behind by turning that rule
--- off, which is a different sentence and a different fix.
---
--- Names rather than rules, so that the suppression parser needs nothing of what
--- a rule does in order to decide whether one exists.
-data RuleNames = RuleNames
-  { ruleNamesRunning :: !(Set RuleId),
-    ruleNamesTurnedOff :: !(Set RuleId)
-  }
-  deriving stock (Show, Eq, Generic)
-
-instance Validity RuleNames
-
--- | Three answers, because a suppression naming a rule needs three different
--- things said to it.
-data RuleStanding
-  = RuleRuns
-  | RuleTurnedOff
-  | RuleUnheardOf
-  deriving stock (Show, Eq, Generic)
-
-instance Validity RuleStanding
-
-standingIn :: RuleNames -> RuleId -> RuleStanding
-standingIn names rid
-  | S.member rid (ruleNamesRunning names) = RuleRuns
-  | S.member rid (ruleNamesTurnedOff names) = RuleTurnedOff
-  | otherwise = RuleUnheardOf
 
 data Level
   = LevelModule
