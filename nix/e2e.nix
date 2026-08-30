@@ -248,6 +248,13 @@ in
     in
     expectFailure "e2e-no-packages-is-judged-failing" (judgeOf [ empty ]);
 
+  # And judging nothing at all is a failure, for the reason judging a report of
+  # nothing is. A caller that passes no reports has wired something up wrong,
+  # and answering "clean" is the one answer that hides it: the reports it meant
+  # to hand over are never read and the check goes green having read nothing.
+  e2e-judging-nothing-fails =
+    expectFailure "e2e-judging-nothing-fails" (judgeOf [ ]);
+
   # The artifact path, watched being read at all.
   #
   # A --hie-directory holding no file this run recognises is indistinguishable,

@@ -8,9 +8,8 @@ import Database.Persist (insertKey)
 import Database.Persist.Sql (rawExecute)
 import Hopinion.Facts
 import Hopinion.Store
-import Path (relfile)
-import System.FilePath ((</>))
-import System.IO.Temp (withSystemTempDirectory)
+import Path (relfile, toFilePath, (</>))
+import Path.IO (withSystemTempDir)
 import Test.Syd
 
 spec :: Spec
@@ -25,8 +24,8 @@ spec = do
   -- is two different executables over one set of facts, and this is that.
   describe "mergeStore" $ do
     it "says which tables it has nowhere to put, rather than failing on a row" $
-      withSystemTempDirectory "hopinion-store" $ \tmp -> do
-        let foreign' = tmp </> "foreign.db"
+      withSystemTempDir "hopinion-store" $ \tmp -> do
+        let foreign' = toFilePath (tmp </> [relfile|foreign.db|])
         -- Raw, because what a rule's table is called is that rule's business
         -- and this is about a table this build has never heard of, which is
         -- what an executable with a rule this one lacks leaves behind.
@@ -45,8 +44,8 @@ spec = do
                      ]
 
     it "copies every table a store holds when this one has them all" $
-      withSystemTempDirectory "hopinion-store" $ \tmp -> do
-        let foreign' = tmp </> "foreign.db"
+      withSystemTempDir "hopinion-store" $ \tmp -> do
+        let foreign' = toFilePath (tmp </> [relfile|foreign.db|])
         withStore [] foreign' $
           insertKey
             (StoredPackageKey (PackageName "thing"))
@@ -81,8 +80,8 @@ spec = do
     -- survive: keyed on the format, a second store's row at this same format is
     -- dropped by the insert.
     it "says yes about a store merged from one written in another format" $
-      withSystemTempDirectory "hopinion-store" $ \tmp -> do
-        let foreign' = tmp </> "foreign.db"
+      withSystemTempDir "hopinion-store" $ \tmp -> do
+        let foreign' = toFilePath (tmp </> [relfile|foreign.db|])
         withStore [] foreign' $ do
           let format = formatVersionInt currentFormatVersion + 1
           insertKey (StoredMetaKey format) StoredMeta {storedMetaFormatVersion = format}

@@ -3,7 +3,7 @@
 , genvalidity-sydtest, genvalidity-sydtest-aeson, genvalidity-text
 , hopinion, hopinion-hie, lib, ormolu, path, path-io, persistent
 , process, QuickCheck, sydtest, sydtest-aeson, sydtest-discover
-, temporary, text
+, text
 }:
 mkDerivation {
   pname = "hopinion-gen";
@@ -19,9 +19,9 @@ mkDerivation {
   testHaskellDepends = [
     base containers directory filepath genvalidity-sydtest
     genvalidity-sydtest-aeson hopinion hopinion-hie path path-io
-    persistent process sydtest sydtest-aeson temporary text
+    persistent process sydtest sydtest-aeson text
   ];
   testToolDepends = [ ormolu sydtest-discover ];
-  license = "unknown";
+  license = lib.licensesSpdx."AGPL-3.0-or-later";
   mainProgram = "hopinion-example";
 }

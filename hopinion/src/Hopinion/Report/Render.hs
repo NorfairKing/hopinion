@@ -42,12 +42,10 @@ import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import Path (toFilePath)
-import Path.IO (doesFileExist)
+import Path (Abs, Dir, Path, toFilePath, (</>))
+import Path.IO (doesFileExist, ensureDir)
 import Prettyprinter (defaultLayoutOptions, layoutPretty, unAnnotate)
 import Prettyprinter.Render.Text (renderStrict)
-import System.Directory (createDirectoryIfMissing)
-import System.FilePath ((</>))
 import System.IO (Handle, hIsTerminalDevice)
 
 -- | The text of every file a report points into, which is what turns a
@@ -292,11 +290,11 @@ endOfLine (SourceMap sources) rp line =
 -- Encoded here rather than written through a text handle, because a report is
 -- drawn with box-drawing characters and a Nix build runs under the C locale,
 -- where writing one through the locale encoding fails outright.
-writeReportTo :: RuleSet -> FilePath -> SourceMap -> RunReport -> IO ()
+writeReportTo :: RuleSet -> Path Abs Dir -> SourceMap -> RunReport -> IO ()
 writeReportTo rs dir sources report = do
-  createDirectoryIfMissing True dir
-  LB.writeFile (dir </> reportDataFile) (encodeReport report)
-  BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport rs sources report))
+  ensureDir dir
+  LB.writeFile (toFilePath (dir </> reportDataFile)) (encodeReport report)
+  BS.writeFile (toFilePath (dir </> reportTextFile)) (TE.encodeUtf8 (renderReport rs sources report))
 
 -- | The source of every file the report points into, and a complaint for every
 -- file the roots given do not account for.

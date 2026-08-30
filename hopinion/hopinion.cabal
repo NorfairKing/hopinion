@@ -1,4 +1,4 @@
-cabal-version: 1.12
+cabal-version: 2.2
 
 -- This file has been generated from package.yaml by hpack version 0.38.3.
 --
@@ -6,6 +6,10 @@ cabal-version: 1.12
 
 name:           hopinion
 version:        0.0.0
+author:         Tom Sydney Kerckhove
+maintainer:     syd@cs-syd.eu
+copyright:      Copyright (c) 2026 Tom Sydney Kerckhove
+license:        AGPL-3.0-or-later
 build-type:     Simple
 
 library
@@ -38,6 +42,8 @@ library
       Hopinion.Store
   other-modules:
       Paths_hopinion
+  autogen-modules:
+      Paths_hopinion
   hs-source-dirs:
       src
   ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
@@ -51,7 +57,6 @@ library
     , conduit
     , containers
     , diagnose
-    , directory
     , esqueleto
     , filepath
     , ghc-lib-parser
@@ -81,6 +86,8 @@ library
 executable hopinion
   main-is: Main.hs
   other-modules:
+      Paths_hopinion
+  autogen-modules:
       Paths_hopinion
   hs-source-dirs:
       app

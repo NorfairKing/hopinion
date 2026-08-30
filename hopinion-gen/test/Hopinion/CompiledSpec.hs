@@ -11,10 +11,8 @@ module Hopinion.CompiledSpec (spec) where
 
 import Hopinion.Compiled
 import Hopinion.Facts
-import Path (relfile, toFilePath)
-import Path.IO (withSystemTempDir)
-import System.Directory (createDirectoryIfMissing)
-import System.FilePath ((</>))
+import Path (reldir, relfile, toFilePath, (</>))
+import Path.IO (ensureDir, withSystemTempDir)
 import Test.Syd
 
 spec :: Spec
@@ -36,12 +34,11 @@ spec = do
     -- why it is caught here instead.
     it "names a module the directories do not account for" $
       withSystemTempDir "hopinion-hie" $ \dir -> do
-        let root = toFilePath dir
-        writeFile (root </> "Thing.hie") ""
-        writeFile (root </> "Thing.hi") ""
+        writeFile (toFilePath (dir </> [relfile|Thing.hie|])) ""
+        writeFile (toFilePath (dir </> [relfile|Thing.hi|])) ""
         compiled <-
           compiledModulesFor
-            (HieDirectories [root])
+            (HieDirectories [dir])
             [ (ModuleKey "Thing", RelPath [relfile|thing/src/Thing.hs|]),
               (ModuleKey "Other", RelPath [relfile|thing/src/Other.hs|])
             ]
@@ -53,11 +50,10 @@ spec = do
     -- let pass quietly.
     it "names a module whose interface is missing beside its names" $
       withSystemTempDir "hopinion-hie" $ \dir -> do
-        let root = toFilePath dir
-        writeFile (root </> "Thing.hie") ""
+        writeFile (toFilePath (dir </> [relfile|Thing.hie|])) ""
         compiled <-
           compiledModulesFor
-            (HieDirectories [root])
+            (HieDirectories [dir])
             [(ModuleKey "Thing", RelPath [relfile|thing/src/Thing.hs|])]
         uncovered <- uncoveredModules compiled
         uncovered `shouldBe` [RelPath [relfile|thing/src/Thing.hs|]]
@@ -66,15 +62,14 @@ spec = do
     -- the reason it is rooted where a module's own path starts.
     it "says nothing about a build that accounts for every module" $
       withSystemTempDir "hopinion-hie" $ \dir -> do
-        let root = toFilePath dir
-        writeFile (root </> "Thing.hie") ""
-        writeFile (root </> "Thing.hi") ""
-        createDirectoryIfMissing True (root </> "Deep" </> "Down")
-        writeFile (root </> "Deep" </> "Down" </> "Other.hie") ""
-        writeFile (root </> "Deep" </> "Down" </> "Other.hi") ""
+        writeFile (toFilePath (dir </> [relfile|Thing.hie|])) ""
+        writeFile (toFilePath (dir </> [relfile|Thing.hi|])) ""
+        ensureDir (dir </> [reldir|Deep/Down|])
+        writeFile (toFilePath (dir </> [relfile|Deep/Down/Other.hie|])) ""
+        writeFile (toFilePath (dir </> [relfile|Deep/Down/Other.hi|])) ""
         compiled <-
           compiledModulesFor
-            (HieDirectories [root])
+            (HieDirectories [dir])
             [ (ModuleKey "Thing", RelPath [relfile|thing/src/Thing.hs|]),
               (ModuleKey "Deep.Down.Other", RelPath [relfile|thing/src/Deep/Down/Other.hs|])
             ]
@@ -86,14 +81,14 @@ spec = do
     -- per component rather than one tree.
     it "counts both modules called Main covered when there is a tree for each" $
       withSystemTempDir "hopinion-hie" $ \dir -> do
-        let one = toFilePath dir </> "testa"
-        let two = toFilePath dir </> "testb"
-        createDirectoryIfMissing True one
-        createDirectoryIfMissing True two
-        writeFile (one </> "Main.hie") ""
-        writeFile (one </> "Main.hi") ""
-        writeFile (two </> "Main.hie") ""
-        writeFile (two </> "Main.hi") ""
+        let one = dir </> [reldir|testa|]
+        let two = dir </> [reldir|testb|]
+        ensureDir one
+        ensureDir two
+        writeFile (toFilePath (one </> [relfile|Main.hie|])) ""
+        writeFile (toFilePath (one </> [relfile|Main.hi|])) ""
+        writeFile (toFilePath (two </> [relfile|Main.hie|])) ""
+        writeFile (toFilePath (two </> [relfile|Main.hi|])) ""
         compiled <-
           compiledModulesFor
             (HieDirectories [one, two])

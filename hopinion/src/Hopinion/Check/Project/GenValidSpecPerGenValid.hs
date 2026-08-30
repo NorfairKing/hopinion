@@ -333,7 +333,7 @@ libraryModulesUsingTemplateHaskell pkg =
 -- @[relfile|foo.txt|]@ is one whose calls are all written down. Measured rather
 -- than assumed: treating quasiquotes as blinding silenced every obligation the
 -- rule finds on two corpus repositories, including ones confirmed by hand as
--- genuinely untested. corpus.md carries the counts.
+-- genuinely untested.
 splicingTestModulesOf :: PackageName -> Query [ObligationTemplateHaskell]
 splicingTestModulesOf pkg =
   map entityVal

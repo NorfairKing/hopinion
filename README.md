@@ -106,3 +106,9 @@ A finding is suppressed where it is, with a reason:
 A suppression that stops answering for a finding fails the check in its own
 right, so they cannot accumulate silently. `hopinion explain <RuleId>` says what
 a rule wants and why.
+
+## License
+
+AGPL-3.0-or-later. Everyone can use, modify and contribute. Nobody can make a
+proprietary product out of it: if you modify hopinion and distribute it, or
+serve it over a network, you have to share your changes under the same terms.

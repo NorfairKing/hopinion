@@ -15,6 +15,8 @@ module Hopinion.Project
     ComponentModel (..),
     ModuleModel (..),
     ModuleSource (..),
+    DiscoveryError (..),
+    renderDiscoveryError,
     discoverPackages,
     readPackageModel,
     unclaimedSourceFiles,
@@ -64,7 +66,7 @@ import Path
     toFilePath,
     (</>),
   )
-import Path.IO (doesDirExist, doesFileExist, listDir)
+import Path.IO (doesFileExist, forgivingAbsence, listDir)
 import qualified System.FilePath as FP
 
 -- | Where the sources are, and what every reported path is relative to. The
@@ -148,24 +150,74 @@ data PackageModel = PackageModel
   }
   deriving (Show, Eq)
 
+-- | What can stop a repository from being read at all, as what happened rather
+-- than as the sentence about it.
+--
+-- Typed, so that a new way of failing is a constructor every site has to
+-- reconsider rather than a string somebody has to go and find, and so that the
+-- sentence a reader sees is written in one place. Cabal's own parse errors are
+-- the exception: they are that library's rendering of its own syntax, passed
+-- through rather than owned here.
+data DiscoveryError
+  = NoDirectoryAt !(Path Abs Dir)
+  | NoCabalFileUnder !(Path Abs Dir)
+  | CabalFileOutsideRoot !(Path Abs File)
+  | CabalFileUnparseable !(Path Abs File) !Text
+  | TwoPackagesCalled !PackageName !(NonEmpty RelPath)
+  deriving (Show, Eq)
+
+-- | What one of those reads as, which is the only place any of them is put into
+-- words.
+renderDiscoveryError :: DiscoveryError -> Text
+renderDiscoveryError = \case
+  NoDirectoryAt dir ->
+    T.pack (unwords ["There is no directory at", toFilePath dir, "to read packages from."])
+  NoCabalFileUnder dir ->
+    T.pack (unwords ["No cabal file under", toFilePath dir])
+  CabalFileOutsideRoot cabalFile ->
+    T.pack (unwords ["Outside the source root:", toFilePath cabalFile])
+  CabalFileUnparseable cabalFile errs ->
+    T.pack (unwords ["Failed to parse", toFilePath cabalFile, ":", T.unpack errs])
+  TwoPackagesCalled name cabalFiles ->
+    T.pack
+      ( unwords
+          ( [ "Two packages are called",
+              T.unpack (packageNameText name),
+              "and one name is all the facts of either can be filed under:"
+            ]
+              ++ [T.unpack (relPathText c) | c <- NE.toList cabalFiles]
+          )
+      )
+
 -- | Every directory holding a @.cabal@ file, in name order so that a run is
 -- reproducible.
-discoverPackages :: SourceRoot -> Path Abs Dir -> IO (Either Text [PackageModel])
+discoverPackages :: SourceRoot -> Path Abs Dir -> IO (Either DiscoveryError [PackageModel])
 discoverPackages root from = do
-  cabalFiles <- packageCabalFiles from
-  models <- traverse (readPackageModel root) cabalFiles
-  pure (sequence models >>= assertNamesAreUnique)
+  -- The walk itself says whether the root is there, rather than a question
+  -- asked first: a producing command that dies has written no report, and
+  -- anything between the asking and the walking could delete the directory.
+  walked <- forgivingAbsence (packageCabalFiles from)
+  case walked of
+    Nothing -> pure (Left (NoDirectoryAt from))
+    Just cabalFiles -> do
+      models <- traverse (readPackageModel root) cabalFiles
+      pure (sequence models >>= assertNamesAreUnique)
   where
     -- A package name is what every fact is filed under, so two cabal files
     -- claiming one name would file both packages' facts as one package's. Said
     -- here, as a complaint about the repository, because the alternatives are a
     -- fact quietly overwriting another and a constraint violation from inside
     -- the store, neither of which a person can act on.
-    assertNamesAreUnique :: [PackageModel] -> Either Text [PackageModel]
+    assertNamesAreUnique :: [PackageModel] -> Either DiscoveryError [PackageModel]
     assertNamesAreUnique models =
       case [group | group@(_ :| (_ : _)) <- byName models] of
         [] -> Right models
-        (clashing : _) -> Left (twoPackagesCalled clashing)
+        (clashing@(first :| _) : _) ->
+          Left
+            ( TwoPackagesCalled
+                (packageModelName first)
+                (NE.map packageModelCabal clashing)
+            )
 
     -- NonEmpty because a group of equals has at least the one it is a group of,
     -- which lets the message name the package without a partial function.
@@ -174,18 +226,6 @@ discoverPackages root from = do
       NE.groupBy
         (\x y -> packageModelName x == packageModelName y)
         (sortOn packageModelName models)
-
-    twoPackagesCalled :: NonEmpty PackageModel -> Text
-    twoPackagesCalled clashing@(first :| _) =
-      T.pack
-        ( unwords
-            ( [ "Two packages are called",
-                T.unpack (packageNameText (packageModelName first)),
-                "and one name is all the facts of either can be filed under:"
-              ]
-                ++ [T.unpack (relPathText (packageModelCabal m)) | m <- NE.toList clashing]
-            )
-        )
 
 -- | The cabal file of every package under a directory, in name order so that a
 -- run is reproducible. A directory with more than one is read through the first,
@@ -215,14 +255,14 @@ packageCabalFiles = go
                 || "result" `isPrefixOf` name
             )
 
-readPackageModel :: SourceRoot -> Path Abs File -> IO (Either Text PackageModel)
+readPackageModel :: SourceRoot -> Path Abs File -> IO (Either DiscoveryError PackageModel)
 readPackageModel root cabalFile = do
   contents <- BS.readFile (toFilePath cabalFile)
   case (snd (runParseResult (parseGenericPackageDescription contents)), relPathIn root cabalFile) of
     (_, Nothing) ->
-      pure (Left (T.pack (unwords ["Outside the source root:", toFilePath cabalFile])))
+      pure (Left (CabalFileOutsideRoot cabalFile))
     (Left (_, errs), _) ->
-      pure (Left (T.pack (unwords ["Failed to parse", toFilePath cabalFile, ":", show errs])))
+      pure (Left (CabalFileUnparseable cabalFile (T.pack (show errs))))
     (Right gpd, Just relCabal) -> do
       let pd = flattenPackageDescription gpd
       let dir = parent cabalFile
@@ -407,14 +447,12 @@ haskellFilesUnder :: [Path Abs Dir] -> Path Abs Dir -> IO [Path Abs File]
 haskellFilesUnder dataPaths dir
   | isDataPath dataPaths dir = pure []
   | otherwise = do
-      there <- doesDirExist dir
-      if not there
-        then pure []
-        else do
-          (subs, files) <- listDir dir
-          if any (\f -> fileExtension f == Just ".cabal") files
-            then pure []
-            else do
+      listed <- forgivingAbsence (listDir dir)
+      case listed of
+        Nothing -> pure []
+        Just (subs, files)
+          | any (\f -> fileExtension f == Just ".cabal") files -> pure []
+          | otherwise -> do
               deeper <- traverse (haskellFilesUnder dataPaths) subs
               pure (filter isHaskellSource files ++ concat deeper)
   where

@@ -68,7 +68,7 @@ spec = do
       root <- rootAt dir
       eModels <- discoverPackages root (sourceRootDir root)
       case eModels of
-        Left err -> expectationFailure (T.unpack err)
+        Left err -> expectationFailure (T.unpack (renderDiscoveryError err))
         Right models ->
           sort (map packageModelName models)
             `shouldBe` [PackageName "lonely", PackageName "thing", PackageName "thing-gen"]

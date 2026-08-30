@@ -3,6 +3,7 @@
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | The output contract: what a run has to say, how it crosses a process
 -- boundary, and where it sits on disk.
@@ -53,7 +54,7 @@ import Hopinion.Annotation (OverBroad (..))
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import System.FilePath ((</>))
+import Path (Abs, Dir, File, Path, Rel, relfile, toFilePath, (</>))
 
 -- | One thing a run has to complain about.
 --
@@ -281,20 +282,20 @@ renderStats report =
 -- | What a package's output directory holds: the facts to read, the report as
 -- data to judge, and the report as text for a person. Named together because a
 -- directory with only some of them is one the next command cannot use.
-factsFile :: FilePath
-factsFile = "facts.db"
+factsFile :: Path Rel File
+factsFile = [relfile|facts.db|]
 
-reportDataFile :: FilePath
-reportDataFile = "report.json"
+reportDataFile :: Path Rel File
+reportDataFile = [relfile|report.json|]
 
-reportTextFile :: FilePath
-reportTextFile = "report.txt"
+reportTextFile :: Path Rel File
+reportTextFile = [relfile|report.txt|]
 
-readReportFrom :: FilePath -> IO (Either Text (RunReport, Text))
+readReportFrom :: Path Abs Dir -> IO (Either Text (RunReport, Text))
 readReportFrom dir = do
-  contents <- LB.readFile (dir </> reportDataFile)
+  contents <- LB.readFile (toFilePath (dir </> reportDataFile))
   case decodeReport contents of
-    Left err -> pure (Left (T.pack (unwords [dir ++ ":", T.unpack err])))
+    Left err -> pure (Left (T.pack (unwords [toFilePath dir ++ ":", T.unpack err])))
     Right report -> do
-      rendered <- TE.decodeUtf8 <$> BS.readFile (dir </> reportTextFile)
+      rendered <- TE.decodeUtf8 <$> BS.readFile (toFilePath (dir </> reportTextFile))
       pure (Right (report, rendered))

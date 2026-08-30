@@ -13,6 +13,7 @@ module Hopinion.OptParse
   )
 where
 
+import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Facts (ComponentKind (..), componentKindText, parseComponentKind)
@@ -51,7 +52,7 @@ data Dispatch
   | DispatchPackage !RawSourceRoot !FilePath !(Maybe FilePath) ![FilePath]
   | DispatchProject ![FilePath] ![Text] ![RawSourceRoot] !(Maybe FilePath) ![FilePath]
   | DispatchModule !FilePath ![Text] !ComponentKind !DumpComments
-  | DispatchJudge ![FilePath]
+  | DispatchJudge !(NonEmpty FilePath)
   | DispatchListRules
   | DispatchExplain !RuleId
 
@@ -171,18 +172,29 @@ parseReportOut =
         ]
     )
 
+-- | At least one report, because judging nothing is the one way this command
+-- can answer "clean" without having read anything. A caller that passes none
+-- has wired something up wrong, and the reports it meant to hand over would
+-- never be looked at.
 parseJudge :: Parser Dispatch
 parseJudge = do
-  dirs <-
+  first <-
+    setting
+      [ help "A report directory, as written by --report-out",
+        reader str,
+        argument,
+        metavar "DIR"
+      ]
+  rest <-
     many
       ( setting
-          [ help "A report directory, as written by --report-out",
+          [ help "Another report directory",
             reader str,
             argument,
             metavar "DIR"
           ]
       )
-  pure (DispatchJudge dirs)
+  pure (DispatchJudge (first :| rest))
 
 parseProject :: Parser Dispatch
 parseProject = do

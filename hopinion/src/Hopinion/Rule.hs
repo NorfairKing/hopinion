@@ -31,6 +31,7 @@ module Hopinion.Rule
     ruleSetTurnedOff,
     useOf,
     ruleFor,
+    ruleNamed,
     rulesAtLevel,
     withoutRules,
     scopeOfComment,
@@ -314,6 +315,12 @@ ruleFor :: RuleSet -> RuleId -> Maybe Rule
 ruleFor rs rid = case entryFor rs rid of
   Just e | entryUse e == RuleRuns -> Just (entryRule e)
   _ -> Nothing
+
+-- | The rule an id names whether or not this run makes it, which is what a
+-- command that talks about a rule rather than running one wants: a rule turned
+-- off is still a rule this build can be asked about.
+ruleNamed :: RuleSet -> RuleId -> Maybe Rule
+ruleNamed rs rid = entryRule <$> entryFor rs rid
 
 rulesAtLevel :: RuleSet -> Level -> [Rule]
 rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]

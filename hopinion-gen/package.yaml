@@ -1,5 +1,9 @@
 name: hopinion-gen
 version: 0.0.0
+license: AGPL-3.0-or-later
+author: "Tom Sydney Kerckhove"
+maintainer: "syd@cs-syd.eu"
+copyright: "Copyright (c) 2026 Tom Sydney Kerckhove"
 
 extra-source-files:
 - test_resources/**/*
@@ -75,5 +79,4 @@ tests:
     - process
     - sydtest
     - sydtest-aeson
-    - temporary
     - text

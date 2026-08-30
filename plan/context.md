@@ -113,16 +113,37 @@ these are all source-only runs with no `.hie` files behind them.
 | `CommentBareTodo` | 0 | 2 | 35 | 0 |
 | `HsGenValidInGenPackage` | 0 | 7 | 0 | 0 |
 | `TestGenValidSpecPerGenValid` | 0 | 22 | 23 | 0 |
-| adoption debt | 27 | 0 | 0 | 0 |
+| adoption debt | 25 | 0 | 0 | 0 |
 | modules with no Haskell in them | 0 | 0 | 2 | 0 |
 
-Two of these want explaining and have not been explained. sydtest's 22 unmet
-obligations are against the survey's estimate of about 1, and centjes was in the
-corpus list with no numbers recorded for it at all. Both are source-only counts,
-so they are a floor rather than an answer: without artifacts the rule cannot see
-an instance a splice made, and cannot see a call one made either. Running the
-two under the Nix builders is what settles them, and until that happens these
-two columns are unexplained rather than measured.
+Every number in it is accounted for, one at a time and by hand.
+
+nix-ci's debt is 25 `CommentBareTodo` suppressions and nothing else, which is
+what adopting the tool on a repository with 25 bare TODOs costs.
+
+sydtest's three non-zero rows are one fact: `sydtest-mutation-runtime` has no
+`sydtest-mutation-runtime-gen`. Seven of its library modules hold the `GenValid`
+instances a gen package would hold, which is the `HsGenValidInGenPackage` row,
+and those instances make 22 obligations with nowhere to be met, which is the
+`TestGenValidSpecPerGenValid` row. 21 of those 22 types do have a
+`genValidSpec`, written next door in `sydtest-mutation`'s test suite, which is
+the case the rule exists for rather than a mistake by it. Nothing anywhere has
+one for `AugmentedMutationGroup`. The survey's estimate of about 1 was counting
+packages that are missing a gen package, and 22 is what one such package costs.
+The other 2 findings are bare TODOs in `sydtest-hedgehog` and `sydtest-hspec`.
+
+centjes's 23 obligations are types declared in `centjes-gen`'s own library with
+no `genValidSpec` anywhere in the repository. Its 35 bare TODOs are bare TODOs.
+Its 2 unread modules are `Centjes/Parse/Alex.x` and `Centjes/Parse/Happy.y`,
+whose source is a preprocessor's input and holds no Haskell.
+
+Artifacts would not move either column, so these are answers rather than floors.
+A build changes what this rule concludes only where Template Haskell is in play,
+and the only Template Haskell in either place is `[relfile|...|]` and
+`[reldir|...|]` path literals, which produce a value and never an instance or a
+call. Neither `centjes-gen`'s library nor `sydtest-mutation-runtime`'s declares
+anything through a splice, and no test suite that could have generated a
+`genValidSpec` call exists to have generated one.
 
 ## The bet, and what it is now costing
 

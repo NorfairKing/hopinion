@@ -3,7 +3,7 @@
 module Hopinion.ProjectSpec (spec) where
 
 import Data.List (sort)
-import Hopinion.Project (SourceRoot (..))
+import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run
@@ -20,6 +20,21 @@ spec = do
   it "has a project for each way discovery can be given something it cannot read" $ do
     entries <- listDirectory resourceDir
     sort entries `shouldBe` ["absent-module", "absent-source-dir", "duplicate-package"]
+
+  -- The root a command is pointed at may not be there either, which is a
+  -- mistake in whatever named it. It has to be a complaint rather than an
+  -- exception for the reason every other one does: a producing command that
+  -- dies has written no report, and producing one always succeeds.
+  it "says so when the root is not a directory, rather than throwing" $ do
+    root <- rootAt (resourceDir </> "no-such-directory")
+    result <- discoverPackages root (sourceRootDir root)
+    result `shouldBe` Left (NoDirectoryAt (sourceRootDir root))
+
+  it "carries that into the report rather than killing the run" $ do
+    root <- rootAt (resourceDir </> "no-such-directory")
+    report <- runCheck shippedRules noHieDirectories root
+    complaintsFailures (runReportComplaints report)
+      `shouldBe` [renderDiscoveryError (NoDirectoryAt (sourceRootDir root))]
 
   -- A cabal file may declare a source directory that is not there, and sydtest
   -- does. Walking it for unclaimed modules must be an empty answer rather than

@@ -7,6 +7,7 @@
 -- survives as an artifact to look at; judging is what fails.
 module Hopinion (hopinion, hopinionWith) where
 
+import Control.Monad ((<=<))
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
@@ -21,8 +22,8 @@ import Hopinion.Rule (Rule, RuleSet, ruleSet, withoutRules)
 import Hopinion.Rule.Id (RuleId)
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
-import Path (parseRelDir, parseRelFile)
-import Path.IO (resolveDir')
+import Path (Abs, Dir, Path, parseRelDir, parseRelFile)
+import Path.IO (resolveDir', resolveFile')
 import System.Exit (ExitCode (..), exitWith)
 import System.IO (hSetEncoding, stderr, stdout, utf8)
 
@@ -64,7 +65,9 @@ hopinionWith rules = do
 -- 'runCheck'.
 disabledFor :: Settings -> IO (Either Text [RuleId])
 disabledFor settings = do
-  told <- maybe (pure (Right noChoices)) readChoicesFrom (settingHopinionFile settings)
+  told <- case settingHopinionFile settings of
+    Nothing -> pure (Right noChoices)
+    Just named -> readChoicesFrom =<< resolveFile' named
   pure (choicesDisabled <$> told)
 
 run :: RuleSet -> Settings -> IO ()
@@ -72,20 +75,26 @@ run rs settings =
   case settingDispatch settings of
     DispatchCheck root hieDirs -> do
       absRoot <- absolutise root
-      report <- emit rs settings [absRoot] Nothing =<< runCheck rs (HieDirectories hieDirs) absRoot
+      absHie <- hieDirectoriesOf hieDirs
+      report <- emit rs settings [absRoot] Nothing =<< runCheck rs absHie absRoot
       -- The development loop is a decider, because a person running it wants
       -- the shell to know the answer.
       exitWith (verdict report)
     DispatchPackage root dir out hieDirs -> do
       absRoot <- absolutise root
       absDir <- resolveDir' dir
-      report <- runPackageCommand rs (HieDirectories hieDirs) absRoot absDir out
-      _ <- emit rs settings [absRoot] out report
+      absOut <- traverse resolveDir' out
+      absHie <- hieDirectoriesOf hieDirs
+      report <- runPackageCommand rs absHie absRoot absDir absOut
+      _ <- emit rs settings [absRoot] absOut report
       pure ()
     DispatchProject packageDirs expected sources out hieDirs -> do
       roots <- traverse absolutise sources
-      report <- runProjectCommand rs (HieDirectories hieDirs) packageDirs expected out
-      _ <- emit rs settings roots out report
+      absPackageDirs <- traverse resolveDir' packageDirs
+      absOut <- traverse resolveDir' out
+      absHie <- hieDirectoriesOf hieDirs
+      report <- runProjectCommand rs absHie absPackageDirs expected absOut
+      _ <- emit rs settings roots absOut report
       pure ()
     DispatchModule file extensions component dump -> do
       relFile <- parseRelFile file
@@ -105,22 +114,31 @@ run rs settings =
           (runModuleLayer rs facts)
       exitWith (verdict report)
     DispatchJudge dirs -> do
-      results <- traverse readReportFrom dirs
+      results <- traverse (readReportFrom <=< resolveDir') dirs
       case sequence results of
         Left err -> do
           TIO.hPutStrLn stderr (T.concat ["hopinion: ", err])
           exitWith (ExitFailure 1)
         Right reports -> do
           mapM_ (TIO.hPutStr stderr . snd) reports
-          exitWith (verdict (mconcat (map fst reports)))
+          exitWith (verdict (foldMap fst reports))
     DispatchListRules -> TIO.putStr (listRules rs)
-    DispatchExplain rid -> TIO.putStr (explainRule rs rid)
+    DispatchExplain rid -> case explainRule rs rid of
+      Explained t -> TIO.putStr t
+      NoRuleCalled t -> do
+        TIO.hPutStr stderr t
+        exitWith (ExitFailure 1)
 
 -- | One code for "there is something to answer for" and one for "there is not".
 -- Which kind of complaint it is belongs in the report, where it can be read,
 -- rather than in a number that has to be looked up.
 verdict :: RunReport -> ExitCode
 verdict report = if isClean report then ExitSuccess else ExitFailure 1
+
+-- | The artifact trees as typed, resolved against the working directory like
+-- every other path a person can write on a command line.
+hieDirectoriesOf :: [FilePath] -> IO HieDirectories
+hieDirectoriesOf dirs = HieDirectories <$> traverse resolveDir' dirs
 
 -- | Resolve a source root as typed against the working directory, which is the
 -- one place that turns what a person wrote into a path the rest of the tool can
@@ -137,7 +155,7 @@ absolutise raw = do
 --
 -- Findings go to stderr, as a compiler's do, so that a caller capturing the
 -- tool's ordinary output gets the statistics and not the diagnostics.
-emit :: RuleSet -> Settings -> [SourceRoot] -> Maybe FilePath -> RunReport -> IO RunReport
+emit :: RuleSet -> Settings -> [SourceRoot] -> Maybe (Path Abs Dir) -> RunReport -> IO RunReport
 emit rs settings roots reportOut incoming = do
   (sources, missing) <- sourcesForReport roots incoming
   let report = incoming <> complaintsReport missing

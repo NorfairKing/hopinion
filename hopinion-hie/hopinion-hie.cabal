@@ -1,4 +1,4 @@
-cabal-version: 1.12
+cabal-version: 2.2
 
 -- This file has been generated from package.yaml by hpack version 0.38.3.
 --
@@ -6,12 +6,18 @@ cabal-version: 1.12
 
 name:           hopinion-hie
 version:        0.0.0
+author:         Tom Sydney Kerckhove
+maintainer:     syd@cs-syd.eu
+copyright:      Copyright (c) 2026 Tom Sydney Kerckhove
+license:        AGPL-3.0-or-later
 build-type:     Simple
 
 library
   exposed-modules:
       Hopinion.Hie
   other-modules:
+      Paths_hopinion_hie
+  autogen-modules:
       Paths_hopinion_hie
   hs-source-dirs:
       src

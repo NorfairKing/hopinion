@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | The two readers, against files a compiler really wrote.
 --
@@ -17,8 +18,9 @@ module Hopinion.HieSpec (spec) where
 import qualified Data.Set as S
 import qualified Data.Text as T
 import Hopinion.Hie
-import System.FilePath (takeFileName, (</>))
-import System.IO.Temp (withSystemTempDirectory)
+import Path (Abs, Dir, Path, relfile, toFilePath, (</>))
+import Path.IO (withSystemTempDir)
+import System.FilePath (takeFileName)
 import System.Process (readProcess)
 import Test.Syd
 
@@ -30,28 +32,28 @@ spec = do
     -- that both occur somewhere in the file.
     it "keeps the names of one splice expansion together" $
       withCompiled $ \tmp -> do
-        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        compiled <- readingCompiled (toFilePath (tmp </> [relfile|Fixture.hie|]))
         compiledModuleName compiled `shouldBe` "Fixture"
         let together names = S.member "probe" names && S.member "Widget" names
         any together (compiledModuleGenerated compiled) `shouldBe` True
 
     it "does not claim two names arrived together when neither was generated" $
       withCompiled $ \tmp -> do
-        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        compiled <- readingCompiled (toFilePath (tmp </> [relfile|Fixture.hie|]))
         let together names = S.member "written" names && S.member "NeverMentioned" names
         any together (compiledModuleGenerated compiled) `shouldBe` False
 
     it "records the file it was compiled from, which is what tells two Mains apart" $
       withCompiled $ \tmp -> do
-        compiled <- readingCompiled (tmp </> "Fixture.hie")
+        compiled <- readingCompiled (toFilePath (tmp </> [relfile|Fixture.hie|]))
         -- As GHC was given it, which is why the path this is matched against is
         -- compared by trailing components rather than as text. See
         -- 'Hopinion.Compiled.sameSourceFile'.
         takeFileName (compiledModuleFile compiled) `shouldBe` "Fixture.hs"
 
     it "reports a file that is not a .hie file rather than throwing" $
-      withSystemTempDirectory "hopinion-hie" $ \tmp -> do
-        let path = tmp </> "Fixture.hie"
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        let path = toFilePath (tmp </> [relfile|Fixture.hie|])
         writeFile path "this is not a hie file"
         result <- readCompiledModule path
         case result of
@@ -64,21 +66,21 @@ spec = do
     -- Gennable at all.
     it "finds an instance a splice generated" $
       withCompiled $ \tmp -> do
-        instances <- readingInstances (tmp </> "Fixture.hi")
+        instances <- readingInstances (toFilePath (tmp </> [relfile|Fixture.hi|]))
         DeclaredInstance {declaredInstanceClass = "Gennable", declaredInstanceType = "Widget"}
           `elem` instances
           `shouldBe` True
 
     it "finds one the compiler derived, which is also in no source" $
       withCompiled $ \tmp -> do
-        instances <- readingInstances (tmp </> "Fixture.hi")
+        instances <- readingInstances (toFilePath (tmp </> [relfile|Fixture.hi|]))
         DeclaredInstance {declaredInstanceClass = "Show", declaredInstanceType = "Written"}
           `elem` instances
           `shouldBe` True
 
     it "reports a file that is not an interface rather than throwing" $
-      withSystemTempDirectory "hopinion-hie" $ \tmp -> do
-        let path = tmp </> "Fixture.hi"
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        let path = toFilePath (tmp </> [relfile|Fixture.hi|])
         writeFile path "this is not an interface"
         result <- readDeclaredInstances path
         case result of
@@ -136,21 +138,21 @@ fixture =
 -- | Compiled by the @ghc@ on the path, which is the one that built this suite,
 -- so the files under test are ones these readers are supposed to be able to
 -- read.
-withCompiled :: (FilePath -> IO ()) -> IO ()
-withCompiled act = withSystemTempDirectory "hopinion-hie" $ \tmp -> do
-  writeFile (tmp </> "Generator.hs") generator
-  writeFile (tmp </> "Fixture.hs") fixture
+withCompiled :: (Path Abs Dir -> IO ()) -> IO ()
+withCompiled act = withSystemTempDir "hopinion-hie" $ \tmp -> do
+  writeFile (toFilePath (tmp </> [relfile|Generator.hs|])) generator
+  writeFile (toFilePath (tmp </> [relfile|Fixture.hs|])) fixture
   _ <-
     readProcess
       "ghc"
       [ "-v0",
         "-fwrite-ide-info",
         "-outputdir",
-        tmp,
+        toFilePath tmp,
         "-hiedir",
-        tmp,
-        "-i" ++ tmp,
-        tmp </> "Fixture.hs"
+        toFilePath tmp,
+        "-i" ++ toFilePath tmp,
+        toFilePath (tmp </> [relfile|Fixture.hs|])
       ]
       ""
   act tmp

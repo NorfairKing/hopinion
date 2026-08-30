@@ -32,15 +32,16 @@ import qualified Data.Text as T
 import Hopinion.Deferred
 import Hopinion.Facts
 import Hopinion.Hie (readCompiledModule, readDeclaredInstances)
-import System.Directory (doesFileExist)
-import System.FilePath (joinPath, splitDirectories, (<.>), (</>))
+import Path (Abs, Dir, File, Path, Rel, parseRelFile, toFilePath, (</>))
+import Path.IO (doesFileExist)
+import qualified System.FilePath as FP
 
 -- | Where a build collected its @.hie@ output.
 --
 -- Empty means no build was involved, and every question a rule would have asked
 -- goes unanswered. Non-empty is a promise that these directories account for
 -- every module read, which 'uncoveredModules' holds the run to.
-newtype HieDirectories = HieDirectories [FilePath]
+newtype HieDirectories = HieDirectories [Path Abs Dir]
   deriving (Show, Eq)
 
 instance Semigroup HieDirectories where
@@ -169,15 +170,16 @@ answeredCount cm uncovered = case compiledModulesDirs cm of
   HieDirectories [] -> pure 0
   _ -> pure (M.size (compiledModulesByFile cm) - length uncovered)
 
-anyDirectoryHolds :: HieDirectories -> FilePath -> IO Bool
-anyDirectoryHolds (HieDirectories dirs) relative =
+anyDirectoryHolds :: HieDirectories -> Maybe (Path Rel File) -> IO Bool
+anyDirectoryHolds _ Nothing = pure False
+anyDirectoryHolds (HieDirectories dirs) (Just relative) =
   or <$> traverse (\d -> doesFileExist (d </> relative)) dirs
 
 -- | Where a module's file is, by the layout the compiler writes: @A.B.C@ is
 -- @A\/B\/C.hie@ or @A\/B\/C.hi@ under one of the directories.
-artifactFileOf :: String -> ModuleKey -> FilePath
+artifactFileOf :: String -> ModuleKey -> Maybe (Path Rel File)
 artifactFileOf extension mk =
-  joinPath (map T.unpack (T.splitOn "." (moduleKeyText mk))) <.> extension
+  parseRelFile (FP.joinPath (map T.unpack (T.splitOn "." (moduleKeyText mk))) FP.<.> extension)
 
 compiledModuleOf :: RelPath -> CompiledModules -> IO (Maybe CompiledModule)
 compiledModuleOf rp cm = answerFor rp cm moduleArtifactsCompiled
@@ -205,7 +207,7 @@ answerFor rp cm which = case M.lookup rp (compiledModulesByFile cm) of
       (Answered answer, _) -> pure (Just answer)
       (_, HieDirectories []) -> pure Nothing
       (NothingThere, HieDirectories dirs) ->
-        promisedButAbsent (moduleArtifactsKey artifacts) rp ["nothing at " ++ d | d <- dirs]
+        promisedButAbsent (moduleArtifactsKey artifacts) rp ["nothing at " ++ toFilePath d | d <- dirs]
       (Unusable whys, HieDirectories _) ->
         promisedButAbsent (moduleArtifactsKey artifacts) rp (map T.unpack whys)
 
@@ -264,7 +266,7 @@ sameSourceFile compiled rp =
     (theirs@(_ : _ : _), ours@(_ : _ : _)) -> and (zipWith (==) theirs ours)
     _ -> False
   where
-    backwards = reverse . filter (/= ".") . splitDirectories
+    backwards = reverse . filter (/= ".") . FP.splitDirectories
 
 -- | The first directory holding this module's file, where holding it means the
 -- file is about this module and about the source it was read from.
@@ -276,24 +278,27 @@ sameSourceFile compiled rp =
 -- @.hie@ file this build cannot parse is the expected failure, and the reason
 -- is what says which compiler wrote it.
 lookUp :: HieDirectories -> ModuleKey -> RelPath -> IO (Answer CompiledModule)
-lookUp (HieDirectories dirs) mk rp = go [] dirs
+lookUp (HieDirectories dirs) mk rp = case artifactFileOf "hie" mk of
+  Nothing -> pure NothingThere
+  Just relative -> go relative [] dirs
   where
-    go :: [Text] -> [FilePath] -> IO (Answer CompiledModule)
-    go whys [] = pure (if null whys then NothingThere else Unusable (reverse whys))
-    go whys (d : rest) = do
-      let path = d </> artifactFileOf "hie" mk
-      exists <- doesFileExist path
+    go :: Path Rel File -> [Text] -> [Path Abs Dir] -> IO (Answer CompiledModule)
+    go _ whys [] = pure (if null whys then NothingThere else Unusable (reverse whys))
+    go relative whys (d : rest) = do
+      let file = d </> relative
+      let path = toFilePath file
+      exists <- doesFileExist file
       if not exists
-        then go whys rest
+        then go relative whys rest
         else do
           result <- readCompiledModule path
           case result of
-            Left err -> go (unreadable path err : whys) rest
+            Left err -> go relative (unreadable path err : whys) rest
             Right compiled
               | compiledModuleName compiled /= moduleKeyText mk ->
-                  go (aboutAnother path (compiledModuleName compiled) : whys) rest
+                  go relative (aboutAnother path (compiledModuleName compiled) : whys) rest
               | not (sameSourceFile (compiledModuleFile compiled) rp) ->
-                  go (fromAnother path (compiledModuleFile compiled) : whys) rest
+                  go relative (fromAnother path (compiledModuleFile compiled) : whys) rest
               | otherwise -> pure (Answered compiled)
 
     unreadable path err =
@@ -312,29 +317,33 @@ lookUp (HieDirectories dirs) mk rp = go [] dirs
 -- components' modules called @Main@ it belongs to. The @.hie@ file can, so it
 -- picks the directory and the interface is read from the one it picked.
 lookUpInterface :: HieDirectories -> ModuleKey -> RelPath -> IO (Answer [DeclaredInstance])
-lookUpInterface (HieDirectories ds) mk rp = go [] ds
+lookUpInterface (HieDirectories ds) mk rp = case artifactFileOf "hi" mk of
+  Nothing -> pure NothingThere
+  Just relative -> go relative [] ds
   where
-    go :: [Text] -> [FilePath] -> IO (Answer [DeclaredInstance])
-    go whys [] = pure (if null whys then NothingThere else Unusable (reverse whys))
-    go whys (d : rest) = do
+    go :: Path Rel File -> [Text] -> [Path Abs Dir] -> IO (Answer [DeclaredInstance])
+    go _ whys [] = pure (if null whys then NothingThere else Unusable (reverse whys))
+    go relative whys (d : rest) = do
       here <- lookUp (HieDirectories [d]) mk rp
       case here of
-        NothingThere -> go whys rest
-        Unusable theirs -> go (reverse theirs ++ whys) rest
+        NothingThere -> go relative whys rest
+        Unusable theirs -> go relative (reverse theirs ++ whys) rest
         Answered _ -> do
-          let path = d </> artifactFileOf "hi" mk
-          exists <- doesFileExist path
+          let file = d </> relative
+          let path = toFilePath file
+          exists <- doesFileExist file
           if not exists
             then
               -- Kept, because this directory is the one that does hold this
               -- module: saying nothing here would report the module as nowhere,
               -- when its interface was not written beside its names.
-              go (T.pack (unwords [path, "is not there, though the .hie beside it is about this module"]) : whys) rest
+              go relative (T.pack (unwords [path, "is not there, though the .hie beside it is about this module"]) : whys) rest
             else do
               result <- readDeclaredInstances path
               case result of
                 Left err ->
                   go
+                    relative
                     (T.pack (unwords [path, "is there and this build of hopinion cannot read it:", T.unpack err]) : whys)
                     rest
                 Right declared -> pure (Answered declared)

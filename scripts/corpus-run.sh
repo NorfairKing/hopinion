@@ -6,7 +6,7 @@
 # not a test because it depends on repositories outside the flake.
 #
 # It is also what gates a check from written to shipped: a number here is either
-# explained in plan/corpus.md or it is a hopinion bug.
+# explained in plan/context.md or it is a hopinion bug.
 #
 # Usage: scripts/corpus-run.sh [repo ...]
 

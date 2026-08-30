@@ -21,11 +21,11 @@ import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRuleSet)
 import Hopinion.Run
-import Path (parseRelFile, toFilePath)
-import Path.IO (resolveDir')
-import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
-import System.FilePath (takeExtension, takeFileName, (</>))
-import System.IO.Temp (withSystemTempDirectory)
+import Path (Abs, Dir, Path, parseRelDir, parseRelFile, (</>))
+import Path.IO (ensureDir, resolveDir', withSystemTempDir)
+import System.Directory (doesDirectoryExist, listDirectory)
+import System.FilePath (takeExtension, takeFileName)
+import qualified System.FilePath as FP
 import System.Process (readProcess)
 import Test.Syd
 
@@ -82,7 +82,7 @@ spec = do
 ruleSpec :: Rule -> Spec
 ruleSpec r =
   describe (T.unpack (ruleIdText rid)) $ do
-    let dir = resourceDir </> T.unpack (ruleIdText rid)
+    let dir = resourceDir FP.</> T.unpack (ruleIdText rid)
 
     -- A rule with only clean resources would pass while never firing, and a
     -- rule with only dirty ones would pass while firing on everything, so both
@@ -163,7 +163,7 @@ projectScenarios rid dir splitCheck = do
 projectScenario :: RuleId -> FilePath -> SplitCheck -> FilePath -> Spec
 projectScenario rid dir splitCheck entry =
   describe entry $ do
-    let project = dir </> entry
+    let project = dir FP.</> entry
 
     it "reports what the golden says" $
       goldenTextFile (project ++ ".golden") (renderFindings <$> findingsInProject rid project)
@@ -204,7 +204,7 @@ subdirectoriesOf dir = do
   where
     filterDirectories [] = pure []
     filterDirectories (e : es) = do
-      isDir <- doesDirectoryExist (dir </> e)
+      isDir <- doesDirectoryExist (dir FP.</> e)
       rest <- filterDirectories es
       pure (if isDir then e : rest else rest)
 
@@ -254,15 +254,15 @@ findingsInProject rid dir = do
 -- serialises. Per project rule, so a rule added later is covered without anyone
 -- remembering to add it anywhere.
 splitAgrees :: FilePath -> IO ()
-splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
+splitAgrees dir = withSystemTempDir "hopinion-split" $ \tmp -> do
   root <- rootAt dir
   inOneProcess <- runCheck shippedRules noHieDirectories root
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
-    Left err -> expectationFailure (T.unpack err)
+    Left err -> expectationFailure (T.unpack (renderDiscoveryError err))
     Right models -> do
-      names <- mapM (writeOne tmp root) models
-      throughFiles <- runProjectCommand shippedRules noHieDirectories [tmp </> T.unpack n | n <- names] names Nothing
+      named <- mapM (writeOne tmp root) models
+      throughFiles <- runProjectCommand shippedRules noHieDirectories (map snd named) (map fst named) Nothing
       complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
       -- Every finding, not only the project ones: the project phase unions in
       -- what the package phase already found, so the two paths agree or they
@@ -271,16 +271,15 @@ splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
 
 -- | What the package command writes, written the same way, so that the layered
 -- path under test is the one the derivations run.
-writeOne :: FilePath -> SourceRoot -> PackageModel -> IO T.Text
+writeOne :: Path Abs Dir -> SourceRoot -> PackageModel -> IO (T.Text, Path Abs Dir)
 writeOne tmp root pm = do
   let name = packageNameText (packageModelName pm)
-  let dir = tmp </> T.unpack name
-  createDirectoryIfMissing True dir
-  absDir <- resolveDir' (toFilePath (packageModelDir pm))
-  report <- runPackageCommand shippedRules noHieDirectories root absDir (Just dir)
+  dir <- (tmp </>) <$> parseRelDir (T.unpack name)
+  ensureDir dir
+  report <- runPackageCommand shippedRules noHieDirectories root (packageModelDir pm) (Just dir)
   (sources, _) <- sourcesForReport [root] report
   writeReportTo shippedRules dir sources report
-  pure name
+  pure (name, dir)
 
 sortedFindings :: RunReport -> [Finding]
 sortedFindings report =

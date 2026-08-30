@@ -21,6 +21,7 @@ module Hopinion.Run
     factsForSource,
     runModuleLayer,
     listRules,
+    Explanation (..),
     explainRule,
     storeMigrations,
     writePackage,
@@ -54,9 +55,16 @@ import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Store
-import Path (Abs, Dir, File, Path, Rel, toFilePath)
-import System.Directory (createDirectoryIfMissing)
-import System.FilePath ((</>))
+import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
+import Path.IO (ensureDir)
+
+-- | Where a run's store lives: in the output directory when there is one, and
+-- in memory when there is not.
+--
+-- A string rather than a path, because @:memory:@ is not a file name. It is
+-- SQLite's word for having no file at all.
+storeAt :: Maybe (Path Abs Dir) -> FilePath
+storeAt = maybe ":memory:" (toFilePath . (</> factsFile))
 
 -- | Every table the envelope and the rules between them need.
 --
@@ -101,15 +109,15 @@ runCheckWithoutChoices rs hieDirs root =
         projectReport <- projectReportFor rs names (mconcat (map snd written))
         pure (mconcat (map fst written) <> mconcat packageReports <> projectReport)
 
-runPackageCommand :: RuleSet -> HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe FilePath -> IO RunReport
+runPackageCommand :: RuleSet -> HieDirectories -> SourceRoot -> Path Abs Dir -> Maybe (Path Abs Dir) -> IO RunReport
 runPackageCommand rs hieDirs root dir mOut = reportingArtifactProblems $ do
   eModels <- discoverPackages root dir
   case eModels of
-    Left err -> pure (failedReport [err])
-    Right [] -> pure (failedReport [T.pack (unwords ["No cabal file under", toFilePath dir])])
+    Left err -> pure (failedReport [renderDiscoveryError err])
+    Right [] -> pure (failedReport [renderDiscoveryError (NoCabalFileUnder dir)])
     Right (pm : _) -> do
-      traverse_ (createDirectoryIfMissing True) mOut
-      withStore (storeMigrations rs) (maybe ":memory:" (</> factsFile) mOut) $ do
+      traverse_ ensureDir mOut
+      withStore (storeMigrations rs) (storeAt mOut) $ do
         writeMeta
         (moduleReport, compiled) <- writePackage rs hieDirs root pm
         packageReport <- runPackagePhase rs (packageModelName pm) compiled
@@ -118,7 +126,7 @@ runPackageCommand rs hieDirs root dir mOut = reportingArtifactProblems $ do
 -- | The project phase takes what the package phase produced, both halves of it:
 -- the store to make more findings out of, and the findings already made, which
 -- it unions in rather than deriving again.
-runProjectCommand :: RuleSet -> HieDirectories -> [FilePath] -> [Text] -> Maybe FilePath -> IO RunReport
+runProjectCommand :: RuleSet -> HieDirectories -> [Path Abs Dir] -> [Text] -> Maybe (Path Abs Dir) -> IO RunReport
 runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactProblems $ do
   earlier <- traverse readReportFrom packageDirs
   -- Before the merge, which copies column by column and would fail on a name
@@ -128,10 +136,10 @@ runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactP
     (_, refused@(_ : _)) -> pure (failedReport refused)
     (Left err, _) -> pure (failedReport [err])
     (Right reports, []) -> do
-      traverse_ (createDirectoryIfMissing True) mOut
-      withStore (storeMigrations rs) (maybe ":memory:" (</> factsFile) mOut) $ do
+      traverse_ ensureDir mOut
+      withStore (storeMigrations rs) (storeAt mOut) $ do
         writeMeta
-        unmergeable <- concat <$> traverse (mergeStore . (</> factsFile)) packageDirs
+        unmergeable <- concat <$> traverse (mergeStore . toFilePath . (</> factsFile)) packageDirs
         if not (null unmergeable)
           then pure (failedReport unmergeable)
           else do
@@ -165,14 +173,14 @@ reportingArtifactProblems act = do
     Right report -> report
 
 -- | Every package output whose facts this build of the tool cannot read.
-unreadableFormats :: [FilePath] -> IO [Text]
+unreadableFormats :: [Path Abs Dir] -> IO [Text]
 unreadableFormats dirs = do
-  stamps <- traverse (\d -> (,) d <$> storedFormatOf (d </> factsFile)) (nub dirs)
+  stamps <- traverse (\d -> (,) d <$> storedFormatOf (toFilePath (d </> factsFile))) (nub dirs)
   pure
     [ T.pack
         ( unwords
             [ "The facts in",
-              dir,
+              toFilePath dir,
               "were written in format",
               maybe "no format at all" show stamp ++ ",",
               "and this build of hopinion reads format",
@@ -189,12 +197,12 @@ unreadableFormats dirs = do
 -- Repeated input is an error for the reason absent input is. A rule's facts are
 -- rows with nothing to collide on, so a directory passed twice is every one of
 -- its findings reported twice.
-repeatedDirs :: [FilePath] -> [Text]
+repeatedDirs :: [Path Abs Dir] -> [Text]
 repeatedDirs dirs =
   [ T.pack
       ( unwords
           [ "The package output",
-            dir,
+            toFilePath dir,
             "was given more than once, and its facts are rows rather than keyed entries,",
             "so every finding in it would be reported once per copy."
           ]
@@ -268,32 +276,61 @@ listRules rs =
           guideRefFile (ruleGuide r)
         ]
 
-explainRule :: RuleSet -> RuleId -> Text
-explainRule rs rid = case ruleFor rs rid of
+-- | What there is to say about a name somebody asked to have explained.
+--
+-- Two constructors rather than one 'Text', because the two end in different
+-- places. An explanation is what the command was asked for. A name nothing
+-- answers to is a question this build cannot answer, and answering it with
+-- prose on the same stream and the same exit code leaves a caller unable to
+-- tell the two apart.
+data Explanation
+  = Explained !Text
+  | NoRuleCalled !Text
+  deriving (Show, Eq)
+
+-- | What a rule asks for and why, whether or not this run makes it.
+--
+-- A rule this repository has turned off can still be explained, and is said to
+-- be off rather than said not to exist: it is in this build, so calling it
+-- missing would send a reader looking for a typo they did not make.
+explainRule :: RuleSet -> RuleId -> Explanation
+explainRule rs rid = case ruleNamed rs rid of
   Nothing ->
-    T.unlines
-      [ T.concat ["There is no rule called ", ruleIdText rid, " in this build of hopinion."],
-        "Run list-rules to see the ones there are."
-      ]
+    NoRuleCalled
+      ( T.unlines
+          [ T.concat ["There is no rule called ", ruleIdText rid, " in this build of hopinion."],
+            "Run list-rules to see the ones there are."
+          ]
+      )
   Just r ->
-    T.unlines
-      [ ruleIdText (ruleId r),
-        ruleText r,
-        ruleWhy r,
-        T.concat
-          [ "From ",
-            guideRefFile (ruleGuide r),
-            ": ",
-            guideRefSection (ruleGuide r)
-          ],
-        T.concat ["Level: ", levelText (ruleLevel r), ", class: ", classText (ruleClass r)]
-      ]
+    Explained
+      ( T.unlines
+          ( [ ruleIdText (ruleId r),
+              ruleText r,
+              ruleWhy r,
+              T.concat
+                [ "From ",
+                  guideRefFile (ruleGuide r),
+                  ": ",
+                  guideRefSection (ruleGuide r)
+                ],
+              T.concat ["Level: ", levelText (ruleLevel r), ", class: ", classText (ruleClass r)]
+            ]
+              ++ turnedOff
+          )
+      )
+    where
+      turnedOff :: [Text]
+      turnedOff =
+        [ "This repository has turned it off in hopinion.yaml, so this run does not make it."
+        | useOf rs rid == Just RuleTurnedOff
+        ]
 
 withPackages :: SourceRoot -> ([PackageModel] -> IO RunReport) -> IO RunReport
 withPackages root act = do
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
-    Left err -> pure (failedReport [err])
+    Left err -> pure (failedReport [renderDiscoveryError err])
     Right models -> act models
 
 -- | One package, read once: the module phase over every module in it, writing

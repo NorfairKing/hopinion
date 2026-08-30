@@ -18,11 +18,10 @@ import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
-import Path (mkRelFile, toFilePath)
-import Path.IO (resolveDir')
-import System.Directory (createDirectoryIfMissing, listDirectory)
-import System.FilePath ((</>))
-import System.IO.Temp (withSystemTempDirectory)
+import Path (mkRelFile, parseRelDir, (</>))
+import Path.IO (ensureDir, resolveDir', withSystemTempDir)
+import System.Directory (listDirectory)
+import qualified System.FilePath as FP
 import Test.Syd
 
 -- | One miniature repository per thing a suppression can be doing: answering
@@ -134,7 +133,7 @@ spec = do
   -- such a finding.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "suppressed")
+      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir FP.</> "suppressed")
       runReportComplaints report `shouldBe` mempty
 
   -- The package runs and the project run are separate processes, so they can be
@@ -143,8 +142,8 @@ spec = do
   -- by nobody, arriving by the one door that does not go past the parser.
   describe "a rule set that changed between the two halves of a run" $
     it "reports a suppression in the facts naming a rule the project run has turned off" $
-      withSystemTempDirectory "hopinion-turned-off" $ \tmp -> do
-        root <- rootAt (resourceDir </> "suppressed")
+      withSystemTempDir "hopinion-turned-off" $ \tmp -> do
+        root <- rootAt (resourceDir FP.</> "suppressed")
         withEverything <- either (expectationFailure . T.unpack) pure (ruleSet builtinRules [])
         withoutTodo <-
           either
@@ -153,23 +152,22 @@ spec = do
             (ruleSet builtinRules [RuleId "CommentBareTodo"])
         eModels <- discoverPackages root (sourceRootDir root)
         case eModels of
-          Left err -> expectationFailure (T.unpack err)
+          Left err -> expectationFailure (T.unpack (renderDiscoveryError err))
           Right models -> do
-            names <- forM models $ \pm -> do
+            named <- forM models $ \pm -> do
               let name = packageNameText (packageModelName pm)
-              let dir = tmp </> T.unpack name
-              createDirectoryIfMissing True dir
-              absDir <- resolveDir' (toFilePath (packageModelDir pm))
-              report <- runPackageCommand withEverything noHieDirectories root absDir (Just dir)
+              dir <- (tmp </>) <$> parseRelDir (T.unpack name)
+              ensureDir dir
+              report <- runPackageCommand withEverything noHieDirectories root (packageModelDir pm) (Just dir)
               (sources, _) <- sourcesForReport [root] report
               writeReportTo withEverything dir sources report
-              pure name
+              pure (name, dir)
             report <-
               runProjectCommand
                 withoutTodo
                 noHieDirectories
-                [tmp </> T.unpack n | n <- names]
-                names
+                (map snd named)
+                (map fst named)
                 Nothing
             complaintsFailures (runReportComplaints report)
               `shouldBe` [ "A suppression in the facts names CommentBareTodo, which this run does not \
@@ -192,7 +190,7 @@ spec = do
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
-      goldenTextFile (resourceDir </> "self-weeding.golden") (renderedReportFor selfWeeding)
+      goldenTextFile (resourceDir FP.</> "self-weeding.golden") (renderedReportFor selfWeeding)
 
   -- A suppression can also fail by being somewhere it cannot attach, which is
   -- not the same as being irrelevant: it answers for nothing because it reaches
@@ -205,13 +203,13 @@ spec = do
       isClean report `shouldBe` False
 
     it "reports a site-scoped suppression in each place one cannot attach" $
-      goldenTextFile (resourceDir </> "misplaced.golden") (renderedReportFor misplaced)
+      goldenTextFile (resourceDir FP.</> "misplaced.golden") (renderedReportFor misplaced)
 
 selfWeeding :: FilePath
-selfWeeding = resourceDir </> "self-weeding"
+selfWeeding = resourceDir FP.</> "self-weeding"
 
 misplaced :: FilePath
-misplaced = resourceDir </> "misplaced"
+misplaced = resourceDir FP.</> "misplaced"
 
 -- | What a person would see, which is what the goldens are of.
 renderedReportFor :: FilePath -> IO Text

@@ -1,6 +1,7 @@
 {-# LANGUAGE DeriveGeneric #-}
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | What a repository has decided about the rules it is held to.
 --
@@ -42,9 +43,8 @@ import Data.Validity
 import qualified Data.Yaml as Yaml
 import GHC.Generics (Generic)
 import Hopinion.Rule.Id (RuleId)
-import Path (Abs, Dir, Path, toFilePath)
-import System.Directory (doesFileExist)
-import System.FilePath ((</>))
+import Path (Abs, Dir, File, Path, Rel, relfile, toFilePath, (</>))
+import Path.IO (forgivingAbsence)
 
 -- | Everything the file says, which is one thing so far.
 newtype Choices = Choices
@@ -81,8 +81,8 @@ instance HasCodec Choices where
 noChoices :: Choices
 noChoices = Choices {choicesDisabled = []}
 
-choicesFile :: FilePath
-choicesFile = "hopinion.yaml"
+choicesFile :: Path Rel File
+choicesFile = [relfile|hopinion.yaml|]
 
 -- | What a file says, or what is wrong with it.
 --
@@ -130,12 +130,21 @@ parseChoices path contents = do
 --
 -- Named rather than found, so a name that is not a file is a mistake in what
 -- named it rather than a repository that decided nothing.
-readChoicesFrom :: FilePath -> IO (Either Text Choices)
+readChoicesFrom :: Path Abs File -> IO (Either Text Choices)
 readChoicesFrom path = do
-  there <- doesFileExist path
-  if not there
-    then pure (Left (T.pack (unwords ["There is no file at", path ++ ", and it was named as this repository's", choicesFile])))
-    else parseChoices path <$> BS.readFile path
+  read' <- forgivingAbsence (BS.readFile (toFilePath path))
+  pure $ case read' of
+    Nothing ->
+      Left
+        ( T.pack
+            ( unwords
+                [ "There is no file at",
+                  toFilePath path ++ ", and it was named as this repository's",
+                  toFilePath choicesFile
+                ]
+            )
+        )
+    Just contents -> parseChoices (toFilePath path) contents
 
 -- | The file beside a repository, which is what the development loop reads.
 --
@@ -144,8 +153,8 @@ readChoicesFrom path = do
 -- says nothing.
 readChoicesIn :: Path Abs Dir -> IO (Either Text Choices)
 readChoicesIn root = do
-  let path = toFilePath root </> choicesFile
-  there <- doesFileExist path
-  if not there
-    then pure (Right noChoices)
-    else parseChoices path <$> BS.readFile path
+  let path = root </> choicesFile
+  read' <- forgivingAbsence (BS.readFile (toFilePath path))
+  pure $ case read' of
+    Nothing -> Right noChoices
+    Just contents -> parseChoices (toFilePath path) contents

@@ -1,5 +1,9 @@
 name: hopinion
 version: 0.0.0
+license: AGPL-3.0-or-later
+author: "Tom Sydney Kerckhove"
+maintainer: "syd@cs-syd.eu"
+copyright: "Copyright (c) 2026 Tom Sydney Kerckhove"
 
 # The warnings this repository is held to. Here rather than in the Nix overlay,
 # so that a cabal build in the dev shell says what a Nix build would; the
@@ -30,7 +34,6 @@ library:
   - conduit
   - containers
   - diagnose
-  - directory
   - filepath
   - path
   - esqueleto
@@ -65,7 +68,7 @@ executables:
     # Eight, not every core. Reading modules is parallel and collection is not,
     # so the two pull in opposite directions: -N on a 64-core machine spent six
     # seconds of CPU collecting to save two tenths of a second, and -N16 buys
-    # nothing over -N8. corpus.md has the measurements.
+    # nothing over -N8.
     - -with-rtsopts=-N8
     dependencies:
     - hopinion
