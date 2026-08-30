@@ -126,8 +126,13 @@ let
 
   # The only derivation that can fail, and it holds no work of its own: what it
   # reads is already built and already readable.
-  judge = name: outputs: runCommand name { } ''
-    ${defaultTool} judge ${lib.concatStringsSep " " outputs}
+  #
+  # The same tool that produced the reports, so a check is made of one
+  # executable. Judging needs no rules, since it reads a report rather than the
+  # code, but a repository running an executable of its own should not have that
+  # executable's reports read back by a different one.
+  judge = { name, outputs, tool ? defaultTool }: runCommand name { } ''
+    ${tool} judge ${lib.concatStringsSep " " outputs}
     touch $out
   '';
 
@@ -141,7 +146,11 @@ let
   # rebuilds three derivations rather than all of them.
   checkOver = { name, subjects, tool ? defaultTool, disabledRules ? [ ] }:
     let report = projectOutputFor { inherit subjects tool disabledRules; };
-    in runCommand name { buildInputs = [ (judge "${name}-judge" [ report ]) ]; } ''
+    in
+    runCommand name
+      {
+        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit tool; }) ];
+      } ''
       ln -s ${report} $out
     '';
 in
