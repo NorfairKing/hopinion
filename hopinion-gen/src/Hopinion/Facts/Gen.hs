@@ -10,8 +10,10 @@ import Data.GenValidity.Containers ()
 import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
+import Hopinion.Annotation (OverBroad)
 import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
+import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
 import Test.QuickCheck (elements)
 
@@ -102,3 +104,7 @@ instance GenValid PackageRole
 instance GenValid FormatVersion
 
 instance GenValid GenPackage
+
+instance GenValid Finding
+
+instance GenValid OverBroad
