@@ -14,12 +14,17 @@ library
       Hopinion.Comment
       Hopinion.Compiled
       Hopinion.Deferred
+      Hopinion.Extract
       Hopinion.Facts
       Hopinion.Facts.Decl
       Hopinion.Facts.Name
       Hopinion.Facts.Persist
       Hopinion.Facts.Place
       Hopinion.Facts.Suppression
+      Hopinion.Parse
+      Hopinion.Project
+      Hopinion.Report
+      Hopinion.Report.Render
       Hopinion.Rule
       Hopinion.Rule.Id
       Hopinion.Store

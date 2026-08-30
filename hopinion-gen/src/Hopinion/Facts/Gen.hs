@@ -13,6 +13,7 @@ import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)
 import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
+import Hopinion.Report (Complaint, Complaints, RunReport, RunStats)
 import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
 import Test.QuickCheck (elements)
@@ -108,3 +109,11 @@ instance GenValid GenPackage
 instance GenValid Finding
 
 instance GenValid OverBroad
+
+instance GenValid Complaint
+
+instance GenValid Complaints
+
+instance GenValid RunStats
+
+instance GenValid RunReport
