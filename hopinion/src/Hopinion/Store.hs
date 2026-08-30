@@ -167,10 +167,38 @@ withMemoryStore migrations = withStore migrations ":memory:"
 -- first version of this deadlocked against the store it was reading. Two
 -- connections also keep clear of the limit of ten attached databases, which
 -- twenty-three packages would have walked straight into.
-mergeStore :: FilePath -> Carry
+-- | Copy everything out of another store into this one, or say which of its
+-- tables this one has nowhere to put.
+--
+-- Checked before a row is copied rather than discovered on one. A rule brings
+-- its own table, so a store written by an executable that has a rule this one
+-- does not is a store with a table this one never created, and inserting into
+-- it fails inside SQLite saying @no such table@: a sentence about a name nobody
+-- chose, from a run that has not written its report yet.
+--
+-- Turning a rule off no longer reaches here, because a store is migrated for
+-- every rule its executable has rather than for the ones a run makes. What is
+-- left is two different executables over one set of facts, which is a thing to
+-- say plainly rather than to crash on.
+mergeStore :: FilePath -> Query [Text]
 mergeStore path = do
   incoming <- liftIO (readEverything path)
-  mapM_ insertAll incoming
+  here <- tableNames
+  case [incomingTableName t | t <- incoming, incomingTableName t `notElem` here] of
+    [] -> do
+      mapM_ insertAll incoming
+      pure []
+    missing ->
+      pure
+        [ T.concat
+            [ "The facts in ",
+              T.pack path,
+              " hold ",
+              T.intercalate ", " missing,
+              ", which this build of hopinion has no rule for and so no table for.",
+              " The package outputs and this run were made by different executables."
+            ]
+        ]
   where
     insertAll :: IncomingTable -> Carry
     insertAll t = mapM_ (insertRow t) (incomingTableRows t)
@@ -217,6 +245,13 @@ readEverything path =
         runReaderT $ do
           names <- rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name" []
           traverse (\(Single t) -> tableOf t) names
+
+-- | Every table this store has, which is what an incoming one is measured
+-- against.
+tableNames :: Query [Text]
+tableNames =
+  map unSingle
+    <$> rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'" []
 
 -- | The format a store says it was written in, or nothing when it does not say.
 --

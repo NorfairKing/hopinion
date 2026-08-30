@@ -87,7 +87,7 @@ parseSettings = withoutConfig $ do
   settingHopinionFile <-
     optional
       ( setting
-          [ help "The repository's .hopinion file, for a command that was given a package rather than a repository",
+          [ help "The repository's hopinion.yaml, for a command that was given a package rather than a repository",
             reader str,
             option,
             long "hopinion-file",

@@ -61,10 +61,20 @@ import System.FilePath ((</>))
 
 -- | Every table the envelope and the rules between them need.
 --
--- The rules that run, so a repository that turns a rule off does not carry that
--- rule's table either.
+-- Every rule this build has, not only the ones this run makes. A store crosses
+-- a process boundary, so its shape has to be a property of the executable and
+-- not of what the repository switched on: the package runs write their facts
+-- and the project run merges them, and a table one of them has and the other
+-- does not is a merge with nowhere to put a row.
+--
+-- That is not hypothetical. Turning a rule off between the two, which a
+-- repository does by writing one file that both read, used to leave the project
+-- store without the table the package stores had filled, and the merge died
+-- inside SQLite saying `no such table` before the run had written a report.
+--
+-- An empty table costs a row in the schema and nothing else.
 storeMigrations :: RuleSet -> [Migration]
-storeMigrations = ruleMigrations . ruleSetRules
+storeMigrations rs = ruleMigrations (ruleSetRules rs ++ ruleSetTurnedOff rs)
 
 -- | The whole project in one process, which is the development loop.
 --
@@ -117,24 +127,28 @@ runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactP
       traverse_ (createDirectoryIfMissing True) mOut
       withStore (storeMigrations rs) (maybe ":memory:" (</> factsFile) mOut) $ do
         writeMeta
-        mapM_ (mergeStore . (</> factsFile)) packageDirs
-        -- This process never saw the source, so the modules to look up come
-        -- from the merged facts. That is also what keeps this path and the
-        -- one-process path asking about the same set.
-        modules <- storedModules
-        -- Only the modules that were read as Haskell, because a build is held to
-        -- covering what this tool read and it read nothing of the others.
-        compiled <-
-          liftIO
-            ( compiledModulesFor
-                hieDirs
-                [ (moduleRefModule (storedModuleModuleRef m), storedModulePath m)
-                | m <- modules,
-                  ParsedOk <- [storedModuleOutcome m]
-                ]
-            )
-        projectReport <- projectReportFor rs (map PackageName expectedNames) compiled
-        pure (mconcat (map fst reports) <> projectReport)
+        unmergeable <- concat <$> traverse (mergeStore . (</> factsFile)) packageDirs
+        if not (null unmergeable)
+          then pure (failedReport unmergeable)
+          else do
+            -- This process never saw the source, so the modules to look up come
+            -- from the merged facts. That is also what keeps this path and the
+            -- one-process path asking about the same set.
+            modules <- storedModules
+            -- Only the modules that were read as Haskell, because a build is
+            -- held to covering what this tool read and it read nothing of the
+            -- others.
+            compiled <-
+              liftIO
+                ( compiledModulesFor
+                    hieDirs
+                    [ (moduleRefModule (storedModuleModuleRef m), storedModulePath m)
+                    | m <- modules,
+                      ParsedOk <- [storedModuleOutcome m]
+                    ]
+                )
+            projectReport <- projectReportFor rs (map PackageName expectedNames) compiled
+            pure (mconcat (map fst reports) <> projectReport)
 
 -- | A build that could not answer for a module it was held to covering is
 -- something the tool could not tell, so it belongs in the report beside

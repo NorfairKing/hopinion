@@ -345,8 +345,8 @@ ruleFor rs rid = case entryFor rs rid of
 rulesAtLevel :: RuleSet -> Level -> [Rule]
 rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]
 
--- | The same set with more ids turned off, which is what @--disable-rule@ does
--- to whatever set the executable was built with.
+-- | The same set with more ids turned off, which is what a repository's
+-- hopinion.yaml does to whatever set the executable was built with.
 withoutRules :: [RuleId] -> RuleSet -> Either Text RuleSet
 withoutRules off rs =
   ruleSet

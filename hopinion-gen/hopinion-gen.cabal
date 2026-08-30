@@ -211,6 +211,7 @@ test-suite hopinion-test
   main-is: Main.hs
   other-modules:
       Hopinion.AnnotationSpec
+      Hopinion.ChoicesSpec
       Hopinion.CommentSpec
       Hopinion.CompiledSpec
       Hopinion.DeferredSpec
