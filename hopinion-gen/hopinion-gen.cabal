@@ -32,8 +32,11 @@ test-suite hopinion-test
   type: exitcode-stdio-1.0
   main-is: Main.hs
   other-modules:
+      Hopinion.CompiledSpec
       Hopinion.DeferredSpec
       Hopinion.FactsSpec
+      Hopinion.HieSpec
+      Hopinion.StoreSpec
       Paths_hopinion_gen
   hs-source-dirs:
       test
