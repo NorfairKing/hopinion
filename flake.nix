@@ -54,7 +54,7 @@
     in
     {
       packages.${system} = {
-        default = pkgs.haskellPackages.hopinion;
+        default = pkgs.hopinion;
       };
       checks.${system} = {
         release = self.packages.${system}.default;
@@ -69,7 +69,7 @@
               src = ./.;
               filter = path: type:
                 (type == "directory" || pkgs.lib.hasSuffix ".hs" (baseNameOf path))
-                && !(pkgs.lib.hasInfix "test_resources" (toString path));
+                  && !(pkgs.lib.hasInfix "test_resources" (toString path));
             };
           in
           pkgs.runCommand "hlint-check" { nativeBuildInputs = [ pkgs.haskellPackages.hlint ]; } ''
@@ -91,6 +91,60 @@
             cabal2nix.excludes = testResources;
           };
         };
+      }
+      # hopinion on itself, through the same builders a consuming flake calls, so
+      # that the path this repository runs is the path it ships.
+      // (
+        let
+          own = pkgs.hopinion.makeHopinionCheck {
+            src = ./.;
+            # Named rather than discovered, because the example repositories under
+            # hopinion-gen/test_resources are packages too and are deliberately
+            # not this one's.
+            packages = [ "hopinion" "hopinion-hie" "hopinion-gen" ];
+          };
+        in
+        {
+          hopinion = own;
+
+          # The builders above must hand the compiler's answers over, and nothing
+          # else here would notice if they stopped: a run without them reads the
+          # source alone, finds what the source says, and looks exactly like this
+          # one. So the report says how many modules a build answered for, and
+          # this asserts that it is not none, on the repository's own report
+          # rather than on a fixture.
+          hopinion-reads-what-the-compiler-wrote =
+            pkgs.runCommand "hopinion-reads-what-the-compiler-wrote" { } ''
+              if grep -q '"compiled":0' ${own}/report.json ||
+                 ! grep -q '"compiled":' ${own}/report.json
+              then
+                echo "hopinion's own check says a build answered for no modules, so the artifacts were not read."
+                cat ${own}/report.json
+                exit 1
+              fi
+              touch $out
+            '';
+        }
+      )
+      // import ./nix/e2e.nix {
+        inherit pkgs;
+        inherit (pkgs) hopinion;
+        # Owned by Hopinion.ExampleSpec, which asserts in one process every
+        # property the checks here rest on. One set of examples, two ways of
+        # running it.
+        examples = {
+          clean = ./hopinion-gen/test_resources/Example/clean;
+          dirty = ./hopinion-gen/test_resources/Example/dirty;
+          decided = ./hopinion-gen/test_resources/Example/decided;
+        };
+        # A real package that generates code, for the one check that has to
+        # watch the compiler's answers change the answer.
+        generatingPackage = pkgs.haskellPackages.hopinion;
+        # An executable that is not this one: it calls hopinionWith with a rule
+        # of its own beside the shipped ones, which is what a repository adding
+        # a rule writes. Owned by Hopinion.Rule.Gen, so the rule the binary
+        # registers and the rule the checks look for are one value.
+        exampleTool = pkgs.haskell.lib.justStaticExecutables pkgs.haskellPackages.hopinion-gen;
       };
       devShells.${system}.default = pkgs.haskellPackages.shellFor {
         name = "hopinion-shell";
