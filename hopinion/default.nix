@@ -11,6 +11,8 @@ mkDerivation {
   pname = "hopinion";
   version = "0.0.0";
   src = ./.;
+  isLibrary = true;
+  isExecutable = true;
   libraryHaskellDepends = [
     aeson async autodocodec autodocodec-schema base bytestring
     Cabal-syntax conduit containers diagnose esqueleto filepath
@@ -20,5 +22,7 @@ mkDerivation {
     validity validity-aeson validity-containers validity-path
     validity-text yaml
   ];
+  executableHaskellDepends = [ base ];
   license = "unknown";
+  mainProgram = "hopinion";
 }

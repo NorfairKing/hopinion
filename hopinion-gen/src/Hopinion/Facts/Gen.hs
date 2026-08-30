@@ -11,6 +11,7 @@ import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)
+import Hopinion.Choices (Choices)
 import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
 import Hopinion.Report (Complaint, Complaints, RunReport, RunStats)
@@ -117,3 +118,5 @@ instance GenValid Complaints
 instance GenValid RunStats
 
 instance GenValid RunReport
+
+instance GenValid Choices

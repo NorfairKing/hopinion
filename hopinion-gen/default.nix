@@ -9,10 +9,13 @@ mkDerivation {
   pname = "hopinion-gen";
   version = "0.0.0";
   src = ./.;
+  isLibrary = true;
+  isExecutable = true;
   libraryHaskellDepends = [
     base genvalidity genvalidity-aeson genvalidity-containers
     genvalidity-path genvalidity-text hopinion QuickCheck text
   ];
+  executableHaskellDepends = [ base hopinion ];
   testHaskellDepends = [
     autodocodec-yaml base containers directory filepath
     genvalidity-sydtest genvalidity-sydtest-aeson hopinion hopinion-hie
@@ -20,4 +23,5 @@ mkDerivation {
   ];
   testToolDepends = [ ormolu sydtest-discover ];
   license = "unknown";
+  mainProgram = "hopinion-example";
 }

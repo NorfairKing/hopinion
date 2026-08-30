@@ -10,10 +10,12 @@ build-type:     Simple
 
 library
   exposed-modules:
+      Hopinion
       Hopinion.Annotation
       Hopinion.Check.Comment.BareTodo
       Hopinion.Check.Package.GenValidInGenPackage
       Hopinion.Check.Project.GenValidSpecPerGenValid
+      Hopinion.Choices
       Hopinion.Comment
       Hopinion.Compiled
       Hopinion.Deferred
@@ -24,6 +26,7 @@ library
       Hopinion.Facts.Persist
       Hopinion.Facts.Place
       Hopinion.Facts.Suppression
+      Hopinion.OptParse
       Hopinion.Parse
       Hopinion.Project
       Hopinion.Report
@@ -31,6 +34,7 @@ library
       Hopinion.Rule
       Hopinion.Rule.Id
       Hopinion.Rule.Registry
+      Hopinion.Run
       Hopinion.Store
   other-modules:
       Paths_hopinion
@@ -72,4 +76,16 @@ library
     , validity-path
     , validity-text
     , yaml
+  default-language: Haskell2010
+
+executable hopinion
+  main-is: Main.hs
+  other-modules:
+      Paths_hopinion
+  hs-source-dirs:
+      app
+  ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages -threaded -rtsopts -with-rtsopts=-N8
+  build-depends:
+      base >=4.7 && <5
+    , hopinion
   default-language: Haskell2010
