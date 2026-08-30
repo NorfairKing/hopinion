@@ -23,10 +23,14 @@ import Paths_hopinion (version)
 data Settings = Settings
   { settingDispatch :: !Dispatch,
     settingStats :: !Stats,
-    -- | Rules this run is to leave alone, whatever set the executable was built
-    -- with. A name nothing answers to is refused rather than ignored, because
+    -- | Where the repository says which rules it has decided against, when the
+    -- command was given a package rather than a repository and so cannot look
+    -- beside it.
+    settingHopinionFile :: !(Maybe FilePath),
+    -- | Rules to leave alone for this run alone, on top of whatever the file
+    -- says. A name nothing answers to is refused rather than ignored, because
     -- ignoring it leaves the rule that was meant running.
-    settingDisabled :: ![RuleId]
+    settingAlsoDisabled :: ![RuleId]
   }
 
 -- | What the run counted as well as what it complained about, which is what
@@ -76,13 +80,31 @@ parseSettings = withoutConfig $ do
         long "stats",
         value NoStats
       ]
-  -- Here rather than on each command, because every command that runs rules
-  -- wants it and the two that do not are unaffected by it. A repository sets it
-  -- once, in the flake, beside the packages it names.
-  settingDisabled <-
+  -- A repository turns a rule off in one place, which is the file. This says
+  -- where that file is, for the two commands that are handed a package rather
+  -- than a repository and so cannot find it themselves.
+  --
+  -- @check@ is handed the repository, so it looks beside it and needs no flag;
+  -- passing one anyway is how a run over a tree whose file lives elsewhere is
+  -- told about it.
+  settingHopinionFile <-
+    optional
+      ( setting
+          [ help "The repository's .hopinion file, for a command that was given a package rather than a repository",
+            reader str,
+            option,
+            long "hopinion-file",
+            metavar "FILE"
+          ]
+      )
+  -- Not how a repository turns a rule off, and deliberately not what the check
+  -- builders pass: it is for finding out whether a rule is behind a failure
+  -- without editing anything. It can only add to the file, so a run with it is
+  -- never quieter than one without.
+  settingAlsoDisabled <-
     many
       ( setting
-          [ help "A rule this repository has decided against. Its suppressions must go with it",
+          [ help "Also leave this rule alone, for one run. To turn a rule off for good, write it in .hopinion",
             reader (maybeReader (parseRuleId . T.pack)),
             option,
             long "disable-rule",

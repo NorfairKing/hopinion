@@ -63,30 +63,38 @@ let
 
   # The executable these builders run.
   #
-  # A path rather than a package, so a repository that has written rules of its
-  # own points at its own binary: one that calls `hopinionWith`. Nothing here
-  # cares which it is, only that all three derivations of a check run the same
-  # one, because they are three processes over one set of facts.
-  defaultTool = "${hopinion}/bin/hopinion";
-
-  # The command, with the rules this repository has decided against.
+  # A package, so a repository that has written rules of its own passes its own
+  # one: an executable that calls `hopinionWith`. Accepts a bare path too, since
+  # that is what the derivations below interpolate and what a caller with no
+  # package to hand can supply.
   #
-  # Passed to every derivation rather than to the project one alone. The three
-  # have to agree: a suppression for a rule the package run has and the project
-  # run does not is what the project layer refuses, by design, so disabling a
-  # rule in one place and not the other would fail the check rather than shrink
-  # it.
-  toolCall = { tool ? defaultTool, disabledRules ? [ ] }:
-    lib.concatStringsSep " " ([ tool ] ++ map (r: "--disable-rule ${r}") disabledRules);
+  # Which executable matters only in that all three derivations of a check run
+  # the same one, because they are three processes over one set of facts.
+  exeOf = p: if builtins.isString p then p else lib.getExe p;
+
+  # Where the repository says which rules it has decided against.
+  #
+  # Passed as a path rather than read here and passed as flags, so that one
+  # parser reads it. Two parsers for one file is two things to disagree, and
+  # this file exists precisely so that the development loop and the derivations
+  # cannot disagree about which rules run.
+  #
+  # Each package derivation is handed one package's subtree, where a file at the
+  # repository root is not, which is why it has to be named rather than found.
+  choicesArgument = choices:
+    if choices == null then "" else "--hopinion-file ${choices}";
+
+  toolCall = { pkg, choices }:
+    lib.concatStringsSep " " [ (exeOf pkg) (choicesArgument choices) ];
 
   # One derivation per package, producing both halves at once: the findings its
   # own modules already yielded, and the facts the rules that can see further
   # asked to carry. There is no separate facts-only build, because this one
   # succeeds whatever it found.
-  packageOutputFor = { name, src, hieRoots ? [ ], tool ? defaultTool, disabledRules ? [ ] }:
+  packageOutputFor = { name, src, hieRoots ? [ ], pkg ? hopinion, choices ? null }:
     runCommand "${name}-hopinion" { } ''
       ${hieArguments hieRoots}
-      ${toolCall { inherit tool disabledRules; }} package \
+      ${toolCall { inherit pkg choices; }} package \
         --root ${src} \
         --rel-prefix ${name} \
         $hieArgs \
@@ -110,11 +118,11 @@ let
   # this process has none of the source the package runs read. Without them the
   # project phase would answer a question the package phase answered differently,
   # which is exactly the disagreement the split is asserted not to have.
-  projectOutputFor = { subjects, tool ? defaultTool, disabledRules ? [ ] }:
+  projectOutputFor = { subjects, pkg ? hopinion, choices ? null }:
     runCommand "hopinion-project" { } ''
       ${hieArguments (lib.concatMap (s: s.hieRoots or [ ]) subjects)}
-      ${toolCall { inherit tool disabledRules; }} project \
-        ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor (s // { inherit tool disabledRules; })}") subjects} \
+      ${toolCall { inherit pkg choices; }} project \
+        ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor (s // { inherit pkg choices; })}") subjects} \
         ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
         $hieArgs \
         --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
@@ -131,8 +139,8 @@ let
   # executable. Judging needs no rules, since it reads a report rather than the
   # code, but a repository running an executable of its own should not have that
   # executable's reports read back by a different one.
-  judge = { name, outputs, tool ? defaultTool }: runCommand name { } ''
-    ${tool} judge ${lib.concatStringsSep " " outputs}
+  judge = { name, outputs, pkg ? hopinion }: runCommand name { } ''
+    ${exeOf pkg} judge ${lib.concatStringsSep " " outputs}
     touch $out
   '';
 
@@ -144,26 +152,87 @@ let
   # report where a person can read it. The per-package outputs are underneath,
   # pulled in by the project one, which is why changing a single package
   # rebuilds three derivations rather than all of them.
-  checkOver = { name, subjects, tool ? defaultTool, disabledRules ? [ ] }:
-    let report = projectOutputFor { inherit subjects tool disabledRules; };
+  checkOver = { name, subjects, pkg ? hopinion, choices ? null }:
+    let report = projectOutputFor { inherit subjects pkg choices; };
     in
     runCommand name
       {
-        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit tool; }) ];
+        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit pkg; }) ];
       } ''
       ln -s ${report} $out
     '';
+  # Everything a name in `packages` has to be, said before anything is built.
+  #
+  # These are the two things a caller can get wrong, and both used to say
+  # `attribute 'X' missing` with no mention of hopinion, of which list the name
+  # came from, or of which of the two lookups failed. A name is used as a
+  # directory under `src` and as an attribute of the package set, and knowing
+  # which one it failed is most of knowing what to type instead.
+  #
+  # At evaluation, so the answer arrives in seconds rather than after a build.
+  assertPackagesResolve = { src, packages, haskellPackages }:
+    let
+      cabalDirectoriesIn = dir:
+        let entries = builtins.readDir dir;
+        in builtins.filter
+          (n:
+            entries.${n} == "directory"
+            && builtins.any (lib.hasSuffix ".cabal")
+              (builtins.attrNames (builtins.readDir (dir + "/${n}"))))
+          (builtins.attrNames entries);
+
+      present = cabalDirectoriesIn src;
+      missingDirectory = builtins.filter (n: !(builtins.pathExists (src + "/${n}"))) packages;
+      missingAttribute = builtins.filter (n: !(haskellPackages ? ${n})) packages;
+
+      # A name is much more often mistyped than invented, so the names that are
+      # nearly it are worth more than the whole list of what exists.
+      nearly = n: builtins.filter (p: lib.strings.levenshteinAtMost 3 n p) present;
+
+      unlines = xs: lib.concatStringsSep "\n" xs;
+    in
+    if packages == [ ]
+    then
+      throw ''
+        hopinion: makeHopinionCheck was given no packages.
+        A check over nothing passes without having checked anything, so it is
+        refused. Name the packages to check, as they are called both as
+        directories under ${toString src} and in the package set.
+        Directories there that hold a .cabal file: ${lib.concatStringsSep " " present}
+      ''
+    else if missingDirectory != [ ]
+    then
+      throw ''
+        hopinion: makeHopinionCheck was given package names with no directory under ${toString src}.
+        ${unlines (map (n: "  ${n}${lib.optionalString (nearly n != [ ]) ", did you mean: ${lib.concatStringsSep ", " (nearly n)}"}") missingDirectory)}
+        Every directory there that holds a .cabal file: ${lib.concatStringsSep " " present}
+      ''
+    else if missingAttribute != [ ]
+    then
+      throw ''
+        hopinion: makeHopinionCheck was given package names that are not in the package set.
+        ${unlines (map (n: "  ${n}") missingAttribute)}
+        Each name is looked up in `haskellPackages` as well as used as a
+        directory, because the check needs what the compiler wrote down about
+        that package and only the set that builds it has that. Pass the set that
+        builds this repository, or leave the name out.
+      ''
+    else null;
 in
 {
-  # The pieces are exposed as well as the whole, so that the end to end tests
-  # can drive them into their failing cases. A builder nothing can make fail on
-  # purpose is a builder nobody has watched fail.
-  inherit sourceOf sourceDirOf packageOutput packageOutputFor projectOutput projectOutputFor judge checkOver hieArguments;
+  # makeHopinionCheck is the one to call, and checkOver is the way out when a
+  # repository's layout is not one it can describe. Everything else is how those
+  # two are built and how the end to end tests drive them into their failing
+  # cases, which is not a promise to anybody.
+  internals = {
+    inherit sourceOf sourceDirOf packageOutput packageOutputFor projectOutput projectOutputFor judge hieArguments exeOf;
+    inherit (hie) addHieOutput;
+  };
 
-  # The collection half, which the end to end tests drive directly. The three
-  # transforms it composes stay inside hie.nix: they exist to build a package a
-  # second way, and nothing outside has wanted one on its own.
-  inherit (hie) addHieOutput;
+  # The way out. A repository whose packages are not one directory each under
+  # one root describes its subjects itself and calls this; everything
+  # makeHopinionCheck does is work out what to pass here.
+  inherit checkOver;
 
   # makeHopinionCheck { src = ./.; } is what a consuming flake calls, and one
   # derivation is what it gets. Building it fails if the repository has anything
@@ -193,19 +262,26 @@ in
   # cabal does not compile unless it is told to and which is where an obligation
   # is met. Nothing here wants the code, so that build is unoptimised and the
   # tests are compiled without being run.
+  # Which rules run is not an argument here. A repository writes that in
+  # `hopinion.yaml` at its root, where `hopinion check` in a development shell
+  # reads it too, so the cheapest feedback loop and the slowest cannot disagree
+  # about which rules they ran. This finds the file and hands each derivation
+  # its path; nothing here reads it.
   makeHopinionCheck =
     { name ? "hopinion"
     , src
     , packages
     , haskellPackages ? pkgs.haskellPackages
-    , disabledRules ? [ ]
-    , tool ? defaultTool
+    , pkg ? hopinion
     }:
     let
+      resolves = assertPackagesResolve { inherit src packages haskellPackages; };
       built = hie.withArtifacts { inherit haskellPackages packages; };
+      choicesAt = src + "/hopinion.yaml";
     in
-    checkOver {
-      inherit name tool disabledRules;
+    lib.seq resolves (checkOver {
+      inherit name pkg;
+      choices = if builtins.pathExists choicesAt then choicesAt else null;
       subjects = map
         (n: {
           name = n;
@@ -213,5 +289,5 @@ in
           hieRoots = [ built.${n}.hie ];
         })
         packages;
-    };
+    });
 }

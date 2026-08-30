@@ -7,8 +7,10 @@
 -- survives as an artifact to look at; judging is what fails.
 module Hopinion (hopinion, hopinionWith) where
 
+import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
+import Hopinion.Choices (choicesDisabled, noChoices, readChoicesFrom, readChoicesIn)
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.OptParse
@@ -16,6 +18,7 @@ import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule (Rule, RuleSet, ruleSet, withoutRules)
+import Hopinion.Rule.Id (RuleId)
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
 import Path (parseRelDir, parseRelFile)
@@ -36,8 +39,9 @@ hopinion = hopinionWith builtinRules
 -- rule is a value and the rules a run is made of were the last thing in here
 -- that was a constant.
 --
--- Turning a rule off is @--disable-rule@ against whatever set is passed, so a
--- repository that only wants fewer rules needs no executable of its own.
+-- Turning a rule off is not this: that is @hopinion.yaml@, which a repository
+-- writes once and both halves of a run read, so a repository that only wants
+-- fewer rules needs no executable of its own.
 hopinionWith :: [Rule] -> IO ()
 hopinionWith rules = do
   -- Reports are drawn with box-drawing characters, and a Nix build runs under
@@ -46,14 +50,38 @@ hopinionWith rules = do
   hSetEncoding stdout utf8
   hSetEncoding stderr utf8
   settings <- getSettings
-  case ruleSet rules [] >>= withoutRules (settingDisabled settings) of
-    -- A rule set that cannot be built is a mistake in the executable or in the
-    -- arguments, and neither is something to report about the code: there is no
-    -- run to have a report of. So it goes to stderr and stops here.
+  off <- disabledFor settings
+  case off >>= \ids -> ruleSet rules [] >>= withoutRules ids of
+    -- A rule set that cannot be built is a mistake in the executable, in the
+    -- arguments, or in the repository's own file, and none of the three is
+    -- something to report about the code: there is no run to have a report of.
+    -- So it goes to stderr and stops here.
     Left err -> do
       TIO.hPutStrLn stderr (T.concat ["hopinion: ", err])
       exitWith (ExitFailure 1)
     Right rs -> run rs settings
+
+-- | Which rules this run is to leave alone.
+--
+-- Where the repository's decision is found is the only thing that differs by
+-- command. @check@ is handed a repository, so it looks beside it; the two
+-- commands handed a package each are told where the file is, which is what
+-- makes one file answer for both halves of a split run.
+--
+-- What a run was also told on the command line is unioned in rather than
+-- winning, so a run can only ever leave more rules alone than the repository
+-- decided against, never fewer. A check cannot be made quieter from outside the
+-- repository it is checking.
+disabledFor :: Settings -> IO (Either Text [RuleId])
+disabledFor settings = do
+  beside <- case settingDispatch settings of
+    DispatchCheck root _ -> readChoicesIn =<< resolveDir' (rawSourceRootDir root)
+    _ -> pure (Right noChoices)
+  told <- maybe (pure (Right noChoices)) readChoicesFrom (settingHopinionFile settings)
+  pure $ do
+    here <- beside
+    there <- told
+    pure (concat [choicesDisabled here, choicesDisabled there, settingAlsoDisabled settings])
 
 run :: RuleSet -> Settings -> IO ()
 run rs settings =

@@ -15,6 +15,7 @@ library
       Hopinion.Check.Comment.BareTodo
       Hopinion.Check.Package.GenValidInGenPackage
       Hopinion.Check.Project.GenValidSpecPerGenValid
+      Hopinion.Choices
       Hopinion.Comment
       Hopinion.Compiled
       Hopinion.Deferred
@@ -45,6 +46,7 @@ library
     , aeson
     , async
     , autodocodec
+    , autodocodec-yaml
     , base >=4.7 && <5
     , bytestring
     , conduit

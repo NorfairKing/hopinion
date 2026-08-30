@@ -63,31 +63,42 @@ let
   # unbuildable package would hit.
   cleanCheck = hopinion.checkOver {
     name = "e2e-clean";
-    subjects = map (n: { name = n; src = hopinion.sourceOf examples.clean n; }) cleanPackages;
+    subjects = map (n: { name = n; src = hopinion.internals.sourceOf examples.clean n; }) cleanPackages;
   };
 
-  dirtySubjects = map (n: { name = n; src = hopinion.sourceOf examples.dirty n; }) dirtyPackages;
+  dirtySubjects = map (n: { name = n; src = hopinion.internals.sourceOf examples.dirty n; }) dirtyPackages;
 
   # Built, not judged, so it exists to be read even though the project it
   # describes is dirty. This is the property the split is for.
-  dirtyPackageReport = hopinion.packageOutput examples.dirty "thing";
-  dirtyProjectReport = hopinion.projectOutput examples.dirty dirtyPackages;
+  dirtyPackageReport = hopinion.internals.packageOutput examples.dirty "thing";
+  dirtyProjectReport = hopinion.internals.projectOutput examples.dirty dirtyPackages;
 
-  # The same dirty project with the module rule turned off, which is what a
-  # repository that has decided against a rule gets. Built rather than judged,
-  # like the report above, so the assertion can read what it says.
-  withoutBareTodo = hopinion.projectOutputFor {
+  # What a repository writes to decide against a rule. A file rather than an
+  # argument, because `hopinion check` in a development shell reads the same one
+  # and the two must not be able to disagree.
+  #
+  # Written here rather than kept beside the example, because the example is
+  # also what the Haskell suite runs over in one process and it must stay a
+  # project with every rule against it.
+  choicesTurningOffBareTodo = pkgs.writeText "hopinion.yaml" ''
+    disabled-rules:
+      - CommentBareTodo
+  '';
+
+  # The same dirty project with the module rule turned off. Built rather than
+  # judged, like the report above, so the assertion can read what it says.
+  withoutBareTodo = hopinion.internals.projectOutputFor {
     subjects = dirtySubjects;
-    disabledRules = [ "CommentBareTodo" ];
+    choices = choicesTurningOffBareTodo;
   };
 
   # And the same project checked by an executable that is not this one: the
   # example binary, which calls hopinionWith with a rule of its own beside the
   # shipped ones. That is the whole of what "a repository adds a rule" is, so it
   # is the whole of what this drives.
-  withExtraRule = hopinion.projectOutputFor {
+  withExtraRule = hopinion.internals.projectOutputFor {
     subjects = dirtySubjects;
-    tool = "${exampleTool}/bin/hopinion-example";
+    pkg = exampleTool;
   };
 
   judgeOf = reports:
@@ -132,9 +143,10 @@ in
     touch $out
   '';
 
-  # Turning a rule off must actually turn it off, over the derivations rather
-  # than in one process. Both directions, because a check that reported nothing
-  # for some other reason would satisfy the first half on its own.
+  # A rule the repository has decided against must actually not run, over the
+  # derivations rather than in one process. Both directions, because a check
+  # that reported nothing for some other reason would satisfy the first half on
+  # its own.
   e2e-disabled-rule-is-not-run = runCommand "e2e-disabled-rule-is-not-run" { } ''
     if ! grep -q 'CommentBareTodo' ${dirtyProjectReport}/report.txt; then
       echo "The dirty project no longer reports CommentBareTodo, so this proves nothing."
@@ -142,7 +154,7 @@ in
       exit 1
     fi
     if grep -q 'CommentBareTodo' ${withoutBareTodo}/report.txt; then
-      echo "CommentBareTodo was turned off and reported anyway:"
+      echo "CommentBareTodo is turned off in hopinion.yaml and was reported anyway:"
       cat ${withoutBareTodo}/report.txt
       exit 1
     fi
@@ -205,7 +217,7 @@ in
       supplied = lib.filter (n: n != "lonely") dirtyPackages;
       withheld = runCommand "e2e-withheld-facts-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.packageOutput examples.dirty n}") supplied} \
+          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.internals.packageOutput examples.dirty n}") supplied} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';
@@ -233,16 +245,16 @@ in
   e2e-artifacts-are-read =
     let
       name = generatingPackage.pname;
-      src = hopinion.sourceDirOf name generatingPackage.src;
+      src = hopinion.internals.sourceDirOf name generatingPackage.src;
       # The count is the project phase.s, so both runs go all the way through it,
       # which is also the path the check builders take.
-      facts = hieRoots: hopinion.packageOutputFor { inherit name src hieRoots; };
+      facts = hieRoots: hopinion.internals.packageOutputFor { inherit name src hieRoots; };
       # The redirect is part of the command and not a line after it. An
       # interpolated script spans lines, so a redirect written outside it lands
       # on its own line and captures nothing, which is a green test that read an
       # empty file.
       statsInto = file: hieRoots: ''
-        ${hopinion.hieArguments hieRoots}
+        ${hopinion.internals.hieArguments hieRoots}
         ${hopinion}/bin/hopinion project \
           --package ${facts hieRoots} \
           --source ${name}=${src} $hieArgs \
@@ -253,7 +265,7 @@ in
     in
     runCommand "e2e-artifacts-are-read" { } ''
       ${statsInto "without.txt" [ ]}
-      ${statsInto "with.txt" [ (hopinion.addHieOutput generatingPackage).hie ]}
+      ${statsInto "with.txt" [ (hopinion.internals.addHieOutput generatingPackage).hie ]}
 
       without=$(sed -n 's/^modules the compiler answered for: //p' without.txt)
       with=$(sed -n 's/^modules the compiler answered for: //p' with.txt)
@@ -283,15 +295,15 @@ in
   e2e-incomplete-artifacts-are-a-failure =
     let
       name = generatingPackage.pname;
-      src = hopinion.sourceDirOf name generatingPackage.src;
+      src = hopinion.internals.sourceDirOf name generatingPackage.src;
       short = runCommand "hopinion-hie-missing-one" { } ''
-        cp -r --no-preserve=mode,ownership ${(hopinion.addHieOutput generatingPackage).hie} $out
+        cp -r --no-preserve=mode,ownership ${(hopinion.internals.addHieOutput generatingPackage).hie} $out
         find $out -name 'Store.hie' -delete
       '';
       report = runCommand "e2e-incomplete-artifacts-report" { } ''
-        ${hopinion.hieArguments [ short ]}
+        ${hopinion.internals.hieArguments [ short ]}
         ${hopinion}/bin/hopinion project \
-          --package ${hopinion.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
+          --package ${hopinion.internals.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
           --source ${name}=${src} $hieArgs \
           --expect-packages ${name} \
           --out $out
@@ -308,7 +320,7 @@ in
     let
       misdirected = runCommand "e2e-wrong-source-report" { } ''
         ${hopinion}/bin/hopinion project \
-          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.packageOutput examples.dirty n}") dirtyPackages} \
+          ${lib.concatMapStringsSep " " (n: "--package ${hopinion.internals.packageOutput examples.dirty n}") dirtyPackages} \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';
