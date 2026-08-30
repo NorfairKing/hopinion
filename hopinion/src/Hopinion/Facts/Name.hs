@@ -38,9 +38,8 @@ import Web.PathPieces (PathPiece)
 -- never a directory.
 --
 -- Typed rather than textual because every path in a fact is joined out of two
--- halves, and doing that with strings produced things like @hopinion/.@ that
--- name nothing and render as nothing. A package directory can no longer be
--- passed where a file is wanted, which is the mistake that produced it.
+-- halves, and joining strings makes paths like @hopinion/.@ that name nothing.
+-- A package directory cannot be passed where a file is wanted.
 newtype RelPath = RelPath {relPathFile :: Path Rel File}
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec RelPath)
@@ -93,11 +92,10 @@ instance Validity DeclName
 instance HasCodec DeclName where
   codec = named "DeclName" (dimapCodec DeclName declNameText codec)
 
--- | The web instances are not decoration and not a leftover. A package is keyed
--- on its name in the store, and persistent generates that key as a newtype
--- deriving all three, so stripping them from here fails the quasi-quoter rather
--- than anything a person can see. The four names beside this one are in no
--- natural key and carry none of them.
+-- | A package is keyed on its name in the store, and persistent generates that
+-- key as a newtype deriving all three, so stripping them here fails the
+-- quasi-quoter rather than anything a person can see. The four names beside
+-- this one are in no natural key and carry none of them.
 newtype PackageName = PackageName {packageNameText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
   deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
@@ -111,20 +109,18 @@ instance HasCodec PackageName where
 -- | A component's own name, as the cabal file spells it: @lib@ for a library,
 -- and the declared name for a sub-library, executable, test suite or benchmark.
 --
--- What makes a module identifiable. A module name does not: every @main-is@
--- component has a module called @Main@, so a package with an executable and a
--- test suite has two of them, and a package with four test suites has four.
--- They are different files with different contents, and keying anything on the
--- module name alone lets one of them stand in for the others.
+-- What makes a module identifiable, where a module name does not: every
+-- @main-is@ component has a module called @Main@, and keying on the module name
+-- alone lets one of them stand in for the others.
 newtype ComponentName = ComponentName {componentNameText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
   deriving newtype (PersistField, PersistFieldSql)
   deriving (FromJSON, ToJSON) via (Autodocodec ComponentName)
 
 -- | No colon, which is true of every name cabal will accept and of the one this
--- tool writes for a main library. It is said here because a module's identity
--- is stored as @component:module@ in one column, and the colon that separates
--- the halves has to be the first one.
+-- tool writes for a main library. Said here because a module's identity is
+-- stored as @component:module@ in one column, so the colon that separates the
+-- halves has to be the first one.
 instance Validity ComponentName where
   validate cn =
     mconcat

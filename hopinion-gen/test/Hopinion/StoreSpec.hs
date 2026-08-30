@@ -16,13 +16,13 @@ import Test.Syd
 spec :: Spec
 spec = do
   -- A rule brings its own table, so a store written where a rule existed and
-  -- merged where it does not is a merge with nowhere to put a row. It used to
-  -- die inside SQLite saying `no such table`, which is a sentence about a name
-  -- nobody chose from a run that had not written its report yet.
+  -- merged where it does not is a merge with nowhere to put a row. Left to
+  -- SQLite it dies saying `no such table`, which is a sentence about a name
+  -- nobody chose from a run that has not written its report yet.
   --
-  -- Turning a rule off no longer reaches this, because a store is migrated for
-  -- every rule its executable has rather than for the ones a run makes. What is
-  -- left is two different executables over one set of facts, and this is that.
+  -- Turning a rule off does not reach this, since a store is migrated for every
+  -- rule its executable has rather than for the ones a run makes. What is left
+  -- is two different executables over one set of facts, and this is that.
   describe "mergeStore" $ do
     it "says which tables it has nowhere to put, rather than failing on a row" $
       withSystemTempDirectory "hopinion-store" $ \tmp -> do
@@ -76,10 +76,10 @@ spec = do
         insertKey (StoredMetaKey format) StoredMeta {storedMetaFormatVersion = format}
         writtenByAnotherVersion
       other `shouldBe` True
-    -- Through the merge, which is the only path that ever puts a foreign stamp in
-    -- a store, and the path the tool-version half of this stamp never survived:
-    -- keyed on the format, a second store's row at this same format is dropped by
-    -- the insert, so anything carried beside the format could not be seen here.
+    -- Through the merge, which is the only path that ever puts a foreign stamp
+    -- in a store, and the path a tool version beside the format could not
+    -- survive: keyed on the format, a second store's row at this same format is
+    -- dropped by the insert.
     it "says yes about a store merged from one written in another format" $
       withSystemTempDirectory "hopinion-store" $ \tmp -> do
         let foreign' = tmp </> "foreign.db"

@@ -41,14 +41,12 @@ import Hopinion.Store
 --
 -- One table per fact rather than one per rule: an obligation made and an
 -- obligation met are different things, found in different packages, and the
--- check is the join between them, which is a left join and a null check rather
--- than two lists folded together in Haskell. Template Haskell gets its own
--- table too, because "this module holds code nothing can read" is a third fact
--- rather than a column of either, and it is read against both sides of the join.
+-- check is the left join between them. "This module holds code nothing can
+-- read" is a third fact rather than a column of either, and is read against
+-- both sides of the join.
 --
 -- No keys. A fact is a row, two instances in one module are two rows, and there
--- is nothing to overwrite. A module's identity is one column rather than two,
--- so a join has nothing to compare but the whole of it.
+-- is nothing to overwrite.
 share
   [mkPersist sqlSettings, mkMigrate "obligationMigration"]
   [persistLowerCase|
@@ -164,24 +162,22 @@ findings compiled = do
   names <- packageNames
   mconcat <$> traverse (perPackage compiled) names
 
--- | Every obligation this package makes and does not meet, and the two halves
--- are threatened by generated code in different ways.
+-- | Every obligation this package makes and does not meet. The two halves are
+-- threatened by generated code in different ways.
 --
 -- An instance written out in a module that also splices is still an instance,
--- so the obligation it makes is reported whatever else that module generates.
--- What the module might add on top comes from the compiler, in
--- 'generatedObligationsIn', rather than from a claim of ignorance about it.
+-- so the obligation it makes is reported whatever else that module generates,
+-- and what the module adds on top comes from the compiler in
+-- 'generatedObligationsIn'.
 --
--- Absence is the fragile half. The rule concludes it once, that no call is
--- anywhere in the gen package's test suite, and generated code in that test
--- suite can make the call. So each unmet obligation is put to the compiler
--- before it is reported: a type the test suite's generated code never names was
--- not tested by it.
+-- Absence is the fragile half: the rule concludes once that no call is anywhere
+-- in the gen package's test suite, and generated code there can make the call.
+-- So each unmet obligation is put to the compiler first.
 --
--- A package with no gen package has nowhere for any of its tests to live, so
--- every obligation it makes is unmet, and each is reported where it was made.
--- Reporting the missing package once instead would be tidier and would have
--- nowhere to write a suppression, since a cabal file carries no annotations.
+-- A package with no gen package has nowhere for its tests to live, so every
+-- obligation it makes is unmet and each is reported where it was made.
+-- Reporting the missing package once would have nowhere to write a
+-- suppression, since a cabal file carries no annotations.
 perPackage :: CompiledModules -> PackageName -> Query CheckResult
 perPackage compiled pkg = do
   generating <- libraryModulesUsingTemplateHaskell pkg
@@ -201,18 +197,13 @@ perPackage compiled pkg = do
 -- cannot see and the compiler wrote down.
 --
 -- A module's interface lists what it declares however it came to declare it, so
--- an instance a splice produced is in there beside the ones that are written
--- out. Subtracting what is already recorded from the source leaves exactly the
--- generated ones, and each becomes an obligation like any other.
+-- subtracting what the source already recorded leaves exactly the generated
+-- ones. They go into the same table the source side writes, so the join, the
+-- message and the suppression are the same code either way.
 --
--- Written into the same table the source side writes, so that everything after
--- this point, the join, the message and the suppression, is the same code for
--- an instance nobody can see as for one anybody can.
---
--- The span is the whole file. A generated instance is at no line: the splice is
--- somewhere, but which of the instances it produced belongs to which part of it
--- is exactly what a @.hie@ file forgets. Pointing at the file is honest, and a
--- suppression against the file is what a person would write anyway.
+-- The span is the whole file. A generated instance is at no line: which of the
+-- instances a splice produced belongs to which part of it is what a @.hie@ file
+-- forgets, and a suppression against the file is what a person would write.
 recordGeneratedObligations :: CompiledModules -> PackageName -> ObligationTemplateHaskell -> Query ()
 recordGeneratedObligations compiled pkg s = do
   declared <- liftIO (declaredInstancesOf (obligationTemplateHaskellFile s) compiled)
@@ -243,9 +234,8 @@ recordGeneratedObligations compiled pkg s = do
             obligationMadeTypeHead = th
           }
 
--- | Which types this module already made an obligation about, which is what the
--- source side wrote and therefore what the compiler's list has to be measured
--- against.
+-- | Which types this module already made an obligation about, which is what
+-- the compiler's list is measured against.
 typeHeadsMadeIn :: PackageName -> ModuleRef -> Query [TypeHead]
 typeHeadsMadeIn pkg ref =
   map unValue
@@ -261,9 +251,8 @@ typeHeadsMadeIn pkg ref =
 -- combinator anywhere in the gen package's test suite.
 --
 -- A left join and a null check, which is what "this is required and it is
--- missing" is. It is written as a query rather than as a fold over two lists
--- because that is what it is, and because the five obligation rules still to
--- come are this same query with another class and another combinator in it.
+-- missing" is, and the five obligation rules still to come are this same query
+-- with another class and another combinator in it.
 --
 -- The join is on the type head alone. That is deliberately lossy and is the
 -- whole of obligations.md's answer to @genValidSpec \@(Allowed (Set Int))@: it
@@ -294,10 +283,8 @@ obligationsUnmetIn pkg gen =
 -- | Whether this obligation's type was not tested by anything a splicing test
 -- module generated, which is what makes it safe to report.
 --
--- The question is asked of every test module that splices, because the call
--- could have been generated in any of them, and it is only answered by all of
--- them saying no. A test suite that splices nothing has nothing to ask, so an
--- unmet obligation there is unmet.
+-- Asked of every test module that splices, since the call could have been
+-- generated in any of them, and only answered by all of them saying no.
 notGeneratedIn :: CompiledModules -> [ObligationTemplateHaskell] -> ObligationMade -> Query Bool
 notGeneratedIn compiled splicing made =
   not
@@ -324,11 +311,7 @@ anyM f (x : xs) = do
 -- | Every module of this package's library that uses Template Haskell at all,
 -- which is what threatens the set of instances the library declares: a
 -- quasiquote generates instances as readily as a splice does, and
--- @persistLowerCase@ is the corpus's commonest source of instances nothing can
--- see.
---
--- These are asked about one by one afterwards, so they come back whole and in
--- module order.
+-- @persistLowerCase@ is the corpus's commonest source of unseeable instances.
 libraryModulesUsingTemplateHaskell :: PackageName -> Query [ObligationTemplateHaskell]
 libraryModulesUsingTemplateHaskell pkg =
   map entityVal
@@ -343,17 +326,14 @@ libraryModulesUsingTemplateHaskell pkg =
 
 -- | Whether anything in this package's test suites splices, which is what
 -- threatens the conclusion that a call appears nowhere. Whether, rather than
--- which: the conclusion is drawn once for the whole suite, so one splice
--- anywhere in it is the whole answer.
+-- which: the conclusion is drawn once for the whole suite.
 --
--- A quasiquote is not enough for that conclusion to be doubted. Its expansion is
--- a function of a body written in the file, so a test suite whose only Template
--- Haskell is @[relfile|foo.txt|]@ is one whose calls are all written down. This
--- is where the two sides differ, and it is measured rather than assumed: every
--- quasiquote in a gen package's test suite in the corpus is a path literal, and
--- treating those as blinding silenced every obligation the rule finds on two of
--- the corpus repositories, including ones confirmed by hand as genuinely
--- untested. corpus.md carries the counts.
+-- A quasiquote is not enough to doubt it. Its expansion is a function of a body
+-- written in the file, so a test suite whose only Template Haskell is
+-- @[relfile|foo.txt|]@ is one whose calls are all written down. Measured rather
+-- than assumed: treating quasiquotes as blinding silenced every obligation the
+-- rule finds on two corpus repositories, including ones confirmed by hand as
+-- genuinely untested. corpus.md carries the counts.
 splicingTestModulesOf :: PackageName -> Query [ObligationTemplateHaskell]
 splicingTestModulesOf pkg =
   map entityVal

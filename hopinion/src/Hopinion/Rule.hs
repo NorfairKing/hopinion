@@ -75,10 +75,9 @@ instance HasCodec Finding where
 
 -- | What a rule has to say, which is what it found and nothing else.
 --
--- There is no third answer. A rule that cannot tell would have to be told
--- something it does not have, and every way that happens is either a demand on
--- the build, which fails the run, or a question narrowed until it is answerable.
--- See generated-code.md.
+-- There is no third answer. Every way a rule could fail to tell is either a
+-- demand on the build, which fails the run, or a question narrowed until it is
+-- answerable.
 newtype CheckResult = CheckResult
   { checkResultFindings :: [Finding]
   }
@@ -103,31 +102,26 @@ findingsResult fs = CheckResult {checkResultFindings = fs}
 
 -- | What a rule does, and where its findings come from.
 --
--- A rule above the module level owns a table: the migration that creates it,
--- what it writes into it out of one module, and the query it answers with. The
--- envelope never learns what is in that table, which is why adding a rule adds
--- no case to anything here.
+-- A rule above the module level owns a table: the migration, what it writes out
+-- of one module, and the query it answers with. The envelope never learns what
+-- is in that table, which is why adding a rule adds no case here.
 --
--- The constructor is also the level. There is no separate field to disagree
--- with it, and it is also the scope of what a build had to say: a module rule
--- sees its own module's, a package rule its package's, a project rule every
--- one. The envelope hands over the material and takes no view on what any of it
--- means, so a rule that cares about generated code decides for itself what to
--- make of it rather than being told by a fact computed on its behalf.
+-- The constructor is also the level, so nothing can disagree with it, and it is
+-- the scope of what a build had to say. The envelope hands the material over
+-- and takes no view on it, so a rule decides for itself what generated code
+-- means rather than being told by a fact computed on its behalf.
 data RuleImpl
   = ModuleRule !ModuleCheck
   | PackageRule !PackageCheck
   | ProjectRule !ProjectCheck
 
--- | A rule that can only see one module at a time, and needs nothing else. It
--- carries nothing, because everything it reads has become a finding by the
--- time the module phase returns.
+-- | A rule that can only see one module at a time. It carries nothing, because
+-- everything it reads has become a finding by the time the module phase
+-- returns.
 --
--- Pure, and over the source alone. A module rule that wants what the compiler
--- wrote down would take it as a second argument, and the module phase would
--- read a file for it; that existed before any rule needed it, so it went, and
--- it comes back with the first rule that does. What a package or project rule
--- asks the compiler is unaffected, since those already run in IO.
+-- Pure, over the source alone. A module rule wanting what the compiler wrote
+-- down would take it as a second argument; nothing does yet. Package and
+-- project rules are unaffected, since those already run in IO.
 newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
 
 moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
@@ -178,23 +172,19 @@ data Rule = Rule
     ruleGuide :: !GuideRef,
     -- | What the rule asks for, in one sentence.
     ruleText :: !Text,
-    -- | Why it asks for it: what goes wrong in code that does not, said well
-    -- enough that a reader who has just been stopped by it can decide whether
-    -- to fix the code or to write the suppression.
-    --
-    -- A rule that cannot answer this is a rule nobody will believe, and a
-    -- suppression written by someone who was never told why is a suppression
-    -- written to make a check shut up.
+    -- | Why it asks: what goes wrong in code that does not, said well enough
+    -- that a reader just stopped by it can choose between fixing the code and
+    -- writing the suppression. A rule that cannot answer this is one nobody
+    -- will believe.
     ruleWhy :: !Text,
     ruleImpl :: !RuleImpl
   }
 
 -- | Whether a rule in a set is one this run makes.
 --
--- Two constructors rather than a 'Bool', and carried beside the rule rather
--- than kept as a second list, because a rule that has been turned off is still
--- a rule this run knows about: a suppression naming it is a suppression to
--- remove, and a suppression naming a rule nobody has heard of is a typo.
+-- Carried beside the rule rather than kept as a second list, because a rule
+-- turned off is still one this run knows: a suppression naming it is a
+-- suppression to remove, where one naming nothing is a typo.
 data RuleUse
   = RuleRuns
   | RuleTurnedOff
@@ -208,38 +198,29 @@ data RuleEntry = RuleEntry
     entryUse :: !RuleUse
   }
 
--- | The rules a run is made of.
+-- | The rules a run is made of, in the order they were registered.
 --
--- A value rather than a constant, because that is what "a repository adds rules
--- of its own and turns some of these off" means. Everything that used to read a
--- module-level list now takes one of these, which is also what makes the two
--- halves of a run agree: the set that produced a report is the set that renders
--- it and the set a suppression is judged against.
+-- A value rather than a constant, so a repository can add rules of its own and
+-- turn others off. It is also what makes the halves of a run agree: the set
+-- that produced a report is the set that renders it and judges suppressions
+-- against it.
 --
--- One list, in the order the rules were registered. It was two lists and a
--- @Map RuleId Rule@ built from them, which is an index stored beside its own
--- source: a state where the index disagrees with the lists was representable
--- and meant nothing. What the index bought was a lookup per finding rather than
--- a scan, over a list that is a hundred rules long at its largest, which is not
--- worth a second copy of the data and an invariant to keep.
---
--- A @Map RuleId Rule@ on its own is the shape this looks like it wants and is
--- not. A rule carries its own id, so a map keyed on one has a state where the
--- key and the rule disagree; and building that map from a list is where a
--- duplicate id would be silently resolved rather than loudly refused, which is
--- the one thing 'ruleSet' exists to do.
+-- One list rather than a @Map RuleId Rule@, tempting as that looks. A rule
+-- carries its own id, so a map keyed on one has a state where key and rule
+-- disagree, and building it from a list is where a duplicate id would be
+-- silently resolved rather than loudly refused, which is what 'ruleSet' exists
+-- to do. A lookup over a hundred rules does not need an index.
 newtype RuleSet = RuleSet {ruleSetEntries :: [RuleEntry]}
 
 -- | A set from the rules that are to run and the ids that are not.
 --
--- Two ids the same is refused rather than resolved. An id is what a suppression
--- names and what a report prints, so a set holding two rules by one name has
--- two answers to what that name means, and whichever it picked would be
--- arbitrary. This is the whole of what "ids must be unique" is enforced by, now
--- that they are not a closed enum the compiler can check.
+-- Two ids the same is refused rather than resolved: an id is what a suppression
+-- names, so a set with two rules by one name has two answers to what it means.
+-- This is the whole of what enforces uniqueness now that ids are not an enum
+-- the compiler can check.
 --
--- Turning off an id nothing answers to is refused too, because it is a typo in
--- the one place a typo means "and the rule you meant is still running".
+-- Turning off an id nothing answers to is refused too: it is a typo in the one
+-- place where a typo means the rule you meant is still running.
 ruleSet :: [Rule] -> [RuleId] -> Either Text RuleSet
 ruleSet rules off = do
   assertEveryIdIsWellFormed
@@ -253,10 +234,9 @@ ruleSet rules off = do
           entryUse = if ruleId r `elem` off then RuleTurnedOff else RuleRuns
         }
 
-    -- A rule writes its own id as a literal, so this is where a literal that is
-    -- not an id is caught. It has to be caught somewhere: a suppression naming
-    -- it could not be written, since the parser that reads one holds text to
-    -- exactly this shape.
+    -- A rule writes its own id as a literal, so this is where one that is not
+    -- an id is caught: no suppression could name it, since the parser holds
+    -- text to exactly this shape.
     assertEveryIdIsWellFormed =
       case [rid | r <- rules, let rid = ruleId r, not (isValid rid)] of
         [] -> Right ()
@@ -296,10 +276,8 @@ ruleSet rules off = do
     groupSame [] = []
     groupSame (x : xs) = let (same, rest) = span (== x) xs in (x : same) : groupSame rest
 
--- | No rules at all, which is a run that reports nothing and says so.
---
--- A real answer rather than a hole: a run with no rules finds nothing because
--- nothing was asked, and @--stats@ says which of the two a quiet report is.
+-- | No rules at all: a run that finds nothing because nothing was asked, which
+-- @--stats@ tells apart from a run that found nothing.
 emptyRuleSet :: RuleSet
 emptyRuleSet = RuleSet []
 
@@ -307,17 +285,14 @@ emptyRuleSet = RuleSet []
 ruleSetRules :: RuleSet -> [Rule]
 ruleSetRules rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleRuns]
 
--- | The rules this repository has decided against, which are still rules it
--- knows: a suppression naming one has a different thing wrong with it from a
--- suppression naming nothing at all.
+-- | The rules this repository has decided against, which it still knows: a
+-- suppression naming one is wrong differently from one naming nothing.
 ruleSetTurnedOff :: RuleSet -> [Rule]
 ruleSetTurnedOff rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleTurnedOff]
 
--- | What this run makes of a name somebody wrote down.
---
--- Three answers in two types rather than a third type of its own: 'Nothing' is
--- a name nothing here has ever answered to, which is a typo and means the rule
--- whoever wrote it meant is still running.
+-- | What this run makes of a name somebody wrote down. 'Nothing' is a name
+-- nothing here answers to, which is a typo, and means the rule they meant is
+-- still running.
 useOf :: RuleSet -> RuleId -> Maybe RuleUse
 useOf rs rid = entryUse <$> entryFor rs rid
 
@@ -328,15 +303,13 @@ entryFor rs rid = case [e | e <- ruleSetEntries rs, ruleId (entryRule e) == rid]
 
 -- | The rule an id names, when this run runs one.
 --
--- 'Maybe', where a closed enum made this total. What is bought by that is a
--- repository being able to add a rule at all; what it costs is this one branch,
--- and the branch is reachable rather than dead: a report is data on disk, so
--- one produced by another rule set can be handed to this one to render.
+-- 'Maybe' buys a repository the ability to add rules at all, and costs this one
+-- branch, which is reachable: a report is data on disk, so one produced by
+-- another rule set can be handed to this one to render.
 --
--- A rule that has been turned off is not one, which is what keeps its
--- suppressions out of every layer's judging. They are reported instead, by the
--- parser when they are read from source and by the project layer when they
--- arrive in facts some other run wrote.
+-- A rule turned off is not one, which keeps its suppressions out of every
+-- layer's judging. They are reported instead, by the parser or by the project
+-- layer.
 ruleFor :: RuleSet -> RuleId -> Maybe Rule
 ruleFor rs rid = case entryFor rs rid of
   Just e | entryUse e == RuleRuns -> Just (entryRule e)

@@ -12,11 +12,10 @@ let
 
   # Every extension a cabal file can name a module through.
   #
-  # The preprocessor inputs are here because hopinion has a real answer for
-  # them: the module they declare exists and holds no Haskell, so the Haskell
-  # rules say nothing about it and it is counted as unread. Filtering them out
-  # does not produce that answer, it produces a module the cabal file declares
-  # and nothing can find, which the project layer reports as a hole in the facts.
+  # The preprocessor inputs are included because hopinion has an answer for
+  # them: the module they declare exists and holds no Haskell. Filtering them
+  # out instead produces a module the cabal file declares and nothing can find,
+  # which the project layer reports as a hole in the facts.
   moduleExtensions = [ ".hs" ".lhs" ".x" ".y" ".hsc" ".chs" ];
 
   # Only this package's own sources, never the repository root, so that touching
@@ -30,11 +29,8 @@ let
       || builtins.any (ext: lib.hasSuffix ext path) moduleExtensions;
   };
 
-  # A package's sources as a directory.
-  #
-  # A package set holds them either as one or as the sdist tarball that building
-  # from an sdist replaces them with, and which of the two is a property of how
-  # the set was built rather than anything hopinion should know about.
+  # A package's sources as a directory. A package set holds them either as one
+  # or as an sdist tarball, depending on how the set was built.
   sourceDirOf = name: src: runCommand "${name}-hopinion-sources" { } ''
     if [ -d ${src} ]
     then ln -s ${src} $out
@@ -63,26 +59,32 @@ let
 
   # The executable these builders run.
   #
-  # A package, so a repository that has written rules of its own passes its own
-  # one: an executable that calls `hopinionWith`. Accepts a bare path too, since
-  # that is what the derivations below interpolate and what a caller with no
-  # package to hand can supply.
-  #
-  # Which executable matters only in that all three derivations of a check run
-  # the same one, because they are three processes over one set of facts.
+  # A package, so a repository with rules of its own passes an executable that
+  # calls `hopinionWith`. A bare path works too. What matters is that all three
+  # derivations of a check run the same one, since they are three processes over
+  # one set of facts.
   exeOf = p: if builtins.isString p then p else lib.getExe p;
 
   # Where the repository says which rules it has decided against.
   #
-  # Passed as a path rather than read here and passed as flags, so that one
-  # parser reads it. Two parsers for one file is two things to disagree, and
-  # this file exists precisely so that the development loop and the derivations
-  # cannot disagree about which rules run.
+  # Passed as a path rather than read here and turned into flags, so that one
+  # parser reads it: this file exists so that the development loop and the
+  # derivations cannot disagree about which rules run.
   #
-  # Each package derivation is handed one package's subtree, where a file at the
-  # repository root is not, which is why it has to be named rather than found.
+  # Named rather than found, because each package derivation is handed one
+  # package's subtree and a file at the repository root is not in it.
   choicesArgument = choices:
     if choices == null then "" else "--hopinion-file ${choices}";
+
+  # The file beside a repository, or null when it has not written one.
+  #
+  # `hopinion check` finds this file for itself, being handed the repository;
+  # the derivations are not, so this is that lookup for them. Named rather than
+  # buried in `makeHopinionCheck`, since it is the line connecting what a
+  # repository decided to what its check runs.
+  choicesIn = src:
+    let at = src + "/hopinion.yaml";
+    in if builtins.pathExists at then at else null;
 
   toolCall = { exe, choices }:
     lib.concatStringsSep " " [ (exeOf exe) (choicesArgument choices) ];
@@ -109,15 +111,12 @@ let
 
   # The sources are passed as well as the packages, so that a project finding is
   # shown against the code like every other finding. That costs nothing in
-  # rebuilds: a package's output already changes whenever its sources do, so
-  # this derivation was already rerun exactly as often.
+  # rebuilds: a package's output already changes whenever its sources do.
   #
   # The expected package list is passed explicitly, so a missing package is a
-  # loud failure rather than a silently smaller check.
-  # The artifacts of every package, because a project rule sees every module and
-  # this process has none of the source the package runs read. Without them the
-  # project phase would answer a question the package phase answered differently,
-  # which is exactly the disagreement the split is asserted not to have.
+  # loud failure rather than a silently smaller check, and every package's
+  # artifacts are too, or the project phase would answer a question differently
+  # from how the package phase answered it.
   projectOutputFor = { subjects, exe ? hopinion, choices ? null }:
     runCommand "hopinion-project" { } ''
       ${hieArguments (lib.concatMap (s: s.hieRoots or [ ]) subjects)}
@@ -135,10 +134,10 @@ let
   # The only derivation that can fail, and it holds no work of its own: what it
   # reads is already built and already readable.
   #
-  # The same tool that produced the reports, so a check is made of one
-  # executable. Judging needs no rules, since it reads a report rather than the
-  # code, but a repository running an executable of its own should not have that
-  # executable's reports read back by a different one.
+  # The same executable that produced the reports. Judging needs no rules, since
+  # it reads a report rather than the code, but a repository running an
+  # executable of its own should not have its reports read back by a different
+  # one.
   judge = { name, outputs, exe ? hopinion }: runCommand name { } ''
     ${exeOf exe} judge ${lib.concatStringsSep " " outputs}
     touch $out
@@ -147,11 +146,10 @@ let
   # One derivation over packages already reduced to a name, a source and
   # whatever artifacts there are.
   #
-  # What it produces is the project report, and what it depends on is the judge
-  # that reads it, so building this both fails on a finding and leaves the
-  # report where a person can read it. The per-package outputs are underneath,
-  # pulled in by the project one, which is why changing a single package
-  # rebuilds three derivations rather than all of them.
+  # It produces the project report and depends on the judge that reads it, so
+  # building it both fails on a finding and leaves the report where a person can
+  # read it. The per-package outputs sit underneath, which is why changing a
+  # single package rebuilds three derivations rather than all of them.
   checkOver = { name, subjects, exe ? hopinion, choices ? null }:
     let report = projectOutputFor { inherit subjects exe choices; };
     in
@@ -163,13 +161,10 @@ let
     '';
   # Everything a name in `packages` has to be, said before anything is built.
   #
-  # These are the two things a caller can get wrong, and both used to say
-  # `attribute 'X' missing` with no mention of hopinion, of which list the name
-  # came from, or of which of the two lookups failed. A name is used as a
-  # directory under `src` and as an attribute of the package set, and knowing
-  # which one it failed is most of knowing what to type instead.
-  #
-  # At evaluation, so the answer arrives in seconds rather than after a build.
+  # A name is used as a directory under `src` and as an attribute of the package
+  # set. Those are the two things a caller can get wrong, and bare Nix says only
+  # `attribute 'X' missing` for either. At evaluation, so the answer arrives in
+  # seconds rather than after a build.
   assertPackagesResolve = { src, packages, haskellPackages }:
     let
       cabalDirectoriesIn = dir:
@@ -225,7 +220,7 @@ in
   # two are built and how the end to end tests drive them into their failing
   # cases, which is not a promise to anybody.
   internals = {
-    inherit sourceOf sourceDirOf packageOutput packageOutputFor projectOutput projectOutputFor judge hieArguments exeOf;
+    inherit sourceOf sourceDirOf packageOutput packageOutputFor projectOutput projectOutputFor judge hieArguments exeOf choicesIn;
     inherit (hie) addHieOutput;
   };
 
@@ -234,42 +229,31 @@ in
   # makeHopinionCheck does is work out what to pass here.
   inherit checkOver;
 
-  # makeHopinionCheck { src = ./.; } is what a consuming flake calls, and one
-  # derivation is what it gets. Building it fails if the repository has anything
-  # to answer for, and succeeds with the report at its output otherwise.
+  # What a consuming flake calls, and one derivation is what it gets. Building
+  # it fails if the repository has anything to answer for, and succeeds with the
+  # report at its output otherwise.
   #
-  # The package set is not optional, and that is the point. What a rule can tell
-  # about a module that generates code depends on having the compiler's answer
-  # about that module, and a rule that abstains is a rule that ran and said
-  # nothing. Asking for the set here is what makes every run of these builders a
-  # run with the answers in hand.
+  # The package set is not optional. What a rule can tell about a module that
+  # generates code depends on having the compiler's answer about that module,
+  # and a rule that abstains is a rule that ran and said nothing. The
+  # repository's own tree is what hopinion reads, so that a finding's path is
+  # the path its reader has, and the same package built with @-fwrite-ide-info@
+  # is what says what a splice generated: taking that from the set that built
+  # the code makes the reader and the compiler agree on a version by
+  # construction. The cost is that a check waits for a build, including of the
+  # test code, which is where an obligation is met.
   #
-  # Both halves come from one place. The repository's own tree is what hopinion
-  # reads, so that a finding's path is the path its reader has, and the same
-  # package built with @-fwrite-ide-info@ is what says what a splice generated.
-  # Taking the second from the set that built the code is what makes the reader
-  # and the compiler that wrote the files agree on a version by construction.
+  # `packages` is named rather than discovered. A directory holding a .cabal
+  # file is not the same thing as a package this repository wants checked: test
+  # resources are little repositories of their own. Each name is looked up in
+  # the package set anyway, so naming the list is naming it where it is already
+  # needed, and a package left off is a decision somebody wrote down rather than
+  # a directory a walk did not reach.
   #
-  # `packages` is named rather than discovered. A directory holding a .cabal file
-  # is not the same thing as a package this repository wants checked: test
-  # resources are little repositories of their own, and a discovery that walked
-  # far enough to find a nested package would find those too. The list also has
-  # to agree with the package set, since each name is looked up in it, so naming
-  # it once is naming it where it is already needed. A package left off is then a
-  # decision somebody wrote down rather than a directory a walk did not reach.
-  #
-  # The cost is that a check waits for a build, including of the test code, which
-  # cabal does not compile unless it is told to and which is where an obligation
-  # is met. Nothing here wants the code, so that build is unoptimised and the
-  # tests are compiled without being run.
-  #
-  # Which rules run is not an argument here and is not an argument anywhere: a
-  # repository writes that in `hopinion.yaml` at its root, where `hopinion
-  # check` in a development shell reads it too, so the cheapest feedback loop
-  # and the slowest cannot disagree about which rules they ran. This finds the
-  # file and hands each derivation its path, because a package derivation is
-  # given one package's subtree and the repository root is not in it. Nothing
-  # here reads what the file says.
+  # Which rules run is not an argument here or anywhere: a repository writes
+  # that in `hopinion.yaml` at its root, which `hopinion check` reads too, so
+  # the cheapest feedback loop and the slowest cannot disagree. This finds the
+  # file and hands each derivation its path; nothing here reads what it says.
   makeHopinionCheck =
     { name ? "hopinion"
     , src
@@ -280,11 +264,10 @@ in
     let
       resolves = assertPackagesResolve { inherit src packages haskellPackages; };
       built = hie.withArtifacts { inherit haskellPackages packages; };
-      choicesAt = src + "/hopinion.yaml";
     in
     lib.seq resolves (checkOver {
       inherit name exe;
-      choices = if builtins.pathExists choicesAt then choicesAt else null;
+      choices = choicesIn src;
       subjects = map
         (n: {
           name = n;

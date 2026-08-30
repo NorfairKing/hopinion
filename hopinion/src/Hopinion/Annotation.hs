@@ -75,13 +75,11 @@ parseAnnotation rs mk cf = do
         then Left "A suppression has no business in generated documentation."
         else Right ()
 
-    -- Three answers rather than two, now that the rule set is a repository's to
-    -- choose. A name nothing has ever answered to is a typo, and the rule the
-    -- writer meant is still running. A name this run knows and does not run is
-    -- a suppression left behind by turning that rule off, and it is reported
-    -- for the same reason a suppression that has outlived its finding is: it
-    -- answers for nothing, and a suppression that answers for nothing is how
-    -- suppressions start accumulating in silence.
+    -- Three answers rather than two, since the rule set is a repository's to
+    -- choose. A name nothing answers to is a typo, and the rule the writer meant
+    -- is still running. A name this run knows and does not run is a suppression
+    -- left behind by turning that rule off, reported for the same reason one
+    -- that has outlived its finding is: it answers for nothing.
     namedRule t = do
       rid <- maybe (Left (unknown t)) Right (parseRuleId t)
       case useOf rs rid of
@@ -178,8 +176,7 @@ instance Validity Suppression
 --
 -- Exactly one annotation answers for each finding. Asking instead whether an
 -- annotation covers any finding at all would let a second annotation over the
--- same code ride along on the first one's back forever, which is the accumulation
--- this mechanism exists to prevent.
+-- same code ride along on the first one's back forever.
 applySuppression :: [AnnotationFact] -> [Finding] -> Suppression
 applySuppression annotations findings =
   Suppression
@@ -200,9 +197,8 @@ applySuppression annotations findings =
       ((i, _) : _) -> Just i
       [] -> Nothing
 
-    -- Which annotation answers for each finding, worked out once. Both of the
-    -- other two answers are counts of this, and asking again per finding and
-    -- then again per annotation is the same answer for the product of the work.
+    -- Which annotation answers for each finding, worked out once: both of the
+    -- other answers are counts of this.
     answered :: [(Finding, Maybe Int)]
     answered = [(f, responsibleFor f) | f <- findings]
 
@@ -230,20 +226,17 @@ applySuppression annotations findings =
       PrecisionFile -> 2
 
 -- | The suppression that answers for this finding, which is the same text
--- whether it is being written into a file or offered to a reader.
+-- whether it is written into a file or offered to a reader. The reason is left
+-- to the caller to finish.
 --
 -- Two forms, and the finding decides which. A site-scoped comment only attaches
--- to a declaration or to a statement, so a finding that is about neither needs
--- the file-scoped form or the suppression it is offered would be rejected by
--- the next run as attached to nothing.
+-- to a declaration or to a statement, so a finding about neither needs the
+-- file-scoped form or the next run would reject the suppression as attached to
+-- nothing.
 --
--- Both halves of the test are load-bearing and neither implies the other. A
--- comment before the module header, in an export list, or at the end of a file
--- has a real span and a file scope. A generated instance has a declaration
--- scope and no line to point at, since the file it came from is all its span
--- says.
---
--- The reason is left to the caller to finish.
+-- Both halves of the test are load-bearing and neither implies the other: a
+-- comment before the module header has a real span and a file scope, and a
+-- generated instance has a declaration scope and no line to point at.
 suppressionFor :: Finding -> Text -> Text
 suppressionFor f reason =
   T.concat

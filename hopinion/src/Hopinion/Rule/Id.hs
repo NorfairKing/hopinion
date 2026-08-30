@@ -30,17 +30,15 @@ import GHC.Generics (Generic)
 -- | What a rule is called: what a suppression names, what a report prints, and
 -- what @explain@ is asked about.
 --
--- Open, and that is the point. A repository runs this tool's rules, plus rules
--- of its own that this module has never heard of, minus the ones it has decided
--- against, so what makes an id real cannot be that this module listed it. It is
--- that some rule in the set being run answers to it, which
+-- Open, and that is the point. A repository runs this tool's rules plus rules
+-- of its own, so what makes an id real cannot be that this module listed it. It
+-- is that some rule in the set being run answers to it, which
 -- 'Hopinion.Rule.useOf' is the question for.
 --
--- The shape is still closed, which is what keeps it a name rather than a string,
--- and the shape is what 'Validity' says. A rule writes its own id as a literal
--- and 'Hopinion.Rule.ruleSet' refuses a malformed one when the set is built,
--- beside the two other things it refuses about ids. 'parseRuleId' is for text
--- from outside: a suppression, or an argument.
+-- The shape is still closed, which is what keeps it a name rather than a
+-- string, and 'Validity' is what says the shape. A rule writes its own id as a
+-- literal and 'Hopinion.Rule.ruleSet' refuses a malformed one; 'parseRuleId' is
+-- for text from outside.
 newtype RuleId = RuleId {ruleIdText :: Text}
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec RuleId)
@@ -52,9 +50,8 @@ newtype RuleId = RuleId {ruleIdText :: Text}
 -- no id holds a colon of its own. PascalCase because an id is what a reader
 -- types, and one shape for all of them is one fewer thing to remember.
 --
--- Said here rather than asserted of a fixed list, because there is no longer a
--- fixed list to assert it of: a rule a repository adds has to be held to the
--- same shape as one that ships.
+-- Said here rather than asserted of a fixed list, because a rule a repository
+-- adds has to be held to the same shape as one that ships.
 instance Validity RuleId where
   validate rid@(RuleId t) =
     mconcat
@@ -102,9 +99,17 @@ instance HasCodec Level where
     named "Level" $
       stringConstCodec ((LevelModule, "module") :| [(LevelPackage, "package"), (LevelProject, "project")])
 
--- | The confidence gate a check cleared before it shipped. Not a runtime
--- setting: every finding fails regardless, and a repository that does not want
--- a rule's findings turns the rule off rather than reading this.
+-- | The confidence gate a rule cleared before it shipped, which @list-rules@
+-- prints and nothing else acts on.
+--
+-- Not a runtime setting. Every finding fails the run whatever this says, and a
+-- repository that does not want a rule's findings turns the rule off in its own
+-- file rather than asking for a quieter kind of failure.
+--
+-- 'ClassError' is a rule whose findings were all genuine on the corpus.
+-- 'ClassRatchet' is one with real findings a repository will suppress at
+-- adoption and pay down after. 'ClassWarn' is one whose false positive rate has
+-- not been measured or is too high, which is why nothing that ships carries it.
 data Class
   = ClassError
   | ClassWarn
@@ -125,9 +130,8 @@ instance HasCodec Class where
     named "Class" $
       stringConstCodec ((ClassError, "error") :| [(ClassWarn, "warn"), (ClassRatchet, "ratchet")])
 
--- | Where in the standards a rule comes from. The guide files still live in the
--- home-manager store, so this is a citation rather than a resolvable path; the
--- golden test against the guides waits on them moving into this repository.
+-- | Where in the standards a rule comes from. The guide files live in the
+-- home-manager store, so this is a citation rather than a resolvable path.
 data GuideRef = GuideRef
   { guideRefFile :: !Text,
     guideRefSection :: !Text

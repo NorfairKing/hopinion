@@ -12,19 +12,18 @@ in
 rec {
   # Add a 'hie' output holding what the compiler wrote down about every module:
   # the .hie file for what a module names, and the .hi interface for what it
-  # declares. Two questions, two files, one tree.
+  # declares.
   #
-  # One directory per component, and that is not tidiness: every component with
-  # a main-is declares a module called Main, cabal writes each of them to
-  # Main.hie, and merging the trees would leave one file standing for all of
-  # them. Eighteen packages in the corpus have more than one such component.
+  # One directory per component, because every component with a main-is declares
+  # a module called Main and cabal writes each of them to Main.hie, so merging
+  # the trees would leave one file standing for all of them. Eighteen packages
+  # in the corpus have more than one such component.
   #
   # Each tree is rooted where a module's own path starts, so that A.B.C is
   # A/B/C.hie, because that is how a module is looked up. Cabal writes the .hie
-  # files under a per-component extra-compilation-artifacts directory, and a
-  # collection that keeps that prefix leaves every lookup missing. The
-  # interfaces are already rooted that way, in the component's own build
-  # directory, which is two levels above the artifacts directory.
+  # files under a per-component extra-compilation-artifacts directory, so
+  # keeping that prefix would leave every lookup missing; the interfaces are
+  # already rooted that way in the component's own build directory.
   #
   # The .hie files are moved, since nothing reads them where they were. The
   # interfaces are copied, since the rest of the build is still using them.
@@ -68,12 +67,9 @@ rec {
   # Compile the test and benchmark code without running it.
   #
   # Cabal does not build test code unless tests are turned on, and a package set
-  # that turns them off is the ordinary case. hopinion reads every component's
-  # modules, and the test suite is where an obligation is met, so without this a
-  # package's whole test tree is missing from its artifacts and every rule that
-  # asks about one of those modules is told nothing.
-  #
-  # Without running it, because nothing here wants the answer, only the files.
+  # that turns them off is the ordinary case. The test suite is where an
+  # obligation is met, so without this a package's whole test tree is missing
+  # from its artifacts. Not run, because nothing here wants the answer.
   buildTestsWithoutRunning = pkg:
     haskell.lib.overrideCabal pkg (_: {
       doCheck = true;

@@ -76,14 +76,12 @@ parseSettings = withoutConfig $ do
         long "stats",
         value NoStats
       ]
-  -- Where the file is, never what is in it. Nothing about a run is configured
-  -- on a command line: what a repository has decided is in the file, and this
-  -- is how a command that cannot find it is told where to look.
+  -- Where the file is, never what is in it: nothing about a run is configured on
+  -- a command line.
   --
-  -- Two of them cannot. A package derivation is handed one package's subtree
-  -- and the repository root is not in it at all, and the project command is
-  -- handed fact files and no source whatever. @check@ is handed the repository,
-  -- so it looks beside it and is never passed this.
+  -- For the two commands that cannot find it. A package derivation is handed one
+  -- package's subtree, and the project command is handed fact files and no
+  -- source at all; @check@ is handed the repository and looks beside it.
   settingHopinionFile <-
     optional
       ( setting
@@ -142,12 +140,10 @@ parsePackage = do
 -- | Where a build put its @.hie@ output, so that a rule can ask what a splice
 -- generated instead of guessing.
 --
--- hopinion has no build of its own, so passing none is allowed and is what the
--- module command and a run over a tree nobody compiled do. Passing any is a
--- promise that they cover every module read, and the project phase holds the
--- run to it, because a module a build left out is one every rule is told
--- nothing about and that reads exactly like a module there is nothing to say
--- about.
+-- Passing none is allowed, which is what the module command and a run over a
+-- tree nobody compiled do. Passing any is a promise that they cover every
+-- module read, and the project phase holds the run to it, because a module a
+-- build left out reads exactly like a module there is nothing to say about.
 parseHieDirectories :: Parser [FilePath]
 parseHieDirectories =
   many

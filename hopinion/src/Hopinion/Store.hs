@@ -21,17 +21,10 @@
 -- with facts is join them. One table per fact, owned by the rule that writes
 -- it, so a rule brings its own schema the way it brings its own check.
 --
--- A fact is a row rather than a keyed entry. There is nothing to key one on:
--- two instances in one module are two facts, and inventing an ordinal to tell
--- them apart is inventing a way to get it wrong. The one that was got wrong is
--- worth naming: keying a fact on its package and module meant that two
--- components with a module called Main had one fact overwrite the other, and
--- the rule reported a call that was written down as missing.
---
--- What the natural keys bought was a merge that copies rows, since identifiers
--- SQLite chose in one store mean nothing in another. 'mergeStore' leaves them
--- behind instead, so a fact arrives as a new row, and it still needs to know no
--- rule's schema at all.
+-- A fact is a row rather than a keyed entry: two instances in one module are
+-- two facts, and there is nothing to key them on that is not invented. Row
+-- identifiers mean nothing outside the store that chose them, so 'mergeStore'
+-- leaves them behind and each fact arrives as a new row.
 module Hopinion.Store
   ( Carry,
     Query,
@@ -43,9 +36,9 @@ module Hopinion.Store
     StoredExpectedModule (..),
     StoredAnnotation (..),
     StoredMeta (..),
-    -- | The envelope's columns, so that a rule can join what it wrote against
-    -- what it can rely on being there, and its keys, so that a caller can write
-    -- a row into a table the envelope keys itself.
+    -- | The envelope's columns, so a rule can join what it wrote against what
+    -- it can rely on, and its keys, so a caller can write a row into a table
+    -- the envelope keys itself.
     EntityField (..),
     Key (..),
     envelopeMigration,
@@ -84,22 +77,14 @@ type Carry = SqlPersistT (NoLoggingT (ResourceT IO)) ()
 
 type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 
--- | The envelope's own tables. What every rule can rely on being there, and
--- what no rule has to write: which packages and modules were read, what the
--- cabal file claims, and every suppression, whatever level it names.
+-- | The envelope's own tables: what every rule can rely on and no rule has to
+-- write.
 --
--- The first four are keyed on what they are about, because they are indexes: a
--- package is read once, a module is read once, and a second row for either is a
--- mistake worth hearing about. Those are written with an insert rather than an
--- upsert so that the mistake is heard. The stamp is the exception, and
--- 'writeMeta' says why.
---
--- Suppressions are not an index. A module has as many as it has, so they are
--- rows, and rows have nothing to collide on.
---
--- Suppressions are one opaque column rather than a spread of them, because
--- nothing queries into one: the matcher folds over them in Haskell, and the
--- relational shape is for facts rules join on.
+-- The indexes are keyed on what they are about and written with an insert
+-- rather than an upsert, so a second row is heard about; the stamp is the
+-- exception, and 'writeMeta' says why. Suppressions are rows, since a module
+-- has as many as it has, and one opaque column each, since nothing queries
+-- into one.
 share
   [mkPersist sqlSettings, mkMigrate "envelopeMigration"]
   [persistLowerCase|
@@ -139,9 +124,8 @@ StoredAnnotation
 -- | A store on disk, migrated for the envelope and for every rule that brought
 -- a schema.
 --
--- Written without WAL, because a store written with it stays in WAL mode, and
--- reading a WAL database needs to create files beside it. A package's store
--- lives in the Nix store, where nothing can be created beside anything.
+-- Without WAL: a store written with it stays in WAL mode, and reading one
+-- creates files beside it, which the Nix store does not allow.
 withStore :: [Migration] -> FilePath -> Query a -> IO a
 withStore migrations path act =
   runResourceT $
@@ -152,34 +136,21 @@ withStore migrations path act =
           act
 
 -- | The same store with nowhere to put it, which is what the one-process run
--- uses. Running the layered path and the all-in-one path over the same code is
--- the whole reason the two can be asserted to agree.
+-- uses, and why the two paths can be asserted to agree.
 withMemoryStore :: [Migration] -> Query a -> IO a
 withMemoryStore migrations = withStore migrations ":memory:"
 
--- | Copy everything out of another store into this one.
---
--- Every table, found by asking the other database what tables it has, so a rule
--- that brings a new one is merged without this knowing it exists.
---
--- Read through a second connection rather than through ATTACH. SQLite will not
--- attach inside a transaction, and persistent is always inside one, so the
--- first version of this deadlocked against the store it was reading. Two
--- connections also keep clear of the limit of ten attached databases, which
--- twenty-three packages would have walked straight into.
 -- | Copy everything out of another store into this one, or say which of its
 -- tables this one has nowhere to put.
 --
--- Checked before a row is copied rather than discovered on one. A rule brings
--- its own table, so a store written by an executable that has a rule this one
--- does not is a store with a table this one never created, and inserting into
--- it fails inside SQLite saying @no such table@: a sentence about a name nobody
--- chose, from a run that has not written its report yet.
+-- Every table, found by asking the other database what it has, so a rule that
+-- brings a new one is merged without this knowing it exists. Read over a second
+-- connection rather than through ATTACH, which SQLite refuses inside the
+-- transaction persistent is always in.
 --
--- Turning a rule off no longer reaches here, because a store is migrated for
--- every rule its executable has rather than for the ones a run makes. What is
--- left is two different executables over one set of facts, which is a thing to
--- say plainly rather than to crash on.
+-- Checked before a row is copied rather than discovered on one, or an
+-- executable with a rule this one lacks fails inside SQLite naming something
+-- nobody chose.
 mergeStore :: FilePath -> Query [Text]
 mergeStore path = do
   incoming <- liftIO (readEverything path)
@@ -226,17 +197,11 @@ data IncomingTable = IncomingTable
     incomingTableRows :: ![[PersistValue]]
   }
 
--- | Everything in another store, minus the row identifiers.
+-- | Everything in another store, minus the row identifiers, which mean nothing
+-- outside the store that chose them: copying them would collide two packages'
+-- facts on numbers neither picked.
 --
--- A fact is a row rather than a keyed entry, so its identifier is the one
--- SQLite gave it and means nothing outside the store it was written in. Copying
--- it would make two packages' facts collide on numbers neither of them chose,
--- which is what the composite natural keys used to exist to avoid. Leaving it
--- out lets each row arrive as a new one, which is what appending means.
---
--- Insert or ignore, still: package stores are disjoint by construction, and the
--- one row every store holds is the format stamp, which the project phase reads
--- to refuse a store written by another version of the tool.
+-- Insert or ignore, because the one row every store holds is the format stamp.
 readEverything :: FilePath -> IO [IncomingTable]
 readEverything path =
   runResourceT $
@@ -255,12 +220,9 @@ tableNames =
 
 -- | The format a store says it was written in, or nothing when it does not say.
 --
--- Asked over its own connection and before anything is merged, because a merge
--- copies a store column by column and a store from another format has columns
--- this one has never heard of. Left until after the merge, the answer arrives
--- as a SQLite error naming a column rather than as the sentence the stamp
--- exists to produce, and the stamp is the only part of this that a person can
--- act on.
+-- Asked before anything is merged: a merge copies column by column, so a store
+-- from another format would answer with a SQLite error about a column rather
+-- than the sentence the stamp exists to produce.
 storedFormatOf :: FilePath -> IO (Maybe Int)
 storedFormatOf path =
   runResourceT $
@@ -284,14 +246,11 @@ tableOf t = do
   pure IncomingTable {incomingTableName = t, incomingTableColumns = columns, incomingTableRows = rows}
 
 -- | What a table's columns are called, asked of the database rather than known,
--- so that a rule bringing a new table is merged without this learning that it
--- exists.
+-- so a rule bringing a new table is merged without this learning it exists.
 --
--- A table with no columns is not a table, so it is a failure rather than an
--- empty answer. Read the other way, a name this could not read would be a
--- table quietly not merged, which is a rule's facts quietly missing, which for
--- an obligation rule is a finding against code that is perfectly fine. Every
--- other silent hole in this store has cost a false positive already.
+-- A table with no columns is a failure rather than an empty answer: it would be
+-- a table quietly not merged, and a rule's facts quietly missing is a finding
+-- against code that is fine.
 columnsOf :: Text -> Query [Text]
 columnsOf t = do
   rows <- runConduit (rawQuery (T.concat ["PRAGMA table_info(", quoted t, ")"]) [] .| CL.consume)
@@ -322,9 +281,8 @@ rowsOf t columns =
     )
 
 -- | A connection that only reads. Left to itself it sets journal_mode=WAL,
--- which is a write, and a package's store under Nix is in the store and read
--- only. Reading also runs outside a transaction, for the same reason: opening
--- one is a write.
+-- which is a write, and a package's store under Nix is read only. Outside a
+-- transaction for the same reason: opening one is a write.
 withoutWal :: SqliteConnectionInfo -> SqliteConnectionInfo
 withoutWal = runIdentity . walEnabled (const (Identity False))
 
@@ -391,10 +349,9 @@ packageNames =
 
 -- | Where a test satisfying an obligation from this package has to live.
 --
--- A gen package tests itself. A main package is tested by the gen package named
--- after it, and one with no such package has nowhere for the test to go. That
--- naming convention is the whole of the pairing, so this asks after one package
--- rather than building a table of every pair in the repository to scan.
+-- A gen package tests itself; a main package is tested by the gen package named
+-- after it. That convention is the whole of the pairing, so this asks after one
+-- package rather than scanning a table of every pair.
 genPackageFor :: PackageName -> Query GenPackage
 genPackageFor pkg = do
   role <-
@@ -481,15 +438,8 @@ expectedModulesOf name =
 
 -- | Whether anything in here was written in a format that is not this one's.
 --
--- The project phase runs on stores other processes wrote, so this is the
--- question the stamp exists to answer, and it is asked of the rows rather than
--- of a list of them in Haskell.
---
--- A merged store holds one row per format it was written in, because that is
--- what the stamp is keyed on, so a foreign store shows up here as a second row
--- rather than as a value to compare. That keying is why the tool's own version
--- cannot live here as well: a second store's differing tool version at this
--- same format is a row the merge has nowhere to put.
+-- A merged store holds one row per format it was written in, since that is what
+-- the stamp is keyed on, so a foreign store shows up as a second row.
 writtenByAnotherVersion :: Query Bool
 writtenByAnotherVersion =
   not . null
@@ -501,10 +451,9 @@ writtenByAnotherVersion =
           pure (m ^. StoredMetaFormatVersion)
       )
 
--- | An upsert, unlike everything else the envelope writes, because the project
--- phase stamps its own store and then merges stores that each carry a stamp of
--- their own. Writing the same stamp twice is what that path does rather than a
--- mistake to hear about.
+-- | An upsert, unlike everything else the envelope writes: the project phase
+-- stamps its own store and then merges stores that each carry one, so writing
+-- the same stamp twice is that path working.
 writeMeta :: Carry
 writeMeta =
   repsert

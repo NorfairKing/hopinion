@@ -37,13 +37,9 @@ import System.FilePath (joinPath, splitDirectories, (<.>), (</>))
 
 -- | Where a build collected its @.hie@ output.
 --
--- Empty means no build was involved, which is what the module command and a run
--- over a tree nobody compiled have. Every question a rule would have asked then
--- goes unanswered and the rule decides what to do about that.
---
--- Non-empty is a promise, and 'uncoveredModules' is what holds it to that: these
--- directories account for every module read. Only Nix has to be able to run this
--- tool, and the builders it ships always pass them.
+-- Empty means no build was involved, and every question a rule would have asked
+-- goes unanswered. Non-empty is a promise that these directories account for
+-- every module read, which 'uncoveredModules' holds the run to.
 newtype HieDirectories = HieDirectories [FilePath]
   deriving (Show, Eq)
 
@@ -58,21 +54,11 @@ noHieDirectories = HieDirectories []
 
 -- | What a build has to say about the modules of one scope, none of it read.
 --
--- Deferred rather than read, because most modules generate no code, most rules
--- ask nothing about the ones that do, and a @.hie@ file is large enough that
--- reading one costs more than parsing the module did. A run that read every
--- module's would spend more time on files nothing looks at than on all of its
--- own work, and which of them are worth reading is not knowable in advance,
--- since it is the rules that decide.
+-- Deferred, because reading a @.hie@ file costs more than parsing the module
+-- did and only the rules know which are worth reading.
 --
--- By file, because a module name is not an identity: a package with four test
--- suites has four modules called @Main@, and keying these by name would leave
--- one of them standing in for the others. The name is kept alongside because it
--- is what says where to look.
---
--- Opaque, because the two ways of having nothing to say about a module are one
--- answer and nothing should be able to tell them apart: the module belongs to
--- another scope, or nothing could be read for it.
+-- Keyed by file, because a module name is not an identity: a package with four
+-- test suites has four modules called @Main@.
 data CompiledModules = CompiledModules
   { compiledModulesDirs :: !HieDirectories,
     compiledModulesByFile :: !(Map RelPath ModuleArtifacts)
@@ -80,9 +66,8 @@ data CompiledModules = CompiledModules
 
 -- | What a build left about one module, and what it takes to go and get it.
 --
--- Two files answer two questions and are read separately, because most modules
--- are asked neither and a module asked one is rarely asked the other: what a
--- module names is in its @.hie@ file, and what a module declares is in its
+-- Two files, read separately, because a module asked one is rarely asked the
+-- other: what it names is in its @.hie@ file, what it declares is in its
 -- interface.
 data ModuleArtifacts = ModuleArtifacts
   { moduleArtifactsKey :: !ModuleKey,
@@ -90,33 +75,29 @@ data ModuleArtifacts = ModuleArtifacts
     moduleArtifactsDeclared :: !(Deferred (Answer [DeclaredInstance]))
   }
 
--- | What looking for one module's artifact found, which is three things and not
--- two. A file that is not there and a file that is there and cannot be used are
--- different failures with different fixes, and reporting the second as the
+-- | Three answers, not two: a file that is not there and a file that is there
+-- and cannot be used have different fixes, and reporting the second as the
 -- first sends a reader looking for a file they are standing on.
 data Answer a
   = Answered !a
   | -- | Nothing at any of the paths a build would have written to.
     NothingThere
   | -- | Something at one of them, and why it did not answer: written by a
-    -- different compiler, or about a different module than the one being asked
-    -- about, which is what a merged tree of two components' @Main@ leaves.
+    -- different compiler, or about a different module.
     Unusable ![Text]
 
 -- | A build was given and could not answer for a module it promised to cover.
 --
--- Its own type rather than a 'userError' so that the command layer can catch
--- exactly this and turn it into a complaint. A run that dies here dies before it
--- has written its report, and a producing command whose report does not survive
--- is the failure the producing-and-judging split exists to prevent.
+-- Its own type so the command layer can catch exactly this and make it a
+-- complaint: a producing command that dies has written no report, which is what
+-- the producing-and-judging split exists to prevent.
 newtype ArtifactProblem = ArtifactProblem Text
   deriving (Show, Eq)
 
 instance Exception ArtifactProblem
 
--- | A project scope is every package's, so these combine. Combining shares what
--- is deferred rather than deferring again, which is what keeps one module one
--- read however many scopes hold it.
+-- | A project scope is every package's. Combining shares what is deferred
+-- rather than deferring again, so one module stays one read.
 instance Semigroup CompiledModules where
   a <> b =
     CompiledModules
@@ -129,13 +110,11 @@ instance Monoid CompiledModules where
 
 -- | Every one of these modules, ready to be asked about and not yet looked for.
 --
--- A module is named by its key and by the file it came from, because the key
--- alone does not identify it and the file alone does not say where the compiler
--- would have put its answer.
+-- Named by key and by file: the key alone does not identify a module, and the
+-- file alone does not say where the compiler put its answer.
 --
--- Only modules that were read as Haskell belong here. A module a preprocessor
--- generates has no source this tool saw, so a build's answer about it is not
--- something to hold the build to.
+-- Only modules read as Haskell belong here. A preprocessor's output has no
+-- source this tool saw, so a build is not held to answering for it.
 compiledModulesFor :: HieDirectories -> [(ModuleKey, RelPath)] -> IO CompiledModules
 compiledModulesFor dirs mks = do
   entries <- traverse artifactsFor mks
@@ -159,25 +138,13 @@ compiledModulesFor dirs mks = do
 
 -- | Every module the build promised to account for and did not.
 --
--- Nothing is promised when no directory was given, which is the run that has no
--- build behind it. Given one, this is the assertion that it is complete, and it
--- exists because an artifact tree that misses a module is indistinguishable at
--- the point of use from a run with no artifacts at all: both say nothing, and a
--- rule told nothing about a module answers about it from the source alone.
--- Every silent hole this tool has had cost a false answer before anyone noticed
--- it, so a build that covers less than it was read from is a failure rather
--- than a quieter check.
+-- An artifact tree missing a module is indistinguishable at the point of use
+-- from no artifacts at all, so a build that covers less than it was read from
+-- is a failure rather than a quieter check.
 --
--- Three ways it has actually happened: a package set that does not compile test
--- code, so the components where an obligation is met are missing wholesale; a
--- collection rooted where the compiler wrote rather than where a module's own
--- path starts; and two components whose modules are both called @Main@ merged
--- into one tree, where one file has to stand for both.
---
--- Asked of the file system rather than of the files, so this stays a stat per
--- module and the reading stays deferred to the rules that want it.
--- Both files, because both are asked for and a module missing either is a
--- module some question cannot be answered about.
+-- Both files, since a module missing either is a module some question cannot be
+-- answered about. Asked of the file system rather than of the files, so this
+-- stays a stat per module and the reading stays deferred.
 uncoveredModules :: CompiledModules -> IO [RelPath]
 uncoveredModules cm = case compiledModulesDirs cm of
   HieDirectories [] -> pure []
@@ -192,12 +159,11 @@ uncoveredModules cm = case compiledModulesDirs cm of
       declarations <- anyDirectoryHolds dirs (artifactFileOf "hi" mk)
       pure (names && declarations)
 
--- | How many modules a build answered for, which is every module here when a
--- build was given and none when one was not.
+-- | How many modules a build answered for: every module here when a build was
+-- given, none when one was not.
 --
--- Takes what is uncovered rather than asking again, because the caller has just
--- asked and the answer is a stat per module: coverage is required, so what is
--- not uncovered is covered.
+-- Takes what is uncovered rather than asking again, since coverage is required
+-- and the caller has just asked.
 answeredCount :: CompiledModules -> [RelPath] -> IO Int
 answeredCount cm uncovered = case compiledModulesDirs cm of
   HieDirectories [] -> pure 0
@@ -217,21 +183,19 @@ compiledModuleOf :: RelPath -> CompiledModules -> IO (Maybe CompiledModule)
 compiledModuleOf rp cm = answerFor rp cm moduleArtifactsCompiled
 
 -- | Every instance this module declares, which is what makes generated code
--- answerable rather than unknowable.
+-- answerable.
 --
--- A @.hie@ file says which names a splice's expansion mentioned and never which
--- class went with which type. An interface says what the module ended up
--- declaring, generated or not, which is the whole question an obligation's made
--- side asks. So this is the same read, one file over.
+-- A @.hie@ file says which names an expansion mentioned, never which class went
+-- with which type. An interface says what the module ended up declaring,
+-- generated or not, which is the question an obligation's made side asks.
 declaredInstancesOf :: RelPath -> CompiledModules -> IO (Maybe [DeclaredInstance])
 declaredInstancesOf rp cm = answerFor rp cm moduleArtifactsDeclared
 
 -- | Asking, which is what reads the file, the first time anything asks.
 --
--- A module of another scope is not here at all, and that is an answer: nothing
--- is known about it and nothing was promised. A module that is here and whose
--- file cannot be found is the other thing entirely, since a build said it would
--- be, so that fails loudly rather than passing for ignorance.
+-- A module of another scope is not here at all: nothing known and nothing
+-- promised. A module that is here and whose file cannot be found is the other
+-- thing entirely, since a build said it would be.
 answerFor :: RelPath -> CompiledModules -> (ModuleArtifacts -> Deferred (Answer a)) -> IO (Maybe a)
 answerFor rp cm which = case M.lookup rp (compiledModulesByFile cm) of
   Nothing -> pure Nothing
@@ -246,12 +210,10 @@ answerFor rp cm which = case M.lookup rp (compiledModulesByFile cm) of
         promisedButAbsent (moduleArtifactsKey artifacts) rp (map T.unpack whys)
 
 -- | The build promised this module and did not answer for it, said with what
--- was actually found at each place it should have been.
+-- was found at each place it should have been.
 --
--- Thrown rather than returned, because the caller is a rule and a rule has no
--- third answer to give: it says there is something to fix or there is not, and
--- "the build did not answer" is neither. The command layer catches this and
--- makes it a complaint, which is where the tool says what it could not tell.
+-- Thrown rather than returned: the caller is a rule, and a rule has no third
+-- answer to give. The command layer catches it and makes it a complaint.
 promisedButAbsent :: ModuleKey -> RelPath -> [String] -> IO a
 promisedButAbsent mk rp whys =
   throwIO
@@ -275,14 +237,10 @@ promisedButAbsent mk rp whys =
 -- | Whether code this module generates could be a use of one name at another,
 -- which is what a call with a type application is.
 --
--- Two names in the module are not two names in the same place, and a call is
--- about the place: a test module that mentions @T@ in one test and calls
--- @genValidSpec@ in another has said nothing about @genValidSpec \@T@. So this
--- asks whether any single expansion names both, which is the strongest thing a
--- file that forgets the shape of generated code can be asked.
---
--- Nothing known is not the same as nothing there, so a module no build spoke
--- for could have generated anything.
+-- Two names in a module are not two names in one place: a test that mentions
+-- @T@ and another that calls @genValidSpec@ say nothing about
+-- @genValidSpec \@T@. So this asks whether any single expansion names both, and
+-- a module no build spoke for could have generated anything.
 couldGenerateUseOf :: Text -> Text -> RelPath -> CompiledModules -> IO Bool
 couldGenerateUseOf caller callee rp compiled = do
   found <- compiledModuleOf rp compiled
@@ -292,22 +250,14 @@ couldGenerateUseOf caller callee rp compiled = do
 
 -- | Whether a @.hie@ file's source is the file a module was read from.
 --
--- Compared by trailing path components, because the two are relative to
--- different things: GHC records the path it was handed, which cabal makes
--- relative to the package, and a module here is named relative to the
--- repository. So they must agree as far back as the shorter one goes.
+-- By trailing path components, because the two are relative to different
+-- things: GHC records the path cabal handed it, relative to the package, and a
+-- module here is named relative to the repository.
 --
--- Two components at least, and that is the whole point of the function. A file
--- name on its own is not an identity: @Main.hs@ ends the path of every
--- component that has a @main-is@, so accepting it would let one test suite's
--- compiled module be read as another's, which is what this exists to prevent.
--- An empty path is not an identity either, and agreeing about nothing used to
--- read as agreement, because every pair of an empty list agrees.
---
--- A build that hands the compiler an absolute path therefore matches nothing,
--- since the directory it built in has no relation to the repository. Under the
--- builders this tool ships, cabal always compiles a package's own modules by a
--- path relative to that package, so there are always at least two.
+-- Two components at least. @Main.hs@ ends the path of every component with a
+-- @main-is@, so a bare file name would let one test suite's compiled module be
+-- read as another's, and an empty path agrees with everything. A build handing
+-- the compiler absolute paths therefore matches nothing, which is safe.
 sameSourceFile :: FilePath -> RelPath -> Bool
 sameSourceFile compiled rp =
   case (backwards compiled, backwards (T.unpack (relPathText rp))) of
@@ -319,18 +269,12 @@ sameSourceFile compiled rp =
 -- | The first directory holding this module's file, where holding it means the
 -- file is about this module and about the source it was read from.
 --
--- Both are checked because neither is enough. A tree written for another package
--- may hold a file at the same path, and a @Main.hie@ belongs to whichever
--- component the compiler wrote it for, so a package with two of them needs two
--- trees and the one that matches is the answer.
+-- Both, because neither is enough: another package's tree may hold a file at
+-- the same path, and a @Main.hie@ belongs to whichever component wrote it.
 --
--- A file another compiler wrote cannot be read at all, and that is not this
--- module's business either: the caller learns the module was not found, and
--- 'compiledModuleOf' decides what that means.
--- | Why a file that is there did not answer, kept rather than discarded. A
--- @.hie@ file this build of the reader cannot parse is the expected failure and
--- the one whose reason a person needs: it means the compiler that wrote it and
--- the compiler that built this tool are not the same one.
+-- Why a file that is there did not answer is kept rather than discarded: a
+-- @.hie@ file this build cannot parse is the expected failure, and the reason
+-- is what says which compiler wrote it.
 lookUp :: HieDirectories -> ModuleKey -> RelPath -> IO (Answer CompiledModule)
 lookUp (HieDirectories dirs) mk rp = go [] dirs
   where
@@ -381,7 +325,11 @@ lookUpInterface (HieDirectories ds) mk rp = go [] ds
           let path = d </> artifactFileOf "hi" mk
           exists <- doesFileExist path
           if not exists
-            then go whys rest
+            then
+              -- Kept, because this directory is the one that does hold this
+              -- module: saying nothing here would report the module as nowhere,
+              -- when its interface was not written beside its names.
+              go (T.pack (unwords [path, "is not there, though the .hie beside it is about this module"]) : whys) rest
             else do
               result <- readDeclaredInstances path
               case result of

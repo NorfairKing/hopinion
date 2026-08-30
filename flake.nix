@@ -147,6 +147,7 @@
         examples = {
           clean = ./hopinion-gen/test_resources/Example/clean;
           dirty = ./hopinion-gen/test_resources/Example/dirty;
+          decided = ./hopinion-gen/test_resources/Example/decided;
         };
         # A real package that generates code, for the one check that has to
         # watch the compiler's answers change the answer.

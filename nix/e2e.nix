@@ -1,14 +1,12 @@
 # End to end tests over the Nix machinery, on example projects.
 #
 # The Haskell test suite exercises the layers; this exercises the derivations
-# that wire them together, which nothing else does. Everything here is specific
-# to running under Nix and invisible to `hopinion check`: the source filter,
-# `--rel-prefix` turning a store path back into a repository-relative one,
-# `--expect-packages` refusing to run on a fact file that was not supplied, and
-# the two ways a repository chooses its own rules.
+# that wire them together. Everything here is specific to running under Nix and
+# invisible to `hopinion check`: the source filter, `--rel-prefix`,
+# `--expect-packages`, and the two ways a repository chooses its own rules.
 #
 # The shape under test is that producing a report always succeeds and only
-# judging one fails. So the assertions come in pairs: the report of a dirty
+# judging one fails, so the assertions come in pairs: the report of a dirty
 # project is built and read, and the judgement over it is watched failing.
 { pkgs, hopinion, examples, generatingPackage, exampleTool }:
 let
@@ -17,10 +15,9 @@ let
   # A derivation that succeeds exactly when the script inside it fails, and
   # whose output holds what the script said so the next test can read it.
   #
-  # The script goes to a file first. Redirecting an interpolated script
-  # directly would put the redirect on its own line whenever that script spans
-  # more than one, and the status read back would then be the redirect's rather
-  # than the tool's, which is a green test that ran nothing.
+  # The script goes to a file first: redirecting an interpolated script directly
+  # puts the redirect on its own line whenever that script spans more than one,
+  # and the status read back is then the redirect's rather than the tool's.
   expectFailure = name: script: runCommand name { } ''
     cat > script.sh <<'HOPINION_E2E_SCRIPT'
     ${script}
@@ -57,10 +54,9 @@ let
   # entry point goes through.
   #
   # Not `makeHopinionCheck`, because these example packages are in no package set
-  # and are never built: they are the fixture the checks are asserted against,
-  # not Haskell anybody compiles. So this is also the one place the builders run
-  # with no compiler answers at all, which is the case a repository with an
-  # unbuildable package would hit.
+  # and are never built. So this is also the one place the builders run with no
+  # compiler answers at all, which is what a repository with an unbuildable
+  # package would hit.
   cleanCheck = hopinion.checkOver {
     name = "e2e-clean";
     subjects = map (n: { name = n; src = hopinion.internals.sourceOf examples.clean n; }) cleanPackages;
@@ -73,9 +69,7 @@ let
   dirtyPackageReport = hopinion.internals.packageOutput examples.dirty "thing";
   dirtyProjectReport = hopinion.internals.projectOutput examples.dirty dirtyPackages;
 
-  # What a repository writes to decide against a rule. A file rather than an
-  # argument, because `hopinion check` in a development shell reads the same one
-  # and the two must not be able to disagree.
+  # What a repository writes to decide against a rule.
   #
   # Written here rather than kept beside the example, because the example is
   # also what the Haskell suite runs over in one process and it must stay a
@@ -94,12 +88,17 @@ let
 
   # And the same project checked by an executable that is not this one: the
   # example binary, which calls hopinionWith with a rule of its own beside the
-  # shipped ones. That is the whole of what "a repository adds a rule" is, so it
-  # is the whole of what this drives.
+  # shipped ones, which is the whole of what "a repository adds a rule" is.
   withExtraRule = hopinion.internals.projectOutputFor {
     subjects = dirtySubjects;
     exe = exampleTool;
   };
+
+  # The one line that connects what a repository decided to what its check runs,
+  # asked in both directions. It is the only part of the file's path into a
+  # build that `hopinion check` does not walk itself, so nothing else covers it.
+  choicesFound = hopinion.internals.choicesIn examples.decided;
+  choicesAbsent = hopinion.internals.choicesIn examples.clean;
 
   judgeOf = reports:
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
@@ -107,11 +106,9 @@ in
 {
   e2e-clean = cleanCheck;
 
-  # The package list is written down rather than discovered, so the thing that
-  # can go wrong is that it stops matching the repository it names. A package
-  # added to a fixture and left off the list would be a package silently not
-  # checked, which is the same silence a discovery that walked too shallowly
-  # used to produce.
+  # The package list is written down rather than discovered, so what can go
+  # wrong is that it stops matching the repository it names: a package added to
+  # a fixture and left off the list is a package silently not checked.
   e2e-named-packages-are-every-package = runCommand "e2e-named-packages-are-every-package" { } ''
     for pair in "${examples.clean}:${lib.concatStringsSep " " cleanPackages}" \
                 "${examples.dirty}:${lib.concatStringsSep " " dirtyPackages}"
@@ -142,6 +139,25 @@ in
     fi
     touch $out
   '';
+
+  # A repository that wrote the file has it found, and one that did not has
+  # nothing found for it. Both, because a lookup that always answered would hand
+  # every check a path to a file that is not there, and one that never answered
+  # would run every rule over a repository that had decided against one.
+  e2e-choices-are-found-beside-the-repository =
+    runCommand "e2e-choices-are-found-beside-the-repository" { } ''
+      # Interpolated rather than `toString`, which yields the path without
+      # depending on it, so the file would not be in the sandbox to read.
+      if ! grep -q 'disabled-rules' ${choicesFound}; then
+        echo "What was found beside a repository is not the file it wrote."
+        exit 1
+      fi
+      if [ ${if choicesAbsent == null then "none" else "something"} != none ]; then
+        echo "A repository holding no hopinion.yaml had something found beside it."
+        exit 1
+      fi
+      touch $out
+    '';
 
   # A rule the repository has decided against must actually not run, over the
   # derivations rather than in one process. Both directions, because a check
@@ -183,9 +199,9 @@ in
   e2e-dirty-project-is-judged-failing =
     expectFailure "e2e-dirty-project-is-judged-failing" (judgeOf [ dirtyProjectReport ]);
 
-  # The one thing only a Nix run can get wrong. Each package derivation sees a
-  # store path rather than the repository, so without --rel-prefix every
-  # reported path would name a store path nobody can navigate to.
+  # Each package derivation sees a store path rather than the repository, so
+  # without --rel-prefix every reported path would name a store path nobody can
+  # navigate to.
   e2e-paths-are-repository-relative =
     expectOutputContains "e2e-paths-are-repository-relative"
       "thing/src/Thing.hs"
@@ -203,13 +219,10 @@ in
     touch $out
   '';
 
-  # Absent input is an error, never an empty set. Withholding one package's
-  # facts while still expecting the package must fail loudly, because the
-  # alternative is a project layer that silently concludes an obligation is met
-  # by code it never read.
-  #
-  # It fails by being judged rather than by failing to run, so the message is
-  # read out of the report the run produced.
+  # Absent input is an error, never an empty set, or the project layer would
+  # silently conclude an obligation is met by code it never read. It fails by
+  # being judged rather than by failing to run, so the message is read out of
+  # the report the run produced.
   e2e-withheld-facts-fail =
     let
       # Exactly one package's facts withheld, so the message has to name that
@@ -237,22 +250,20 @@ in
 
   # The artifact path, watched being read at all.
   #
-  # Nothing else here can catch it going wrong. A --hie-directory holding no file
-  # this run recognises is indistinguishable, in every finding count, from a run
-  # given no directory at all. So the two runs are made over the same package and
-  # the count of what a build answered for is compared, and a check that reads
-  # nothing fails here rather than passing quietly forever.
+  # A --hie-directory holding no file this run recognises is indistinguishable,
+  # in every finding count, from a run given no directory. So two runs are made
+  # over the same package and the count of what a build answered for is
+  # compared, and a check that reads nothing fails here rather than quietly.
   e2e-artifacts-are-read =
     let
       name = generatingPackage.pname;
       src = hopinion.internals.sourceDirOf name generatingPackage.src;
-      # The count is the project phase.s, so both runs go all the way through it,
-      # which is also the path the check builders take.
+      # The count comes out of the project phase, so both runs go all the way
+      # through it, which is also the path the check builders take.
       facts = hieRoots: hopinion.internals.packageOutputFor { inherit name src hieRoots; };
-      # The redirect is part of the command and not a line after it. An
+      # The redirect is part of the command and not a line after it: an
       # interpolated script spans lines, so a redirect written outside it lands
-      # on its own line and captures nothing, which is a green test that read an
-      # empty file.
+      # on its own line and captures nothing.
       statsInto = file: hieRoots: ''
         ${hopinion.internals.hieArguments hieRoots}
         ${hopinion}/bin/hopinion project \
@@ -284,14 +295,13 @@ in
     '';
 
   # A build that covers less than was read from it is a failure, not a quieter
-  # check. Without this, the two ways of learning nothing about a module look
-  # identical in every report: the build never compiled it, or there was no build
-  # at all. The first is a hole and the second is a mode.
+  # check. The two ways of learning nothing about a module look identical in
+  # every report: the build never compiled it, which is a hole, or there was no
+  # build at all, which is a mode.
   #
   # The hole is made rather than waited for: one module's answer is deleted from
   # a tree that was complete, which is what a package set that does not compile
-  # test code, or a collection that lost one of two modules called Main, leaves
-  # behind.
+  # test code leaves behind.
   e2e-incomplete-artifacts-are-a-failure =
     let
       name = generatingPackage.pname;

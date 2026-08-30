@@ -32,9 +32,28 @@ resourceDir = "test_resources/Example"
 
 spec :: Spec
 spec = do
-  it "has the two examples nix/e2e.nix names, and the golden of the dirty one" $ do
+  it "has the three examples nix/e2e.nix names, and the golden of the dirty one" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["clean", "dirty", "dirty.golden"]
+    sort entries `shouldBe` ["clean", "decided", "dirty", "dirty.golden"]
+
+  -- A repository decides which rules it is held to in one file at its root, and
+  -- `check` is the command handed a repository, so it is the one that finds it.
+  -- This is the whole of that path bar the command line: the file is read, the
+  -- rule it names stops running, and the finding it would have made is gone.
+  describe "decided" $ do
+    it "does not run the rule its hopinion.yaml decided against" $ do
+      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "decided")
+      runReportComplaints report `shouldBe` mempty
+
+    -- The same repository with nothing decided, so that the test above is known
+    -- to be about the file rather than about a repository with nothing wrong in
+    -- it. Read from the same tree with the file left out of the picture, which
+    -- is what a rule set that never had the repository's say applied is.
+    it "would report it, so the file is what made the difference" $ do
+      root <- rootAt (resourceDir </> "decided")
+      report <- runCheckWithoutChoices shippedRules noHieDirectories root
+      map findingRule (complaintsFindings (runReportComplaints report))
+        `shouldBe` [RuleId "CommentBareTodo"]
 
   describe "clean" $
     it "passes every check, which is what the Nix builders assert of it" $ do

@@ -6,21 +6,18 @@
 --
 -- One file at the repository root, read by one parser. The development loop is
 -- handed the repository and finds it; the derivations are handed a package each
--- and are told where it is, so both halves of a run answer to the same file
--- rather than to a list written twice. That is the whole reason this is a file
--- and not a flag: a rule turned off in a flake and not in the working tree is a
--- check whose cheapest feedback loop disagrees with its slowest.
+-- and are told where it is. A file rather than a flag, because a rule turned off
+-- in a flake and not in the working tree is a check whose cheapest feedback
+-- loop disagrees with its slowest.
 --
--- Deliberately small. It says which rules this repository has decided against
--- and nothing else: which packages exist and which package set builds them are
--- things the Nix layer knows, and a second copy of them here would be a second
--- copy to disagree.
+-- Deliberately small: which packages exist and which package set builds them
+-- are things the Nix layer knows, and a second copy here would be a second copy
+-- to disagree.
 --
 -- Read here rather than through @opt-env-conf@'s own configuration support,
--- which is why 'Hopinion.OptParse' still says @withoutConfig@. Where the file
--- is depends on which command is running: @check@ is handed the repository and
--- looks beside it, and a positional argument of a subcommand is not something
--- that can be resolved before the parser has run.
+-- which is why 'Hopinion.OptParse' says @withoutConfig@: where the file is
+-- depends on a positional argument, which cannot be resolved before the parser
+-- has run.
 module Hopinion.Choices
   ( Choices (..),
     noChoices,
@@ -80,9 +77,7 @@ instance HasCodec Choices where
           .= choicesDisabled
 
 -- | What a repository that has not written the file has decided, which is
--- nothing. A missing file is a real answer rather than an error: most
--- repositories want every rule, and having to write a file to say so would be a
--- file that says nothing.
+-- nothing.
 noChoices :: Choices
 noChoices = Choices {choicesDisabled = []}
 
@@ -92,21 +87,15 @@ choicesFile = "hopinion.yaml"
 -- | What a file says, or what is wrong with it.
 --
 -- Every way of getting this file wrong is an error rather than a file quietly
--- ignored, because every one of them reads as a rule turned off and behaves as
--- a rule still running. That is the same silence the suppression mechanism
--- exists to prevent, one file over, and it is worth spelling out because the
--- mistakes are not all in the same place:
+-- ignored, because each reads as a rule turned off and behaves as a rule still
+-- running. The refusals are not all in one place: a name that is not a rule id
+-- is refused by the codec, a rule nothing answers to by the rule set, and a key
+-- nobody has heard of here. @disabled_rules@ for @disabled-rules@ would
+-- otherwise be a rule the writer believes is off and that every run still
+-- makes.
 --
--- A name that is not a rule id, or is a rule nothing answers to, is refused by
--- the codec and by the rule set respectively.
---
--- A key nobody has heard of is refused here. @disabled_rules@ for
--- @disabled-rules@ is a rule the writer believes is off and that every run
--- still makes, and a codec that ignores what it does not recognise would let
--- that stand.
---
--- A file holding nothing at all is not one of them. It is a repository that has
--- written the file and decided nothing yet, which is what it says.
+-- A file holding nothing is not one of them: it is a repository that has
+-- written the file and decided nothing yet.
 parseChoices :: FilePath -> BS.ByteString -> Either Text Choices
 parseChoices path contents = do
   value <-
@@ -140,8 +129,7 @@ parseChoices path contents = do
 -- | The file at this path, which has to be there.
 --
 -- Named rather than found, so a name that is not a file is a mistake in what
--- named it rather than a repository that decided nothing. Only the check
--- builders name this file, and they name a path in the store.
+-- named it rather than a repository that decided nothing.
 readChoicesFrom :: FilePath -> IO (Either Text Choices)
 readChoicesFrom path = do
   there <- doesFileExist path

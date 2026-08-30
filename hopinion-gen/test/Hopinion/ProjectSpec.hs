@@ -21,9 +21,9 @@ spec = do
     entries <- listDirectory resourceDir
     sort entries `shouldBe` ["absent-module", "absent-source-dir", "duplicate-package"]
 
-  -- A cabal file may declare a source directory that is not there, and
-  -- sydtest does. Walking it for unclaimed modules used to be an exception
-  -- rather than an empty answer, which killed the run.
+  -- A cabal file may declare a source directory that is not there, and sydtest
+  -- does. Walking it for unclaimed modules must be an empty answer rather than
+  -- an exception, which would kill the run.
   it "reads a package whose cabal file declares a source directory that is not there" $ do
     let dir = resourceDir </> "absent-source-dir"
     report <- runCheck shippedRules noHieDirectories =<< rootAt dir
@@ -41,10 +41,9 @@ spec = do
       `shouldBe` ["Package thing declares module Vanished in lib but its facts do not cover it"]
 
   -- A package name is what every fact is filed under, so two cabal files
-  -- claiming one name is a repository nothing can reason about. It has to be a
-  -- complaint about the repository: it was a quiet overwrite once and a
-  -- constraint violation from inside the store once, and neither is something a
-  -- person can act on.
+  -- claiming one name is a repository nothing can reason about. A complaint
+  -- about the repository, because the alternatives are a quiet overwrite and a
+  -- constraint violation from inside the store.
   it "fails when two packages are called the same thing, naming both cabal files" $ do
     let dir = resourceDir </> "duplicate-package"
     report <- runCheck shippedRules noHieDirectories =<< rootAt dir

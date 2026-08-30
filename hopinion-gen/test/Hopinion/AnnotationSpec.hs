@@ -86,12 +86,11 @@ spec = do
 
   -- The text the report offers a reader comes from here, so a suppression this
   -- suggests and 'parseAnnotation' then rejects would be worse than no
-  -- suggestion at all. The rejection is real and is the case above: a
-  -- site-scoped comment that attaches to nothing is refused.
+  -- suggestion at all.
   --
   -- Which form is needed turns on two independent things, so there is a case
-  -- for each. A comment above a module header has a real span and a file scope.
-  -- A generated instance has a declaration scope and no line to point at.
+  -- for each: a comment above a module header has a real span and a file scope,
+  -- and a generated instance has a declaration scope and no line to point at.
   describe "suppressionFor" $ do
     it "is site-scoped for a finding about code" $
       suppressionFor todoFinding {findingSpan = spanAt 7} "because"
@@ -130,10 +129,9 @@ spec = do
 
   -- Written suppressions, read back and matched against the findings they
   -- answer for. Between them the modules cover both forms: the site-scoped one
-  -- against a declaration, and the file-scoped one for the two placements where
-  -- a comment attaches to no declaration and a site-scoped suppression would be
-  -- refused. That second half is what the report offers for such a finding, so
-  -- this is where the offer is held to working.
+  -- against a declaration, and the file-scoped one for the placements where a
+  -- comment attaches to no declaration, which is what the report offers for
+  -- such a finding.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
       report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "suppressed")
@@ -142,8 +140,7 @@ spec = do
   -- The package runs and the project run are separate processes, so they can be
   -- given different rule sets. A suppression naming a rule the project run does
   -- not run belongs to no level: it answers for nothing and is reported unused
-  -- by nobody, which is the silent accumulation the whole mechanism exists to
-  -- stop, arriving by the one door that does not go past the parser.
+  -- by nobody, arriving by the one door that does not go past the parser.
   describe "a rule set that changed between the two halves of a run" $
     it "reports a suppression in the facts naming a rule the project run has turned off" $
       withSystemTempDirectory "hopinion-turned-off" $ \tmp -> do
@@ -185,11 +182,8 @@ spec = do
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
   -- a suppression cannot outlive its reason, so every way one can stop being
-  -- relevant has to fail the run rather than sit there.
-  --
-  -- The golden is the list of ways: each one appears in it against the line
-  -- that provoked it, and the one suppression in that module which does answer
-  -- for a finding is the one absent from it.
+  -- relevant has to fail the run. The golden is the list of ways, and the one
+  -- suppression in that module which does answer for a finding is absent.
   describe "self-weeding" $ do
     -- What kind of complaint it is lives in the golden below; here it is only
     -- that there is one, which is what a wrapper deciding whether to fail asks.
@@ -202,9 +196,9 @@ spec = do
 
   -- A suppression can also fail by being somewhere it cannot attach, which is
   -- not the same as being irrelevant: it answers for nothing because it reaches
-  -- nothing. One module per placement where that happens, so that a change to
-  -- comment attachment cannot quietly turn one of them into an accepted
-  -- suppression that covers more than whoever wrote it meant.
+  -- nothing. One module per placement where that happens, so a change to comment
+  -- attachment cannot quietly turn one into a suppression that covers more than
+  -- whoever wrote it meant.
   describe "misplaced" $ do
     it "fails the run" $ do
       report <- runCheck shippedRules noHieDirectories =<< rootAt misplaced

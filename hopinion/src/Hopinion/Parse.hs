@@ -63,10 +63,9 @@ data ParseInput = ParseInput
     parseInputDefaultExtensions :: ![Text],
     -- | The module's own text, as it is on disk.
     --
-    -- Text rather than a String, and unpacked once here rather than by the
-    -- caller, so that the text the spans refer to is this same value whenever
-    -- CPP has not rewritten it. It is the parser that wants a String, so it is
-    -- the parser that makes one.
+    -- Text rather than a String, so that the text the spans refer to is this
+    -- same value whenever CPP has not rewritten it. The parser is what wants a
+    -- String, so the parser is what makes one.
     parseInputSource :: !Text
   }
 
@@ -146,10 +145,9 @@ baseDynFlags = foldl apply (defaultDynFlags fakeSettings)
 -- what @MIN_VERSION_foo@ expands to. Directive lines are blanked, keeping their
 -- line numbers, which leaves every branch of a conditional in the parse.
 --
--- That over-approximates: a declaration in a branch the build never compiles
--- is still seen. For a tool that reports what is in a file, that is the right
--- direction to be wrong in, and it is what makes a CPP module analysable at all
--- rather than a hard parse failure.
+-- That over-approximates: a declaration in a branch the build never compiles is
+-- still seen. For a tool that reports what is in a file that is the right
+-- direction to be wrong in, and it is what makes a CPP module analysable at all.
 blankCppDirectives :: String -> String
 blankCppDirectives = unlines . go . lines
   where

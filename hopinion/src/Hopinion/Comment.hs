@@ -5,21 +5,14 @@
 
 -- | What a comment is, and what it is about.
 --
--- The shapes live here rather than with the other facts because this module is
--- what gives them meaning: a comment's style decides whether a suppression may
--- sit in it, and its attachment is computed by the pass below and read by every
--- comment rule.
+-- Attachment is computed here in an explicit pass over spans rather than taken
+-- from where exact-print annotations put a comment: that placement answers
+-- "where must this be reprinted", not "what is this about", and the two differ
+-- exactly where it matters. Every comment rule and the whole annotation
+-- mechanism stand on it, and it fails silently when wrong.
 --
---
--- Twenty-one comment rules and the whole annotation mechanism stand on this
--- one function, and it fails silently when wrong, so it is computed here in an
--- explicit pass over spans rather than taken from where exact-print
--- annotations happen to put a comment. That placement answers "where must this
--- be reprinted", not "what is this about", and the two differ exactly where it
--- matters.
---
--- The single most consequential decision: a blank line between a comment and
--- the code below it means the comment is not attached to that code.
+-- The most consequential decision: a blank line between a comment and the code
+-- below it means the comment is not attached to that code.
 module Hopinion.Comment
   ( CommentStyle (..),
     Attachment (..),
@@ -78,13 +71,12 @@ instance HasCodec CommentStyle where
                ]
         )
 
--- | 'Unattached' is a real outcome and not a failure: an unattached comment is
--- ignored by every rule that needs a subject, and an unattached annotation is
--- an error.
+-- | 'Unattached' is an outcome rather than a failure: such a comment is ignored
+-- by every rule that needs a subject, and such an annotation is an error.
 --
--- 'AttachedToStatement' carries the enclosing declaration as well as the
--- statement's span, because the portable scope key is only as fine as a
--- declaration and would otherwise not be recoverable for a comment inside one.
+-- 'AttachedToStatement' carries the enclosing declaration too, because the
+-- portable scope key is only as fine as a declaration and would otherwise not
+-- be recoverable for a comment inside one.
 data Attachment
   = AttachedToDecl !DeclName
   | AttachedToStatement !DeclName !Span
@@ -155,9 +147,8 @@ data CommentContext = CommentContext
     -- them.
     commentContextLines :: !(Map Int Text),
     -- | The lines that hold nothing but comment. Taken from the comment spans
-    -- rather than guessed from the text, because the continuation lines of a
-    -- block comment start with neither @--@ nor @{-@ and would otherwise read
-    -- as code, which would move the subject of every comment above one.
+    -- rather than guessed from the text, since the continuation lines of a
+    -- block comment start with neither @--@ nor @{-@ and would read as code.
     commentContextCommentOnly :: !(Set Int),
     -- | Top-level declarations in source order.
     commentContextDecls :: ![DeclFact],
@@ -233,8 +224,7 @@ commentStyleOf t
   | T.isPrefixOf "{-" t = StyleBlock
   | otherwise = fst (lineComment t)
 
--- | The prose inside a comment, with its markers removed, which is what every
--- rule that reads a comment actually wants.
+-- | The prose inside a comment, with its markers removed.
 commentBody :: Text -> Text
 commentBody t
   | T.isPrefixOf "{-#" t = T.strip (dropEnd "#-}" (T.drop 3 t))
@@ -245,13 +235,10 @@ commentBody t
 
 -- | What a line comment's marker says it is, and the prose after that marker.
 --
--- One function rather than two, because the style and the body have to agree
--- about where the marker ends. They did not: the style was recognised in
--- @-- |@ and the body only in @--|@, so every Haddock comment written the
--- ordinary way kept its @|@ as the first character of its own text. A rule
--- reading the prose then saw a marker in it, and a suppression written in a
--- Haddock comment was not recognised as one at all, which is the case
--- 'Hopinion.Annotation.parseAnnotation' exists to refuse.
+-- One function rather than two, so that the style and the body cannot disagree
+-- about where the marker ends. A body that kept a marker in its prose would be
+-- read as prose by every rule and would stop
+-- 'Hopinion.Annotation.parseAnnotation' recognising a suppression at all.
 lineComment :: Text -> (CommentStyle, Text)
 lineComment t =
   case [(style, rest) | (style, marker) <- markers, Just rest <- [T.stripPrefix marker t]] of
@@ -365,14 +352,11 @@ attachComments ctx rcs = map toFact (commentBlocks ctx rcs)
     attachmentOf :: CommentBlock -> Attachment
     attachmentOf b
       | commentBlockStyle b == StylePragma = Unattached
-      -- The export list is tested before trailing, which is the other way
-      -- round from the case order in comment-attachment.md. Written the way
-      -- ormolu formats an export list, a section header shares its line with
-      -- the opening paren, so the trailing test claims it first and the one
-      -- constructor that exists to tell a legitimate section header from a
-      -- stray one never fires for it. Nothing is lost by the swap: an export
-      -- list holds no statement and no declaration, so a trailing comment in
-      -- one had nowhere to attach anyway.
+      -- The export list is tested before trailing, the other way round from
+      -- comment-attachment.md. As ormolu formats an export list, a section
+      -- header shares its line with the opening paren, so the trailing test
+      -- would claim it first. Nothing is lost: an export list holds no
+      -- statement and no declaration for a trailing comment to attach to.
       | insideExportList b = AttachedToExportList
       | commentBlockTrailing b == TrailingCode = trailingAttachment b
       | beforeModuleHeader b = AttachedToFile
@@ -441,9 +425,8 @@ nextCodeLine ctx from =
     (l : _) -> Just l
     [] -> Nothing
 
--- | Walked from the line rather than filtered from the file, because the answer
--- is almost always the line above and building the list to find it costs the
--- whole file every time.
+-- | Walked from the line rather than filtered from the file: the answer is
+-- almost always the line above, and building the list costs the whole file.
 previousCodeLine :: CommentContext -> Int -> Maybe Int
 previousCodeLine ctx from = go (from - 1)
   where
@@ -495,8 +478,7 @@ enclosingDecl ctx l =
     -- Only the last declaration starting at or before the line can be the one
     -- this line trails into: top-level declarations do not overlap and are in
     -- source order, so any earlier one has that later declaration starting
-    -- between its end and this line. Asking that of every declaration, as this
-    -- did, is the same answer for the square of the work.
+    -- between its end and this line.
     trailsInto d =
       positionLine (spanEnd (declFactSpan d)) < l
         && indentOf ctx l >= positionCol (spanStart (declFactSpan d))
@@ -509,9 +491,8 @@ declEndingBefore ctx l =
 
 -- | The statement beginning at a line, taken to run until the layout ends: the
 -- last following line that is blank or indented further than the first. Layout
--- is what a person means by "this statement", and reconstructing it from
--- indentation keeps attachment anchored to structure rather than to a syntax
--- tree path that editing would invalidate.
+-- is what a person means by "this statement", and it keeps attachment anchored
+-- to structure rather than to a syntax tree path that editing invalidates.
 statementSpanAt :: CommentContext -> DeclFact -> Int -> Span
 statementSpanAt ctx d l =
   let file = spanFile (declFactSpan d)
@@ -535,15 +516,12 @@ statementSpanAt ctx d l =
   where
     -- The statement starts at the top of the comment run above it, because a
     -- statement's comments are part of what a suppression about that statement
-    -- is about. Without this an annotation written above a statement could not
-    -- suppress a finding about the comment above the annotation, which is
-    -- exactly where such a comment sits.
+    -- is about: otherwise an annotation could not suppress a finding about the
+    -- comment right above it, which is exactly where such a comment sits.
     --
     -- Which lines are comment comes from the spans rather than from what the
-    -- text starts with. The continuation lines of a block comment start with
-    -- neither dashes nor a brace, so reading the text stopped the climb at the
-    -- bottom line of every block comment and left the statement span starting
-    -- below its own comment.
+    -- text starts with, since the continuation lines of a block comment start
+    -- with neither dashes nor a brace.
     firstLine = climb l
     climb n = if S.member (n - 1) (commentContextCommentOnly ctx) then climb (n - 1) else n
 

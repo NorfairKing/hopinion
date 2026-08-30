@@ -4,15 +4,12 @@
 -- | The commands, over everything else.
 --
 -- @check@ and the split package-plus-project path share their layers but not
--- their plumbing: @check@ still round-trips facts through the codec in memory,
--- so the property that the two produce identical findings stays capable of
--- catching a fact that a project rule needs and extraction does not serialise.
+-- their plumbing: @check@ round-trips facts through the codec in memory, so the
+-- property that the two agree can still catch a fact a project rule needs and
+-- extraction does not serialise.
 --
--- Every command takes the rule set it is to run, rather than reading a list
--- this module knows. That is what a repository adding rules of its own and
--- turning some of these off amounts to, and it is also what keeps the halves of
--- a split run honest: the set that produced a report is the set that renders it
--- and the set a suppression is judged against.
+-- Every command takes the rule set it runs rather than reading one this module
+-- knows, which is what lets a repository add rules and turn others off.
 module Hopinion.Run
   ( runCheck,
     HieDirectories (..),
@@ -29,6 +26,7 @@ module Hopinion.Run
     writePackage,
     runPackagePhase,
     runProjectPhase,
+    runCheckWithoutChoices,
   )
 where
 
@@ -46,6 +44,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist.Sql (Migration)
 import Hopinion.Annotation
+import Hopinion.Choices (choicesDisabled, readChoicesIn)
 import Hopinion.Compiled
 import Hopinion.Extract
 import Hopinion.Facts
@@ -61,35 +60,41 @@ import System.FilePath ((</>))
 
 -- | Every table the envelope and the rules between them need.
 --
--- Every rule this build has, not only the ones this run makes. A store crosses
--- a process boundary, so its shape has to be a property of the executable and
--- not of what the repository switched on: the package runs write their facts
--- and the project run merges them, and a table one of them has and the other
--- does not is a merge with nowhere to put a row.
---
--- That is not hypothetical. Turning a rule off between the two, which a
--- repository does by writing one file that both read, used to leave the project
--- store without the table the package stores had filled, and the merge died
--- inside SQLite saying `no such table` before the run had written a report.
---
--- An empty table costs a row in the schema and nothing else.
+-- Every rule this build has, not only the ones this run makes: a store crosses a
+-- process boundary, so a table the package runs filled and the project run
+-- never created is a merge with nowhere to put a row. An empty table costs a
+-- row in the schema.
 storeMigrations :: RuleSet -> [Migration]
 storeMigrations rs = ruleMigrations (ruleSetRules rs ++ ruleSetTurnedOff rs)
 
 -- | The whole project in one process, which is the development loop.
 --
 -- One store with nowhere to put it, so the phases run over exactly the code the
--- layered path runs over, and the two can be asserted to agree.
+-- layered path runs over and the two can be asserted to agree.
+--
+-- Narrows the given set by what the repository decided, this being the command
+-- handed a repository and so the one that can find its file. A file that is
+-- there and wrong is a complaint in the report like any other.
 runCheck :: RuleSet -> HieDirectories -> SourceRoot -> IO RunReport
-runCheck rs hieDirs root =
+runCheck given hieDirs root = do
+  decided <- readChoicesIn (sourceRootDir root)
+  case decided >>= \choices -> withoutRules (choicesDisabled choices) given of
+    Left err -> pure (failedReport [err])
+    Right rs -> runCheckWithoutChoices rs hieDirs root
+
+-- | The same, over the rule set exactly as given.
+--
+-- Exported so a test can ask what a run would have said without the file, which
+-- is what makes a test of the file about the file.
+runCheckWithoutChoices :: RuleSet -> HieDirectories -> SourceRoot -> IO RunReport
+runCheckWithoutChoices rs hieDirs root =
   reportingArtifactProblems $
     withPackages root $ \models ->
       withMemoryStore (storeMigrations rs) $ do
         writeMeta
         written <- traverse (writePackage rs hieDirs root) models
-        -- One value per module, handed to each phase at that phase's own scope,
-        -- so a module some rule asks about is read once for all three of them
-        -- and a module nothing asks about is never read at all.
+        -- One value per module, handed to each phase at its own scope, so a
+        -- module is read once for all three and never if nothing asks.
         let byPackage = M.fromList (zip (map packageModelName models) (map snd written))
         names <- packageNames
         packageReports <- traverse (\n -> runPackagePhase rs n (M.findWithDefault mempty n byPackage)) names
@@ -116,9 +121,8 @@ runPackageCommand rs hieDirs root dir mOut = reportingArtifactProblems $ do
 runProjectCommand :: RuleSet -> HieDirectories -> [FilePath] -> [Text] -> Maybe FilePath -> IO RunReport
 runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactProblems $ do
   earlier <- traverse readReportFrom packageDirs
-  -- Before the merge rather than after it, because a merge copies a store
-  -- column by column and one from another format has columns this build has
-  -- never heard of.
+  -- Before the merge, which copies column by column and would fail on a name
+  -- rather than on the version that explains it.
   foreignFormats <- unreadableFormats packageDirs
   case (sequence earlier, repeatedDirs packageDirs ++ foreignFormats) of
     (_, refused@(_ : _)) -> pure (failedReport refused)
@@ -131,13 +135,12 @@ runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactP
         if not (null unmergeable)
           then pure (failedReport unmergeable)
           else do
-            -- This process never saw the source, so the modules to look up come
-            -- from the merged facts. That is also what keeps this path and the
-            -- one-process path asking about the same set.
+            -- This process never saw the source, so the modules come from the
+            -- merged facts, which is also what keeps both paths asking about
+            -- one set.
             modules <- storedModules
-            -- Only the modules that were read as Haskell, because a build is
-            -- held to covering what this tool read and it read nothing of the
-            -- others.
+            -- Only what was read as Haskell: a build is held to covering what
+            -- this tool read.
             compiled <-
               liftIO
                 ( compiledModulesFor
@@ -151,13 +154,9 @@ runProjectCommand rs hieDirs packageDirs expectedNames mOut = reportingArtifactP
             pure (mconcat (map fst reports) <> projectReport)
 
 -- | A build that could not answer for a module it was held to covering is
--- something the tool could not tell, so it belongs in the report beside
--- everything else it could not tell.
---
--- Producing a report succeeds whatever is in it, and only judging one fails.
--- Letting this out as an exception broke that: the run died before it had
--- written anything, so the derivation that was meant to leave a report behind
--- left nothing, and the reader of a failed check had no report to read.
+-- something the tool could not tell, so it belongs in the report. Let out as an
+-- exception it would kill the run before a report had been written, and only
+-- judging one is meant to fail.
 reportingArtifactProblems :: IO RunReport -> IO RunReport
 reportingArtifactProblems act = do
   result <- try act
@@ -187,10 +186,9 @@ unreadableFormats dirs = do
 
 -- | Every package directory given more than once.
 --
--- Repeated input is an error for the same reason absent input is. The envelope
--- tables are keyed on what they are about and would ignore the second copy, but
--- a rule's own facts are rows with nothing to collide on, so a directory passed
--- twice is every one of its findings reported twice.
+-- Repeated input is an error for the reason absent input is. A rule's facts are
+-- rows with nothing to collide on, so a directory passed twice is every one of
+-- its findings reported twice.
 repeatedDirs :: [FilePath] -> [Text]
 repeatedDirs dirs =
   [ T.pack
@@ -217,9 +215,9 @@ runModuleCommand :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO Ru
 runModuleCommand rs file extensions component =
   runModuleLayer rs <$> factsForFile rs file extensions component
 
--- | One file's facts, with the file itself standing in for the module name.
--- Used by the module command and by the tests, so that neither reaches around
--- the extraction path the real run uses.
+-- | One file's facts, with the file standing in for the module name. Used by
+-- the module command and by the tests, so neither reaches around the extraction
+-- path a real run uses.
 factsForFile :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO ModuleContext
 factsForFile rs file extensions component = do
   src <- readSource (toFilePath file)
@@ -251,9 +249,8 @@ factsForSource rs rp extensions component src = do
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
     Right parsed -> pure (extractModuleContext extractInput parsed)
 
--- | Every rule that will run, and the ones this repository has turned off said
--- as such, because "quiet" and "not asked" are the two things a reader of this
--- list is trying to tell apart.
+-- | Every rule that will run, and the ones turned off said as such: "quiet"
+-- and "not asked" are what a reader of this list is telling apart.
 listRules :: RuleSet -> Text
 listRules rs =
   T.unlines
@@ -300,21 +297,15 @@ withPackages root act = do
     Right models -> act models
 
 -- | One package, read once: the module phase over every module in it, writing
--- what the later phases need into the store and returning what the module rules
--- already found.
+-- what the later phases need and returning what the module rules found.
 --
--- What a build said about this package's modules comes back with it, because
--- each module read its own on the way past and the package phase is about to
--- want all of them.
+-- What a build said comes back with it, since the package phase is about to
+-- want all of it.
 writePackage :: RuleSet -> HieDirectories -> SourceRoot -> PackageModel -> Query (RunReport, CompiledModules)
 writePackage rs hieDirs root pm = do
   contexts <- liftIO (readModules rs (packageModelComponents pm))
-  -- One deferred read per module, shared by all three scopes, so a module some
-  -- rule asks about is read once for the lot of them and a module nothing asks
-  -- about is never opened.
-  --
-  -- Only the modules that were read as Haskell, because a build is held to
-  -- covering what this tool read and it read nothing of the others.
+  -- One deferred read per module, shared by all three scopes. Only what was
+  -- read as Haskell: a build is held to covering what this tool read.
   compiled <-
     liftIO
       ( compiledModulesFor
@@ -352,15 +343,12 @@ writePackage rs hieDirs root pm = do
 
 -- | Every module of every component, read in parallel.
 --
--- Reading a module is the whole cost of a run and modules do not depend on each
--- other, so this is the one place worth spending cores on. The store is not
--- touched here: what comes back is written afterwards, in one thread, in the
--- order the modules were declared in.
+-- Reading is the whole cost of a run and modules do not depend on each other,
+-- so this is the one place worth spending cores on. The store is written
+-- afterwards, in one thread, in declaration order.
 --
--- In as many chunks as there are capabilities rather than one thread per
--- module, because a thread per module means a parse per module in flight and
--- the residency of a run becomes the residency of a repository. Contiguous
--- chunks, so that concatenating them is the order they were in.
+-- One chunk per capability rather than one thread per module, which would put a
+-- parse per module in flight and make a run's residency the repository's.
 readModules :: RuleSet -> [ComponentModel] -> IO [ModuleContext]
 readModules rs components = do
   capabilities <- getNumCapabilities
@@ -431,13 +419,10 @@ layerReport rs level result inScope =
 
 -- | The module phase for one module, over what the parser saw.
 --
--- A module the rules cannot run over is not a module they know nothing about,
--- because those are two different things and only one of them is this tool's
--- to report. A module that did not parse is a failure of the run, said with
--- the position and the message the parser gave. A module whose source is a
--- preprocessor's input holds no Haskell, so the Haskell rules have nothing to
--- say about it and say nothing; 'runStatsUnread' is what keeps that from
--- reading as compliance.
+-- A module the rules cannot run over is not one they know nothing about. A
+-- module that did not parse is a failure of the run; one whose source is a
+-- preprocessor's input holds no Haskell, and 'runStatsUnread' is what keeps its
+-- silence from reading as compliance.
 runModuleLayer :: RuleSet -> ModuleContext -> RunReport
 runModuleLayer rs mf =
   let report = layerReport rs LevelModule (resultFor (moduleContextOutcome mf)) (moduleContextAnnotations mf)
@@ -495,18 +480,15 @@ runProjectPhase rs expected compiled = do
   -- what it did account for.
   uncovered <- liftIO (uncoveredModules compiled)
   problems <- storeProblems rs expected uncovered
-  -- Every problem, not the first. They are all reasons this run could not
-  -- conclude anything, and a build that missed a dozen modules names a dozen
-  -- rather than one per attempt, which at a rebuild apiece is the difference
-  -- between one fix and twelve.
+  -- Every problem, not the first: a build that missed a dozen modules names a
+  -- dozen, which at a rebuild apiece is one fix rather than twelve.
   if not (null problems)
     then pure (failedReport problems)
     else do
       results <- traverse perRule (rulesAtLevel rs LevelProject)
       report <- layerReport rs LevelProject (mconcat results) <$> storedAnnotations
-      -- Counted here because this is the layer that sees every module, and
-      -- counted at all because a run with no build behind it produces the same
-      -- findings as a clean one and has asked the compiler nothing.
+      -- Here because this is the layer that sees every module, and at all
+      -- because a run with no build behind it looks exactly like a clean one.
       answered <- liftIO (answeredCount compiled uncovered)
       pure report {runReportStats = (runReportStats report) {runStatsCompiled = answered}}
   where
@@ -560,16 +542,10 @@ storeProblems rs expected uncovered = do
             ParseFailed _ _ <- [storedModuleOutcome m]
           ],
           -- The package runs and this one are separate processes and can be
-          -- given separate rule sets, which is a thing to be wrong about now
-          -- that the set is a repository's to choose. A suppression naming a
-          -- rule this run does not run belongs to no level, so it would neither
-          -- answer for anything nor be reported unused, which is the silent
-          -- accumulation the whole mechanism exists to stop.
-          --
-          -- Both ways of not running it, because a suppression read from source
-          -- is refused for either and one read from facts has to be too. The
-          -- parser said which; this cannot, since it never saw the comment, so
-          -- it says what it does know.
+          -- given different rule sets. A suppression naming a rule this run does
+          -- not run belongs to no level, so it would neither answer for anything
+          -- nor be reported unused. Both ways of not running it, since the
+          -- parser refuses either and this never saw the comment to say which.
           [ T.pack
               ( unwords
                   [ "A suppression in the facts names",
@@ -601,13 +577,10 @@ storeProblems rs expected uncovered = do
 moduleChecks :: RuleSet -> [ModuleContext -> CheckResult]
 moduleChecks rs = [moduleCheckFindings c | r <- rulesAtLevel rs LevelModule, ModuleRule c <- [ruleImpl r]]
 
--- | Each level judges exactly the annotations naming its own rules, which is
--- what keeps unused-annotation detection sound without a global pass.
---
--- A rule this set does not run has no level, so its suppressions reach no
--- layer. They do not go quiet: 'storeProblems' reports one naming a rule this
--- run has never heard of, and the suppression parser refuses one naming a rule
--- this repository has turned off.
+-- | Each level judges exactly the annotations naming its own rules, which keeps
+-- unused-annotation detection sound without a global pass. A rule this set does
+-- not run has no level, so its suppressions are reported by 'storeProblems' and
+-- by the suppression parser instead.
 annotationsAtLevel :: RuleSet -> Level -> [AnnotationFact] -> [AnnotationFact]
 annotationsAtLevel rs l =
   filter ((== Just l) . fmap ruleLevel . ruleFor rs . annotationFactRule)

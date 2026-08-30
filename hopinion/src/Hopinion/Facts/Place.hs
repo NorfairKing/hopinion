@@ -63,10 +63,8 @@ instance HasCodec Position where
 -- | A range in one file.
 --
 -- The file is on the span rather than on each end. Both ends are always in the
--- same file, so carrying it twice made a disagreement between them
--- representable without making it mean anything, and it was most of what the
--- fact files weighed: a package's facts were larger than the source they
--- summarise, and over a third of that was one path written out again and again.
+-- same file, so carrying it twice makes a disagreement representable without
+-- making it mean anything, and it was most of what the fact files weighed.
 data Span = Span
   { spanFile :: !RelPath,
     spanStart :: !Position,
@@ -79,9 +77,8 @@ instance Validity Span
 
 -- | A span in one column, as @startLine:startCol-endLine:endCol file@.
 --
--- Every fact that points at code carries one, and the first two rules that did
--- spread it over five columns and wrote the two conversions out by hand. One
--- column is one column per rule instead of five, and no conversion at all.
+-- One column per rule rather than five, and no conversion written out by hand
+-- at each of them.
 --
 -- The numbers come first so that the rest of the text is the path, whatever is
 -- in it. A path may hold a colon or a space; it may not hold a newline, and
@@ -155,11 +152,10 @@ wholeFileSpan rp =
 -- | Whether this span is a whole file rather than something in one.
 --
 -- Nothing in a file starts and ends in the same place, so the empty span is the
--- encoding, and this is the name for it. Two things read it and would otherwise
--- each carry their own idea of what it means: the renderer, which has to widen
--- such a span to a line before it can underline anything, and the suppression,
--- which has to be file-scoped because a site-scoped comment at the top of a
--- file attaches to nothing and is rejected.
+-- encoding and this is the name for it. Two things read it and would otherwise
+-- each carry their own idea of what it means: the renderer, which widens such a
+-- span to a line before it can underline anything, and the suppression, which
+-- has to be file-scoped.
 isWholeFileSpan :: Span -> Bool
 isWholeFileSpan sp = spanStart sp == spanEnd sp
 
@@ -187,14 +183,12 @@ instance HasCodec ModuleRef where
 
 -- | A module's identity in one column, as @component:module@.
 --
--- One column because a fact spread over two of them is a fact a query can
--- compare half of, and half of an identity is what let one component's @Main@
--- answer for another's. Written this way a join has nothing to compare but the
--- whole thing.
+-- One column because a fact spread over two of them is one a query can compare
+-- half of, and half of an identity lets one component's @Main@ answer for
+-- another's. Written this way a join has nothing to compare but the whole.
 --
--- The component comes first because a module name may not hold a colon and a
--- component name may not either, so the first one separates them. Neither can
--- hold a newline, and nothing here needs it to.
+-- The component comes first because neither name may hold a colon, so the first
+-- one separates them.
 moduleRefText :: ModuleRef -> Text
 moduleRefText r =
   T.concat [componentNameText (moduleRefComponent r), ":", moduleKeyText (moduleRefModule r)]

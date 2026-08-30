@@ -57,9 +57,8 @@ data SplitCheck
 
 spec :: Spec
 spec = do
-  -- What the closed enum used to guarantee at compile time. Two rules by one
-  -- name, or a name that is not an id, is now a value that fails to be a set,
-  -- and this is where the rules that ship are held to being one.
+  -- Two rules by one name, or a name that is not an id, is a value that fails
+  -- to be a set, and this is where the rules that ship are held to being one.
   it "ships rules that are a set" $
     case builtinRuleSet of
       Right _ -> pure ()
@@ -104,9 +103,8 @@ ruleSpec r =
 --
 -- The golden rather than only its emptiness, because "reports something" is
 -- satisfied by a rule that reports the wrong line, about the wrong declaration,
--- with the wrong sentence in it. Those are the ways a rule is wrong that a
--- count cannot see, and the suppression a reader is offered is built out of two
--- of them.
+-- with the wrong sentence in it, and the suppression a reader is offered is
+-- built out of two of those.
 moduleScenario :: RuleId -> FilePath -> Spec
 moduleScenario rid path
   | takeExtension path /= ".hs" =
@@ -192,9 +190,9 @@ projectScenario rid dir splitCheck entry =
 -- | The scenarios, which are the directories: a rule above the module level is
 -- given a repository per case, and the goldens beside them are files.
 --
--- Empty rather than an exception when the directory is absent, so that a rule
--- whose resources are missing fails the listing test above with a message
--- rather than taking the whole suite down at definition time.
+-- Empty rather than an exception when the directory is absent, so a rule whose
+-- resources are missing fails the listing test with a message rather than
+-- taking the suite down at definition time.
 subdirectoriesOf :: FilePath -> IO [FilePath]
 subdirectoriesOf dir = do
   exists <- doesDirectoryExist dir
@@ -213,11 +211,10 @@ subdirectoriesOf dir = do
 -- | Every finding as one line: which rule, where, what it is about, and what it
 -- says.
 --
--- What it is about is in there because the scope is what a suppression is
--- matched on, so a rule that points at the right line and names the wrong
--- declaration is a rule whose suppression cannot be written. Sorted, because
--- the order findings arrive in is the order a query returned them and nothing
--- about the rule.
+-- The scope is in there because it is what a suppression is matched on, so a
+-- rule that points at the right line and names the wrong declaration is a rule
+-- whose suppression cannot be written. Sorted, because the order findings
+-- arrive in is the order a query returned them.
 renderFindings :: [Finding] -> Text
 renderFindings fs =
   T.unlines
@@ -252,10 +249,9 @@ findingsInProject rid dir = do
 -- | The property that keeps the split honest: running a project rule through
 -- fact files on disk must find exactly what running it in one process finds.
 --
--- This is what catches the whole class of bug the split introduces, where a
--- project rule reads a fact that is sitting in memory in the all-in-one path
--- and that extraction never serialises. It runs per project rule rather than
--- over a list of projects, so a rule added later is covered without anyone
+-- It catches the class of bug the split introduces, where a project rule reads
+-- a fact that is in memory in the all-in-one path and that extraction never
+-- serialises. Per project rule, so a rule added later is covered without anyone
 -- remembering to add it anywhere.
 splitAgrees :: FilePath -> IO ()
 splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do

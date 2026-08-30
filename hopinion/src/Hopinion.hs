@@ -10,7 +10,7 @@ module Hopinion (hopinion, hopinionWith) where
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
-import Hopinion.Choices (choicesDisabled, noChoices, readChoicesFrom, readChoicesIn)
+import Hopinion.Choices (choicesDisabled, noChoices, readChoicesFrom)
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.OptParse
@@ -31,17 +31,12 @@ hopinion :: IO ()
 hopinion = hopinionWith builtinRules
 
 -- | hopinion with a rule set of your own, which is the whole of how a
--- repository adds rules.
+-- repository adds rules: an executable that depends on this library, passes
+-- @builtinRules ++ itsOwn@, and is what the check builders are pointed at.
 --
--- It writes an executable that depends on this library, passes
--- @builtinRules ++ itsOwn@, and points the check builders at that executable
--- instead of this one. Nothing else about adopting the tool changes, because a
--- rule is a value and the rules a run is made of were the last thing in here
--- that was a constant.
---
--- Turning a rule off is not this: that is `hopinion.yaml` at the repository
--- root, which a repository writes once and both halves of a run read, so a
--- repository that only wants fewer rules needs no executable of its own.
+-- Turning a rule off is not this. That is `hopinion.yaml` at the repository
+-- root, so a repository that only wants fewer rules needs no executable of its
+-- own.
 hopinionWith :: [Rule] -> IO ()
 hopinionWith rules = do
   -- Reports are drawn with box-drawing characters, and a Nix build runs under
@@ -53,32 +48,24 @@ hopinionWith rules = do
   off <- disabledFor settings
   case off >>= \ids -> ruleSet rules [] >>= withoutRules ids of
     -- A rule set that cannot be built is a mistake in the executable, in the
-    -- arguments, or in the repository's own file, and none of the three is
-    -- something to report about the code: there is no run to have a report of.
-    -- So it goes to stderr and stops here.
+    -- arguments, or in the repository's own file, and none of those is
+    -- something to report about the code, so it goes to stderr and stops here.
     Left err -> do
       TIO.hPutStrLn stderr (T.concat ["hopinion: ", err])
       exitWith (ExitFailure 1)
     Right rs -> run rs settings
 
 -- | Which rules this run is to leave alone, which is what the repository's file
--- says and nothing else. There is no flag for it: a run is not configured on a
--- command line, so the answer cannot differ between the shell and the build.
+-- says and nothing else. There is no flag for it, so the answer cannot differ
+-- between the shell and the build.
 --
--- Where that file is found is the only thing that differs by command. @check@
--- is handed a repository, so it looks beside it; the two commands handed no
--- repository are told where it is, which is what makes one file answer for both
--- halves of a split run.
+-- Only for the commands that are handed no repository and so have to be told
+-- where the file is; `check` is handed one and finds it for itself in
+-- 'runCheck'.
 disabledFor :: Settings -> IO (Either Text [RuleId])
 disabledFor settings = do
-  beside <- case settingDispatch settings of
-    DispatchCheck root _ -> readChoicesIn =<< resolveDir' (rawSourceRootDir root)
-    _ -> pure (Right noChoices)
   told <- maybe (pure (Right noChoices)) readChoicesFrom (settingHopinionFile settings)
-  pure $ do
-    here <- beside
-    there <- told
-    pure (choicesDisabled here ++ choicesDisabled there)
+  pure (choicesDisabled <$> told)
 
 run :: RuleSet -> Settings -> IO ()
 run rs settings =
@@ -145,11 +132,8 @@ absolutise raw = do
   pure SourceRoot {sourceRootDir = dir, sourceRootPrefix = prefix}
 
 -- | Say what was found, write it where it was asked for, and hand back what was
--- actually said, which is the report to judge.
---
--- Reading the sources can add complaints of its own, so the report that goes
--- out is not always the report that came in, and judging the one that came in
--- would miss them.
+-- said, which is the report to judge: reading the sources can add complaints of
+-- its own, and judging the report that came in would miss them.
 --
 -- Findings go to stderr, as a compiler's do, so that a caller capturing the
 -- tool's ordinary output gets the statistics and not the diagnostics.

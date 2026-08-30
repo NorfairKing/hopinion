@@ -8,10 +8,9 @@
 -- boundary, and where it sits on disk.
 --
 -- Showing any of it to a person needs the code it is about, which the project
--- layer does not have, since it runs on fact files alone. That is why the
--- drawing of a report lives in "Hopinion.Report.Render" and this module knows
--- nothing about it: a command that only has to judge a report must not need a
--- source tree to do it.
+-- layer does not have. So the drawing of a report lives in
+-- "Hopinion.Report.Render" and this module knows nothing about it: a command
+-- that only has to judge a report must not need a source tree.
 module Hopinion.Report
   ( RunReport (..),
     Complaint (..),
@@ -58,11 +57,10 @@ import System.FilePath ((</>))
 
 -- | One thing a run has to complain about.
 --
--- Five kinds and one list, because every one of them fails the run and the only
--- code that treats them differently is the rendering, which cases over them
--- anyway. As five lists this was five appends in the Semigroup, five empties in
--- the Monoid, five fields in the codec and five ways to add a kind and forget
--- one of them.
+-- Five kinds and one list, because every one of them fails the run and only the
+-- rendering treats them differently. Five lists would be five appends in the
+-- Semigroup, five empties in the Monoid, five fields in the codec and five ways
+-- to add a kind and forget one of them.
 --
 -- A reader must still be able to tell "the code is wrong" from "the tool could
 -- not tell", which is what 'ComplaintFailure' is: it carries no position,
@@ -102,9 +100,8 @@ instance HasCodec Complaint where
 -- | Everything a run has to complain about. A clean run is 'mempty', which is
 -- the whole of what 'isClean' has to ask.
 --
--- Separate from 'RunStats' because the two answer different questions and a
--- caller almost always wants one of them: a wrapper deciding whether to fail
--- reads only this, and reading a count by mistake cannot happen.
+-- Separate from 'RunStats' so that a wrapper deciding whether to fail reads
+-- only this and cannot read a count by mistake.
 newtype Complaints = Complaints {complaintList :: [Complaint]}
   deriving stock (Show, Eq, Generic)
   deriving newtype (Semigroup, Monoid)
@@ -134,14 +131,12 @@ data RunStats = RunStats
     -- than left out, because a module nothing ran over and a module nothing
     -- found anything in produce the same number of findings.
     runStatsUnread :: ![RelPath],
-    -- | How many modules a build answered for, which the project layer counts
+    -- | How many modules a build answered for, counted by the project layer
     -- because it is the layer that sees every module.
     --
-    -- This is what makes a quiet run legible. A rule that asks the compiler what
-    -- a module generates gets a different answer with a build than without, and
-    -- both answers look the same in a finding count. Zero here says the run had
-    -- no build behind it, which is a fact about the run rather than about the
-    -- code.
+    -- A rule that asks the compiler what a module generates gets a different
+    -- answer with a build than without, and both look the same in a finding
+    -- count. Zero here says the run had no build behind it.
     runStatsCompiled :: !Int,
     -- | Every suppression the level that produced this report judged, which is
     -- what makes the adoption debt a number that can only be paid down.
@@ -223,10 +218,8 @@ statsReport s = emptyReport {runReportStats = s}
 isClean :: RunReport -> Bool
 isClean report = runReportComplaints report == mempty
 
--- | A report whose only content is that the tool could not tell, for as many
--- reasons as it has. Plural because a caller that can name several is a caller
--- whose reader should see several: each one is a fix, and hearing them one run
--- at a time is one build apiece.
+-- | A report whose only content is that the tool could not tell. Plural because
+-- each reason is a fix, and hearing them one run at a time is one build apiece.
 failedReport :: [Text] -> RunReport
 failedReport ts = complaintsReport (complaintsOf (map ComplaintFailure ts))
 
@@ -285,10 +278,9 @@ renderStats report =
   where
     count r xs f = length [x | x <- xs, f x == r]
 
--- | What a package's output directory holds: the facts for a later command to
--- read, the report as data for a later command to judge, and the report as text
--- for a person to read. Named together because a directory with some of them is
--- a directory the next command cannot use.
+-- | What a package's output directory holds: the facts to read, the report as
+-- data to judge, and the report as text for a person. Named together because a
+-- directory with only some of them is one the next command cannot use.
 factsFile :: FilePath
 factsFile = "facts.db"
 

@@ -85,6 +85,9 @@ extra-source-files:
     test_resources/Example/clean/thing-gen/thing-gen.cabal
     test_resources/Example/clean/thing/src/Thing.hs
     test_resources/Example/clean/thing/thing.cabal
+    test_resources/Example/decided/hopinion.yaml
+    test_resources/Example/decided/thing/src/Thing.hs
+    test_resources/Example/decided/thing/thing.cabal
     test_resources/Example/dirty.golden
     test_resources/Example/dirty/lonely/lonely.cabal
     test_resources/Example/dirty/lonely/src/Lonely.hs

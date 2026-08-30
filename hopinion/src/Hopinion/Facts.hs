@@ -6,22 +6,16 @@
 -- | The types. Everything else in hopinion is a function between them.
 --
 -- These cross a process boundary between the package layer and the project
--- layer, so they carry codecs and a version stamp. Both producer and consumer
--- are the same binary within one evaluation, so the version fields exist to
--- turn a mismatch into a loud failure rather than to read old facts.
+-- layer, so they carry codecs and a version stamp. Producer and consumer are
+-- the same binary within one evaluation, so the version fields turn a mismatch
+-- into a loud failure rather than reading old facts.
 --
 -- **A type belongs to whatever gives it meaning, and lives here only when
 -- nothing does.** A rule's own facts are in that rule's module, in the table it
--- brought. What a comment is and what it is about are in 'Hopinion.Comment',
--- which is the pass that decides attachment. Names, places and declarations are
--- leaves, re-exported here so that a module needing one need not import three.
---
--- What is left is what extraction produces and more than one thing reads: the
--- module context, the shape of an instance, the version stamps. The suppression
--- types are here for a duller reason, which is that
--- 'Hopinion.Annotation' needs 'Finding' to say what a suppression answers for,
--- and moving them there would make this module and that one import each other.
--- 'Finding' becoming a leaf would settle it.
+-- brought; what a comment is about is in 'Hopinion.Comment'. What is left is
+-- what extraction produces and more than one thing reads. The suppression types
+-- are here for a duller reason: 'Hopinion.Annotation' needs 'Finding', and
+-- moving them there would make the two modules import each other.
 module Hopinion.Facts
   ( module Hopinion.Facts.Name,
     module Hopinion.Facts.Place,
@@ -124,13 +118,13 @@ instance HasCodec ParseOutcome where
         NotHaskellSource -> Left NotHaskellSource
         ParseFailed l m -> Right (l, m)
 
--- | A closed sum on purpose: a seventh form forces every site to be
+-- | A closed sum on purpose: a further form forces every site to be
 -- reconsidered rather than falling into a catch-all, and a missed form is a
 -- silently unsatisfied obligation.
 --
--- The seventh form, 'OriginDerivingUnspecified', is a deriving clause with no
--- strategy. Which strategy GHC picks then depends on the extensions in force,
--- so recording it as stock would be a guess.
+-- 'OriginDerivingUnspecified' is a deriving clause with no strategy. Which one
+-- GHC picks depends on the extensions in force, so recording it as stock would
+-- be a guess.
 data InstanceOrigin
   = OriginInstanceDecl
   | OriginStandaloneDeriving
@@ -212,11 +206,10 @@ instance HasCodec TypeAppFact where
 -- it records the fact, and the rules that care put the module to the compiler
 -- rather than concluding that what they cannot see is not there.
 --
--- Which of the two forms it is, because they hide different amounts. A splice
--- runs arbitrary code at compile time, and what comes back appears nowhere in
--- the file. A quasiquote expands one body, which is in the file, through a
--- quoter named beside it. A module doing both records the splice, which is the
--- weaker guarantee of the two.
+-- Which of the two forms it is, because they hide different amounts: a splice
+-- runs arbitrary code and what comes back appears nowhere in the file, where a
+-- quasiquote expands one body that is in the file. A module doing both records
+-- the splice, which is the weaker guarantee.
 data TemplateHaskellUse
   = NoTemplateHaskell
   | UsesQuasiQuotes
@@ -245,9 +238,8 @@ moduleContextRef ctx =
 -- | Everything the parser saw about one module.
 --
 -- Never serialised, and that is the point: a rule that reads one runs in the
--- process that produced it, so a fact it turns straight into a finding has no
--- reason to be written down. What does have a reason is what a rule carries,
--- and each rule says what that is.
+-- process that produced it, so a fact it turns straight into a finding is never
+-- written down. What a rule does have to carry, that rule says.
 data ModuleContext = ModuleContext
   { moduleContextModule :: !ModuleKey,
     moduleContextPath :: !RelPath,
@@ -292,20 +284,17 @@ instance HasCodec FormatVersion where
 -- | Bumped whenever a store this tool writes stops being one an older build of
 -- it could read: a column added, a column reinterpreted, a table renamed.
 --
--- The only version the store carries. It used to carry the tool's version
--- beside it, which never worked and could not have: the stamp is keyed on the
--- format, so a merged store's differing tool version was dropped by the
--- insert, and the constant it was compared against was a literal that no
--- release bumped. Two versions where one of them was never read is a check
--- that reads as stronger than it is.
+-- The only version the store carries. A tool version beside it could not work:
+-- the stamp is keyed on the format, so a merged store's differing tool version
+-- would be dropped by the insert, and two versions where one is never read is a
+-- check that reads as stronger than it is.
 currentFormatVersion :: FormatVersion
 currentFormatVersion = FormatVersion 4
 
 -- | Where a test for some package lives, and where it would live if it lived
 -- anywhere: both carry the name, because a package with nowhere to put its
--- tests is not a package nothing can be said about. It is a package whose
--- obligations are all unmet, and saying which package is missing is most of
--- what the reader needs.
+-- tests has all its obligations unmet, and saying which package is missing is
+-- most of what the reader needs.
 data GenPackage
   = NoGenPackage !PackageName
   | GenPackage !PackageName

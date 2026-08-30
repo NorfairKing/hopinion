@@ -6,10 +6,9 @@
 -- | What a person reads: a report drawn against the code it points at.
 --
 -- Separate from the report itself because rendering needs the source and
--- judging does not. A command that reads a report file to decide whether it is
--- clean has no source to hand and must not need any; a command that shows one
--- to a person has to have it. 'SourceMap' is that dependency made explicit, so
--- a caller who cannot supply the source says so rather than silently rendering
+-- judging does not: a command that reads a report file to decide whether it is
+-- clean has no source to hand. 'SourceMap' makes that dependency explicit, so a
+-- caller who cannot supply the source says so rather than silently rendering
 -- reports with nothing under them.
 module Hopinion.Report.Render
   ( SourceMap (..),
@@ -93,9 +92,8 @@ renderReport rs sources report =
         '\n'
 
 -- | Coloured when a person is looking, plain when the output is being
--- captured. Dropping the colour is not enough on its own: the styled renderer
--- still emits a reset sequence around every character, which is unreadable in
--- a log and would be the bulk of any golden of it.
+-- captured. Dropping the colour is not enough: the styled renderer still emits
+-- a reset sequence around every character.
 printReport :: RuleSet -> Handle -> SourceMap -> RunReport -> IO ()
 printReport rs handle sources report
   | isClean report = pure ()
@@ -121,9 +119,8 @@ diagnosticFor rs sm@(SourceMap sources) report =
 reportsIn :: RuleSet -> SourceMap -> RunReport -> [D.Report String]
 reportsIn rs sources report = map (complaintReport rs sources) (sortOn ordering (complaintList (runReportComplaints report)))
   where
-    -- What the tool could not do, then what is wrong with the code, then what
-    -- is wrong with the suppressions written about it. Findings among
-    -- themselves are in source order, which is how a reader walks a file.
+    -- Findings among themselves are in source order, which is how a reader
+    -- walks a file.
     ordering :: Complaint -> (Int, Maybe Span)
     ordering c = case c of
       ComplaintFailure _ -> (0, Nothing)
@@ -155,13 +152,11 @@ problemReport sources p =
 
 -- | The rule id is the code, because it is also what a reader has to type to
 -- suppress the finding. The line from the standards goes under the marker, so
--- that the answer to "says who" is next to the code rather than in a document
--- nobody opens.
+-- that the answer to "says who" is next to the code.
 --
 -- A finding whose rule this set does not have still says what it found and
--- where. That is a report from another rule set being drawn by this one, which
--- a report on disk makes possible; the message and the position belong to the
--- finding, and only what the standards say about it is missing.
+-- where: that is a report from another rule set being drawn by this one, and
+-- only what the standards say about it is missing.
 findingReport :: RuleSet -> SourceMap -> Finding -> D.Report String
 findingReport rs sources f =
   let rid = T.unpack (ruleIdText (findingRule f))
@@ -184,19 +179,15 @@ findingReport rs sources f =
 
 -- | Where to write the suppression, named as a place rather than gestured at.
 --
--- A file-scoped suppression reaches the whole file and so needs no line. A
--- site-scoped one has to attach to the code it is about, and which of the two
--- this is is 'suppressionIsFileScoped', asked here rather than guessed so the
--- place named and the text offered cannot disagree.
+-- A file-scoped suppression reaches the whole file and needs no line; a
+-- site-scoped one has to attach to the code it is about. Which it is comes from
+-- 'suppressionIsFileScoped' rather than a guess, so the place named and the
+-- text offered cannot disagree.
 --
--- The line named is not always the one the finding points at. A comment written
--- above another comment attaches to that comment rather than to the code under
--- it, so the line to name is the first one at or below the finding that is not
--- itself a comment.
---
--- Without the source there is no line to name, which is what a project run
--- from fact files alone has, so it says the same thing in the way that does
--- not need it.
+-- The line named is not always the one the finding points at: a comment above
+-- another comment attaches to that comment, so the line to name is the first at
+-- or below the finding that is not itself a comment. Without the source there
+-- is no line to name, which is what a project run from fact files alone has.
 suppressionHint :: SourceMap -> Finding -> String
 suppressionHint (SourceMap srcs) f =
   unwords
@@ -268,11 +259,10 @@ overBroadReport sources ob =
 -- | GHC's end column is one past the last character, which is exactly what
 -- diagnose underlines up to.
 --
--- A span that starts and ends in the same place underlines nothing, and renders
--- as a marker with nothing under it. That is what a whole-file span is, and what
--- it means is the first line, so it is widened to cover that line. Doing it here
--- rather than where the span is made keeps the reported position honest: the
--- line length is a property of the source, which only the renderer has.
+-- A span that starts and ends in one place underlines nothing, which is what a
+-- whole-file span is, so it is widened to cover the first line. Widened here
+-- rather than where the span is made, because the line length is a property of
+-- the source and only the renderer has it.
 positionOf :: SourceMap -> Span -> D.Position
 positionOf sources sp =
   D.Position
@@ -308,16 +298,13 @@ writeReportTo rs dir sources report = do
   LB.writeFile (dir </> reportDataFile) (encodeReport report)
   BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport rs sources report))
 
--- | The source of every file the report points into, so that findings can be
--- shown against the code rather than only located, and a complaint for every
+-- | The source of every file the report points into, and a complaint for every
 -- file the roots given do not account for.
 --
 -- One root per package, because the project layer runs on fact files whose
 -- paths are repository-relative while the sources it is given are per-package
--- subtrees. Getting that mapping wrong used to mean a report with nothing under
--- it and nobody the wiser, which is the same silent degradation the fact-file
--- check exists to prevent, one flag over. So it is a complaint, and the report
--- carries it.
+-- subtrees. A mapping that names nothing would otherwise be a report with
+-- nothing under it and nobody the wiser.
 sourcesForReport :: [SourceRoot] -> RunReport -> IO (SourceMap, Complaints)
 sourcesForReport roots report = do
   found <- traverse readOne (reportFiles report)
