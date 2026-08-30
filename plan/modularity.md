@@ -25,30 +25,35 @@ combinator yet, or it needs a fact that extraction does not produce. Both are
 real costs, and both are one-time costs paid on behalf of every later rule of the
 same shape.
 
-## The three central touch points
+## The two central touch points
 
 Hyper-modular does not mean zero central registration. It means the central
 registration is one line, in one place, and mechanically checked.
 
 ```haskell
--- 1. Hopinion.Rule.Id
-data RuleId = ... | CommentBareTodo | ...
+-- 1. Hopinion.Rule.Registry
+builtinRules :: [Rule]
+builtinRules =
+  [ BareTodo.rule,
+    ...
+  ]
 
--- 2. Hopinion.Rule.Registry
-ruleFor :: RuleId -> Rule
-ruleFor = \case
-  CommentBareTodo -> BareTodo.rule
-  ...
-
--- 3. hopinion.cabal, via hpack: the new module in exposed-modules
+-- 2. hopinion.cabal, via hpack: the new module in exposed-modules
 ```
 
-`ruleFor` as a `LambdaCase` over the closed enum is the important choice. It keeps
-registration to one line per rule while making completeness a **compile-time**
-guarantee through `-Wincomplete-patterns`, so a registered-but-forgotten rule
-cannot exist. A `Map RuleId Rule` built from a list would have made this a
-runtime lookup returning `Maybe`, which would weaken `ruleLevel` from total to
-partial and undermine the level-based annotation judging.
+There used to be a third, a `RuleId` constructor, and `ruleFor` used to be a
+`LambdaCase` over that closed enum. That made registry completeness a
+compile-time property through `-Wincomplete-patterns`, and it was the right
+trade right up until a repository needed to add a rule of its own: a closed set
+of ids and an open set of rules cannot both be true, and it is the ids that a
+suppression writes down, so it is the ids that gave.
+
+What replaces the compiler is `ruleSet`, which refuses a set with two rules by
+one id or an id that is not one, and one test asserting the shipped rules are a
+set. `ruleFor` is now a lookup returning `Maybe` and `ruleLevel` is asked of a
+rule rather than of an id, so nothing is partial that was total; the one place
+that has to cope with an id it does not know is rendering a report produced by
+another rule set, which is a real situation and says so.
 
 Everything else about a rule lives in the rule's own module, including its
 metadata. There is no central table of levels, classes, guide references or
@@ -237,19 +242,25 @@ This satisfies the standards' own test rules without effort, since there is one
 
 The whole procedure, for a rule in an existing family:
 
-1. Add the constructor to `RuleId`. The build now fails, which is the point.
-2. Write `Hopinion/Check/<Area>/<Name>.hs`, exporting only `rule`.
-3. Add one line to `ruleFor`. The build passes again.
-4. Add `test_resources/Rule/<RuleId>/good.hs` and `bad.hs`. A `scenarioDir`
+1. Write `Hopinion/Check/<Area>/<Name>.hs`, exporting only `rule`, with its id
+   written as a literal in it.
+2. Add one line to `builtinRules`.
+3. Add `test_resources/Rule/<RuleId>/good.hs` and `bad.hs`. A `scenarioDir`
    runs one test per file, so a further case is a further file named `good*` or
    `bad*`, and still no test code.
-5. Run `stack test hopinion --pedantic --test-arguments "--golden-start"`.
-6. Run `scripts/corpus-run.sh` and record the finding count in context.md.
+4. Run the suite with `--golden-start`, which writes the golden of what the rule
+   says about each of them: the finding's span, what it is about, and its
+   message.
+5. Run `scripts/corpus-run.sh` and record the finding count in context.md.
 
-Steps 1 and 3 are the only edits outside the rule's own module and its
-resources,
-and the compiler demands both. Step 6 is the one that decides the shipping class,
-and it is the only step that needs judgement.
+Step 2 is the only edit outside the rule's own module and its resources. Adding
+the module and not the line leaves a rule nothing runs, which the resource
+listing test catches: a rule directory with no rule fails it, in both
+directions. Step 5 is the one that decides the shipping class, and it is the
+only step that needs judgement.
+
+A rule a repository writes for itself takes the same steps minus the second: it
+goes in that repository's own executable, which calls `hopinionWith`.
 
 ## Anti-goals
 

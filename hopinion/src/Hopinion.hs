@@ -5,7 +5,7 @@
 -- There are two of those, and only two: a command either produces a report or
 -- judges one. Producing succeeds whatever is in the report, so that the report
 -- survives as an artifact to look at; judging is what fails.
-module Hopinion (hopinion) where
+module Hopinion (hopinion, hopinionWith) where
 
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
@@ -15,41 +15,69 @@ import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
+import Hopinion.Rule (Rule, RuleSet, ruleNamesOf, ruleSet, withoutRules)
+import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
 import Path (parseRelDir, parseRelFile)
 import Path.IO (resolveDir')
 import System.Exit (ExitCode (..), exitWith)
 import System.IO (hSetEncoding, stderr, stdout, utf8)
 
+-- | hopinion with the rules it ships with.
 hopinion :: IO ()
-hopinion = do
+hopinion = hopinionWith builtinRules
+
+-- | hopinion with a rule set of your own, which is the whole of how a
+-- repository adds rules.
+--
+-- It writes an executable that depends on this library, passes
+-- @builtinRules ++ itsOwn@, and points the check builders at that executable
+-- instead of this one. Nothing else about adopting the tool changes, because a
+-- rule is a value and the rules a run is made of were the last thing in here
+-- that was a constant.
+--
+-- Turning a rule off is @--disable-rule@ against whatever set is passed, so a
+-- repository that only wants fewer rules needs no executable of its own.
+hopinionWith :: [Rule] -> IO ()
+hopinionWith rules = do
   -- Reports are drawn with box-drawing characters, and a Nix build runs under
   -- the C locale, where the default handle encoding cannot write them at all:
   -- the first finding would kill the tool instead of being reported.
   hSetEncoding stdout utf8
   hSetEncoding stderr utf8
   settings <- getSettings
+  case ruleSet rules [] >>= withoutRules (settingDisabled settings) of
+    -- A rule set that cannot be built is a mistake in the executable or in the
+    -- arguments, and neither is something to report about the code: there is no
+    -- run to have a report of. So it goes to stderr and stops here.
+    Left err -> do
+      TIO.hPutStrLn stderr (T.concat ["hopinion: ", err])
+      exitWith (ExitFailure 1)
+    Right rs -> run rs settings
+
+run :: RuleSet -> Settings -> IO ()
+run rs settings =
   case settingDispatch settings of
     DispatchCheck root hieDirs -> do
       absRoot <- absolutise root
-      report <- emit settings [absRoot] Nothing =<< runCheck (HieDirectories hieDirs) absRoot
+      report <- emit rs settings [absRoot] Nothing =<< runCheck rs (HieDirectories hieDirs) absRoot
       -- The development loop is a decider, because a person running it wants
       -- the shell to know the answer.
       exitWith (verdict report)
     DispatchPackage root dir out hieDirs -> do
       absRoot <- absolutise root
       absDir <- resolveDir' dir
-      report <- runPackageCommand (HieDirectories hieDirs) absRoot absDir out
-      _ <- emit settings [absRoot] out report
+      report <- runPackageCommand rs (HieDirectories hieDirs) absRoot absDir out
+      _ <- emit rs settings [absRoot] out report
       pure ()
     DispatchProject packageDirs expected sources out hieDirs -> do
       roots <- traverse absolutise sources
-      report <- runProjectCommand (HieDirectories hieDirs) packageDirs expected out
-      _ <- emit settings roots out report
+      report <- runProjectCommand rs (HieDirectories hieDirs) packageDirs expected out
+      _ <- emit rs settings roots out report
       pure ()
     DispatchModule file extensions component dump -> do
       relFile <- parseRelFile file
-      facts <- factsForFile relFile extensions component
+      facts <- factsForFile (ruleNamesOf rs) relFile extensions component
       case dump of
         NoDumpComments -> pure ()
         DumpComments -> mapM_ (TIO.putStrLn . renderComment) (moduleContextComments facts)
@@ -58,10 +86,11 @@ hopinion = do
       root <- resolveDir' "."
       report <-
         emit
+          rs
           settings
           [SourceRoot {sourceRootDir = root, sourceRootPrefix = Nothing}]
           Nothing
-          (runModuleLayer facts)
+          (runModuleLayer rs facts)
       exitWith (verdict report)
     DispatchJudge dirs -> do
       results <- traverse readReportFrom dirs
@@ -72,8 +101,8 @@ hopinion = do
         Right reports -> do
           mapM_ (TIO.hPutStr stderr . snd) reports
           exitWith (verdict (mconcat (map fst reports)))
-    DispatchListRules -> TIO.putStr listRules
-    DispatchExplain rid -> TIO.putStr (explainRule rid)
+    DispatchListRules -> TIO.putStr (listRules rs)
+    DispatchExplain rid -> TIO.putStr (explainRule rs rid)
 
 -- | One code for "there is something to answer for" and one for "there is not".
 -- Which kind of complaint it is belongs in the report, where it can be read,
@@ -99,17 +128,17 @@ absolutise raw = do
 --
 -- Findings go to stderr, as a compiler's do, so that a caller capturing the
 -- tool's ordinary output gets the statistics and not the diagnostics.
-emit :: Settings -> [SourceRoot] -> Maybe FilePath -> RunReport -> IO RunReport
-emit settings roots reportOut incoming = do
+emit :: RuleSet -> Settings -> [SourceRoot] -> Maybe FilePath -> RunReport -> IO RunReport
+emit rs settings roots reportOut incoming = do
   (sources, missing) <- sourcesForReport roots incoming
   let report = incoming <> complaintsReport missing
-  printReport stderr sources report
+  printReport rs stderr sources report
   case settingStats settings of
     NoStats -> pure ()
     WithStats -> TIO.putStr (renderStats report)
   case reportOut of
     Nothing -> pure ()
-    Just dir -> writeReportTo dir sources report
+    Just dir -> writeReportTo rs dir sources report
   pure report
 
 renderComment :: CommentFact -> T.Text

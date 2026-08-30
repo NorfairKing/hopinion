@@ -16,10 +16,22 @@ import Hopinion.Facts
 import Hopinion.Report (Complaint, Complaints, RunReport, RunStats)
 import Hopinion.Rule (Finding)
 import Hopinion.Rule.Id
+import Test.QuickCheck (elements)
 
 instance GenValid RawComment
 
-instance GenValid RuleId
+-- | Built rather than filtered. An id is PascalCase and alphanumeric, which is
+-- narrow enough that rejection sampling over arbitrary text finds one about
+-- never: with the structural generator this spec took a minute and failed.
+--
+-- Shrinking truncates, which keeps the first character and so keeps the shape,
+-- so every step of a shrink is still an id.
+instance GenValid RuleId where
+  genValid = do
+    initial <- elements ['A' .. 'Z']
+    rest <- genListOf (elements (['A' .. 'Z'] ++ ['a' .. 'z'] ++ ['0' .. '9'] ++ "_"))
+    pure (RuleId (T.pack (initial : rest)))
+  shrinkValid (RuleId t) = [RuleId (T.take n t) | n <- [1 .. T.length t - 1]]
 
 instance GenValid Level
 
@@ -91,8 +103,6 @@ instance GenValid TemplateHaskellUse
 instance GenValid PackageRole
 
 instance GenValid FormatVersion
-
-instance GenValid ToolVersion
 
 instance GenValid GenPackage
 

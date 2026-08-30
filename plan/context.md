@@ -54,6 +54,15 @@ that needs source. Keep them apart.
 and the query it answers with. The envelope never learns what is in that table,
 which is why adding a rule adds no case to anything central.
 
+**The rule set is a value, and rule ids are open.** A repository runs these
+rules, plus rules of its own, minus the ones it has decided against, so no
+module can hold the list and no enum can hold the names. What the closed enum
+used to guarantee at compile time is now `ruleSet`, which refuses two rules by
+one id and an id that is not one, and a test that the shipped rules are a set.
+A suppression naming a rule that has been turned off is reported rather than
+left, which is the same rule as every other kind of suppression that answers for
+nothing.
+
 ## The three levels
 
 | Level | Sees | Nix |
@@ -68,9 +77,6 @@ which is why adding a rule adds no case to anything central.
   6,300 findings, and it is still not built.
 - The types tier, which is `F11` in modularity.md. `.hie` files are read, but for
   what a splice generated rather than for types.
-- The `RuleId` codegen. The enum is hand-written for the rules that exist;
-  generating it for all 125 from rule-triage.md is the first follow-on, and it is
-  the thing that makes that document load-bearing rather than decorative.
 - `annotate`, which existed to write a repository's suppressions once, did that
   for nix-ci, and was removed. If a second repository adopts this, it wants
   writing again, and it wants the file-scope case right this time.
@@ -83,9 +89,6 @@ eleven design documents, and the corpus measurements were the largest of them.
 | | |
 |---|---|
 | Corpus | nix-ci (789 modules), sydtest (241), centjes, and this repository |
-| `CommentBareTodo` | 33 on nix-ci, 3 on sydtest, all genuine |
-| `HsGenValidInGenPackage` | 0 on nix-ci, 7 on sydtest |
-| `TestGenValidSpecPerGenValid` | 122 on nix-ci, 0 false positives over the whole population |
 | Whole project, one process | 3.9s |
 | The Nix check, warm | 0s |
 | The Nix check, cold | 152s against 194s for the release build beside it |
@@ -94,9 +97,32 @@ eleven design documents, and the corpus measurements were the largest of them.
 
 The obligation rate is the one that matters most, because it is the flagship
 rule and it was measured by acting on every finding rather than sampling: all
-122 are written `genValidSpec` calls now, and the suites pass. Three of the types
-did have a spec elsewhere, in another package's test suite, which is the case the
-rule is for rather than a mistake by it.
+122 on nix-ci are written `genValidSpec` calls now, and the suites pass. Three of
+the types did have a spec elsewhere, in another package's test suite, which is
+the case the rule is for rather than a mistake by it.
+
+### What the corpus run says now
+
+This is what `scripts/corpus-run.sh` prints, which is the number to compare a
+change against. It is not the adoption measurement above: nix-ci has been
+adopted, so its findings are paid off and show up as suppressions instead, and
+these are all source-only runs with no `.hie` files behind them.
+
+| | nix-ci | sydtest | centjes | hopinion |
+|---|---|---|---|---|
+| `CommentBareTodo` | 0 | 2 | 35 | 0 |
+| `HsGenValidInGenPackage` | 0 | 7 | 0 | 0 |
+| `TestGenValidSpecPerGenValid` | 0 | 22 | 23 | 0 |
+| adoption debt | 27 | 0 | 0 | 0 |
+| modules with no Haskell in them | 0 | 0 | 2 | 0 |
+
+Two of these want explaining and have not been explained. sydtest's 22 unmet
+obligations are against the survey's estimate of about 1, and centjes was in the
+corpus list with no numbers recorded for it at all. Both are source-only counts,
+so they are a floor rather than an answer: without artifacts the rule cannot see
+an instance a splice made, and cannot see a call one made either. Running the
+two under the Nix builders is what settles them, and until that happens these
+two columns are unexplained rather than measured.
 
 ## The bet, and what it is now costing
 
@@ -104,9 +130,13 @@ modularity.md's claim is that infrastructure is paid once and a rule is a module
 and a line. The bootstrap predicted about 1,300 lines of infrastructure carrying
 55 lines of rules.
 
-It is now **4,806 lines of infrastructure carrying 599 lines of rules**, over
-three rules. Infrastructure grew 3.7 times; the rules grew 11 times, and average
+It is now **6,542 lines of infrastructure carrying 599 lines of rules**, over
+three rules. Infrastructure grew 5 times; the rules grew 11 times, and average
 200 lines each rather than the predicted 18.
+
+Some of that last growth is the rule set becoming a value rather than a
+constant, which is infrastructure paid once so that a repository can add rules
+and turn them off. It changes nothing about what a rule costs.
 
 That is the number to check before writing rule four. Either the three chosen
 were the expensive ones, which is plausible since the obligation rule was

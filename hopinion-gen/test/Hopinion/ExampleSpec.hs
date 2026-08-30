@@ -11,6 +11,7 @@
 module Hopinion.ExampleSpec (spec) where
 
 import Data.List (nub, sort)
+import Data.Maybe (mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Facts
@@ -18,8 +19,8 @@ import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
-import Hopinion.Rule.Registry
 import Hopinion.Run
 import Path.IO (resolveDir')
 import System.Directory (listDirectory)
@@ -37,7 +38,7 @@ spec = do
 
   describe "clean" $
     it "passes every check, which is what the Nix builders assert of it" $ do
-      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "clean")
+      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "clean")
       runReportComplaints report `shouldBe` mempty
 
   describe "dirty" $ do
@@ -57,9 +58,9 @@ spec = do
     -- levels, so an example that lost a level would leave one of them green
     -- whatever the tool did.
     it "fails at every level" $ do
-      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "dirty")
+      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "dirty")
       complaintsFailures (runReportComplaints report) `shouldBe` []
-      sort (nub (map (ruleLevel . ruleFor . findingRule) (complaintsFindings (runReportComplaints report))))
+      sort (nub (map ruleLevel (mapMaybe (ruleFor shippedRules . findingRule) (complaintsFindings (runReportComplaints report)))))
         `shouldBe` [LevelModule, LevelPackage, LevelProject]
 
     -- The golden is where the file name the Nix path check greps for is
@@ -70,9 +71,9 @@ spec = do
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
-  report <- runCheck noHieDirectories root
+  report <- runCheck shippedRules noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
-  pure (renderReport sources (report <> complaintsReport missing))
+  pure (renderReport shippedRules sources (report <> complaintsReport missing))
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

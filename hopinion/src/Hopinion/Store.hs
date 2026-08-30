@@ -59,6 +59,7 @@ module Hopinion.Store
     writeMeta,
     expectedModulesOf,
     writtenByAnotherVersion,
+    storedFormatOf,
   )
 where
 
@@ -104,7 +105,6 @@ share
   [persistLowerCase|
 StoredMeta
     formatVersion Int
-    toolVersion Text
     Primary formatVersion
     deriving Show Eq
 
@@ -217,6 +217,30 @@ readEverything path =
         runReaderT $ do
           names <- rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name" []
           traverse (\(Single t) -> tableOf t) names
+
+-- | The format a store says it was written in, or nothing when it does not say.
+--
+-- Asked over its own connection and before anything is merged, because a merge
+-- copies a store column by column and a store from another format has columns
+-- this one has never heard of. Left until after the merge, the answer arrives
+-- as a SQLite error naming a column rather than as the sentence the stamp
+-- exists to produce, and the stamp is the only part of this that a person can
+-- act on.
+storedFormatOf :: FilePath -> IO (Maybe Int)
+storedFormatOf path =
+  runResourceT $
+    runNoLoggingT $
+      withSqliteConnInfo (withoutWal (mkSqliteConnectionInfo (T.pack path))) $
+        runReaderT $ do
+          stamped <-
+            rawSql
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'stored_meta'"
+              []
+          case (stamped :: [Single Text]) of
+            [] -> pure Nothing
+            _ -> do
+              versions <- rawSql "SELECT format_version FROM stored_meta ORDER BY format_version LIMIT 1" []
+              pure (case versions of Single v : _ -> Just v; [] -> Nothing)
 
 tableOf :: Text -> Query IncomingTable
 tableOf t = do
@@ -420,20 +444,24 @@ expectedModulesOf name =
           pure (e ^. StoredExpectedModuleModuleRef)
       )
 
--- | Whether anything in here was written by a tool that is not this one.
+-- | Whether anything in here was written in a format that is not this one's.
 --
 -- The project phase runs on stores other processes wrote, so this is the
 -- question the stamp exists to answer, and it is asked of the rows rather than
 -- of a list of them in Haskell.
+--
+-- A merged store holds one row per format it was written in, because that is
+-- what the stamp is keyed on, so a foreign store shows up here as a second row
+-- rather than as a value to compare. That keying is why the tool's own version
+-- cannot live here as well: a second store's differing tool version at this
+-- same format is a row the merge has nowhere to put.
 writtenByAnotherVersion :: Query Bool
 writtenByAnotherVersion =
   not . null
     <$> select
       ( do
           m <- from (table @StoredMeta)
-          let sameFormat = m ^. StoredMetaFormatVersion ==. val (formatVersionInt currentFormatVersion)
-          let sameTool = m ^. StoredMetaToolVersion ==. val (toolVersionText currentToolVersion)
-          where_ (not_ (sameFormat &&. sameTool))
+          where_ (m ^. StoredMetaFormatVersion !=. val (formatVersionInt currentFormatVersion))
           limit 1
           pure (m ^. StoredMetaFormatVersion)
       )
@@ -446,7 +474,4 @@ writeMeta :: Carry
 writeMeta =
   repsert
     (StoredMetaKey (formatVersionInt currentFormatVersion))
-    StoredMeta
-      { storedMetaFormatVersion = formatVersionInt currentFormatVersion,
-        storedMetaToolVersion = toolVersionText currentToolVersion
-      }
+    StoredMeta {storedMetaFormatVersion = formatVersionInt currentFormatVersion}

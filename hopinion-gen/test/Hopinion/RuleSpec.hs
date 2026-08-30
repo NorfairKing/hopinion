@@ -7,21 +7,26 @@
 -- cost nothing per rule.
 module Hopinion.RuleSpec (spec) where
 
+import Control.Monad (unless)
 import Data.List (isPrefixOf, nub, sort, sortOn)
+import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.IO as TIO
 import Hopinion.Facts
 import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
-import Hopinion.Rule.Registry
+import Hopinion.Rule.Registry (builtinRuleSet)
 import Hopinion.Run
 import Path (parseRelFile, toFilePath)
 import Path.IO (resolveDir')
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
-import System.FilePath (takeFileName, (</>))
+import System.FilePath (takeExtension, takeFileName, (</>))
 import System.IO.Temp (withSystemTempDirectory)
+import System.Process (readProcess)
 import Test.Syd
 
 -- | A directory per rule, named after it, holding the code that rule must and
@@ -52,22 +57,31 @@ data SplitCheck
 
 spec :: Spec
 spec = do
+  -- What the closed enum used to guarantee at compile time. Two rules by one
+  -- name, or a name that is not an id, is now a value that fails to be a set,
+  -- and this is where the rules that ship are held to being one.
+  it "ships rules that are a set" $
+    case builtinRuleSet of
+      Right _ -> pure ()
+      Left err -> expectationFailure (T.unpack err)
+
   -- Both directions at once: a rule with no resources fails here, and so does a
   -- directory left behind by a renamed or deleted rule.
   it "has one resource directory per rule and no others" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` sort (map (T.unpack . ruleIdText) allRuleIds)
+    sort entries `shouldBe` sort (map (T.unpack . ruleIdText . ruleId) (ruleSetRules shippedRules))
 
   -- An id is what a suppression names, so it has to survive being written down
   -- and read back. Both directions, since a rule whose text no longer parses
   -- would take every suppression naming it with it.
   it "reads every rule id back from the text it is written as" $
-    traverse (parseRuleId . ruleIdText) allRuleIds `shouldBe` Just allRuleIds
+    traverse (parseRuleId . ruleIdText . ruleId) (ruleSetRules shippedRules)
+      `shouldBe` Just (map ruleId (ruleSetRules shippedRules))
 
-  mapM_ ruleSpec allRuleIds
+  mapM_ ruleSpec (ruleSetRules shippedRules)
 
-ruleSpec :: RuleId -> Spec
-ruleSpec rid =
+ruleSpec :: Rule -> Spec
+ruleSpec r =
   describe (T.unpack (ruleIdText rid)) $ do
     let dir = resourceDir </> T.unpack (ruleIdText rid)
 
@@ -79,26 +93,67 @@ ruleSpec rid =
       entries <- listDirectory dir
       sort (nub (map caseOf entries)) `shouldBe` [Just CleanCase, Just DirtyCase]
 
-    case ruleLevel (ruleFor rid) of
+    case ruleLevel r of
       LevelModule -> scenarioDir dir (moduleScenario rid)
       LevelPackage -> projectScenarios rid dir SplitIsNotUnderTest
       LevelProject -> projectScenarios rid dir SplitIsUnderTest
+  where
+    rid = ruleId r
 
+-- | One module, and beside it the golden of what the rule makes of it.
+--
+-- The golden rather than only its emptiness, because "reports something" is
+-- satisfied by a rule that reports the wrong line, about the wrong declaration,
+-- with the wrong sentence in it. Those are the ways a rule is wrong that a
+-- count cannot see, and the suppression a reader is offered is built out of two
+-- of them.
 moduleScenario :: RuleId -> FilePath -> Spec
-moduleScenario rid path =
-  case caseOf (takeFileName path) of
-    Just CleanCase ->
-      it "reports nothing" $ do
-        fs <- findingsInModule rid path
-        fs `shouldBe` []
-    Just DirtyCase ->
-      it "reports something" $ do
-        fs <- findingsInModule rid path
-        fs `shouldNotBe` []
-    Nothing ->
-      it
-        "is named for what it is a case of"
-        (expectationFailure (unwords ["Neither a good nor a bad case:", path]) :: IO ())
+moduleScenario rid path
+  | takeExtension path /= ".hs" =
+      it "is a golden belonging to a case beside it" $ do
+        takeExtension path `shouldBe` ".golden"
+        caseOf (takeFileName path) `shouldNotBe` Nothing
+  | otherwise = do
+      relFile <- runIO (parseRelFile path)
+
+      it "reports what the golden says" $
+        goldenTextFile (path ++ ".golden") (renderFindings <$> findingsInModule rid path)
+
+      case caseOf (takeFileName path) of
+        Just CleanCase ->
+          it "reports nothing" $ do
+            fs <- findingsInModule rid path
+            fs `shouldBe` []
+        Just DirtyCase ->
+          it "reports something" $ do
+            fs <- findingsInModule rid path
+            fs `shouldNotBe` []
+        Nothing ->
+          it
+            "is named for what it is a case of"
+            (expectationFailure (unwords ["Neither a good nor a bad case:", path]) :: IO ())
+
+      -- A rule reads structure, so reformatting the code must not change what it
+      -- says about it. The spans move and the messages do not, so the messages
+      -- are what is compared.
+      unless (takeFileName path `elem` formatSensitive) $
+        it "says the same thing after ormolu" $ do
+          before' <- map findingMessage <$> findingsInModule rid path
+          original <- TIO.readFile path
+          formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
+          facts <- factsForSource (ruleNamesOf shippedRules) (RelPath relFile) [] ComponentLib formatted
+          let after' =
+                [ findingMessage f
+                | f <- complaintsFindings (runReportComplaints (runModuleLayer shippedRules facts)),
+                  findingRule f == rid
+                ]
+          after' `shouldBe` before'
+
+-- | Resources whose layout is the thing under test, so ormolu would be
+-- rewriting the case rather than reformatting it. Empty, and kept because the
+-- comment rules that are coming are the ones that will need it.
+formatSensitive :: [FilePath]
+formatSensitive = []
 
 -- | A rule above the module level needs a whole repository per case rather than
 -- a module, and @scenarioDir@ enumerates files, so the enumeration is here.
@@ -111,6 +166,10 @@ projectScenario :: RuleId -> FilePath -> SplitCheck -> FilePath -> Spec
 projectScenario rid dir splitCheck entry =
   describe entry $ do
     let project = dir </> entry
+
+    it "reports what the golden says" $
+      goldenTextFile (project ++ ".golden") (renderFindings <$> findingsInProject rid project)
+
     case caseOf entry of
       Just CleanCase ->
         it "reports nothing" $ do
@@ -130,23 +189,63 @@ projectScenario rid dir splitCheck entry =
       SplitIsUnderTest ->
         it "reports the same through fact files as in one process" (splitAgrees project)
 
--- | Empty rather than an exception when the directory is absent, so that a rule
+-- | The scenarios, which are the directories: a rule above the module level is
+-- given a repository per case, and the goldens beside them are files.
+--
+-- Empty rather than an exception when the directory is absent, so that a rule
 -- whose resources are missing fails the listing test above with a message
 -- rather than taking the whole suite down at definition time.
 subdirectoriesOf :: FilePath -> IO [FilePath]
 subdirectoriesOf dir = do
   exists <- doesDirectoryExist dir
-  if exists then sort <$> listDirectory dir else pure []
+  if not exists
+    then pure []
+    else do
+      entries <- sort <$> listDirectory dir
+      filterDirectories entries
+  where
+    filterDirectories [] = pure []
+    filterDirectories (e : es) = do
+      isDir <- doesDirectoryExist (dir </> e)
+      rest <- filterDirectories es
+      pure (if isDir then e : rest else rest)
+
+-- | Every finding as one line: which rule, where, what it is about, and what it
+-- says.
+--
+-- What it is about is in there because the scope is what a suppression is
+-- matched on, so a rule that points at the right line and names the wrong
+-- declaration is a rule whose suppression cannot be written. Sorted, because
+-- the order findings arrive in is the order a query returned them and nothing
+-- about the rule.
+renderFindings :: [Finding] -> Text
+renderFindings fs =
+  T.unlines
+    ( sort
+        [ T.intercalate
+            "\t"
+            [ ruleIdText (findingRule f),
+              spanText (findingSpan f),
+              scopeText (findingScope f),
+              findingMessage f
+            ]
+        | f <- fs
+        ]
+    )
+  where
+    scopeText sk = case sk of
+      ScopeOfFile m -> moduleRefText m
+      ScopeOfDecl m d -> T.concat [moduleRefText m, " ", declNameText d]
 
 findingsInModule :: RuleId -> FilePath -> IO [Finding]
 findingsInModule rid path = do
   relFile <- parseRelFile path
-  report <- runModuleCommand relFile [] ComponentLib
+  report <- runModuleCommand shippedRules relFile [] ComponentLib
   pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
 findingsInProject :: RuleId -> FilePath -> IO [Finding]
 findingsInProject rid dir = do
-  report <- runCheck noHieDirectories =<< rootAt dir
+  report <- runCheck shippedRules noHieDirectories =<< rootAt dir
   complaintsFailures (runReportComplaints report) `shouldBe` []
   pure [f | f <- complaintsFindings (runReportComplaints report), findingRule f == rid]
 
@@ -161,13 +260,13 @@ findingsInProject rid dir = do
 splitAgrees :: FilePath -> IO ()
 splitAgrees dir = withSystemTempDirectory "hopinion-split" $ \tmp -> do
   root <- rootAt dir
-  inOneProcess <- runCheck noHieDirectories root
+  inOneProcess <- runCheck shippedRules noHieDirectories root
   eModels <- discoverPackages root (sourceRootDir root)
   case eModels of
     Left err -> expectationFailure (T.unpack err)
     Right models -> do
       names <- mapM (writeOne tmp root) models
-      throughFiles <- runProjectCommand noHieDirectories [tmp </> T.unpack n | n <- names] names Nothing
+      throughFiles <- runProjectCommand shippedRules noHieDirectories [tmp </> T.unpack n | n <- names] names Nothing
       complaintsFailures (runReportComplaints throughFiles) `shouldBe` []
       -- Every finding, not only the project ones: the project phase unions in
       -- what the package phase already found, so the two paths agree or they
@@ -182,9 +281,9 @@ writeOne tmp root pm = do
   let dir = tmp </> T.unpack name
   createDirectoryIfMissing True dir
   absDir <- resolveDir' (toFilePath (packageModelDir pm))
-  report <- runPackageCommand noHieDirectories root absDir (Just dir)
+  report <- runPackageCommand shippedRules noHieDirectories root absDir (Just dir)
   (sources, _) <- sourcesForReport [root] report
-  writeReportTo dir sources report
+  writeReportTo shippedRules dir sources report
   pure name
 
 sortedFindings :: RunReport -> [Finding]

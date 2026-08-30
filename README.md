@@ -29,7 +29,10 @@ to answer for, and leaves the report at its output either way.
       };
     in
     {
-      checks.${system}.hopinion = pkgs.hopinion.makeHopinionCheck { src = ./.; };
+      checks.${system}.hopinion = pkgs.hopinion.makeHopinionCheck {
+        src = ./.;
+        packages = [ "your-package" "your-package-gen" ];
+      };
     };
 }
 ```
@@ -40,9 +43,55 @@ generates code depends on having what the compiler wrote down about that module,
 so the builders take the `.hie` files from the same set that compiled it, and
 reader and compiler agree on a version by construction.
 
-Every package with a `.cabal` file is found by walking `src`. Pass `packages` to
-name them instead, `haskellPackages` to check against a different set, and `name`
-to call the derivation something else.
+`packages` is named rather than discovered: a directory with a `.cabal` file in
+it is not the same thing as a package you want checked, and each name is looked
+up in the package set anyway. Pass `haskellPackages` to check against a different
+set, and `name` to call the derivation something else.
+
+## Turning a rule off
+
+```nix
+pkgs.hopinion.makeHopinionCheck {
+  src = ./.;
+  packages = [ "your-package" ];
+  disabledRules = [ "CommentBareTodo" ];
+}
+```
+
+A rule that is off does not run, and every `[allow:]` for it is reported so it
+goes with the rule rather than sitting there. `hopinion list-rules` says which
+rules run and which are off.
+
+## Adding a rule of your own
+
+Rule ids are open, so a rule you write is a rule like any other. Write an
+executable that hands `hopinionWith` the rules you want, and point the check at
+it:
+
+```haskell
+module Main (main) where
+
+import Hopinion (hopinionWith)
+import Hopinion.Rule.Registry (builtinRules)
+
+main :: IO ()
+main = hopinionWith (builtinRules ++ [myRule])
+```
+
+```nix
+pkgs.hopinion.makeHopinionCheck {
+  src = ./.;
+  packages = [ "your-package" ];
+  tool = "${yourTool}/bin/your-hopinion";
+}
+```
+
+`Hopinion.Rule` is what a rule is: an id, the sentence it asks for, why it asks,
+and a check at one of the three levels. `hopinion-gen`'s `Hopinion.Rule.Gen` has
+a worked one, and `nix/e2e.nix` drives both of these through the derivations.
+
+Two rules by one id is refused when the set is built, since an id is what a
+suppression names.
 
 A finding is suppressed where it is, with a reason:
 

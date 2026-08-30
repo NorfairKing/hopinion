@@ -23,13 +23,27 @@ module Hopinion.Rule
     findingsResult,
     Rule (..),
     RuleImpl (..),
+    RuleSet,
+    ruleSet,
+    emptyRuleSet,
+    ruleSetRules,
+    ruleSetTurnedOff,
+    ruleNamesOf,
+    ruleFor,
+    rulesAtLevel,
+    withoutRules,
     scopeOfComment,
   )
 where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import Data.List (sort)
+import Data.Map.Strict (Map)
+import qualified Data.Map.Strict as M
+import qualified Data.Set as S
 import Data.Text (Text)
+import qualified Data.Text as T
 import Data.Validity
 import Database.Persist.Sql (Migration)
 import GHC.Generics (Generic)
@@ -176,6 +190,128 @@ data Rule = Rule
     ruleWhy :: !Text,
     ruleImpl :: !RuleImpl
   }
+
+-- | The rules a run is made of, and the ones it has been told to leave alone.
+--
+-- A value rather than a constant, because that is what "a repository adds rules
+-- of its own and turns some of these off" means. Everything that used to read a
+-- module-level list now takes one of these, which is also what makes the two
+-- halves of a run agree: the set that produced a report is the set that renders
+-- it and the set a suppression is judged against.
+--
+-- The map is built once because every finding rendered asks it for the rule
+-- that made it, which over a repository's worth of findings is a lookup per
+-- finding rather than a scan per finding.
+data RuleSet = RuleSet
+  { ruleSetRules :: ![Rule],
+    ruleSetTurnedOff :: ![Rule],
+    ruleSetByName :: !(Map RuleId Rule)
+  }
+
+-- | A set from the rules that are to run and the ids that are not.
+--
+-- Two ids the same is refused rather than resolved. An id is what a suppression
+-- names and what a report prints, so a set holding two rules by one name has
+-- two answers to what that name means, and whichever it picked would be
+-- arbitrary. This is the whole of what "ids must be unique" is enforced by, now
+-- that they are not a closed enum the compiler can check.
+--
+-- Turning off an id nothing answers to is refused too, because it is a typo in
+-- the one place a typo means "and the rule you meant is still running".
+ruleSet :: [Rule] -> [RuleId] -> Either Text RuleSet
+ruleSet rules off = do
+  assertEveryIdIsWellFormed
+  assertNoDuplicates
+  assertEveryTurnedOffRuleExists
+  pure
+    RuleSet
+      { ruleSetRules = running,
+        ruleSetTurnedOff = turnedOff,
+        ruleSetByName = M.fromList [(ruleId r, r) | r <- rules]
+      }
+  where
+    (turnedOff, running) = span' (\r -> ruleId r `elem` off) rules
+
+    span' p xs = ([x | x <- xs, p x], [x | x <- xs, not (p x)])
+
+    -- A rule writes its own id as a literal, so this is where a literal that is
+    -- not an id is caught. It has to be caught somewhere: a suppression naming
+    -- it could not be written, since the parser that reads one holds text to
+    -- exactly this shape.
+    assertEveryIdIsWellFormed =
+      case [rid | r <- rules, let rid = ruleId r, not (isValid rid)] of
+        [] -> Right ()
+        malformed ->
+          Left
+            ( T.concat
+                [ "These rule ids are not ids: ",
+                  T.intercalate ", " (map ruleIdText malformed),
+                  ". An id is PascalCase, alphanumeric, and holds no colon."
+                ]
+            )
+
+    assertNoDuplicates =
+      case [ids | ids@(_ : _ : _) <- groupSame (sort (map ruleId rules))] of
+        [] -> Right ()
+        (clashing : _) ->
+          Left
+            ( T.concat
+                [ "Two rules are called ",
+                  T.intercalate ", " (map ruleIdText clashing),
+                  ". An id is what a suppression names, so it has to mean one rule."
+                ]
+            )
+
+    assertEveryTurnedOffRuleExists =
+      case [rid | rid <- off, rid `notElem` map ruleId rules] of
+        [] -> Right ()
+        missing ->
+          Left
+            ( T.concat
+                [ "There is no rule called ",
+                  T.intercalate ", " (map ruleIdText missing),
+                  ". Turning off a name nothing answers to leaves the rule you meant running."
+                ]
+            )
+
+    groupSame [] = []
+    groupSame (x : xs) = let (same, rest) = span (== x) xs in (x : same) : groupSame rest
+
+-- | No rules at all, which is a run that reports nothing and says so.
+--
+-- A real answer rather than a hole: a run with no rules finds nothing because
+-- nothing was asked, and @--stats@ says which of the two a quiet report is.
+emptyRuleSet :: RuleSet
+emptyRuleSet = RuleSet {ruleSetRules = [], ruleSetTurnedOff = [], ruleSetByName = M.empty}
+
+-- | Which ids this run knows and which of them it runs, which is what the
+-- suppression parser needs and all it needs.
+ruleNamesOf :: RuleSet -> RuleNames
+ruleNamesOf rs =
+  RuleNames
+    { ruleNamesRunning = S.fromList (map ruleId (ruleSetRules rs)),
+      ruleNamesTurnedOff = S.fromList (map ruleId (ruleSetTurnedOff rs))
+    }
+
+-- | The rule an id names, when this run has one.
+--
+-- 'Maybe', where a closed enum made this total. What is bought by that is a
+-- repository being able to add a rule at all; what it costs is this one branch,
+-- and the branch is reachable rather than dead: a report is data on disk, so
+-- one produced by another rule set can be handed to this one to render.
+ruleFor :: RuleSet -> RuleId -> Maybe Rule
+ruleFor rs rid = M.lookup rid (ruleSetByName rs)
+
+rulesAtLevel :: RuleSet -> Level -> [Rule]
+rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]
+
+-- | The same set with more ids turned off, which is what @--disable-rule@ does
+-- to whatever set the executable was built with.
+withoutRules :: [RuleId] -> RuleSet -> Either Text RuleSet
+withoutRules off rs =
+  ruleSet
+    (ruleSetRules rs ++ ruleSetTurnedOff rs)
+    (off ++ map ruleId (ruleSetTurnedOff rs))
 
 -- | The scope an annotation about this comment would have to name. A comment
 -- inside a declaration is about that declaration as far as the portable scope

@@ -37,23 +37,23 @@ import Hopinion.Rule.Id
 -- | Every comment that starts with the marker, whether it parses or not. A
 -- comment that meant to be a suppression and failed is reported rather than
 -- ignored.
-annotationsOf :: ModuleRef -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
-annotationsOf mk = foldr step ([], [])
+annotationsOf :: RuleNames -> ModuleRef -> [CommentFact] -> ([AnnotationFact], [AnnotationProblem])
+annotationsOf names mk = foldr step ([], [])
   where
     step cf (facts, problems)
       | not (T.isPrefixOf marker (T.stripStart (commentFactText cf))) = (facts, problems)
-      | otherwise = case parseAnnotation mk cf of
+      | otherwise = case parseAnnotation names mk cf of
           Right f -> (f : facts, problems)
           Left msg -> (facts, AnnotationProblem {annotationProblemSpan = commentFactSpan cf, annotationProblemMessage = msg} : problems)
 
 marker :: Text
 marker = "[allow"
 
-parseAnnotation :: ModuleRef -> CommentFact -> Either Text AnnotationFact
-parseAnnotation mk cf = do
+parseAnnotation :: RuleNames -> ModuleRef -> CommentFact -> Either Text AnnotationFact
+parseAnnotation names mk cf = do
   assertNotHaddock
   (fileScoped, ruleText', reason) <- splitAnnotation (T.stripStart (commentFactText cf))
-  ruleId' <- maybe (Left (T.pack (unwords ["Unknown rule id:", T.unpack ruleText']))) Right (parseRuleId ruleText')
+  ruleId' <- namedRule ruleText'
   reason' <-
     maybe
       (Left "A suppression with no reason is a config exception with extra steps.")
@@ -74,6 +74,29 @@ parseAnnotation mk cf = do
       if commentFactStyle cf `elem` [StyleHaddockNext, StyleHaddockPrev, StyleHaddockNamed]
         then Left "A suppression has no business in generated documentation."
         else Right ()
+
+    -- Three answers rather than two, now that the rule set is a repository's to
+    -- choose. A name nothing has ever answered to is a typo, and the rule the
+    -- writer meant is still running. A name this run knows and does not run is
+    -- a suppression left behind by turning that rule off, and it is reported
+    -- for the same reason a suppression that has outlived its finding is: it
+    -- answers for nothing, and a suppression that answers for nothing is how
+    -- suppressions start accumulating in silence.
+    namedRule t = do
+      rid <- maybe (Left (unknown t)) Right (parseRuleId t)
+      case standingIn names rid of
+        RuleRuns -> Right rid
+        RuleUnheardOf -> Left (unknown t)
+        RuleTurnedOff ->
+          Left
+            ( T.concat
+                [ "This suppresses ",
+                  t,
+                  ", which this repository has turned off, so it suppresses nothing. Remove it."
+                ]
+            )
+
+    unknown t = T.concat ["Unknown rule id: ", t]
 
     placement fileScoped = case (fileScoped, commentFactAttachment cf) of
       (FileScoped, _) -> Right (ScopeOfFile mk, PrecisionFile)

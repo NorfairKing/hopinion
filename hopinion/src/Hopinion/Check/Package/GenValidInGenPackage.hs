@@ -46,7 +46,7 @@ GeneratorFact
 rule :: Rule
 rule =
   Rule
-    { ruleId = HsGenValidInGenPackage,
+    { ruleId = RuleId "HsGenValidInGenPackage",
       ruleClass = ClassError,
       ruleGuide = GuideRef "haskell-style.md" "Put generators (like GenValid instances) in the <package>-gen package",
       ruleText =
@@ -114,7 +114,7 @@ findings pkg _ = do
 findingFor :: GeneratorFact -> Finding
 findingFor g =
   Finding
-    { findingRule = HsGenValidInGenPackage,
+    { findingRule = ruleId rule,
       findingScope =
         ScopeOfDecl (generatorFactModuleRef g) (generatorFactDecl g),
       findingSpan = generatorFactSpan g,

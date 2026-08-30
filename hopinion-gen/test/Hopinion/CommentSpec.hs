@@ -10,6 +10,8 @@ import qualified Data.Text.IO as TIO
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Facts.Gen ()
+import Hopinion.Rule (ruleNamesOf)
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run (factsForFile, factsForSource)
 import Path (parseRelFile)
 import System.Directory (doesFileExist)
@@ -49,7 +51,7 @@ spec = do
         -- asserts.
         it "attaches every comment to what the golden says" $
           goldenJSONValueFile (path ++ ".golden.json") $
-            moduleContextComments <$> factsForFile relFile [] ComponentLib
+            moduleContextComments <$> factsForFile (ruleNamesOf shippedRules) relFile [] ComponentLib
 
         -- Attachment is anchored to structure rather than to layout, so
         -- reformatting must not move a comment from one subject to another, and
@@ -60,10 +62,10 @@ spec = do
         -- which changes the comment without changing what it is about.
         unless (takeFileName path `elem` formatSensitive) $
           it "attaches the same way after ormolu" $ do
-            before' <- subjects <$> factsForFile relFile [] ComponentLib
+            before' <- subjects <$> factsForFile (ruleNamesOf shippedRules) relFile [] ComponentLib
             original <- TIO.readFile path
             formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
-            after' <- subjects <$> factsForSource (RelPath relFile) [] ComponentLib formatted
+            after' <- subjects <$> factsForSource (ruleNamesOf shippedRules) (RelPath relFile) [] ComponentLib formatted
             after' `shouldBe` before'
       else
         -- Nothing else belongs here, so a stray file fails rather than sitting

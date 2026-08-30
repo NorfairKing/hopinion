@@ -28,12 +28,17 @@ import Hopinion.Annotation (annotationsOf)
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Parse
+import Hopinion.Rule.Id (RuleNames)
 
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !RelPath,
     extractInputComponent :: !ComponentKind,
-    extractInputComponentName :: !ComponentName
+    extractInputComponentName :: !ComponentName,
+    -- | Which rule ids this run knows and which of them it runs, which is what
+    -- decides whether a comment that looks like a suppression is one, names a
+    -- rule that has been turned off, or names nothing at all.
+    extractInputRuleNames :: !RuleNames
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
@@ -50,7 +55,7 @@ extractModuleContext input parsed =
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)
       attached = attachComments ctx (parsedModuleComments parsed)
-      (annotations, annotationProblems) = annotationsOf ref attached
+      (annotations, annotationProblems) = annotationsOf (extractInputRuleNames input) ref attached
    in ModuleContext
         { moduleContextModule = mk,
           moduleContextPath = rp,

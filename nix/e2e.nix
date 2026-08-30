@@ -2,15 +2,15 @@
 #
 # The Haskell test suite exercises the layers; this exercises the derivations
 # that wire them together, which nothing else does. Everything here is specific
-# to running under Nix and invisible to `hopinion check`: eval-time package
-# discovery, the source filter, `--rel-prefix` turning a store path back into a
-# repository-relative one, and `--expect-packages` refusing to run on a fact
-# file that was not supplied.
+# to running under Nix and invisible to `hopinion check`: the source filter,
+# `--rel-prefix` turning a store path back into a repository-relative one,
+# `--expect-packages` refusing to run on a fact file that was not supplied, and
+# the two ways a repository chooses its own rules.
 #
 # The shape under test is that producing a report always succeeds and only
 # judging one fails. So the assertions come in pairs: the report of a dirty
 # project is built and read, and the judgement over it is watched failing.
-{ pkgs, hopinion, examples, generatingPackage }:
+{ pkgs, hopinion, examples, generatingPackage, exampleTool }:
 let
   inherit (pkgs) lib runCommand;
 
@@ -47,26 +47,48 @@ let
     touch $out
   '';
 
+  # Named the way a consuming flake names its own, and held to being complete
+  # against the fixtures by the check below, so a package added to an example
+  # and left off here fails rather than going unchecked.
+  cleanPackages = [ "lonely" "thing" "thing-gen" ];
+  dirtyPackages = [ "lonely" "thing" "thing-gen" ];
+
   # Every check of a project that is clean must pass, over the builder every
   # entry point goes through.
   #
-  # Not 'makeHopinionCheck', because these example packages are in no package set and are
-  # never built: they are the fixture the checks are asserted against, not
-  # Haskell anybody compiles. So this is also the one place the builders run with
-  # no compiler answers at all, which is the case a repository with an
+  # Not `makeHopinionCheck`, because these example packages are in no package set
+  # and are never built: they are the fixture the checks are asserted against,
+  # not Haskell anybody compiles. So this is also the one place the builders run
+  # with no compiler answers at all, which is the case a repository with an
   # unbuildable package would hit.
-  cleanCheck =
-    hopinion.checkOver "e2e-clean"
-      (map
-        (n: { name = n; src = hopinion.sourceOf examples.clean n; })
-        (hopinion.discoverPackages examples.clean));
+  cleanCheck = hopinion.checkOver {
+    name = "e2e-clean";
+    subjects = map (n: { name = n; src = hopinion.sourceOf examples.clean n; }) cleanPackages;
+  };
 
-  dirtyPackages = hopinion.discoverPackages examples.dirty;
+  dirtySubjects = map (n: { name = n; src = hopinion.sourceOf examples.dirty n; }) dirtyPackages;
 
   # Built, not judged, so it exists to be read even though the project it
   # describes is dirty. This is the property the split is for.
   dirtyPackageReport = hopinion.packageOutput examples.dirty "thing";
   dirtyProjectReport = hopinion.projectOutput examples.dirty dirtyPackages;
+
+  # The same dirty project with the module rule turned off, which is what a
+  # repository that has decided against a rule gets. Built rather than judged,
+  # like the report above, so the assertion can read what it says.
+  withoutBareTodo = hopinion.projectOutputFor {
+    subjects = dirtySubjects;
+    disabledRules = [ "CommentBareTodo" ];
+  };
+
+  # And the same project checked by an executable that is not this one: the
+  # example binary, which calls hopinionWith with a rule of its own beside the
+  # shipped ones. That is the whole of what "a repository adds a rule" is, so it
+  # is the whole of what this drives.
+  withExtraRule = hopinion.projectOutputFor {
+    subjects = dirtySubjects;
+    tool = "${exampleTool}/bin/hopinion-example";
+  };
 
   judgeOf = reports:
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
@@ -74,13 +96,24 @@ in
 {
   e2e-clean = cleanCheck;
 
-  # Eval-time discovery must find the packages a person would name.
-  e2e-discovers-every-package = runCommand "e2e-discovers-every-package" { } ''
-    found="${lib.concatStringsSep " " (lib.sort (a: b: a < b) dirtyPackages)}"
-    if [ "$found" != "lonely thing thing-gen" ]; then
-      echo "Discovery found [$found], expected [lonely thing thing-gen]"
-      exit 1
-    fi
+  # The package list is written down rather than discovered, so the thing that
+  # can go wrong is that it stops matching the repository it names. A package
+  # added to a fixture and left off the list would be a package silently not
+  # checked, which is the same silence a discovery that walked too shallowly
+  # used to produce.
+  e2e-named-packages-are-every-package = runCommand "e2e-named-packages-are-every-package" { } ''
+    for pair in "${examples.clean}:${lib.concatStringsSep " " cleanPackages}" \
+                "${examples.dirty}:${lib.concatStringsSep " " dirtyPackages}"
+    do
+      root="''${pair%%:*}"
+      named="''${pair#*:}"
+      present=$(cd "$root" && find . -name '*.cabal' -printf '%h\n' | sed 's|^\./||' | sort | tr '\n' ' ')
+      named=$(printf '%s\n' $named | sort | tr '\n' ' ')
+      if [ "$present" != "$named" ]; then
+        echo "In $root the packages present are [$present] and the ones named are [$named]"
+        exit 1
+      fi
+    done
     touch $out
   '';
 
@@ -94,6 +127,39 @@ in
     fi
     if [ ! -s ${dirtyProjectReport}/report.json ]; then
       echo "The project report of a dirty project is empty, or not there at all."
+      exit 1
+    fi
+    touch $out
+  '';
+
+  # Turning a rule off must actually turn it off, over the derivations rather
+  # than in one process. Both directions, because a check that reported nothing
+  # for some other reason would satisfy the first half on its own.
+  e2e-disabled-rule-is-not-run = runCommand "e2e-disabled-rule-is-not-run" { } ''
+    if ! grep -q 'CommentBareTodo' ${dirtyProjectReport}/report.txt; then
+      echo "The dirty project no longer reports CommentBareTodo, so this proves nothing."
+      cat ${dirtyProjectReport}/report.txt
+      exit 1
+    fi
+    if grep -q 'CommentBareTodo' ${withoutBareTodo}/report.txt; then
+      echo "CommentBareTodo was turned off and reported anyway:"
+      cat ${withoutBareTodo}/report.txt
+      exit 1
+    fi
+    touch $out
+  '';
+
+  # A rule this tool does not ship, found by an executable that is not this one.
+  # The example binary is what a repository adding a rule writes, so this is the
+  # path a repository would take, walked.
+  e2e-added-rule-is-run = runCommand "e2e-added-rule-is-run" { } ''
+    if grep -q 'ExampleNoShouting' ${dirtyProjectReport}/report.txt; then
+      echo "hopinion itself reports a rule it does not ship, so this proves nothing."
+      exit 1
+    fi
+    if ! grep -q 'ExampleNoShouting' ${withExtraRule}/report.txt; then
+      echo "An executable registering a rule of its own did not report it:"
+      cat ${withExtraRule}/report.txt
       exit 1
     fi
     touch $out

@@ -43,7 +43,6 @@ import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import Hopinion.Rule.Registry (ruleFor)
 import Path (toFilePath)
 import Path.IO (doesFileExist)
 import Prettyprinter (defaultLayoutOptions, layoutPretty, unAnnotate)
@@ -79,8 +78,8 @@ complaintSpan = \case
 
 -- | Deterministic and free of escape sequences, which is both what a test can
 -- assert on and what belongs in a build log.
-renderReport :: SourceMap -> RunReport -> Text
-renderReport sources report =
+renderReport :: RuleSet -> SourceMap -> RunReport -> Text
+renderReport rs sources report =
   if isClean report then "" else rendered
   where
     rendered =
@@ -88,7 +87,7 @@ renderReport sources report =
         ( renderStrict
             ( layoutPretty
                 defaultLayoutOptions
-                (unAnnotate (D.prettyDiagnostic D.WithUnicode (D.TabSize 2) (diagnosticFor sources report)))
+                (unAnnotate (D.prettyDiagnostic D.WithUnicode (D.TabSize 2) (diagnosticFor rs sources report)))
             )
         )
         '\n'
@@ -97,18 +96,18 @@ renderReport sources report =
 -- captured. Dropping the colour is not enough on its own: the styled renderer
 -- still emits a reset sequence around every character, which is unreadable in
 -- a log and would be the bulk of any golden of it.
-printReport :: Handle -> SourceMap -> RunReport -> IO ()
-printReport handle sources report
+printReport :: RuleSet -> Handle -> SourceMap -> RunReport -> IO ()
+printReport rs handle sources report
   | isClean report = pure ()
   | otherwise = do
       isTerminal <- hIsTerminalDevice handle
       if isTerminal
-        then D.printDiagnostic handle D.WithUnicode (D.TabSize 2) D.defaultStyle (diagnosticFor sources report)
-        else TIO.hPutStr handle (renderReport sources report)
+        then D.printDiagnostic handle D.WithUnicode (D.TabSize 2) D.defaultStyle (diagnosticFor rs sources report)
+        else TIO.hPutStr handle (renderReport rs sources report)
 
-diagnosticFor :: SourceMap -> RunReport -> D.Diagnostic String
-diagnosticFor sm@(SourceMap sources) report =
-  foldl' D.addReport withFiles (reportsIn sm report)
+diagnosticFor :: RuleSet -> SourceMap -> RunReport -> D.Diagnostic String
+diagnosticFor rs sm@(SourceMap sources) report =
+  foldl' D.addReport withFiles (reportsIn rs sm report)
   where
     withFiles =
       foldl'
@@ -119,8 +118,8 @@ diagnosticFor sm@(SourceMap sources) report =
 -- | Everything the run has to say, in the order a reader wants it: what the
 -- tool could not do, then what is wrong with the code, then what is wrong with
 -- the suppressions written about it.
-reportsIn :: SourceMap -> RunReport -> [D.Report String]
-reportsIn sources report = map (complaintReport sources) (sortOn ordering (complaintList (runReportComplaints report)))
+reportsIn :: RuleSet -> SourceMap -> RunReport -> [D.Report String]
+reportsIn rs sources report = map (complaintReport rs sources) (sortOn ordering (complaintList (runReportComplaints report)))
   where
     -- What the tool could not do, then what is wrong with the code, then what
     -- is wrong with the suppressions written about it. Findings among
@@ -133,11 +132,11 @@ reportsIn sources report = map (complaintReport sources) (sortOn ordering (compl
       ComplaintUnused _ -> (3, complaintSpan c)
       ComplaintOverBroad _ -> (4, complaintSpan c)
 
-complaintReport :: SourceMap -> Complaint -> D.Report String
-complaintReport sources = \case
+complaintReport :: RuleSet -> SourceMap -> Complaint -> D.Report String
+complaintReport rs sources = \case
   ComplaintFailure t -> failureReport t
   ComplaintProblem p -> problemReport sources p
-  ComplaintFinding f -> findingReport sources f
+  ComplaintFinding f -> findingReport rs sources f
   ComplaintUnused a -> unusedReport sources a
   ComplaintOverBroad o -> overBroadReport sources o
 
@@ -158,18 +157,30 @@ problemReport sources p =
 -- suppress the finding. The line from the standards goes under the marker, so
 -- that the answer to "says who" is next to the code rather than in a document
 -- nobody opens.
-findingReport :: SourceMap -> Finding -> D.Report String
-findingReport sources f =
-  let rule = ruleFor (findingRule f)
-      rid = T.unpack (ruleIdText (findingRule f))
-   in D.Err
-        (Just rid)
-        (T.unpack (findingMessage f))
-        [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
-        [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
-          D.Note (T.unpack (ruleWhy rule)),
-          D.Hint (suppressionHint sources f)
-        ]
+--
+-- A finding whose rule this set does not have still says what it found and
+-- where. That is a report from another rule set being drawn by this one, which
+-- a report on disk makes possible; the message and the position belong to the
+-- finding, and only what the standards say about it is missing.
+findingReport :: RuleSet -> SourceMap -> Finding -> D.Report String
+findingReport rs sources f =
+  let rid = T.unpack (ruleIdText (findingRule f))
+   in case ruleFor rs (findingRule f) of
+        Nothing ->
+          D.Err
+            (Just rid)
+            (T.unpack (findingMessage f))
+            [(positionOf sources (findingSpan f), D.This "reported here")]
+            [D.Note (unwords ["This run has no rule called", rid ++ ", so what it asks for cannot be shown."])]
+        Just rule ->
+          D.Err
+            (Just rid)
+            (T.unpack (findingMessage f))
+            [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
+            [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
+              D.Note (T.unpack (ruleWhy rule)),
+              D.Hint (suppressionHint sources f)
+            ]
 
 -- | Where to write the suppression, named as a place rather than gestured at.
 --
@@ -291,11 +302,11 @@ endOfLine (SourceMap sources) rp line =
 -- Encoded here rather than written through a text handle, because a report is
 -- drawn with box-drawing characters and a Nix build runs under the C locale,
 -- where writing one through the locale encoding fails outright.
-writeReportTo :: FilePath -> SourceMap -> RunReport -> IO ()
-writeReportTo dir sources report = do
+writeReportTo :: RuleSet -> FilePath -> SourceMap -> RunReport -> IO ()
+writeReportTo rs dir sources report = do
   createDirectoryIfMissing True dir
   LB.writeFile (dir </> reportDataFile) (encodeReport report)
-  BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport sources report))
+  BS.writeFile (dir </> reportTextFile) (TE.encodeUtf8 (renderReport rs sources report))
 
 -- | The source of every file the report points into, so that findings can be
 -- shown against the code rather than only located, and a complaint for every

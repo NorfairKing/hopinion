@@ -108,8 +108,17 @@ readCompiledModule path = do
     _ <- evaluate (length (compiledModuleGenerated compiled))
     pure compiled
   pure $ case result of
-    Left (e :: SomeException) -> Left (T.pack (displayException e))
+    Left (e :: SomeException) -> Left (reason e)
     Right compiled -> Right compiled
+
+-- | Why a file could not be read, in the one line that says it.
+--
+-- The rest of what an exception carries here is a backtrace through this
+-- reader, which is of no use to the person the reason is shown to: they are
+-- being told that a file a build wrote cannot be read, and what they can act on
+-- is which file and what was wrong with it.
+reason :: SomeException -> Text
+reason = T.takeWhile (/= '\n') . T.pack . displayException
 
 namesAt :: HieAST a -> Set Text
 namesAt ast =
@@ -179,7 +188,7 @@ readDeclaredInstances path = do
     _ <- evaluate (length instances)
     pure instances
   pure $ case result of
-    Left (e :: SomeException) -> Left (T.pack (displayException e))
+    Left (e :: SomeException) -> Left (reason e)
     Right instances -> Right instances
   where
     profile = Profile {profilePlatform = genericPlatform, profileWays = mempty}
@@ -190,8 +199,8 @@ readDeclaredInstances path = do
 -- The last of the head types rather than the first, because the first can be a
 -- kind: an interface records the invisible arguments too, and a class whose
 -- parameter is poly-kinded has its kind in front. Measured, not read from the
--- manual:  Gennable Widget@ arrives as @[TYPE, Widget]@ and
---  Show Written@ as @[Written]@. The obligation rules are all about
+-- manual: a poly-kinded class applied to a type arrives as @[TYPE, Widget]@ and
+-- an ordinary one as @[Written]@. The obligation rules are all about
 -- single-parameter classes, where the last is the one that was written.
 declaredInstanceOf :: IfaceClsInst -> Maybe DeclaredInstance
 declaredInstanceOf inst = case reverse (ifInstTys inst) of

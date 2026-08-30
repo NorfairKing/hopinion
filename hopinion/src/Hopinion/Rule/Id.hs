@@ -7,9 +7,10 @@
 -- annotations can name a rule without depending on any check.
 module Hopinion.Rule.Id
   ( RuleId (..),
-    allRuleIds,
-    ruleIdText,
     parseRuleId,
+    RuleNames (..),
+    RuleStanding (..),
+    standingIn,
     Level (..),
     levelText,
     Class (..),
@@ -20,70 +21,104 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
-import qualified Data.Aeson as JSON
-import qualified Data.Aeson.Types as JSON
+import Data.Char (isAlphaNum, isUpper)
 import Data.List.NonEmpty (NonEmpty (..))
+import Data.Set (Set)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
+import Data.Validity.Containers ()
 import Data.Validity.Text ()
 import GHC.Generics (Generic)
 
--- | A closed enum, so that registry completeness is a compile-time property and
--- an annotation naming an unknown rule fails to parse.
-data RuleId
-  = CommentBareTodo
-  | HsGenValidInGenPackage
-  | TestGenValidSpecPerGenValid
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+-- | What a rule is called: what a suppression names, what a report prints, and
+-- what @explain@ is asked about.
+--
+-- Open, and that is the point. A repository runs this tool's rules, plus rules
+-- of its own that this module has never heard of, minus the ones it has decided
+-- against, so what makes an id real cannot be that this module listed it. It is
+-- that some rule in the set being run answers to it, which
+-- 'standingIn' is the question for.
+--
+-- The shape is still closed, which is what keeps it a name rather than a string,
+-- and the shape is what 'Validity' says. A rule writes its own id as a literal
+-- and 'Hopinion.Rule.ruleSet' refuses a malformed one when the set is built,
+-- beside the two other things it refuses about ids. 'parseRuleId' is for text
+-- from outside: a suppression, or an argument.
+newtype RuleId = RuleId {ruleIdText :: Text}
+  deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec RuleId)
 
-instance Validity RuleId
-
-allRuleIds :: [RuleId]
-allRuleIds = [minBound .. maxBound]
-
--- | PascalCase, and no colon, so that a suppression can grow a second
--- colon-separated field later without the id ever being where the ambiguity
--- lands.
+-- | PascalCase, and no colon.
 --
--- The text is the constructor's own name, which keeps the closed enum visible
--- at every site that names a rule, so it is the constructor's own name rather
--- than a table repeating it. A table would be a hundred and twenty-five lines
--- whose only job is to stay identical to the line above them, and the first one
--- to drift would rename an id that people have written into their suppressions.
+-- A suppression is @[allow:RuleId] reason@, and the bracket is meant to be able
+-- to grow a second colon-separated field later, which stays possible only while
+-- no id holds a colon of its own. PascalCase because an id is what a reader
+-- types, and one shape for all of them is one fewer thing to remember.
 --
--- This is the one place the derived 'Show' is load-bearing rather than
--- diagnostic. Renaming a constructor renames the id, deliberately: the id is
--- what a suppression names, so the rename is a change to a published name and
--- the self-weeding reports every suppression left behind.
-ruleIdText :: RuleId -> Text
-ruleIdText = T.pack . show
+-- Said here rather than asserted of a fixed list, because there is no longer a
+-- fixed list to assert it of: a rule a repository adds has to be held to the
+-- same shape as one that ships.
+instance Validity RuleId where
+  validate rid@(RuleId t) =
+    mconcat
+      [ genericValidate rid,
+        declare "the id is not empty" (not (T.null t)),
+        declare "the id starts with an upper-case letter" (maybe False (isUpper . fst) (T.uncons t)),
+        declare
+          "the rest of the id is alphanumeric or an underscore"
+          (T.all (\c -> isAlphaNum c || c == '_') (T.drop 1 t))
+      ]
 
+-- | An id from the text it is written as, or nothing when that text is not one.
+--
+-- Syntax only. Whether a rule of this name exists is a different question with
+-- a different answer for every repository, and 'standingIn' is where it is
+-- asked.
 parseRuleId :: Text -> Maybe RuleId
-parseRuleId t = lookup t [(ruleIdText r, r) | r <- allRuleIds]
-
--- Rule ids key the per-rule facts in the envelope, so they are object keys as
--- well as values.
-instance JSON.ToJSONKey RuleId where
-  toJSONKey = JSON.toJSONKeyText ruleIdText
-
-instance JSON.FromJSONKey RuleId where
-  fromJSONKey =
-    JSON.FromJSONKeyTextParser
-      (\t -> maybe (fail (unwords ["Unknown rule id:", T.unpack t])) pure (parseRuleId t))
+parseRuleId t = let rid = RuleId t in if isValid rid then Just rid else Nothing
 
 instance HasCodec RuleId where
   codec =
     named "RuleId" $
       bimapCodec
-        ( \t ->
-            case parseRuleId t of
-              Nothing -> Left (unwords ["Unknown rule id:", T.unpack t])
-              Just r -> Right r
-        )
+        (maybe (Left "not a rule id") Right . parseRuleId)
         ruleIdText
         codec
+
+-- | Which ids a run knows, split by whether it runs them.
+--
+-- Both halves, because a name this run does not run is two different things. An
+-- id nothing has ever heard of is a typo in a suppression. An id this run knows
+-- and has been told not to run is a suppression left behind by turning that rule
+-- off, which is a different sentence and a different fix.
+--
+-- Names rather than rules, so that the suppression parser needs nothing of what
+-- a rule does in order to decide whether one exists.
+data RuleNames = RuleNames
+  { ruleNamesRunning :: !(Set RuleId),
+    ruleNamesTurnedOff :: !(Set RuleId)
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity RuleNames
+
+-- | Three answers, because a suppression naming a rule needs three different
+-- things said to it.
+data RuleStanding
+  = RuleRuns
+  | RuleTurnedOff
+  | RuleUnheardOf
+  deriving stock (Show, Eq, Generic)
+
+instance Validity RuleStanding
+
+standingIn :: RuleNames -> RuleId -> RuleStanding
+standingIn names rid
+  | S.member rid (ruleNamesRunning names) = RuleRuns
+  | S.member rid (ruleNamesTurnedOff names) = RuleTurnedOff
+  | otherwise = RuleUnheardOf
 
 data Level
   = LevelModule
@@ -106,7 +141,8 @@ instance HasCodec Level where
       stringConstCodec ((LevelModule, "module") :| [(LevelPackage, "package"), (LevelProject, "project")])
 
 -- | The confidence gate a check cleared before it shipped. Not a runtime
--- setting: every finding fails regardless.
+-- setting: every finding fails regardless, and a repository that does not want
+-- a rule's findings turns the rule off rather than reading this.
 data Class
   = ClassError
   | ClassWarn

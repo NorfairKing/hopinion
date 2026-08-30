@@ -75,7 +75,7 @@ instance HasCodec RelPath where
 
 newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
+  deriving newtype (PersistField, PersistFieldSql)
   deriving (FromJSON, ToJSON) via (Autodocodec ModuleKey)
 
 instance Validity ModuleKey
@@ -85,7 +85,7 @@ instance HasCodec ModuleKey where
 
 newtype DeclName = DeclName {declNameText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
+  deriving newtype (PersistField, PersistFieldSql)
   deriving (FromJSON, ToJSON) via (Autodocodec DeclName)
 
 instance Validity DeclName
@@ -93,6 +93,11 @@ instance Validity DeclName
 instance HasCodec DeclName where
   codec = named "DeclName" (dimapCodec DeclName declNameText codec)
 
+-- | The web instances are not decoration and not a leftover. A package is keyed
+-- on its name in the store, and persistent generates that key as a newtype
+-- deriving all three, so stripping them from here fails the quasi-quoter rather
+-- than anything a person can see. The four names beside this one are in no
+-- natural key and carry none of them.
 newtype PackageName = PackageName {packageNameText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
   deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
@@ -113,7 +118,7 @@ instance HasCodec PackageName where
 -- module name alone lets one of them stand in for the others.
 newtype ComponentName = ComponentName {componentNameText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
+  deriving newtype (PersistField, PersistFieldSql)
   deriving (FromJSON, ToJSON) via (Autodocodec ComponentName)
 
 -- | No colon, which is true of every name cabal will accept and of the one this
@@ -135,7 +140,7 @@ instance HasCodec ComponentName where
 -- tested", which is the question the obligation engine wants.
 newtype TypeHead = TypeHead {typeHeadText :: Text}
   deriving stock (Show, Read, Eq, Ord, Generic)
-  deriving newtype (PersistField, PersistFieldSql, PathPiece, ToHttpApiData, FromHttpApiData)
+  deriving newtype (PersistField, PersistFieldSql)
   deriving (FromJSON, ToJSON) via (Autodocodec TypeHead)
 
 instance Validity TypeHead

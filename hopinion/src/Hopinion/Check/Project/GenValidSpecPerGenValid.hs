@@ -79,7 +79,7 @@ ObligationTemplateHaskell
 rule :: Rule
 rule =
   Rule
-    { ruleId = TestGenValidSpecPerGenValid,
+    { ruleId = RuleId "TestGenValidSpecPerGenValid",
       ruleClass = ClassRatchet,
       ruleGuide = GuideRef "testing.md" "For every GenValid instance, have a genValidSpec @FooBar",
       ruleText =
@@ -372,7 +372,7 @@ splicingTestModulesOf pkg =
 findingFor :: GenPackage -> ObligationMade -> Finding
 findingFor home m =
   Finding
-    { findingRule = TestGenValidSpecPerGenValid,
+    { findingRule = ruleId rule,
       findingScope =
         ScopeOfDecl
           (obligationMadeModuleRef m)

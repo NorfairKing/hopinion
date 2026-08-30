@@ -41,8 +41,6 @@ module Hopinion.Facts
     GenPackage (..),
     FormatVersion (..),
     currentFormatVersion,
-    ToolVersion (..),
-    currentToolVersion,
     componentKindText,
     parseComponentKind,
     packageRoleText,
@@ -291,20 +289,17 @@ instance Validity FormatVersion
 instance HasCodec FormatVersion where
   codec = named "FormatVersion" (dimapCodec FormatVersion formatVersionInt codec)
 
+-- | Bumped whenever a store this tool writes stops being one an older build of
+-- it could read: a column added, a column reinterpreted, a table renamed.
+--
+-- The only version the store carries. It used to carry the tool's version
+-- beside it, which never worked and could not have: the stamp is keyed on the
+-- format, so a merged store's differing tool version was dropped by the
+-- insert, and the constant it was compared against was a literal that no
+-- release bumped. Two versions where one of them was never read is a check
+-- that reads as stronger than it is.
 currentFormatVersion :: FormatVersion
-currentFormatVersion = FormatVersion 3
-
-newtype ToolVersion = ToolVersion {toolVersionText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ToolVersion)
-
-instance Validity ToolVersion
-
-instance HasCodec ToolVersion where
-  codec = named "ToolVersion" (dimapCodec ToolVersion toolVersionText codec)
-
-currentToolVersion :: ToolVersion
-currentToolVersion = ToolVersion "0.0.0"
+currentFormatVersion = FormatVersion 4
 
 -- | Where a test for some package lives, and where it would live if it lived
 -- anywhere: both carry the name, because a package with nowhere to put its

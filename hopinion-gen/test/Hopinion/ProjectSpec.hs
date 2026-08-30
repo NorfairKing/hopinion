@@ -5,6 +5,7 @@ module Hopinion.ProjectSpec (spec) where
 import Data.List (sort)
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run
 import Path.IO (resolveDir')
 import System.Directory (listDirectory)
@@ -25,7 +26,7 @@ spec = do
   -- rather than an empty answer, which killed the run.
   it "reads a package whose cabal file declares a source directory that is not there" $ do
     let dir = resourceDir </> "absent-source-dir"
-    report <- runCheck noHieDirectories =<< rootAt dir
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
     runReportComplaints report `shouldBe` mempty
 
   -- Absent input is an error, never an empty set.
@@ -35,7 +36,7 @@ spec = do
   -- instance table with a hole in it and find nothing wrong.
   it "fails when a declared module is missing from the tree, naming it" $ do
     let dir = resourceDir </> "absent-module"
-    report <- runCheck noHieDirectories =<< rootAt dir
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
     complaintsFailures (runReportComplaints report)
       `shouldBe` ["Package thing declares module Vanished in lib but its facts do not cover it"]
 
@@ -46,7 +47,7 @@ spec = do
   -- person can act on.
   it "fails when two packages are called the same thing, naming both cabal files" $ do
     let dir = resourceDir </> "duplicate-package"
-    report <- runCheck noHieDirectories =<< rootAt dir
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
     complaintsFailures (runReportComplaints report)
       `shouldBe` [ "Two packages are called thing and one name is all the facts of either \
                    \can be filed under: first/thing.cabal second/thing.cabal"

@@ -147,9 +147,6 @@ spec = do
   describe "FormatVersion" $ do
     genValidSpec @FormatVersion
     jsonSpec @FormatVersion
-  describe "ToolVersion" $ do
-    genValidSpec @ToolVersion
-    jsonSpec @ToolVersion
   describe "GenPackage" $ genValidSpec @GenPackage
 
 isPascalCase :: Text -> Bool

@@ -223,7 +223,6 @@ statsReport s = emptyReport {runReportStats = s}
 isClean :: RunReport -> Bool
 isClean report = runReportComplaints report == mempty
 
--- | A report that is nothing but the tool saying it could not do its job.
 -- | A report whose only content is that the tool could not tell, for as many
 -- reasons as it has. Plural because a caller that can name several is a caller
 -- whose reader should see several: each one is a fix, and hearing them one run

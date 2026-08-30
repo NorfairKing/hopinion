@@ -15,6 +15,7 @@ import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule (Finding)
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run
 import Path.IO (resolveDir')
 import System.Directory (listDirectory)
@@ -64,15 +65,16 @@ spec = do
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (resourceDir </> "every-kind.golden") $ do
       root <- rootAt (resourceDir </> "repo")
-      report <- runCheck noHieDirectories root
+      report <- runCheck shippedRules noHieDirectories root
       (sources, missing) <- sourcesForReport [root] report
-      pure (renderReport sources (report <> complaintsReport missing))
+      pure (renderReport shippedRules sources (report <> complaintsReport missing))
 
   -- A failure is what the tool could not do rather than what is wrong with the
   -- code, so it has no position and nothing to show underneath.
   it "shows a failure with no code under it" $
     pureGoldenTextFile (resourceDir </> "failure.golden") $
       renderReport
+        shippedRules
         emptySourceMap
         (failedReport ["No facts for expected package lonely."])
 

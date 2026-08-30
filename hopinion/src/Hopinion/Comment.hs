@@ -231,10 +231,7 @@ commentStyleOf :: Text -> CommentStyle
 commentStyleOf t
   | T.isPrefixOf "{-#" t = StylePragma
   | T.isPrefixOf "{-" t = StyleBlock
-  | T.isPrefixOf "-- |" t || T.isPrefixOf "--|" t = StyleHaddockNext
-  | T.isPrefixOf "-- ^" t || T.isPrefixOf "--^" t = StyleHaddockPrev
-  | T.isPrefixOf "-- $" t || T.isPrefixOf "--$" t = StyleHaddockNamed
-  | otherwise = StyleLine
+  | otherwise = fst (lineComment t)
 
 -- | The prose inside a comment, with its markers removed, which is what every
 -- rule that reads a comment actually wants.
@@ -242,16 +239,38 @@ commentBody :: Text -> Text
 commentBody t
   | T.isPrefixOf "{-#" t = T.strip (dropEnd "#-}" (T.drop 3 t))
   | T.isPrefixOf "{-" t = T.strip (dropEnd "-}" (T.drop 2 t))
-  | T.isPrefixOf "--" t =
-      let afterDashes = T.dropWhile (== '-') t
-          afterMarker =
-            case T.uncons afterDashes of
-              Just (c, rest) | c `elem` ("|^$" :: String) -> rest
-              _ -> afterDashes
-       in T.strip afterMarker
-  | otherwise = T.strip t
+  | otherwise = T.strip (snd (lineComment t))
   where
     dropEnd suffix s = if T.isSuffixOf suffix s then T.dropEnd (T.length suffix) s else s
+
+-- | What a line comment's marker says it is, and the prose after that marker.
+--
+-- One function rather than two, because the style and the body have to agree
+-- about where the marker ends. They did not: the style was recognised in
+-- @-- |@ and the body only in @--|@, so every Haddock comment written the
+-- ordinary way kept its @|@ as the first character of its own text. A rule
+-- reading the prose then saw a marker in it, and a suppression written in a
+-- Haddock comment was not recognised as one at all, which is the case
+-- 'Hopinion.Annotation.parseAnnotation' exists to refuse.
+lineComment :: Text -> (CommentStyle, Text)
+lineComment t =
+  case [(style, rest) | (style, marker) <- markers, Just rest <- [T.stripPrefix marker t]] of
+    ((style, rest) : _) -> (style, rest)
+    -- Not a marker, so every leading dash is a dash: @--- foo@ and a row of
+    -- them are prose, and a banner keeps whatever it is made of.
+    [] -> (StyleLine, T.dropWhile (== '-') t)
+  where
+    -- Both spellings of each, since Haddock accepts the space and people write
+    -- it both ways. Longest first, so the space is consumed by the marker
+    -- rather than left at the front of the prose.
+    markers =
+      [ (StyleHaddockNext, "-- |"),
+        (StyleHaddockNext, "--|"),
+        (StyleHaddockPrev, "-- ^"),
+        (StyleHaddockPrev, "--^"),
+        (StyleHaddockNamed, "-- $"),
+        (StyleHaddockNamed, "--$")
+      ]
 
 commentBlocks :: CommentContext -> [RawComment] -> [CommentBlock]
 commentBlocks ctx = map toBlock . group . map withTrailing

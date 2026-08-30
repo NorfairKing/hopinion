@@ -13,6 +13,7 @@ import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
+import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Run
 import Path (mkRelFile)
@@ -63,7 +64,7 @@ spec = do
       parsed "[allow:CommentBareTodo] because it is fine"
         `shouldBe` Right
           AnnotationFact
-            { annotationFactRule = CommentBareTodo,
+            { annotationFactRule = RuleId "CommentBareTodo",
               annotationFactScope = ScopeOfDecl exampleModule (DeclName "loose"),
               annotationFactPrecision = PrecisionDecl,
               annotationFactReason = ReasonGiven reason,
@@ -73,7 +74,7 @@ spec = do
       parsed (T.concat ["[allow:CommentBareTodo] ", adoptionReasonText])
         `shouldBe` Right
           AnnotationFact
-            { annotationFactRule = CommentBareTodo,
+            { annotationFactRule = RuleId "CommentBareTodo",
               annotationFactScope = ScopeOfDecl exampleModule (DeclName "loose"),
               annotationFactPrecision = PrecisionDecl,
               annotationFactReason = ReasonAdoption,
@@ -132,7 +133,7 @@ spec = do
   -- this is where the offer is held to working.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck noHieDirectories =<< rootAt (resourceDir </> "suppressed")
+      report <- runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> "suppressed")
       runReportComplaints report `shouldBe` mempty
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
@@ -146,7 +147,7 @@ spec = do
     -- What kind of complaint it is lives in the golden below; here it is only
     -- that there is one, which is what a wrapper deciding whether to fail asks.
     it "fails the run" $ do
-      report <- runCheck noHieDirectories =<< rootAt selfWeeding
+      report <- runCheck shippedRules noHieDirectories =<< rootAt selfWeeding
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
@@ -159,7 +160,7 @@ spec = do
   -- suppression that covers more than whoever wrote it meant.
   describe "misplaced" $ do
     it "fails the run" $ do
-      report <- runCheck noHieDirectories =<< rootAt misplaced
+      report <- runCheck shippedRules noHieDirectories =<< rootAt misplaced
       isClean report `shouldBe` False
 
     it "reports a site-scoped suppression in each place one cannot attach" $
@@ -175,9 +176,9 @@ misplaced = resourceDir </> "misplaced"
 renderedReportFor :: FilePath -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
-  report <- runCheck noHieDirectories root
+  report <- runCheck shippedRules noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
-  pure (renderReport sources (report <> complaintsReport missing))
+  pure (renderReport shippedRules sources (report <> complaintsReport missing))
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.
@@ -189,7 +190,7 @@ rootAt dir = do
 todoFinding :: Finding
 todoFinding =
   Finding
-    { findingRule = CommentBareTodo,
+    { findingRule = RuleId "CommentBareTodo",
       findingScope = ScopeOfDecl exampleModule (DeclName "loose"),
       findingSpan = spanAt 3,
       findingMessage = "a bare marker"
@@ -229,6 +230,7 @@ parsedIn = parsedWith (AttachedToDecl (DeclName "loose"))
 parsedWith :: Attachment -> CommentStyle -> Text -> Either Text AnnotationFact
 parsedWith attachment style text =
   parseAnnotation
+    (ruleNamesOf shippedRules)
     exampleModule
     CommentFact
       { commentFactSpan = spanAt 1,

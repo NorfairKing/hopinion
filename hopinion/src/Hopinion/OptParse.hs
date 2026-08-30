@@ -22,7 +22,11 @@ import Paths_hopinion (version)
 
 data Settings = Settings
   { settingDispatch :: !Dispatch,
-    settingStats :: !Stats
+    settingStats :: !Stats,
+    -- | Rules this run is to leave alone, whatever set the executable was built
+    -- with. A name nothing answers to is refused rather than ignored, because
+    -- ignoring it leaves the rule that was meant running.
+    settingDisabled :: ![RuleId]
   }
 
 -- | What the run counted as well as what it complained about, which is what
@@ -72,6 +76,19 @@ parseSettings = withoutConfig $ do
         long "stats",
         value NoStats
       ]
+  -- Here rather than on each command, because every command that runs rules
+  -- wants it and the two that do not are unaffected by it. A repository sets it
+  -- once, in the flake, beside the packages it names.
+  settingDisabled <-
+    many
+      ( setting
+          [ help "A rule this repository has decided against. Its suppressions must go with it",
+            reader (maybeReader (parseRuleId . T.pack)),
+            option,
+            long "disable-rule",
+            metavar "RULE-ID"
+          ]
+      )
   pure Settings {..}
 
 parseDispatch :: Parser Dispatch

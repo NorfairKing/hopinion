@@ -14,7 +14,7 @@ import Hopinion.Rule.Id
 rule :: Rule
 rule =
   Rule
-    { ruleId = CommentBareTodo,
+    { ruleId = RuleId "CommentBareTodo",
       ruleClass = ClassError,
       ruleGuide = GuideRef "comments.md" "A bare TODO: do it, reference an issue, or say concretely what is missing",
       ruleText = "A TODO needs an issue reference or a URL saying where the follow-up is tracked.",
@@ -33,7 +33,7 @@ check :: ModuleContext -> CheckResult
 check mf =
   findingsResult
     [ Finding
-        { findingRule = CommentBareTodo,
+        { findingRule = ruleId rule,
           findingScope = scopeOfComment (moduleContextRef mf) cf,
           findingSpan = commentFactSpan cf,
           findingMessage = "A bare TODO. Reference an issue or a URL, or do it."
