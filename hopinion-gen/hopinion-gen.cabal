@@ -1,0 +1,80 @@
+cabal-version: 1.12
+
+-- This file has been generated from package.yaml by hpack version 0.38.3.
+--
+-- see: https://github.com/sol/hpack
+
+name:           hopinion-gen
+version:        0.0.0
+build-type:     Simple
+extra-source-files:
+    test_resources/Project/absent-source-dir/thing/src/Thing.hs
+    test_resources/Project/absent-source-dir/thing/thing.cabal
+    test_resources/Project/duplicate-package/first/src/Thing.hs
+    test_resources/Project/duplicate-package/first/thing.cabal
+    test_resources/Project/duplicate-package/second/src/Thing.hs
+    test_resources/Project/duplicate-package/second/thing.cabal
+    test_resources/Report/failure.golden
+    test_resources/Report/finding.golden
+    test_resources/Report/repo/thing/src/Thing.hs
+    test_resources/Report/repo/thing/thing.cabal
+    test_resources/Rule/HsNoCustomShowRead/clean.hs
+    test_resources/Rule/HsNoCustomShowRead/clean.hs.golden
+    test_resources/Rule/HsNoCustomShowRead/written-read.hs
+    test_resources/Rule/HsNoCustomShowRead/written-read.hs.golden
+    test_resources/Rule/HsNoCustomShowRead/written-show.hs
+    test_resources/Rule/HsNoCustomShowRead/written-show.hs.golden
+    test_resources/Run/runs.golden
+
+library
+  exposed-modules:
+      Hopinion.Facts.Gen
+      Hopinion.Rule.Gen
+  other-modules:
+      Paths_hopinion_gen
+  hs-source-dirs:
+      src
+  ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
+  build-depends:
+      QuickCheck
+    , base >=4.7 && <5
+    , genvalidity
+    , genvalidity-aeson
+    , genvalidity-containers
+    , genvalidity-path
+    , genvalidity-text
+    , hopinion
+    , text
+  default-language: Haskell2010
+
+test-suite hopinion-test
+  type: exitcode-stdio-1.0
+  main-is: Main.hs
+  other-modules:
+      Hopinion.FactsSpec
+      Hopinion.ProjectSpec
+      Hopinion.ReportSpec
+      Hopinion.RuleSpec
+      Hopinion.RunSpec
+      Hopinion.TestResourcesSpec
+      Paths_hopinion_gen
+  hs-source-dirs:
+      test
+  ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages -threaded -rtsopts -with-rtsopts=-N
+  build-tool-depends:
+      sydtest-discover:sydtest-discover
+  build-depends:
+      base >=4.7 && <5
+    , containers
+    , directory
+    , filepath
+    , genvalidity-sydtest
+    , genvalidity-sydtest-aeson
+    , hopinion
+    , hopinion-gen
+    , path
+    , path-io
+    , safe-coloured-text
+    , sydtest
+    , text
+  default-language: Haskell2010

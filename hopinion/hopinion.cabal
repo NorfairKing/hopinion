@@ -11,13 +11,50 @@ build-type:     Simple
 library
   exposed-modules:
       Hopinion
+      Hopinion.Check.Hs.NoCustomShowRead
+      Hopinion.Extract
+      Hopinion.Facts
+      Hopinion.Facts.Name
+      Hopinion.Facts.Place
+      Hopinion.OptParse
+      Hopinion.Parse
+      Hopinion.Project
+      Hopinion.Report
+      Hopinion.Report.Render
+      Hopinion.Rule
+      Hopinion.Rule.Id
+      Hopinion.Rule.Registry
+      Hopinion.Run
   other-modules:
       Paths_hopinion
   hs-source-dirs:
       src
   ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
   build-depends:
-      base >=4.7 && <5
+      Cabal-syntax
+    , aeson
+    , autodocodec
+    , base >=4.7 && <5
+    , bytestring
+    , containers
+    , diagnose
+    , filepath
+    , ghc-lib-parser
+    , ghc-lib-parser-ex
+    , opt-env-conf
+    , path
+    , path-io
+    , prettyprinter
+    , prettyprinter-ansi-terminal
+    , safe-coloured-text
+    , safe-coloured-text-terminfo
+    , text
+    , unliftio
+    , unordered-containers
+    , validity
+    , validity-containers
+    , validity-path
+    , validity-text
   default-language: Haskell2010
 
 executable hopinion
@@ -26,7 +63,7 @@ executable hopinion
       Paths_hopinion
   hs-source-dirs:
       app
-  ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
+  ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages -threaded -rtsopts -with-rtsopts=-N8
   build-depends:
       base >=4.7 && <5
     , hopinion

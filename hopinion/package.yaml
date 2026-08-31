@@ -20,10 +20,42 @@ dependencies:
 
 library:
   source-dirs: src
+  dependencies:
+  - Cabal-syntax
+  - aeson
+  - autodocodec
+  - bytestring
+  - containers
+  - diagnose
+  - filepath
+  - path
+  - path-io
+  - ghc-lib-parser
+  - ghc-lib-parser-ex
+  - opt-env-conf
+  - prettyprinter
+  - prettyprinter-ansi-terminal
+  - safe-coloured-text
+  - safe-coloured-text-terminfo
+  - text
+  - unliftio
+  - unordered-containers
+  - validity
+  - validity-containers
+  - validity-path
+  - validity-text
 
 executables:
   hopinion:
     main: Main.hs
     source-dirs: app
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    # Eight, not every core. Reading modules is parallel and collection is not,
+    # so the two pull in opposite directions: -N on a 64-core machine spent six
+    # seconds of CPU collecting to save two tenths of a second, and -N16 buys
+    # nothing over -N8.
+    - -with-rtsopts=-N8
     dependencies:
     - hopinion

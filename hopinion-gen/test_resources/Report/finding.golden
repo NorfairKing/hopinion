@@ -1,0 +1,11 @@
+[error HsNoCustomShowRead]: This Show instance is written out. Derive it instead.
+     ╭──▶ thing/src/Thing.hs@5:1-6:21
+     │
+   5 │ ╭┤ instance Show Token where
+   6 │ ├┤   show _ = "<token>"
+     • │ 
+     • ╰╸ Never implement a custom Show and/or Read instance
+     •
+     │ Note: From haskell-style.md. Show and Read are derived, never written out.
+     │ Note: A written Show is a second, undeclared serialisation of the type, and the one every debugger, test failure and log line goes through. It drifts from the type it prints without anything noticing, and a Read written to match it drifts separately, so the pair stops round tripping while still compiling. Derive them and the compiler keeps them honest. Where the point is to hide something rather than to print it, say so, because that is a decision about secrecy rather than about formatting.
+─────╯

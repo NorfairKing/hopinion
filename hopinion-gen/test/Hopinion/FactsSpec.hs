@@ -1,0 +1,73 @@
+{-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
+
+module Hopinion.FactsSpec (spec) where
+
+import Data.Char (isAlphaNum, isUpper)
+import Data.Text (Text)
+import qualified Data.Text as T
+import Hopinion.Facts
+import Hopinion.Facts.Gen ()
+import Hopinion.Rule.Id
+import Test.Syd
+import Test.Syd.Validity
+import Test.Syd.Validity.Aeson
+
+spec :: Spec
+spec = do
+  describe "RuleId" $ do
+    genValidSpec @RuleId
+    jsonSpec @RuleId
+    it "round trips through its text" $
+      forAllValid $ \r ->
+        parseRuleId (ruleIdText r) `shouldBe` Just r
+    -- A suppression is @[allow:RuleId] reason@, and the bracket is meant to be
+    -- able to grow a second colon-separated field later. That only stays
+    -- possible while no rule id contains a colon of its own.
+    it "is PascalCase, so a rule id can never be mistaken for anything else" $
+      forAllValid $ \r ->
+        ruleIdText r `shouldSatisfy` isPascalCase
+    it "contains no colon, leaving the second colon free for later" $
+      forAllValid $ \r ->
+        ruleIdText r `shouldSatisfy` not . T.isInfixOf ":"
+  describe "Class" $ do
+    genValidSpec @Class
+  describe "GuideRef" $ do
+    genValidSpec @GuideRef
+    jsonSpec @GuideRef
+  describe "ModuleKey" $ do
+    genValidSpec @ModuleKey
+    jsonSpec @ModuleKey
+  describe "PackageName" $ do
+    genValidSpec @PackageName
+  describe "TypeHead" $ do
+    genValidSpec @TypeHead
+  describe "Position" $ do
+    genValidSpec @Position
+    jsonSpec @Position
+  describe "Span" $ do
+    genValidSpec @Span
+    jsonSpec @Span
+    -- Every fact that points at code stores its span in one column as text, so
+    -- this is the boundary the whole store crosses. A path may hold a colon or
+    -- a space, which is why the numbers are written first and the rest of the
+    -- text is the path.
+    it "roundtrips through the text a fact stores it as" $
+      forAllValid $ \sp ->
+        parseSpan (spanText sp) `shouldBe` Just sp
+  describe "ComponentKind" $ do
+    genValidSpec @ComponentKind
+    -- The spelling a row stores is also the spelling @--component@ accepts, so
+    -- this covers the flag and the column at once.
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \k ->
+        parseComponentKind (componentKindText k) `shouldBe` Just k
+  describe "ComponentName" $ do
+    genValidSpec @ComponentName
+  describe "ParseOutcome" $ do
+    genValidSpec @ParseOutcome
+
+isPascalCase :: Text -> Bool
+isPascalCase t = case T.uncons t of
+  Nothing -> False
+  Just (c, rest) -> isUpper c && T.all (\x -> isAlphaNum x || x == '_') rest
