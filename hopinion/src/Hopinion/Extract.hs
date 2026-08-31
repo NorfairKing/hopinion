@@ -67,6 +67,8 @@ extractModuleContext input parsed =
           moduleContextComments = attached,
           moduleContextAnnotations = annotations,
           moduleContextAnnotationProblems = annotationProblems,
+          moduleContextTypeApps = parsedModuleTypeApps parsed,
+          moduleContextTemplateHaskell = parsedModuleTemplateHaskell parsed,
           moduleContextOutcome = ParsedOk
         }
 
@@ -92,6 +94,8 @@ emptyModuleContext input =
       moduleContextComments = [],
       moduleContextAnnotations = [],
       moduleContextAnnotationProblems = [],
+      moduleContextTypeApps = [],
+      moduleContextTemplateHaskell = NoTemplateHaskell,
       moduleContextOutcome = ParsedOk
     }
 

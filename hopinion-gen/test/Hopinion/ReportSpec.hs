@@ -13,6 +13,7 @@ import Data.List (sort)
 import qualified Data.Map.Strict as M
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad)
+import Hopinion.Facts (PackageName (..))
 import Hopinion.Facts.Gen ()
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
@@ -24,24 +25,39 @@ import Path (Dir, Path, Rel, reldir, relfile, toFilePath, (</>))
 import Path.IO (listDirRel, makeAbsolute)
 import Test.Syd
 import Test.Syd.Validity
+import Test.Syd.Validity.Aeson
 
 resourceDir :: Path Rel Dir
 resourceDir = [reldir|test_resources/Report|]
 
 spec :: Spec
 spec = do
+  -- A report crosses a process boundary the same way facts do, so it is held to
+  -- the same standard.
   describe "Finding" $ do
     genValidSpec @Finding
+    jsonSpec @Finding
   describe "OverBroad" $ do
     genValidSpec @OverBroad
+    jsonSpec @OverBroad
   describe "ParseFailure" $ do
     genValidSpec @ParseFailure
+    jsonSpec @ParseFailure
+  describe "StoreProblem" $ do
+    genValidSpec @StoreProblem
+    jsonSpec @StoreProblem
   describe "Failure" $ do
     genValidSpec @Failure
+    jsonSpec @Failure
   describe "Complaint" $ do
     genValidSpec @Complaint
+    jsonSpec @Complaint
   describe "Complaints" $ do
     genValidSpec @Complaints
+    jsonSpec @Complaints
+    it "round trips through the bytes a report directory holds" $
+      forAllValid $ \complaints ->
+        decodeReport (encodeReport complaints) `shouldBe` Right complaints
     -- The one question a wrapper deciding whether to fail has to ask.
     it "is clean exactly when it has nothing to complain about" $
       forAllValid $ \complaints ->
@@ -55,9 +71,9 @@ spec = do
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (toFilePath (resourceDir </> [relfile|every-kind.golden|])) $ do
       root <- rootAt (resourceDir </> [reldir|repo|])
-      complaints <- runCheck shippedRules root
-      (sources, missing) <- sourcesForReport [root] complaints
-      pure (renderReport shippedRules sources (complaints <> missing))
+      report <- runCheck shippedRules noHieDirectories root
+      (sources, missing) <- sourcesForReport [root] report
+      pure (renderReport shippedRules sources (report <> missing))
 
   -- Every golden here is the plain rendering, because a golden full of escape
   -- sequences is not one a person can review. So this is what says the other
@@ -65,7 +81,7 @@ spec = do
   -- could hand a terminal the plain text and every golden would still match.
   it "colours the report for a terminal and not for a pipe" $ do
     root <- rootAt (resourceDir </> [reldir|repo|])
-    complaints <- runCheck shippedRules root
+    complaints <- runCheck shippedRules noHieDirectories root
     (sources, missing) <- sourcesForReport [root] complaints
     let together = complaints <> missing
     renderReportColoured shippedRules sources together `shouldSatisfy` T.isInfixOf "\ESC"
@@ -78,7 +94,7 @@ spec = do
       renderReport
         shippedRules
         (SourceMap M.empty)
-        (complaintsOf [ComplaintFailure (RepositoryUnreadable "There is no directory at /nowhere to read packages from.")])
+        (failureComplaints [FactsIncomplete (NoFactsForPackage (PackageName "lonely"))])
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

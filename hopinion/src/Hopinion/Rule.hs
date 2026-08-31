@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -14,16 +14,16 @@ module Hopinion.Rule
     ModuleCheck (..),
     moduleCheckFindings,
     PackageCheck (..),
-    RuleImpl (..),
+    ProjectCheck (..),
     Carry,
     Query,
     ruleLevel,
     ruleMigrations,
     carryOf,
-    rulesAtLevel,
     noResult,
     findingsResult,
     Rule (..),
+    RuleImpl (..),
     RuleSet,
     RuleUse (..),
     RuleSetError (..),
@@ -35,11 +35,14 @@ module Hopinion.Rule
     useOf,
     ruleFor,
     ruleNamed,
+    rulesAtLevel,
     withoutRules,
     scopeOfComment,
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sort)
 import Data.List.NonEmpty (NonEmpty)
 import qualified Data.List.NonEmpty as NE
@@ -49,6 +52,7 @@ import Data.Validity
 import Database.Persist.Sql (Migration)
 import GHC.Generics (Generic)
 import Hopinion.Comment
+import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule.Id
 import Hopinion.Store (Carry, Query)
@@ -63,8 +67,18 @@ data Finding = Finding
     findingMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Finding)
 
 instance Validity Finding
+
+instance HasCodec Finding where
+  codec =
+    object "Finding" $
+      Finding
+        <$> requiredField "rule" "the rule that produced it" .= findingRule
+        <*> requiredField "scope" "what it is about, portably" .= findingScope
+        <*> requiredField "span" "where it is" .= findingSpan
+        <*> requiredField "message" "what is wrong" .= findingMessage
 
 -- | What a rule has to say, which is what it found and nothing else.
 --
@@ -91,37 +105,50 @@ noResult = CheckResult {checkResultFindings = []}
 findingsResult :: [Finding] -> CheckResult
 findingsResult fs = CheckResult {checkResultFindings = fs}
 
--- | What a rule can see, which so far is one module at a time.
---
--- Pure, and over what the parser saw and nothing else. A rule that wanted what
--- the compiler wrote down, or what another module holds, would need something
--- this does not have, and would arrive with it.
-newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
-
-moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
-moduleCheckFindings (FromSource f) = f
-
 -- | What a rule does, and where its findings come from.
 --
 -- A rule above the module level owns a table: the migration, what it writes out
 -- of one module, and the query it answers with. The envelope never learns what
 -- is in that table, which is why adding a rule adds no case here.
 --
--- The constructor is also the level, so nothing can disagree with it.
+-- The constructor is also the level, so nothing can disagree with it, and it is
+-- the scope of what a build had to say. The envelope hands the material over
+-- and takes no view on it, so a rule decides for itself what generated code
+-- means rather than being told by a fact computed on its behalf.
 data RuleImpl
   = ModuleRule !ModuleCheck
   | PackageRule !PackageCheck
+  | ProjectRule !ProjectCheck
+
+-- | A rule that can only see one module at a time. It carries nothing, because
+-- everything it reads has become a finding by the time the module phase
+-- returns.
+--
+-- Pure, over the source alone. A module rule wanting what the compiler wrote
+-- down would take it as a second argument; nothing does yet. Package and
+-- project rules are unaffected, since those already run in IO.
+newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
+
+moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
+moduleCheckFindings (FromSource f) = f
 
 data PackageCheck = PackageCheck
   { packageCheckMigration :: Migration,
     packageCheckCarry :: PackageName -> ModuleContext -> Carry,
-    packageCheckFindings :: PackageName -> Query CheckResult
+    packageCheckFindings :: PackageName -> CompiledModules -> Query CheckResult
+  }
+
+data ProjectCheck = ProjectCheck
+  { projectCheckMigration :: Migration,
+    projectCheckCarry :: PackageName -> ModuleContext -> Carry,
+    projectCheckFindings :: CompiledModules -> Query CheckResult
   }
 
 ruleLevel :: Rule -> Level
 ruleLevel r = case ruleImpl r of
   ModuleRule _ -> LevelModule
   PackageRule _ -> LevelPackage
+  ProjectRule _ -> LevelProject
 
 -- | Every table a rule brought, so that a store is created with room for all of
 -- them whether or not anything writes one.
@@ -132,6 +159,7 @@ ruleMigrations rules =
     m <- case ruleImpl r of
       ModuleRule _ -> []
       PackageRule c -> [packageCheckMigration c]
+      ProjectRule c -> [projectCheckMigration c]
   ]
 
 -- | What this rule writes out of one module, or nothing when it writes nothing.
@@ -139,8 +167,10 @@ carryOf :: Rule -> PackageName -> ModuleContext -> Carry
 carryOf r pkg ctx = case ruleImpl r of
   ModuleRule _ -> pure ()
   PackageRule c -> packageCheckCarry c pkg ctx
+  ProjectRule c -> projectCheckCarry c pkg ctx
 
--- | What a rule asks for, why, and how it decides.
+-- | Every rule owns its own metadata, so there is no central table of levels,
+-- classes or guide references to edit when a rule is added.
 data Rule = Rule
   { ruleId :: !RuleId,
     ruleClass :: !Class,
@@ -310,6 +340,11 @@ ruleFor rs rid = case entryFor rs rid of
 ruleNamed :: RuleSet -> RuleId -> Maybe Rule
 ruleNamed rs rid = entryRule <$> entryFor rs rid
 
+rulesAtLevel :: RuleSet -> Level -> [Rule]
+rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]
+
+-- | The same set with more ids turned off, which is what a repository's
+-- hopinion.yaml does to whatever set the executable was built with.
 withoutRules :: [RuleId] -> RuleSet -> Either RuleSetError RuleSet
 withoutRules off rs =
   ruleSet
@@ -327,6 +362,3 @@ scopeOfComment mk cf =
     AttachedToFile -> ScopeOfFile mk
     AttachedToExportList -> ScopeOfFile mk
     Unattached -> ScopeOfFile mk
-
-rulesAtLevel :: RuleSet -> Level -> [Rule]
-rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]

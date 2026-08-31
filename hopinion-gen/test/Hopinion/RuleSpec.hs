@@ -9,20 +9,22 @@
 module Hopinion.RuleSpec (spec) where
 
 import Control.Monad (unless)
-import Data.List (isPrefixOf, nub, sort)
+import Data.List (isPrefixOf, nub, sort, sortOn)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import Hopinion.Facts
 import Hopinion.Project
 import Hopinion.Report
+import Hopinion.Report.Render
 import Hopinion.Rule
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
 import Path
-  ( Dir,
+  ( Abs,
+    Dir,
     File,
     Path,
     Rel,
@@ -37,7 +39,7 @@ import Path
     toFilePath,
     (</>),
   )
-import Path.IO (forgivingAbsence, listDirRel, makeAbsolute)
+import Path.IO (ensureDir, forgivingAbsence, listDirRel, makeAbsolute, withSystemTempDir)
 import System.FilePath (dropTrailingPathSeparator)
 import System.Process (readProcess)
 import Test.Syd
@@ -68,14 +70,20 @@ caseOf name
   | "bad" `isPrefixOf` toFilePath name = Just DirtyCase
   | otherwise = Nothing
 
+-- | Whether this rule's level makes the layered path meaningful over the same
+-- resources.
+data SplitCheck
+  = SplitIsUnderTest
+  | SplitIsNotUnderTest
+
 spec :: Spec
 spec = do
   -- Two rules by one name, or a name that is not an id, is a value that fails
   -- to be a set, and this is where the rules that ship are held to being one.
   it "ships a set of rules" $
     case ruleSet builtinRules [] of
-      Left err -> expectationFailure (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
       Right _ -> pure ()
+      Left err -> expectationFailure (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
 
   -- And this is what stops the rest of the suite passing over no rules when they
   -- are not: shippedRules falls back to the empty set, which every spec below
@@ -84,8 +92,7 @@ spec = do
     map ruleId (ruleSetRules shippedRules) `shouldBe` map ruleId builtinRules
 
   -- Both directions at once: a rule with no resources fails here, and so does a
-  -- directory left behind by a renamed or deleted rule. The loose files are
-  -- asserted too, so nothing can sit beside the rule directories unread.
+  -- directory left behind by a renamed or deleted rule.
   it "has one resource directory per rule and no others" $ do
     (dirs, files) <- listDirRel resourceDir
     expected <- traverse (ruleDirName . ruleId) (ruleSetRules shippedRules)
@@ -121,7 +128,8 @@ ruleSpec r =
 
     case ruleLevel r of
       LevelModule -> scenarioDir dir (moduleScenario rid . (dir </>))
-      LevelPackage -> projectScenarios rid dir
+      LevelPackage -> projectScenarios rid dir SplitIsNotUnderTest
+      LevelProject -> projectScenarios rid dir SplitIsUnderTest
   where
     rid = ruleId r
 
@@ -132,12 +140,12 @@ ruleSpec r =
 -- with the wrong sentence in it, and the suppression a reader is offered is
 -- built out of two of those.
 moduleScenario :: RuleId -> Path Rel File -> Spec
-moduleScenario rid file =
-  if fileExtension file /= Just ".hs"
-    then it "is a golden belonging to a case beside it" $ do
-      fileExtension file `shouldBe` Just ".golden"
-      caseOf (filename file) `shouldNotBe` Nothing
-    else do
+moduleScenario rid file
+  | fileExtension file /= Just ".hs" =
+      it "is a golden belonging to a case beside it" $ do
+        fileExtension file `shouldBe` Just ".golden"
+        caseOf (filename file) `shouldNotBe` Nothing
+  | otherwise = do
       golden <- runIO (addExtension ".golden" file)
 
       it "reports what the golden says" $
@@ -183,13 +191,13 @@ formatSensitive = []
 
 -- | A rule above the module level needs a whole repository per case rather than
 -- a module, and @scenarioDir@ enumerates files, so the enumeration is here.
-projectScenarios :: RuleId -> Path Rel Dir -> Spec
-projectScenarios rid dir = do
+projectScenarios :: RuleId -> Path Rel Dir -> SplitCheck -> Spec
+projectScenarios rid dir splitCheck = do
   entries <- runIO (subdirectoriesOf dir)
-  mapM_ (projectScenario rid . (dir </>)) entries
+  mapM_ (projectScenario rid splitCheck . (dir </>)) entries
 
-projectScenario :: RuleId -> Path Rel Dir -> Spec
-projectScenario rid project =
+projectScenario :: RuleId -> SplitCheck -> Path Rel Dir -> Spec
+projectScenario rid splitCheck project =
   describe (toFilePath (dirname project)) $ do
     golden <- runIO (goldenBeside project)
 
@@ -210,16 +218,10 @@ projectScenario rid project =
           "is named for what it is a case of"
           (expectationFailure (unwords ["Neither a good nor a bad case:", toFilePath project]) :: IO ())
 
--- | The golden for a project case, which is a file beside the directory rather
--- than inside it, so that adding a case adds a directory and a file and no test
--- code.
---
--- The separator has to come off by hand: a directory's name and a file's name
--- are the same word here, and @path@ has nothing that reads one as the other.
-goldenBeside :: Path Rel Dir -> IO (Path Rel File)
-goldenBeside project = do
-  name <- parseRelFile (dropTrailingPathSeparator (toFilePath (dirname project)))
-  addExtension ".golden" (parent project </> name)
+    case splitCheck of
+      SplitIsNotUnderTest -> pure ()
+      SplitIsUnderTest ->
+        it "reports the same through fact files as in one process" (splitAgrees project)
 
 -- | The scenarios, which are the directories: a rule above the module level is
 -- given a repository per case, and the goldens beside them are files.
@@ -237,6 +239,17 @@ subdirectoriesOf dir = do
   pure $ case listed of
     Nothing -> []
     Just (dirs, _) -> sort dirs
+
+-- | The golden for a project case, which is a file beside the directory rather
+-- than inside it, so that adding a case adds a directory and a file and no test
+-- code.
+--
+-- The separator has to come off by hand: a directory's name and a file's name
+-- are the same word here, and @path@ has nothing that reads one as the other.
+goldenBeside :: Path Rel Dir -> IO (Path Rel File)
+goldenBeside project = do
+  name <- parseRelFile (dropTrailingPathSeparator (toFilePath (dirname project)))
+  addExtension ".golden" (parent project </> name)
 
 -- | Every finding as one line: which rule, where, what it is about, and what it
 -- says.
@@ -271,9 +284,50 @@ findingsInModule rid file = do
 
 findingsInProject :: RuleId -> Path Rel Dir -> IO [Finding]
 findingsInProject rid dir = do
-  report <- runCheck shippedRules =<< rootAt dir
+  report <- runCheck shippedRules noHieDirectories =<< rootAt dir
   [t | ComplaintFailure t <- complaintList report] `shouldBe` []
   pure [f | f <- complaintsFindings report, findingRule f == rid]
+
+-- | The property that keeps the split honest: running a project rule through
+-- fact files on disk must find exactly what running it in one process finds.
+--
+-- It catches the class of bug the split introduces, where a project rule reads
+-- a fact that is in memory in the all-in-one path and that extraction never
+-- serialises. Per project rule, so a rule added later is covered without anyone
+-- remembering to add it anywhere.
+splitAgrees :: Path Rel Dir -> IO ()
+splitAgrees dir = withSystemTempDir "hopinion-split" $ \tmp -> do
+  root <- rootAt dir
+  inOneProcess <- runCheck shippedRules noHieDirectories root
+  eModels <- discoverPackages root (sourceRootDir root)
+  case eModels of
+    Left err -> expectationFailure (T.unpack (renderDiscoveryError err))
+    Right models -> do
+      named <- mapM (writeOne tmp root) models
+      throughFiles <- runProjectCommand shippedRules noHieDirectories (map snd named) (map fst named) Nothing
+      [t | ComplaintFailure t <- complaintList throughFiles] `shouldBe` []
+      -- Every finding, not only the project ones: the project phase unions in
+      -- what the package phase already found, so the two paths agree or they
+      -- do not.
+      sortedFindings throughFiles `shouldBe` sortedFindings inOneProcess
+
+-- | What the package command writes, written the same way, so that the layered
+-- path under test is the one the derivations run.
+writeOne :: Path Abs Dir -> SourceRoot -> PackageModel -> IO (T.Text, Path Abs Dir)
+writeOne tmp root pm = do
+  let name = packageNameText (packageModelName pm)
+  dir <- (tmp </>) <$> parseRelDir (T.unpack name)
+  ensureDir dir
+  report <- runPackageCommand shippedRules noHieDirectories root (packageModelDir pm) (Just dir)
+  (sources, _) <- sourcesForReport [root] report
+  writeReportTo shippedRules dir sources report
+  pure (name, dir)
+
+sortedFindings :: Complaints -> [Finding]
+sortedFindings report =
+  sortOn
+    (\f -> (findingSpan f, ruleIdText (findingRule f), findingMessage f))
+    (complaintsFindings report)
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.

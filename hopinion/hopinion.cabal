@@ -16,8 +16,10 @@ library
       Hopinion.Check.Hs.NoCustomShowRead
       Hopinion.Check.Hs.NoFilePath
       Hopinion.Check.Package.GenValidInGenPackage
+      Hopinion.Check.Project.GenValidSpecPerGenValid
       Hopinion.Choices
       Hopinion.Comment
+      Hopinion.Compiled
       Hopinion.Extract
       Hopinion.Facts
       Hopinion.Facts.Decl
@@ -54,6 +56,7 @@ library
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
+    , hopinion-hie
     , http-api-data
     , monad-logger
     , mtl
@@ -70,6 +73,7 @@ library
     , safe-coloured-text-terminfo
     , text
     , unliftio
+    , unordered-containers
     , validity
     , validity-aeson
     , validity-containers

@@ -4,6 +4,7 @@
 
 module Hopinion.AnnotationSpec (spec) where
 
+import Control.Monad (forM)
 import Data.List (sort)
 import Data.Text (Text)
 import qualified Data.Text as T
@@ -16,10 +17,12 @@ import Hopinion.Report.Render
 import Hopinion.Rule
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
+import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
-import Path (Dir, File, Path, Rel, mkRelFile, reldir, relfile, toFilePath, (</>))
-import Path.IO (listDirRel, makeAbsolute)
+import Path (Dir, File, Path, Rel, mkRelFile, parseRelDir, reldir, relfile, toFilePath, (</>))
+import Path.IO (ensureDir, listDirRel, makeAbsolute, withSystemTempDir)
 import Test.Syd
+import Text.Colour (TerminalCapabilities (..), renderChunksText)
 
 -- | One miniature repository per thing a suppression can be doing: answering
 -- for a finding, no longer relevant, or written somewhere it cannot attach.
@@ -166,8 +169,51 @@ spec = do
   -- such a finding.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck shippedRules =<< rootAt (resourceDir </> [reldir|suppressed|])
+      report <-
+        runCheck shippedRules noHieDirectories =<< rootAt (resourceDir </> [reldir|suppressed|])
       report `shouldBe` mempty
+
+  -- The package runs and the project run are separate processes, so they can be
+  -- given different rule sets. A suppression naming a rule the project run does
+  -- not run belongs to no level: it answers for nothing and is reported unused
+  -- by nobody, arriving by the one door that does not go past the parser.
+  describe "a rule set that changed between the two halves of a run" $
+    it "reports a suppression in the facts naming a rule the project run has turned off" $
+      withSystemTempDir "hopinion-turned-off" $ \tmp -> do
+        root <- rootAt (resourceDir </> [reldir|suppressed|])
+        withEverything <-
+          either
+            (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+            pure
+            (ruleSet builtinRules [])
+        withoutTodo <-
+          either
+            (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+            pure
+            (ruleSet builtinRules [RuleId "CommentBareTodo"])
+        eModels <- discoverPackages root (sourceRootDir root)
+        case eModels of
+          Left err -> expectationFailure (T.unpack (renderDiscoveryError err))
+          Right models -> do
+            named <- forM models $ \pm -> do
+              let name = packageNameText (packageModelName pm)
+              dir <- (tmp </>) <$> parseRelDir (T.unpack name)
+              ensureDir dir
+              report <- runPackageCommand withEverything noHieDirectories root (packageModelDir pm) (Just dir)
+              (sources, _) <- sourcesForReport [root] report
+              writeReportTo withEverything dir sources report
+              pure (name, dir)
+            report <-
+              runProjectCommand
+                withoutTodo
+                noHieDirectories
+                (map snd named)
+                (map fst named)
+                Nothing
+            [t | ComplaintFailure t <- complaintList report]
+              `shouldBe` replicate
+                3
+                (FactsIncomplete (SuppressionNamesRuleNotRun (RuleId "CommentBareTodo")))
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
   -- a suppression cannot outlive its reason, so every way one can stop being
@@ -177,7 +223,7 @@ spec = do
     -- What kind of complaint it is lives in the golden below; here it is only
     -- that there is one, which is what a wrapper deciding whether to fail asks.
     it "fails the run" $ do
-      report <- runCheck shippedRules =<< rootAt selfWeeding
+      report <- runCheck shippedRules noHieDirectories =<< rootAt selfWeeding
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
@@ -192,7 +238,7 @@ spec = do
   -- whoever wrote it meant.
   describe "misplaced" $ do
     it "fails the run" $ do
-      report <- runCheck shippedRules =<< rootAt misplaced
+      report <- runCheck shippedRules noHieDirectories =<< rootAt misplaced
       isClean report `shouldBe` False
 
     it "reports a site-scoped suppression in each place one cannot attach" $
@@ -210,7 +256,7 @@ misplaced = resourceDir </> [reldir|misplaced|]
 renderedReportFor :: Path Rel Dir -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
-  report <- runCheck shippedRules root
+  report <- runCheck shippedRules noHieDirectories root
   (sources, missing) <- sourcesForReport [root] report
   pure (renderReport shippedRules sources (report <> missing))
 

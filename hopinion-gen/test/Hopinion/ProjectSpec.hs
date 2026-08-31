@@ -4,7 +4,7 @@
 module Hopinion.ProjectSpec (spec) where
 
 import Data.List (sort)
-import Hopinion.Facts (PackageName (..))
+import Hopinion.Facts (ComponentName (..), ModuleKey (..), ModuleRef (..), PackageName (..))
 import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Rule.Gen (shippedRules)
@@ -22,7 +22,8 @@ spec = do
     (dirs, files) <- listDirRel resourceDir
     files `shouldBe` []
     sort dirs
-      `shouldBe` [ [reldir|absent-source-dir|],
+      `shouldBe` [ [reldir|absent-module|],
+                   [reldir|absent-source-dir|],
                    [reldir|duplicate-package|],
                    [reldir|name-lookalike|]
                  ]
@@ -89,7 +90,7 @@ spec = do
 
   it "carries that into the report rather than killing the run" $ do
     root <- rootAt (resourceDir </> [reldir|no-such-directory|])
-    report <- runCheck shippedRules root
+    report <- runCheck shippedRules noHieDirectories root
     [t | ComplaintFailure t <- complaintList report]
       `shouldBe` [RepositoryUnreadable (renderDiscoveryError (NoDirectoryAt (sourceRootDir root)))]
 
@@ -98,8 +99,27 @@ spec = do
   -- an exception, which would kill the run.
   it "reads a package whose cabal file declares a source directory that is not there" $ do
     let dir = resourceDir </> [reldir|absent-source-dir|]
-    report <- runCheck shippedRules =<< rootAt dir
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
     report `shouldBe` mempty
+
+  -- Absent input is an error, never an empty set.
+  --
+  -- A module the cabal file declares and the tree does not have would otherwise
+  -- vanish from the index, and every project rule would then reason over an
+  -- instance table with a hole in it and find nothing wrong.
+  it "fails when a declared module is missing from the tree, naming it" $ do
+    let dir = resourceDir </> [reldir|absent-module|]
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
+    [t | ComplaintFailure t <- complaintList report]
+      `shouldBe` [ FactsIncomplete
+                     ( PackageDoesNotCover
+                         (PackageName "thing")
+                         ModuleRef
+                           { moduleRefModule = ModuleKey "Vanished",
+                             moduleRefComponent = ComponentName "lib"
+                           }
+                     )
+                 ]
 
   -- A package name is what every fact is filed under, so two cabal files
   -- claiming one name is a repository nothing can reason about. A complaint
@@ -107,7 +127,7 @@ spec = do
   -- constraint violation from inside the store.
   it "fails when two packages are called the same thing, naming both cabal files" $ do
     let dir = resourceDir </> [reldir|duplicate-package|]
-    report <- runCheck shippedRules =<< rootAt dir
+    report <- runCheck shippedRules noHieDirectories =<< rootAt dir
     [renderFailure t | ComplaintFailure t <- complaintList report]
       `shouldBe` [ "Two packages are called thing and one name is all the facts of either \
                    \can be filed under: first/thing.cabal second/thing.cabal"

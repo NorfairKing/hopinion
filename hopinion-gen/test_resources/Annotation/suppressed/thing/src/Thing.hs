@@ -5,14 +5,12 @@ module Thing where
 loose :: Int
 loose = 1
 
-newtype Secret = Secret String
+data Internal = Internal
 
--- TODO the comment above the suppression is part of what it is about.
--- [allow:HsNoCustomShowRead] The whole point of this instance is to not print
--- the secret, which haskell-style.md allows. A reason runs to the end of its
--- comment.
+-- [allow:TestGenValidSpecPerGenValid] This never crosses a process boundary,
+-- it only exists for the debug endpoint's pretty printer, so there is nothing
+-- worth generating. A reason runs to the end of its comment.
 --
--- [allow:CommentBareTodo] Two rules at one site means two suppressions,
+-- [allow:HsGenValidInGenPackage] Two rules at one site means two suppressions,
 -- because the reasons differ.
-instance Show Secret where
-  show _ = "<secret>"
+instance GenValid Internal
