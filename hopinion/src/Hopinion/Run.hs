@@ -7,6 +7,7 @@
 -- knows, which is what lets a repository add rules of its own.
 module Hopinion.Run
   ( runCheck,
+    runCheckWithoutChoices,
     runModuleCommand,
     factsForFile,
     factsForSource,
@@ -19,6 +20,8 @@ where
 
 import Data.Text (Text)
 import qualified Data.Text as T
+import Hopinion.Annotation
+import Hopinion.Choices (choicesDisabled, readChoicesIn, renderChoicesFileError)
 import Hopinion.Extract
 import Hopinion.Facts
 import Hopinion.Parse
@@ -28,14 +31,39 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Path (File, Path, Rel, toFilePath)
 import Path.IO (resolveFile')
-import Text.Colour (Chunk, blue, chunk, cyan, fore, red)
+import Text.Colour (Chunk, TerminalCapabilities (..), blue, chunk, cyan, fore, red, renderChunksText)
 import UnliftIO.Async (pooledMapConcurrently)
 
 -- | The whole project in one process, which is the only way to run so far.
+--
+-- Narrows the given set by what the repository decided, this being the command
+-- handed a repository and so the one that can find its file. A file that is
+-- there and wrong is a complaint like any other.
 runCheck :: RuleSet -> SourceRoot -> IO Complaints
-runCheck rs root = withPackages root $ \models -> do
-  contexts <- readModules (concatMap packageModelComponents models)
-  pure (foldMap (runModuleLayer rs) contexts)
+runCheck given root = do
+  decided <- readChoicesIn (sourceRootDir root)
+  case decided of
+    Left err ->
+      pure (complaintsOf [ComplaintFailure (ChoicesRefused (renderChoicesFileError err))])
+    Right choices -> case withoutRules (choicesDisabled choices) given of
+      Left err ->
+        pure
+          ( complaintsOf
+              [ ComplaintFailure
+                  (RuleSetRefused (renderChunksText WithoutColours (renderRuleSetError err)))
+              ]
+          )
+      Right rs -> runCheckWithoutChoices rs root
+
+-- | The same, over the rule set exactly as given.
+--
+-- Exported so a test can ask what a run would have said without the file, which
+-- is what makes a test of the file about the file.
+runCheckWithoutChoices :: RuleSet -> SourceRoot -> IO Complaints
+runCheckWithoutChoices rs root = withPackages root $ \models -> do
+  contexts <- readModules rs (concatMap packageModelComponents models)
+  strays <- concat <$> traverse (strayAnnotationsIn root) models
+  pure (foldMap (runModuleLayer rs) contexts <> complaintsOf (map ComplaintProblem strays))
 
 withPackages :: SourceRoot -> ([PackageModel] -> IO Complaints) -> IO Complaints
 withPackages root act = do
@@ -54,20 +82,21 @@ withPackages root act = do
 -- make a run's residency the repository's. @unliftio@ sizes the pool by the
 -- capabilities the runtime was given, which is what @-N8@ in the executable's
 -- options is choosing.
-readModules :: [ComponentModel] -> IO [ModuleContext]
-readModules components =
+readModules :: RuleSet -> [ComponentModel] -> IO [ModuleContext]
+readModules rs components =
   pooledMapConcurrently
-    (uncurry moduleContextFor)
+    (uncurry (moduleContextFor rs))
     [(cm, mm) | cm <- components, mm <- componentModelModules cm]
 
-moduleContextFor :: ComponentModel -> ModuleModel -> IO ModuleContext
-moduleContextFor cm mm = do
+moduleContextFor :: RuleSet -> ComponentModel -> ModuleModel -> IO ModuleContext
+moduleContextFor rs cm mm = do
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm,
-            extractInputComponentName = componentModelName cm
+            extractInputComponentName = componentModelName cm,
+            extractInputRules = rs
           }
   case moduleModelSource mm of
     PreprocessedSource -> pure (preprocessedModuleContext extractInput)
@@ -90,10 +119,19 @@ moduleContextFor cm mm = do
 -- Haskell, so no rule runs over it and there is nothing to say about it.
 runModuleLayer :: RuleSet -> ModuleContext -> Complaints
 runModuleLayer rs mf =
-  complaintsOf
-    ( map ComplaintFinding (checkResultFindings (resultFor (moduleContextOutcome mf)))
-        ++ map ComplaintFailure (failures (moduleContextOutcome mf))
-    )
+  let sup =
+        applySuppression
+          (moduleContextAnnotations mf)
+          (checkResultFindings (resultFor (moduleContextOutcome mf)))
+   in complaintsOf
+        ( concat
+            [ map ComplaintFinding (suppressionRemaining sup),
+              map ComplaintUnused (suppressionUnused sup),
+              map ComplaintOverBroad (suppressionOverBroad sup),
+              map ComplaintProblem (moduleContextAnnotationProblems mf),
+              map ComplaintFailure (failures (moduleContextOutcome mf))
+            ]
+        )
   where
     resultFor = \case
       ParsedOk -> foldMap (\c -> c mf) [moduleCheckFindings (ruleCheck r) | r <- ruleSetRules rs]
@@ -116,20 +154,20 @@ runModuleLayer rs mf =
 -- discover anything.
 runModuleCommand :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO Complaints
 runModuleCommand rs file extensions component =
-  runModuleLayer rs <$> factsForFile file extensions component
+  runModuleLayer rs <$> factsForFile rs file extensions component
 
 -- | One file's facts, with the file standing in for the module name. Used by
 -- the module command and by the tests, so neither reaches around the extraction
 -- path a real run uses.
-factsForFile :: Path Rel File -> [Text] -> ComponentKind -> IO ModuleContext
-factsForFile file extensions component = do
+factsForFile :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> IO ModuleContext
+factsForFile rs file extensions component = do
   here <- resolveFile' (toFilePath file)
   src <- readSource here
-  factsForSource file extensions component src
+  factsForSource rs file extensions component src
 
 -- | The same, over source that is not on disk.
-factsForSource :: Path Rel File -> [Text] -> ComponentKind -> Text -> IO ModuleContext
-factsForSource rp extensions component src = do
+factsForSource :: RuleSet -> Path Rel File -> [Text] -> ComponentKind -> Text -> IO ModuleContext
+factsForSource rs rp extensions component src = do
   let input =
         ParseInput
           { parseInputRelPath = rp,
@@ -143,13 +181,15 @@ factsForSource rp extensions component src = do
             extractInputComponent = component,
             -- The module command is given a file rather than a package, so
             -- there is no cabal file to say which component claims it.
-            extractInputComponentName = ComponentName "lib"
+            extractInputComponentName = ComponentName "lib",
+            extractInputRules = rs
           }
   parseHaskellModule input >>= \case
     Left (errLoc, msg) -> pure (failedModuleContext extractInput errLoc msg)
     Right parsed -> pure (extractModuleContext extractInput parsed)
 
--- | Every rule this build has.
+-- | Every rule that will run, and the ones turned off said as such: "quiet"
+-- and "not asked" are what a reader of this list is telling apart.
 --
 -- Tab separated, so the columns line up for a reader and split for a script.
 -- Colour and nothing else, no bold or faint: @safe-coloured-text@ emits those
@@ -157,10 +197,16 @@ factsForSource rp extensions component src = do
 -- cannot, and a build log full of escape sequences is what this stream would
 -- otherwise become.
 listRules :: RuleSet -> [Chunk]
-listRules rs = concatMap line (ruleSetRules rs)
+listRules rs =
+  concat
+    ( map (line False) (ruleSetRules rs)
+        ++ map (line True) (ruleSetTurnedOff rs)
+    )
   where
-    line r =
+    line off r =
       [ fore blue (chunk (ruleIdText (ruleId r))),
+        chunk "\t",
+        if off then fore red (chunk "off") else chunk "runs",
         chunk "\t",
         chunk (classText (ruleClass r)),
         chunk "\t",
@@ -179,9 +225,13 @@ data Explanation
   | NoRuleCalled ![Chunk]
   deriving (Show, Eq)
 
--- | What a rule asks for and why.
+-- | What a rule asks for and why, whether or not this run makes it.
+--
+-- A rule this repository has turned off can still be explained, and is said to
+-- be off rather than said not to exist: it is in this build, so calling it
+-- missing would send a reader looking for a typo they did not make.
 explainRule :: RuleSet -> RuleId -> Explanation
-explainRule rs rid = case ruleFor rs rid of
+explainRule rs rid = case ruleNamed rs rid of
   Nothing ->
     NoRuleCalled
       [ chunk "There is no rule called ",
@@ -198,6 +248,32 @@ explainRule rs rid = case ruleFor rs rid of
             [ fore cyan (chunk (T.concat ["From ", guideRefFile (ruleGuide r), ": ", guideRefSection (ruleGuide r)])),
               chunk "\n"
             ],
-            [chunk (T.concat ["Class: ", classText (ruleClass r)]), chunk "\n"]
+            [chunk (T.concat ["Class: ", classText (ruleClass r)]), chunk "\n"],
+            turnedOff
           ]
       )
+    where
+      turnedOff :: [Chunk]
+      turnedOff =
+        [ fore red (chunk "This repository has turned it off, so this run does not make it.\n")
+        | useOf rs rid == Just RuleTurnedOff
+        ]
+
+-- | A suppression in a file no component claims is watched by nobody, so it is
+-- reported as something the tool could not judge rather than left to rot.
+strayAnnotationsIn :: SourceRoot -> PackageModel -> IO [AnnotationProblem]
+strayAnnotationsIn root pm = do
+  files <- unclaimedSourceFiles pm
+  concat <$> traverse problemIn [(rp, f) | f <- files, Just rp <- [relPathIn root f]]
+  where
+    problemIn (rp, file) = do
+      contents <- readSource file
+      pure
+        [ AnnotationProblem
+            { annotationProblemSpan = wholeFileSpan rp,
+              annotationProblemMessage =
+                "This file is in no cabal component, so no suppression in it is ever judged. \
+                \Add the module to its component, or delete the file."
+            }
+        | T.isInfixOf "[allow:" contents
+        ]

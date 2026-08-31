@@ -18,6 +18,8 @@ module Hopinion.Project
     DiscoveryError (..),
     renderDiscoveryError,
     discoverPackages,
+    readPackageModel,
+    unclaimedSourceFiles,
     readSource,
   )
 where
@@ -28,6 +30,7 @@ import Data.List (intercalate, isPrefixOf, sort, sortOn)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (catMaybes, isJust)
+import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
@@ -122,7 +125,8 @@ data ComponentModel = ComponentModel
     -- with four test suites has four modules called @Main@.
     componentModelName :: !ComponentName,
     componentModelDefaultExtensions :: ![Text],
-    componentModelModules :: ![ModuleModel]
+    componentModelModules :: ![ModuleModel],
+    componentModelSourceDirs :: ![Path Abs Dir]
   }
   deriving (Show, Eq)
 
@@ -131,7 +135,11 @@ data PackageModel = PackageModel
     -- | The cabal file, which is a real file to point a reader at where the
     -- directory it sits in is not.
     packageModelCabal :: !(Path Rel File),
-    packageModelComponents :: ![ComponentModel]
+    packageModelComponents :: ![ComponentModel],
+    -- | What the cabal file declares as extra source files. That is data
+    -- rather than modules, so a Haskell file there is not a module that fell
+    -- out of a component.
+    packageModelDataPaths :: ![Path Abs Dir]
   }
   deriving (Show, Eq)
 
@@ -190,9 +198,8 @@ discoverPackages root from = do
   where
     -- A package name is what every fact is filed under, so two cabal files
     -- claiming one name would file both packages' facts as one package's. Said
-    -- here, as a complaint about the repository, because the alternatives are a
-    -- fact quietly overwriting another and a constraint violation from inside
-    -- the store, neither of which a person can act on.
+    -- here, as a complaint about the repository, because the alternative is one
+    -- package's facts quietly overwriting another's.
     assertNamesAreUnique :: [PackageModel] -> Either DiscoveryError [PackageModel]
     assertNamesAreUnique models =
       case [group | group@(_ :| (_ : _)) <- byName models] of
@@ -258,7 +265,8 @@ readPackageModel root cabalFile = do
             PackageModel
               { packageModelName = PackageName name,
                 packageModelCabal = relCabal,
-                packageModelComponents = components
+                packageModelComponents = components,
+                packageModelDataPaths = map (dir </>) (dataPathsOf pd)
               }
         )
 
@@ -341,7 +349,8 @@ componentOf root dir declared = do
       { componentModelKind = kind,
         componentModelName = declaredName declared,
         componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
-        componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule])
+        componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
+        componentModelSourceDirs = sourceDirs
       }
 
 -- | @Paths_foo@ and friends are generated at build time, so they are declared
@@ -403,14 +412,31 @@ extensionText = \case
   CabalExt.DisableExtension k -> T.pack ("No" ++ show k)
   CabalExt.UnknownExtension s -> T.pack s
 
--- | Haskell files under a package's source directories that no component
--- claims.
---
 -- | Lenient decoding, because an undecodable byte sequence is not the same
 -- problem as a module that does not parse, and conflating them would make the
 -- parse-failure signal useless.
 readSource :: Path Abs File -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile (toFilePath f)
+
+-- | Each @extra-source-files@ entry, up to its first glob, and only the
+-- directory part of it. A package that declares something as extra source
+-- files has said it is data rather than a module, and it is the directory that
+-- has to be skipped.
+dataPathsOf :: PackageDescription -> [Path Rel Dir]
+dataPathsOf pd =
+  [ dir
+  | entry <- extraSrcFiles pd,
+    let literal = takeWhile (not . isGlob) (FP.splitDirectories entry),
+    not (null literal),
+    Just dir <- [parseRelDir (FP.joinPath (dropLast literal))]
+  ]
+  where
+    isGlob = any (`elem` ("*?[" :: String))
+
+    -- The last component of a literal prefix is a file when the entry named one
+    -- and a directory when the glob was cut before it. Dropping it keeps the
+    -- type honest: what is skipped is a subtree.
+    dropLast xs = take (length xs - 1) xs
 
 -- | The module a component's @main-is@ names, which is always @Main@ however
 -- the file is spelled.
@@ -432,3 +458,41 @@ resolveMain root sourceDirs mainIs = do
                 else HaskellSource
           }
     [] -> Nothing
+
+-- | Haskell files under a package's source directories that no component
+-- claims.
+--
+-- These are invisible to every layer, so a suppression written in one can
+-- neither be used nor reported unused, which is the silent accumulation the
+-- annotation mechanism exists to prevent.
+unclaimedSourceFiles :: PackageModel -> IO [Path Abs File]
+unclaimedSourceFiles pm = do
+  let claimed = S.fromList [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
+  let dirs = S.toList (S.fromList (concatMap componentModelSourceDirs (packageModelComponents pm)))
+  present <- concat <$> traverse (haskellFilesUnder (packageModelDataPaths pm)) dirs
+  pure (S.toAscList (S.difference (S.fromList present) claimed))
+
+-- Two kinds of directory are somebody else's: one holding a cabal file is its
+-- own package, and one the cabal file declares as data holds data. A declared
+-- source directory need not exist, so absence is a normal answer.
+haskellFilesUnder :: [Path Abs Dir] -> Path Abs Dir -> IO [Path Abs File]
+haskellFilesUnder dataPaths dir
+  | isDataPath dataPaths dir = pure []
+  | otherwise = do
+      listed <- forgivingAbsence (listDir dir)
+      case listed of
+        Nothing -> pure []
+        Just (subs, files)
+          | any (\f -> fileExtension f == Just ".cabal") files -> pure []
+          | otherwise -> do
+              deeper <- traverse (haskellFilesUnder dataPaths) subs
+              pure (filter isHaskellSource files ++ concat deeper)
+  where
+    isHaskellSource f = fileExtension f `elem` map Just haskellExtensions
+
+isDataPath :: [Path Abs Dir] -> Path Abs Dir -> Bool
+isDataPath dataPaths dir = any (\d -> d == dir || isProperPrefixOf d dir) dataPaths
+  where
+    isProperPrefixOf d x = case stripProperPrefix d x of
+      Just _ -> True
+      Nothing -> False

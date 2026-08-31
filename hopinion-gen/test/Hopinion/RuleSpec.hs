@@ -28,7 +28,7 @@ spec = do
   -- Two rules by one name, or a name that is not an id, is a value that fails
   -- to be a set, and this is where the rules that ship are held to being one.
   it "ships a set of rules" $
-    case ruleSet builtinRules of
+    case ruleSet builtinRules [] of
       Left err -> expectationFailure (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
       Right _ -> pure ()
 
@@ -75,15 +75,15 @@ moduleCase r dir file = describe file $
   it "reports what the golden says" $
     goldenTextFile (dir </> file ++ ".golden") $ do
       relFile <- parseRelFile (dir </> file)
-      ctx <- factsForFile relFile [] ComponentLib
+      ctx <- factsForFile shippedRules relFile [] ComponentLib
       pure (renderFindings (findingsOf r ctx))
 
 findingsOf :: Rule -> ModuleContext -> [Finding]
 findingsOf r ctx = checkResultFindings (moduleCheckFindings (ruleCheck r) ctx)
 
--- | Every finding as one line: which rule, where, and what it says. Sorted,
--- because the order findings arrive in is the order a rule happened to produce
--- them.
+-- | Every finding as one line: which rule, where, what it is about, and what it
+-- says. Sorted, because the order findings arrive in is the order a rule
+-- happened to produce them.
 renderFindings :: [Finding] -> T.Text
 renderFindings fs =
   T.unlines
@@ -92,8 +92,13 @@ renderFindings fs =
             "\t"
             [ ruleIdText (findingRule f),
               spanText (findingSpan f),
+              scopeText (findingScope f),
               findingMessage f
             ]
         | f <- fs
         ]
     )
+  where
+    scopeText sk = case sk of
+      ScopeOfFile m -> moduleRefText m
+      ScopeOfDecl m d -> T.concat [moduleRefText m, " ", declNameText d]

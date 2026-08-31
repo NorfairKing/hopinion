@@ -14,4 +14,4 @@ import Hopinion.Rule.Registry (builtinRules)
 -- being a suite that passes over no rules is that .Hopinion.RuleSpec. asserts
 -- this set is the rules that ship.
 shippedRules :: RuleSet
-shippedRules = fromRight emptyRuleSet (ruleSet builtinRules)
+shippedRules = fromRight emptyRuleSet (ruleSet builtinRules [])

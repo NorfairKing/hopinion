@@ -12,6 +12,7 @@ module Hopinion.Extract
     extractModuleContext,
     failedModuleContext,
     preprocessedModuleContext,
+    instanceDeclName,
   )
 where
 
@@ -23,26 +24,48 @@ import qualified GHC.Types.Name.Occurrence as Occ
 import qualified GHC.Types.Name.Reader as Rdr
 import GHC.Types.SrcLoc (GenLocated (..), unLoc)
 import qualified GHC.Types.SrcLoc as SrcLoc
+import Hopinion.Annotation (annotationsOf)
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Parse
+import Hopinion.Rule (RuleSet)
 import Path (File, Path, Rel)
 
 data ExtractInput = ExtractInput
   { extractInputModule :: !ModuleKey,
     extractInputRelPath :: !(Path Rel File),
     extractInputComponent :: !ComponentKind,
-    extractInputComponentName :: !ComponentName
+    extractInputComponentName :: !ComponentName,
+    -- | The rules this run is made of, which is what decides whether a comment
+    -- that looks like a suppression is one, names a rule that has been turned
+    -- off, or names nothing at all.
+    extractInputRules :: !RuleSet
   }
 
 extractModuleContext :: ExtractInput -> ParsedModule -> ModuleContext
 extractModuleContext input parsed =
   let rp = extractInputRelPath input
+      mk = extractInputModule input
+      ref = ModuleRef {moduleRefComponent = extractInputComponentName input, moduleRefModule = mk}
+      decls = concatMap (declFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed)))
+      ctx =
+        mkCommentContext
+          (T.lines (parsedModuleSource parsed))
+          (parsedModuleComments parsed)
+          decls
+          (parsedModuleExportListSpan parsed)
+          (parsedModuleHeaderLine parsed)
+      attached = attachComments ctx (parsedModuleComments parsed)
+      (annotations, annotationProblems) = annotationsOf (extractInputRules input) ref attached
    in ModuleContext
-        { moduleContextModule = extractInputModule input,
+        { moduleContextModule = mk,
           moduleContextPath = rp,
           moduleContextComponent = extractInputComponent input,
           moduleContextComponentName = extractInputComponentName input,
-          moduleContextInstances = concatMap (instanceFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed))),
+          moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
+          moduleContextComments = attached,
+          moduleContextAnnotations = annotations,
+          moduleContextAnnotationProblems = annotationProblems,
           moduleContextOutcome = ParsedOk
         }
 
@@ -64,6 +87,9 @@ emptyModuleContext input =
       moduleContextComponent = extractInputComponent input,
       moduleContextComponentName = extractInputComponentName input,
       moduleContextInstances = [],
+      moduleContextComments = [],
+      moduleContextAnnotations = [],
+      moduleContextAnnotationProblems = [],
       moduleContextOutcome = ParsedOk
     }
 
@@ -83,11 +109,60 @@ spanOfSrcSpan rp s = case s of
 rdrText :: Rdr.RdrName -> Text
 rdrText = T.pack . Occ.occNameString . Rdr.rdrNameOcc
 
+-- | The name an instance declaration is known by, shared by the declaration
+-- list and by every instance fact, so that a comment above an instance and a
+-- finding at that instance agree on one scope key.
+instanceDeclName :: Text -> TypeHead -> DeclName
+instanceDeclName cls th = DeclName (T.pack (unwords ["instance", T.unpack cls, T.unpack (typeHeadText th)]))
+
+declFactsOf :: Path Rel File -> LHsDecl GhcPs -> [DeclFact]
+declFactsOf rp ldecl =
+  let sp = spanOfLocated rp ldecl
+      one name kind = [DeclFact {declFactName = name, declFactKind = kind, declFactSpan = sp}]
+   in case unLoc ldecl of
+        TyClD _ d -> case d of
+          FamDecl _ fd -> one (DeclName (rdrText (unLoc (fdLName fd)))) DeclOther
+          SynDecl {tcdLName = n} -> one (DeclName (rdrText (unLoc n))) DeclTypeSynonym
+          DataDecl {tcdLName = n, tcdDataDefn = defn} ->
+            one (DeclName (rdrText (unLoc n))) (dataOrNewtype defn)
+          ClassDecl {tcdLName = n} -> one (DeclName (rdrText (unLoc n))) DeclClass
+        InstD _ d -> case d of
+          ClsInstD _ ci -> case sigTypeHead (cid_poly_ty ci) of
+            Just (cls, th) -> one (instanceDeclName cls th) DeclInstance
+            Nothing -> one (DeclName "instance") DeclInstance
+          DataFamInstD _ _ -> one (DeclName "data family instance") DeclOther
+          TyFamInstD _ _ -> one (DeclName "type family instance") DeclOther
+        DerivD _ dd -> case sigTypeHead (dropWildCard (deriv_type dd)) of
+          Just (cls, th) -> one (instanceDeclName cls th) DeclInstance
+          Nothing -> one (DeclName "deriving instance") DeclInstance
+        ValD _ b -> case b of
+          FunBind {fun_id = n} -> one (DeclName (rdrText (unLoc n))) DeclValue
+          PatBind {} -> one (DeclName "pattern binding") DeclValue
+          PatSynBind _ psb -> one (DeclName (rdrText (unLoc (psb_id psb)))) DeclPattern
+          VarBind {} -> one (DeclName "variable binding") DeclValue
+        SigD _ s -> case s of
+          TypeSig _ ns _ ->
+            [ DeclFact {declFactName = DeclName (rdrText (unLoc n)), declFactKind = DeclSignature, declFactSpan = sp}
+            | n <- ns
+            ]
+          PatSynSig _ ns _ ->
+            [ DeclFact {declFactName = DeclName (rdrText (unLoc n)), declFactKind = DeclSignature, declFactSpan = sp}
+            | n <- ns
+            ]
+          _ -> one (DeclName "signature") DeclOther
+        ForD _ _ -> one (DeclName "foreign") DeclForeign
+        _ -> one (DeclName "declaration") DeclOther
+
+dataOrNewtype :: HsDataDefn GhcPs -> DeclKind
+dataOrNewtype defn = case dd_cons defn of
+  NewTypeCon _ -> DeclNewtype
+  DataTypeCons _ _ -> DeclData
+
 dropWildCard :: LHsSigWcType GhcPs -> LHsSigType GhcPs
 dropWildCard = hswc_body
 
-instanceFactsOf :: Path Rel File -> LHsDecl GhcPs -> [InstanceFact]
-instanceFactsOf rp ldecl =
+instanceFactsOf :: Path Rel File -> ModuleRef -> LHsDecl GhcPs -> [InstanceFact]
+instanceFactsOf rp ref ldecl =
   let sp = spanOfLocated rp ldecl
    in case unLoc ldecl of
         InstD _ (ClsInstD _ ci) -> case sigTypeHead (cid_poly_ty ci) of
@@ -96,7 +171,8 @@ instanceFactsOf rp ldecl =
                 { instanceFactClass = cls,
                   instanceFactType = th,
                   instanceFactOrigin = OriginInstanceDecl,
-                  instanceFactSpan = sp
+                  instanceFactSpan = sp,
+                  instanceFactScope = ScopeOfDecl ref (instanceDeclName cls th)
                 }
             ]
           Nothing -> []
@@ -106,22 +182,27 @@ instanceFactsOf rp ldecl =
                 { instanceFactClass = cls,
                   instanceFactType = th,
                   instanceFactOrigin = standaloneOrigin (deriv_strategy dd),
-                  instanceFactSpan = sp
+                  instanceFactSpan = sp,
+                  instanceFactScope = ScopeOfDecl ref (instanceDeclName cls th)
                 }
             ]
           Nothing -> []
         TyClD _ DataDecl {tcdLName = n, tcdDataDefn = defn} ->
-          [ InstanceFact
-              { instanceFactClass = cls,
-                -- The subject of a derived instance is the enclosing
-                -- declaration. The type in a via clause is the representation,
-                -- and reading it as the subject would name the wrong type.
-                instanceFactType = TypeHead (rdrText (unLoc n)),
-                instanceFactOrigin = origin,
-                instanceFactSpan = sp
-              }
-          | (cls, origin) <- derivedClasses defn
-          ]
+          let subject = TypeHead (rdrText (unLoc n))
+              scope = ScopeOfDecl ref (DeclName (rdrText (unLoc n)))
+           in [ InstanceFact
+                  { instanceFactClass = cls,
+                    -- The subject of a derived instance is the enclosing
+                    -- declaration. The type in a via clause is the
+                    -- representation, and reading it as the subject would name
+                    -- the wrong type.
+                    instanceFactType = subject,
+                    instanceFactOrigin = origin,
+                    instanceFactSpan = sp,
+                    instanceFactScope = scope
+                  }
+              | (cls, origin) <- derivedClasses defn
+              ]
         _ -> []
 
 standaloneOrigin :: Maybe (LDerivStrategy GhcPs) -> InstanceOrigin
@@ -166,7 +247,7 @@ viaHead :: LHsSigType GhcPs -> TypeHead
 viaHead sigTy = TypeHead (maybe "?" fst (sigTypeHeadOrClassOnly sigTy))
 
 -- | The class and the head of its first argument, which is what an instance
--- declaration's obligation is keyed on.
+-- declaration is about.
 sigTypeHead :: LHsSigType GhcPs -> Maybe (Text, TypeHead)
 sigTypeHead sigTy = do
   (cls, args) <- sigTypeHeadOrClassOnly sigTy

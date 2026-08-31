@@ -33,7 +33,7 @@ hopinionWith rules = do
   hSetEncoding stdout utf8
   hSetEncoding stderr utf8
   dispatch <- getDispatch
-  case ruleSet rules of
+  case ruleSet rules [] of
     -- A rule set that cannot be built is a mistake in the executable rather
     -- than something to report about the code, so it goes to stderr and stops
     -- here.

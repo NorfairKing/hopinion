@@ -1,6 +1,18 @@
 module Thing where
 
-newtype Token = Token String
+-- TODO a finding nothing answers for.
+plain :: Int
+plain = 1
 
-instance Show Token where
-  show _ = "<token>"
+-- TODO a leading marker.
+-- [allow:CommentBareTodo] One suppression, two findings, which is too broad.
+both :: Int
+both = 2 -- TODO a trailing marker.
+
+-- [allow:CommentBareTodo] There is nothing here to suppress.
+pointless :: Int
+pointless = 3
+
+-- [allow:NoSuchRule] Names a rule that does not exist.
+renamed :: Int
+renamed = 4

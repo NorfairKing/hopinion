@@ -4,6 +4,7 @@ module Hopinion.RunSpec (spec) where
 
 import Data.List (sort)
 import qualified Data.Text as T
+import Hopinion.Rule (renderRuleSetError, withoutRules)
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Run
@@ -22,7 +23,7 @@ spec = describe "explainRule" $ do
   -- asserted exactly below.
   it "has a golden for each rule an explanation can be about" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["runs.golden"]
+    sort entries `shouldBe` ["runs.golden", "turned-off.golden"]
 
   -- What a reader is shown is external output, so it is goldened rather than
   -- restated here out of the same fields the code assembles it from. The words
@@ -47,6 +48,18 @@ spec = describe "explainRule" $ do
   it "says nothing in escape sequences when the terminal has no colour" $
     renderChunksText WithoutColours (listRules shippedRules)
       `shouldSatisfy` not . T.isInfixOf "\ESC"
+
+  -- A rule the repository turned off is still a rule this build has, so saying
+  -- there is no such rule would send a reader looking for a typo they did not
+  -- make.
+  it "explains a rule this repository has turned off, and says it is off" $
+    goldenTextFile (resourceDir </> "turned-off.golden") $
+      case withoutRules [RuleId "HsNoCustomShowRead"] shippedRules of
+        Left err -> fail (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
+        Right rs ->
+          pure $ renderChunksText WithoutColours $ case explainRule rs (RuleId "HsNoCustomShowRead") of
+            Explained cs -> cs
+            NoRuleCalled cs -> cs
 
   -- A name nothing answers to is a question this build cannot answer, so it is
   -- refused rather than answered with prose that reads like an explanation.

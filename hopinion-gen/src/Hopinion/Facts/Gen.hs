@@ -10,6 +10,9 @@ import Data.GenValidity.Containers ()
 import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
+import Hopinion.Annotation (OverBroad)
+import Hopinion.Choices (Choices)
+import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
 import Hopinion.Facts
 import Hopinion.Report (Complaint, Complaints, Failure, ParseFailure)
 import Hopinion.Rule (Finding)
@@ -35,6 +38,8 @@ instance GenValid GuideRef
 
 instance GenValid ModuleKey
 
+instance GenValid DeclName
+
 instance GenValid PackageName
 
 instance GenValid TypeHead
@@ -45,9 +50,21 @@ instance GenValid Span
 
 instance GenValid ComponentName
 
+instance GenValid ModuleRef
+
+instance GenValid ScopeKey
+
 instance GenValid ComponentKind
 
 instance GenValid ParseOutcome
+
+instance GenValid DeclKind
+
+instance GenValid DeclFact
+
+instance GenValid InstanceOrigin
+
+instance GenValid InstanceFact
 
 instance GenValid Finding
 
@@ -58,3 +75,34 @@ instance GenValid Failure
 instance GenValid Complaint
 
 instance GenValid Complaints
+
+instance GenValid RawComment
+
+instance GenValid CommentStyle
+
+instance GenValid Attachment
+
+instance GenValid CommentFact
+
+instance GenValid AnnotationPrecision
+
+instance GenValid Reason
+
+instance GenValid AnnotationFact
+
+instance GenValid AnnotationProblem
+
+instance GenValid OverBroad
+
+instance GenValid Choices
+
+instance GenValid NonEmptyText where
+  genValid = do
+    c <- genValid
+    t <- genValid
+    case nonEmptyText (T.cons c t) of
+      Just net -> pure net
+      -- Unreachable: a text with a character consed on is never empty. Written
+      -- as a retry rather than an error so the generator stays total.
+      Nothing -> genValid
+  shrinkValid _ = []

@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -17,17 +17,21 @@ module Hopinion.Rule
     findingsResult,
     Rule (..),
     RuleSet,
+    RuleUse (..),
     RuleSetError (..),
     renderRuleSetError,
     ruleSet,
     emptyRuleSet,
     ruleSetRules,
+    ruleSetTurnedOff,
+    useOf,
     ruleFor,
+    ruleNamed,
+    withoutRules,
+    scopeOfComment,
   )
 where
 
-import Autodocodec
-import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sort)
 import Data.List.NonEmpty (NonEmpty)
 import qualified Data.List.NonEmpty as NE
@@ -35,27 +39,22 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
 import GHC.Generics (Generic)
+import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Rule.Id
 import Text.Colour (Chunk, chunk, fore, red)
 
 data Finding = Finding
   { findingRule :: !RuleId,
+    -- | Coarse, and portable across the fact boundary.
+    findingScope :: !ScopeKey,
+    -- | Precise, for the report and for statement-level annotation matching.
     findingSpan :: !Span,
     findingMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Finding)
 
 instance Validity Finding
-
-instance HasCodec Finding where
-  codec =
-    object "Finding" $
-      Finding
-        <$> requiredField "rule" "the rule that produced it" .= findingRule
-        <*> requiredField "span" "where it is" .= findingSpan
-        <*> requiredField "message" "what is wrong" .= findingMessage
 
 -- | What a rule has to say, which is what it found and nothing else.
 --
@@ -107,18 +106,37 @@ data Rule = Rule
     ruleCheck :: !ModuleCheck
   }
 
+-- | Whether a rule in a set is one this run makes.
+--
+-- Carried beside the rule rather than kept as a second list, because a rule
+-- turned off is still one this run knows: a suppression naming it is a
+-- suppression to remove, where one naming nothing is a typo.
+data RuleUse
+  = RuleRuns
+  | RuleTurnedOff
+  deriving stock (Show, Eq, Generic)
+
+instance Validity RuleUse
+
+-- | One rule, and whether this run makes it.
+data RuleEntry = RuleEntry
+  { entryRule :: !Rule,
+    entryUse :: !RuleUse
+  }
+
 -- | The rules a run is made of, in the order they were registered.
 --
--- A value rather than a constant, so a repository can add rules of its own.
--- It is also what makes the halves of a run agree: the set that produced a
--- report is the set that renders it.
+-- A value rather than a constant, so a repository can add rules of its own and
+-- turn others off. It is also what makes the halves of a run agree: the set
+-- that produced a report is the set that renders it and judges suppressions
+-- against it.
 --
 -- One list rather than a @Map RuleId Rule@, tempting as that looks. A rule
 -- carries its own id, so a map keyed on one has a state where key and rule
 -- disagree, and building it from a list is where a duplicate id would be
 -- silently resolved rather than loudly refused, which is what 'ruleSet' exists
 -- to do. A lookup over a hundred rules does not need an index.
-newtype RuleSet = RuleSet {ruleSetRules :: [Rule]}
+newtype RuleSet = RuleSet {ruleSetEntries :: [RuleEntry]}
 
 -- | What can stop a list of rules from being a set, as what happened rather
 -- than as the sentence about it.
@@ -131,6 +149,7 @@ newtype RuleSet = RuleSet {ruleSetRules :: [Rule]}
 data RuleSetError
   = RuleIdsAreNotIds !(NonEmpty RuleId)
   | TwoRulesByOneId !(NonEmpty RuleId)
+  | TurnedOffRulesDoNotExist !(NonEmpty RuleId)
   deriving (Show, Eq)
 
 renderRuleSetError :: RuleSetError -> [Chunk]
@@ -145,21 +164,36 @@ renderRuleSetError = \case
       fore red (chunk (listOf rids)),
       chunk ". An id is what a report prints and what explain is asked about, so it has to mean one rule."
     ]
+  TurnedOffRulesDoNotExist rids ->
+    [ chunk "There is no rule called ",
+      fore red (chunk (listOf rids)),
+      chunk ". Turning off a name nothing answers to leaves the rule you meant running."
+    ]
   where
     listOf = T.intercalate ", " . map ruleIdText . NE.toList
 
--- | A set from a list of rules.
+-- | A set from the rules that are to run and the ids that are not.
 --
--- Two ids the same is refused rather than resolved: an id is what a report
--- prints and what @explain@ is asked about, so a set with two rules by one name
--- has two answers to what it means. This is the whole of what enforces
--- uniqueness now that ids are not an enum the compiler can check.
-ruleSet :: [Rule] -> Either RuleSetError RuleSet
-ruleSet rules = do
+-- Two ids the same is refused rather than resolved: an id is what a suppression
+-- names, so a set with two rules by one name has two answers to what it means.
+-- This is the whole of what enforces uniqueness now that ids are not an enum
+-- the compiler can check.
+--
+-- Turning off an id nothing answers to is refused too: it is a typo in the one
+-- place where a typo means the rule you meant is still running.
+ruleSet :: [Rule] -> [RuleId] -> Either RuleSetError RuleSet
+ruleSet rules off = do
   assertEveryIdIsWellFormed
   assertNoDuplicates
-  pure (RuleSet rules)
+  assertEveryTurnedOffRuleExists
+  pure (RuleSet (map tagged rules))
   where
+    tagged r =
+      RuleEntry
+        { entryRule = r,
+          entryUse = if ruleId r `elem` off then RuleTurnedOff else RuleRuns
+        }
+
     -- A rule writes its own id as a literal, so this is where one that is not
     -- an id is caught: no suppression could name it, since the parser holds
     -- text to exactly this shape.
@@ -173,24 +207,74 @@ ruleSet rules = do
         [] -> Right ()
         (clashing : _) -> Left (TwoRulesByOneId (NE.fromList clashing))
 
+    assertEveryTurnedOffRuleExists =
+      case [rid | rid <- off, rid `notElem` map ruleId rules] of
+        [] -> Right ()
+        missing -> Left (TurnedOffRulesDoNotExist (NE.fromList missing))
+
     groupSame [] = []
     groupSame (x : xs) = let (same, rest) = span (== x) xs in (x : same) : groupSame rest
 
--- | No rules at all, which is what a rule set that failed to build falls back
--- to in the specs. No run reaches it.
+-- | No rules at all, which is what a caller with nowhere to report a refused set
+-- falls back to. Building the shipped set cannot fail, and this is what says so
+-- without a partial function.
 emptyRuleSet :: RuleSet
 emptyRuleSet = RuleSet []
 
--- | The rule an id names.
+-- | The rules that run, in the order they were registered.
+ruleSetRules :: RuleSet -> [Rule]
+ruleSetRules rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleRuns]
+
+-- | The rules this repository has decided against, which it still knows: a
+-- suppression naming one is wrong differently from one naming nothing.
+ruleSetTurnedOff :: RuleSet -> [Rule]
+ruleSetTurnedOff rs = [entryRule e | e <- ruleSetEntries rs, entryUse e == RuleTurnedOff]
+
+-- | What this run makes of a name somebody wrote down. 'Nothing' is a name
+-- nothing here answers to, which is a typo, and means the rule they meant is
+-- still running.
+useOf :: RuleSet -> RuleId -> Maybe RuleUse
+useOf rs rid = entryUse <$> entryFor rs rid
+
+entryFor :: RuleSet -> RuleId -> Maybe RuleEntry
+entryFor rs rid = case [e | e <- ruleSetEntries rs, ruleId (entryRule e) == rid] of
+  (e : _) -> Just e
+  [] -> Nothing
+
+-- | The rule an id names, when this run runs one.
 --
 -- 'Maybe' buys a repository the ability to add rules at all, and costs this one
--- branch, which is reachable: a report is data, so one produced by another rule
--- set can be handed to this one to render.
+-- branch, which is reachable: a report is data on disk, so one produced by
+-- another rule set can be handed to this one to render.
+--
+-- A rule turned off is not one, which keeps its suppressions out of every
+-- layer's judging. They are reported instead, by the parser or by the project
+-- layer.
 ruleFor :: RuleSet -> RuleId -> Maybe Rule
-ruleFor rs rid = case [r | r <- ruleSetRules rs, ruleId r == rid] of
-  (r : _) -> Just r
-  [] -> Nothing
+ruleFor rs rid = case entryFor rs rid of
+  Just e | entryUse e == RuleRuns -> Just (entryRule e)
+  _ -> Nothing
+
+-- | The rule an id names whether or not this run makes it, which is what a
+-- command that talks about a rule rather than running one wants: a rule turned
+-- off is still a rule this build can be asked about.
+ruleNamed :: RuleSet -> RuleId -> Maybe Rule
+ruleNamed rs rid = entryRule <$> entryFor rs rid
+
+withoutRules :: [RuleId] -> RuleSet -> Either RuleSetError RuleSet
+withoutRules off rs =
+  ruleSet
+    (map entryRule (ruleSetEntries rs))
+    (off ++ map ruleId (ruleSetTurnedOff rs))
 
 -- | The scope an annotation about this comment would have to name. A comment
 -- inside a declaration is about that declaration as far as the portable scope
 -- key is concerned; statement precision is recovered from the span.
+scopeOfComment :: ModuleRef -> CommentFact -> ScopeKey
+scopeOfComment mk cf =
+  case commentFactAttachment cf of
+    AttachedToDecl d -> ScopeOfDecl mk d
+    AttachedToStatement d _ -> ScopeOfDecl mk d
+    AttachedToFile -> ScopeOfFile mk
+    AttachedToExportList -> ScopeOfFile mk
+    Unattached -> ScopeOfFile mk

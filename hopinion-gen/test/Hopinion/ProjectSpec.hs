@@ -33,9 +33,8 @@ spec = do
   it "carries that into the report rather than killing the run" $ do
     root <- rootAt (resourceDir </> "no-such-directory")
     report <- runCheck shippedRules root
-    report
-      `shouldBe` complaintsOf
-        [ComplaintFailure (RepositoryUnreadable (renderDiscoveryError (NoDirectoryAt (sourceRootDir root))))]
+    [t | ComplaintFailure t <- complaintList report]
+      `shouldBe` [RepositoryUnreadable (renderDiscoveryError (NoDirectoryAt (sourceRootDir root)))]
 
   -- A cabal file may declare a source directory that is not there, and sydtest
   -- does. Walking it for unclaimed modules must be an empty answer rather than
@@ -47,8 +46,7 @@ spec = do
 
   -- A package name is what every fact is filed under, so two cabal files
   -- claiming one name is a repository nothing can reason about. A complaint
-  -- about the repository, because the alternatives are a quiet overwrite and a
-  -- constraint violation from inside the store.
+  -- about the repository, because the alternative is a quiet overwrite.
   it "fails when two packages are called the same thing, naming both cabal files" $ do
     let dir = resourceDir </> "duplicate-package"
     report <- runCheck shippedRules =<< rootAt dir

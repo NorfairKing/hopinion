@@ -1,10 +1,12 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
--- | Extension resolution and the parse of a module's text.
+-- | Extension resolution and the two passes over a module's text.
 --
 -- Declarations and instances come from the parse tree, which is the only place
--- they exist.
+-- they exist. What is read off the token stream instead is read off it because
+-- that is a flat, complete list with exact spans.
 module Hopinion.Parse
   ( ParseInput (..),
     ParsedModule (..),
@@ -15,6 +17,9 @@ where
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
+import GHC.Data.FastString (mkFastString)
+import qualified GHC.Data.StringBuffer as SB
+import GHC.Driver.Config.Parser (initParserOpts)
 import GHC.Driver.Session
   ( DynFlags,
     defaultDynFlags,
@@ -24,9 +29,24 @@ import GHC.Driver.Session
   )
 import GHC.Hs (GhcPs, HsModule)
 import qualified GHC.LanguageExtensions as LangExt
-import GHC.Parser.Lexer (PState (..), ParseResult (..))
-import GHC.Types.SrcLoc (Located)
+import GHC.Parser.Lexer
+  ( PState (..),
+    ParseResult (..),
+    Token (..),
+    lexTokenStream,
+  )
+import GHC.Types.SrcLoc
+  ( GenLocated (..),
+    Located,
+    RealSrcSpan,
+    mkRealSrcLoc,
+    srcSpanEndCol,
+    srcSpanEndLine,
+    srcSpanStartCol,
+    srcSpanStartLine,
+  )
 import qualified GHC.Types.SrcLoc as SrcLoc
+import Hopinion.Comment (RawComment (..))
 import Hopinion.Facts
 import qualified Language.Haskell.GhclibParserEx.GHC.Driver.Session as ExSession
 import qualified Language.Haskell.GhclibParserEx.GHC.Parser as ExParser
@@ -46,8 +66,17 @@ data ParseInput = ParseInput
     parseInputSource :: !Text
   }
 
-newtype ParsedModule = ParsedModule
-  { parsedModuleAst :: Located (HsModule GhcPs)
+data ParsedModule = ParsedModule
+  { parsedModuleAst :: !(Located (HsModule GhcPs)),
+    -- | The text the spans in here refer to, which is the module's own source
+    -- unless it uses CPP.
+    parsedModuleComments :: ![RawComment],
+    parsedModuleSource :: !Text,
+    -- | The line the @module@ keyword is on, if there is a header.
+    parsedModuleHeaderLine :: !(Maybe Word),
+    -- | The parenthesised export list, from its opening paren to its closing
+    -- paren, which is what tells a legitimate section header from a stray one.
+    parsedModuleExportListSpan :: !(Maybe Span)
   }
 
 parseHaskellModule :: ParseInput -> IO (Either (Position, Text) ParsedModule)
@@ -70,9 +99,26 @@ parseHaskellModule input = do
       -- spans refer to is the text that came in rather than a repacking of it.
       let preprocessed = if xopt LangExt.Cpp flags then Just (blankCppDirectives src) else Nothing
       let effective = fromMaybe src preprocessed
-      case ExParser.parseFile named flags effective of
-        PFailed pst -> pure (Left (lexerPosition pst, "Failed to parse the module."))
-        POk _ ast -> pure (Right ParsedModule {parsedModuleAst = ast})
+      let opts = initParserOpts flags
+      let buf = SB.stringToStringBuffer effective
+      let startLoc = mkRealSrcLoc (mkFastString named) 1 1
+      case lexTokenStream opts buf startLoc of
+        PFailed pst -> pure (Left (lexerPosition pst, "Failed to lex the module."))
+        POk _ toks -> do
+          let located = [(t, sp) | L s t <- toks, Just sp <- [toSpan rp s]]
+          case ExParser.parseFile named flags effective of
+            PFailed pst -> pure (Left (lexerPosition pst, "Failed to parse the module."))
+            POk _ ast ->
+              pure
+                ( Right
+                    ParsedModule
+                      { parsedModuleAst = ast,
+                        parsedModuleComments = commentsOf located,
+                        parsedModuleSource = maybe (parseInputSource input) T.pack preprocessed,
+                        parsedModuleHeaderLine = headerLineOf located,
+                        parsedModuleExportListSpan = exportListSpanOf located
+                      }
+                )
 
 -- | The bare parser configuration, plus the cabal file's @default-extensions@.
 -- In-file @LANGUAGE@ pragmas are layered on top of this by the caller.
@@ -132,3 +178,64 @@ lexerPosition :: PState -> Position
 lexerPosition pst =
   let rsl = SrcLoc.psRealLoc (loc pst)
    in positionFromGhc (SrcLoc.srcLocLine rsl) (SrcLoc.srcLocCol rsl)
+
+toSpan :: Path Rel File -> SrcLoc.SrcSpan -> Maybe Span
+toSpan rp s = case s of
+  SrcLoc.RealSrcSpan rss _ -> Just (realToSpan rp rss)
+  SrcLoc.UnhelpfulSpan _ -> Nothing
+
+realToSpan :: Path Rel File -> RealSrcSpan -> Span
+realToSpan rp rss =
+  Span
+    { spanFile = rp,
+      spanStart = positionFromGhc (srcSpanStartLine rss) (srcSpanStartCol rss),
+      spanEnd = positionFromGhc (srcSpanEndLine rss) (srcSpanEndCol rss)
+    }
+
+commentsOf :: [(Token, Span)] -> [RawComment]
+commentsOf toks =
+  [ RawComment {rawCommentSpan = sp, rawCommentText = T.pack text}
+  | (t, sp) <- toks,
+    Just text <- [commentText t]
+  ]
+
+commentText :: Token -> Maybe String
+commentText = \case
+  ITlineComment s _ -> Just s
+  ITblockComment s _ -> Just s
+  _ -> Nothing
+
+headerLineOf :: [(Token, Span)] -> Maybe Word
+headerLineOf toks = case [sp | (ITmodule, sp) <- toks] of
+  (sp : _) -> Just (positionLine (spanStart sp))
+  [] -> Nothing
+
+-- | From the first paren after the module header to its match. Taken from the
+-- tokens rather than from the export list's own span so that a comment before
+-- the first export still falls inside it.
+exportListSpanOf :: [(Token, Span)] -> Maybe Span
+exportListSpanOf toks =
+  case drop 1 (dropWhile (not . isModule . fst) toks) of
+    [] -> Nothing
+    afterModule ->
+      case dropWhile (not . isOpen . fst) (takeWhile (not . isWhere . fst) afterModule) of
+        [] -> Nothing
+        ((_, openSpan) : inside) ->
+          case closeOf (0 :: Word) inside of
+            Nothing -> Nothing
+            Just closeSpan -> Just openSpan {spanEnd = spanEnd closeSpan}
+  where
+    isModule = \case
+      ITmodule -> True
+      _ -> False
+    isWhere = \case
+      ITwhere -> True
+      _ -> False
+    isOpen = \case
+      IToparen -> True
+      _ -> False
+    closeOf _ [] = Nothing
+    closeOf depth ((t, sp) : rest) = case t of
+      IToparen -> closeOf (depth + 1) rest
+      ITcparen -> if depth == 0 then Just sp else closeOf (depth - 1) rest
+      _ -> closeOf depth rest

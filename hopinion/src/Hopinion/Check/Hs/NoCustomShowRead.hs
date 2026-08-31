@@ -31,6 +31,7 @@ check mf =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingScope = instanceFactScope inst,
           findingSpan = instanceFactSpan inst,
           findingMessage =
             T.concat

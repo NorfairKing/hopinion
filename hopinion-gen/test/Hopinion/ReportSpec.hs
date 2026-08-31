@@ -11,6 +11,7 @@ module Hopinion.ReportSpec (spec) where
 import Data.List (sort)
 import qualified Data.Map.Strict as M
 import qualified Data.Text as T
+import Hopinion.Annotation (OverBroad)
 import Hopinion.Facts.Gen ()
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
@@ -23,7 +24,6 @@ import System.Directory (listDirectory)
 import System.FilePath ((</>))
 import Test.Syd
 import Test.Syd.Validity
-import Test.Syd.Validity.Aeson
 
 resourceDir :: FilePath
 resourceDir = "test_resources/Report"
@@ -32,19 +32,16 @@ spec :: Spec
 spec = do
   describe "Finding" $ do
     genValidSpec @Finding
-    jsonSpec @Finding
+  describe "OverBroad" $ do
+    genValidSpec @OverBroad
   describe "ParseFailure" $ do
     genValidSpec @ParseFailure
-    jsonSpec @ParseFailure
   describe "Failure" $ do
     genValidSpec @Failure
-    jsonSpec @Failure
   describe "Complaint" $ do
     genValidSpec @Complaint
-    jsonSpec @Complaint
   describe "Complaints" $ do
     genValidSpec @Complaints
-    jsonSpec @Complaints
     -- The one question a wrapper deciding whether to fail has to ask.
     it "is clean exactly when it has nothing to complain about" $
       forAllValid $ \complaints ->
@@ -52,19 +49,19 @@ spec = do
 
   it "has the repository the goldens are of, and the goldens" $ do
     entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["failure.golden", "finding.golden", "repo"]
+    sort entries `shouldBe` ["every-kind.golden", "failure.golden", "repo"]
 
-  it "shows a finding against the code it is about" $
-    goldenTextFile (resourceDir </> "finding.golden") $ do
+  it "shows a finding, a broken suppression, an unused one and an over-broad one" $
+    goldenTextFile (resourceDir </> "every-kind.golden") $ do
       root <- rootAt (resourceDir </> "repo")
       complaints <- runCheck shippedRules root
       (sources, missing) <- sourcesForReport [root] complaints
       pure (renderReport shippedRules sources (complaints <> missing))
 
-  -- The golden above is the plain rendering, because a golden full of escape
+  -- Every golden here is the plain rendering, because a golden full of escape
   -- sequences is not one a person can review. So this is what says the other
   -- rendering exists and is the one a terminal gets: without it, 'printReport'
-  -- could hand a terminal the plain text and every test here would still pass.
+  -- could hand a terminal the plain text and every golden would still match.
   it "colours the report for a terminal and not for a pipe" $ do
     root <- rootAt (resourceDir </> "repo")
     complaints <- runCheck shippedRules root
