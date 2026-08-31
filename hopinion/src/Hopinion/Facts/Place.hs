@@ -12,9 +12,9 @@ module Hopinion.Facts.Place
   ( Position (..),
     positionFromGhc,
     Span (..),
+    spanContains,
     spanText,
     parseSpan,
-    spanContains,
     wholeFileSpan,
     isWholeFileSpan,
     ModuleRef (..),
@@ -240,6 +240,11 @@ data ScopeKey
 
 instance Validity ScopeKey
 
+scopeKeyModule :: ScopeKey -> ModuleRef
+scopeKeyModule = \case
+  ScopeOfFile m -> m
+  ScopeOfDecl m _ -> m
+
 instance HasCodec ScopeKey where
   codec =
     named "ScopeKey" $
@@ -254,8 +259,3 @@ instance HasCodec ScopeKey where
               <$> requiredField "module" "the module the scope is in" .= fst
               <*> optionalField "decl" "the declaration, absent for a whole file" .= snd
           )
-
-scopeKeyModule :: ScopeKey -> ModuleRef
-scopeKeyModule = \case
-  ScopeOfFile m -> m
-  ScopeOfDecl m _ -> m

@@ -35,7 +35,7 @@ spec = describe "explainRule" $ do
   it "explains a rule this run makes" $
     goldenTextFile (toFilePath (resourceDir </> [relfile|runs.golden|])) $
       pure $
-        renderChunksText WithoutColours $ case explainRule shippedRules (RuleId "HsNoCustomShowRead") of
+        renderChunksText WithoutColours $ case explainRule shippedRules (RuleId "CommentBareTodo") of
           Explained cs -> cs
           NoRuleCalled cs -> cs
 
@@ -56,10 +56,10 @@ spec = describe "explainRule" $ do
   -- make.
   it "explains a rule this repository has turned off, and says it is off" $
     goldenTextFile (toFilePath (resourceDir </> [relfile|turned-off.golden|])) $
-      case withoutRules [RuleId "HsNoCustomShowRead"] shippedRules of
+      case withoutRules [RuleId "CommentBareTodo"] shippedRules of
         Left err -> fail (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
         Right rs ->
-          pure $ renderChunksText WithoutColours $ case explainRule rs (RuleId "HsNoCustomShowRead") of
+          pure $ renderChunksText WithoutColours $ case explainRule rs (RuleId "CommentBareTodo") of
             Explained cs -> cs
             NoRuleCalled cs -> cs
 

@@ -25,22 +25,24 @@ library:
   - aeson
   - autodocodec
   - autodocodec-schema
+  - yaml
   - bytestring
   - conduit
   - containers
-  - esqueleto
   - diagnose
   - filepath
   - path
+  - esqueleto
   - http-api-data
   - path-pieces
   - persistent
   - persistent-sqlite
-  - path-io
   - monad-logger
   - mtl
   - resourcet
+  - path-io
   - ghc-lib-parser
+  - hopinion-hie
   - ghc-lib-parser-ex
   - opt-env-conf
   - prettyprinter
@@ -49,12 +51,12 @@ library:
   - safe-coloured-text-terminfo
   - text
   - unliftio
+  - unordered-containers
   - validity
   - validity-aeson
   - validity-containers
   - validity-path
   - validity-text
-  - yaml
 
 executables:
   hopinion:

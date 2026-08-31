@@ -48,9 +48,14 @@ module Hopinion.Store
     writePackageEnvelope,
     writeModuleEnvelope,
     packageNames,
+    genPackageFor,
+    storedModules,
+    storedAnnotations,
     annotationsOfPackage,
     writeMeta,
+    expectedModulesOf,
     writtenByAnotherVersion,
+    storedFormatOf,
   )
 where
 
@@ -264,6 +269,27 @@ tableNames =
   map unSingle
     <$> rawSql "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'" []
 
+-- | The format a store says it was written in, or nothing when it does not say.
+--
+-- Asked before anything is merged: a merge copies column by column, so a store
+-- from another format would answer with a SQLite error about a column rather
+-- than the sentence the stamp exists to produce.
+storedFormatOf :: Path Abs File -> IO (Maybe Word)
+storedFormatOf path =
+  runResourceT $
+    runNoLoggingT $
+      withSqliteConnInfo (withoutWal (mkSqliteConnectionInfo (storeLocationText (OnDisk path)))) $
+        runReaderT $ do
+          stamped <-
+            rawSql
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'stored_meta'"
+              []
+          case (stamped :: [Single Text]) of
+            [] -> pure Nothing
+            _ -> do
+              versions <- rawSql "SELECT format_version FROM stored_meta ORDER BY format_version LIMIT 1" []
+              pure (case versions of Single v : _ -> Just v; [] -> Nothing)
+
 -- | One table of another store: its name, its columns and its rows.
 tableOf :: Text -> Query IncomingTable
 tableOf t = do
@@ -378,6 +404,69 @@ packageNames =
           pure (p ^. StoredPackageName)
       )
 
+-- | Where a test satisfying an obligation from this package has to live.
+--
+-- A gen package tests itself; a main package is tested by the gen package named
+-- after it. That convention is the whole of the pairing, so this asks after one
+-- package rather than scanning a table of every pair.
+genPackageFor :: PackageName -> Query GenPackage
+genPackageFor pkg = do
+  role <-
+    fmap unValue
+      <$> selectOne
+        ( do
+            p <- from (table @StoredPackage)
+            where_ (p ^. StoredPackageName ==. val pkg)
+            pure (p ^. StoredPackageRole)
+        )
+  case role of
+    Just RoleGen -> pure (GenPackage pkg)
+    Just RoleMain -> generatorPackageNamed (genNameOf pkg)
+    -- A package the store never heard of has no facts, so it has made no
+    -- obligation that needs a home. The name is still the name it would have.
+    Nothing -> pure (NoGenPackage (genNameOf pkg))
+
+genNameOf :: PackageName -> PackageName
+genNameOf pkg = PackageName (T.concat [packageNameText pkg, "-gen"])
+
+generatorPackageNamed :: PackageName -> Query GenPackage
+generatorPackageNamed gen =
+  maybe (NoGenPackage gen) (GenPackage . unValue)
+    <$> selectOne
+      ( do
+          p <- from (table @StoredPackage)
+          where_ (p ^. StoredPackageName ==. val gen)
+          pure (p ^. StoredPackageName)
+      )
+
+-- | Every module the store knows about, which is what tells the project phase
+-- both what to look for a build's output for and which modules could not be
+-- read.
+storedModules :: Query [StoredModule]
+storedModules =
+  map entityVal
+    <$> select
+      ( do
+          m <- from (table @StoredModule)
+          orderBy [asc (m ^. StoredModulePackage), asc (m ^. StoredModuleModuleRef)]
+          pure m
+      )
+
+-- | Every suppression in the store, which is what the project phase judges.
+storedAnnotations :: Query [AnnotationFact]
+storedAnnotations =
+  map unValue
+    <$> select
+      ( do
+          a <- from (table @StoredAnnotation)
+          orderBy
+            [ asc (a ^. StoredAnnotationPackage),
+              asc (a ^. StoredAnnotationModuleRef),
+              asc (a ^. StoredAnnotationId)
+            ]
+          pure (a ^. StoredAnnotationAnnotation)
+      )
+
 -- | Only this package's suppressions, which is what the package phase judges.
 annotationsOfPackage :: PackageName -> Query [AnnotationFact]
 annotationsOfPackage pkg =
@@ -388,6 +477,20 @@ annotationsOfPackage pkg =
           where_ (a ^. StoredAnnotationPackage ==. val pkg)
           orderBy [asc (a ^. StoredAnnotationModuleRef), asc (a ^. StoredAnnotationId)]
           pure (a ^. StoredAnnotationAnnotation)
+      )
+
+-- | What a package's cabal file says its components hold, by component, since
+-- @Main@ is declared by every one that has a @main-is@ and covering one of them
+-- is not covering the others.
+expectedModulesOf :: PackageName -> Query [ModuleRef]
+expectedModulesOf name =
+  map unValue
+    <$> select
+      ( do
+          e <- from (table @StoredExpectedModule)
+          where_ (e ^. StoredExpectedModulePackage ==. val name)
+          orderBy [asc (e ^. StoredExpectedModuleModuleRef)]
+          pure (e ^. StoredExpectedModuleModuleRef)
       )
 
 -- | Whether anything in here was written in a format that is not this one's.

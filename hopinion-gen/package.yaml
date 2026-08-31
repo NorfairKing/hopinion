@@ -32,6 +32,23 @@ library:
   - genvalidity-text
   - hopinion
   - text
+
+executables:
+  # What a repository adding a rule of its own writes: an executable that
+  # depends on the library and hands it the rules it wants. The end to end
+  # tests point the check builders at this one, so the path a consuming
+  # repository would take is a path something here walks.
+  hopinion-example:
+    main: Main.hs
+    source-dirs: app
+    ghc-options:
+    - -threaded
+    - -rtsopts
+    - -with-rtsopts=-N8
+    dependencies:
+    - hopinion
+    - hopinion-gen
+
 tests:
   hopinion-test:
     main: Main.hs
@@ -50,6 +67,7 @@ tests:
     - genvalidity-sydtest
     - genvalidity-sydtest-aeson
     - hopinion
+    - hopinion-hie
     - hopinion-gen
     - path
     - path-io

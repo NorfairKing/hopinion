@@ -26,6 +26,10 @@ module Hopinion.Facts
     InstanceOrigin (..),
     InstanceFact (..),
     NameFact (..),
+    TypeAppFact (..),
+    TemplateHaskellUse (..),
+    CompiledModule (..),
+    DeclaredInstance (..),
     ModuleContext (..),
     moduleContextRef,
     PackageRole (..),
@@ -36,6 +40,8 @@ module Hopinion.Facts
     parseComponentKind,
     packageRoleText,
     parsePackageRole,
+    templateHaskellUseText,
+    parseTemplateHaskellUse,
   )
 where
 
@@ -60,6 +66,7 @@ import Hopinion.Facts.Name
 import Hopinion.Facts.Persist
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
+import Hopinion.Hie (CompiledModule (..), DeclaredInstance (..))
 import Path (File, Path, Rel)
 
 data ComponentKind
@@ -136,6 +143,31 @@ data InstanceFact = InstanceFact
 
 instance Validity InstanceFact
 
+data TypeAppFact = TypeAppFact
+  { typeAppFactFunction :: !Text,
+    typeAppFactHead :: !TypeHead,
+    typeAppFactSpan :: !Span
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity TypeAppFact
+
+-- | A parser cannot see what Template Haskell generates, so a module that uses
+-- it records the fact, and the rules that care put the module to the compiler
+-- rather than concluding that what they cannot see is not there.
+--
+-- Which of the two forms it is, because they hide different amounts: a splice
+-- runs arbitrary code and what comes back appears nowhere in the file, where a
+-- quasiquote expands one body that is in the file. A module doing both records
+-- the splice, which is the weaker guarantee.
+data TemplateHaskellUse
+  = NoTemplateHaskell
+  | UsesQuasiQuotes
+  | UsesSplices
+  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+
+instance Validity TemplateHaskellUse
+
 -- | Which module this is, in which component, which is what a scope names.
 moduleContextRef :: ModuleContext -> ModuleRef
 moduleContextRef ctx =
@@ -176,6 +208,8 @@ data ModuleContext = ModuleContext
     moduleContextComments :: ![CommentFact],
     moduleContextAnnotations :: ![AnnotationFact],
     moduleContextAnnotationProblems :: ![AnnotationProblem],
+    moduleContextTypeApps :: ![TypeAppFact],
+    moduleContextTemplateHaskell :: !TemplateHaskellUse,
     moduleContextOutcome :: !ParseOutcome
   }
   deriving stock (Show, Eq, Generic)
@@ -234,6 +268,15 @@ instance PersistField PackageRole where
 instance PersistFieldSql PackageRole where
   sqlType _ = SqlString
 
+instance PersistField TemplateHaskellUse where
+  toPersistValue = toPersistValue . templateHaskellUseText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a Template Haskell use") Right (parseTemplateHaskellUse t)
+
+instance PersistFieldSql TemplateHaskellUse where
+  sqlType _ = SqlString
+
 -- | Both of these have a shape rather than a spelling, and nothing queries into
 -- one, so they are stored whole through the codec they already carry.
 instance PersistField ParseOutcome where
@@ -263,3 +306,13 @@ packageRoleText = \case
 
 parsePackageRole :: Text -> Maybe PackageRole
 parsePackageRole t = lookup t [(packageRoleText r, r) | r <- [minBound .. maxBound]]
+
+templateHaskellUseText :: TemplateHaskellUse -> Text
+templateHaskellUseText = \case
+  NoTemplateHaskell -> "no"
+  UsesQuasiQuotes -> "quasiquotes"
+  UsesSplices -> "splices"
+
+parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
+parseTemplateHaskellUse t =
+  lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]

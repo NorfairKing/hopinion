@@ -79,7 +79,7 @@ spec = do
     -- the caller opened.
     it "says which file and which setting" $
       renderChoicesFileError
-        (ChoicesFileError [absfile|/repo/hopinion.yaml|] (SettingsNobodyKnows ("disabled_rules" :| [])))
+        (ChoicesFileRefused [absfile|/repo/hopinion.yaml|] (SettingsNobodyKnows ("disabled_rules" :| [])))
         `shouldBe` "/repo/hopinion.yaml sets disabled_rules, which mean nothing here. A setting this \
                    \file does not know is a decision nothing acts on, so it is refused rather \
                    \than ignored. It knows: disabled-rules"

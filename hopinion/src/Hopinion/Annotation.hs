@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -23,6 +23,8 @@ module Hopinion.Annotation
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
 import Data.List (sortOn)
 import qualified Data.Map.Strict as M
 import Data.Text (Text)
@@ -188,8 +190,16 @@ data OverBroad = OverBroad
     overBroadCount :: !Word
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec OverBroad)
 
 instance Validity OverBroad
+
+instance HasCodec OverBroad where
+  codec =
+    object "OverBroad" $
+      OverBroad
+        <$> requiredField "annotation" "the suppression" .= overBroadAnnotation
+        <*> requiredField "count" "how many findings it answers for" .= overBroadCount
 
 data Suppression = Suppression
   { suppressionRemaining :: ![Finding],

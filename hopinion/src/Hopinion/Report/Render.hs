@@ -15,16 +15,20 @@ module Hopinion.Report.Render
     renderReport,
     renderReportColoured,
     printReport,
+    writeReportTo,
     sourcesForReport,
   )
 where
 
+import qualified Data.ByteString as BS
+import qualified Data.ByteString.Lazy as LB
 import Data.Either (lefts, rights)
 import Data.List (nub, sortOn)
 import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes, mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import qualified Data.Text.IO as TIO
 import Data.Validity.Containers ()
 import qualified Error.Diagnose as D
@@ -35,8 +39,8 @@ import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
-import Path (File, Path, Rel)
-import Path.IO (forgivingAbsence)
+import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
+import Path.IO (ensureDir, forgivingAbsence)
 import Prettyprinter (Doc, SimpleDocStream, defaultLayoutOptions, layoutPretty, reAnnotate, unAnnotate)
 import qualified Prettyprinter.Render.Terminal as Ansi
 import qualified Prettyprinter.Render.Text as Plain
@@ -49,8 +53,8 @@ newtype SourceMap = SourceMap (M.Map (Path Rel File) Text)
 
 -- | The files a caller has to read for 'renderReport' to have anything to show.
 reportFiles :: Complaints -> [Path Rel File]
-reportFiles complaints =
-  nub (mapMaybe (fmap spanFile . complaintSpan) (complaintList complaints))
+reportFiles report =
+  nub (mapMaybe (fmap spanFile . complaintSpan) (complaintList report))
 
 -- | Where a complaint is, when it is anywhere. A failure is the one that is
 -- not: there is no code to point at.
@@ -120,9 +124,10 @@ diagnosticFor rs sm@(SourceMap sources) report =
         (M.toList sources)
 
 -- | Everything the run has to say, in the order a reader wants it: what the
--- tool could not do, then what is wrong with the code.
+-- tool could not do, then what is wrong with the code, then what is wrong with
+-- the suppressions written about it.
 reportsIn :: RuleSet -> SourceMap -> Complaints -> [D.Report String]
-reportsIn rs sources complaints = map (complaintReport rs sources) (sortOn ordering (complaintList complaints))
+reportsIn rs sources report = map (complaintReport rs sources) (sortOn ordering (complaintList report))
   where
     -- Findings among themselves are in source order, which is how a reader
     -- walks a file.
@@ -294,14 +299,30 @@ endOfLine (SourceMap sources) rp line =
       (l : _) -> fromIntegral (T.length l) + 1
       [] -> 2
 
+-- | A report as an artifact: the data, and the rendering.
+--
+-- The rendering is written by whoever has the source rather than by whatever
+-- judges the report later, because rendering needs the source.
+--
+-- Encoded here rather than written through a text handle, because a report is
+-- drawn with box-drawing characters and a Nix build runs under the C locale,
+-- where writing one through the locale encoding fails outright.
+writeReportTo :: RuleSet -> Path Abs Dir -> SourceMap -> Complaints -> IO ()
+writeReportTo rs dir sources report = do
+  ensureDir dir
+  LB.writeFile (toFilePath (dir </> reportDataFile)) (encodeReport report)
+  BS.writeFile (toFilePath (dir </> reportTextFile)) (TE.encodeUtf8 (renderReport rs sources report))
+
 -- | The source of every file the report points into, and a complaint for every
 -- file the roots given do not account for.
 --
--- A root that names nothing would otherwise be a report with nothing under it
--- and nobody the wiser.
+-- One root per package, because the project layer runs on fact files whose
+-- paths are repository-relative while the sources it is given are per-package
+-- subtrees. A mapping that names nothing would otherwise be a report with
+-- nothing under it and nobody the wiser.
 sourcesForReport :: [SourceRoot] -> Complaints -> IO (SourceMap, Complaints)
-sourcesForReport roots complaints = do
-  found <- traverse readOne (reportFiles complaints)
+sourcesForReport roots report = do
+  found <- traverse readOne (reportFiles report)
   pure
     ( SourceMap (M.fromList (rights found)),
       complaintsOf (map ComplaintFailure (lefts found))

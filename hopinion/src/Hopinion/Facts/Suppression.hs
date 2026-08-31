@@ -154,8 +154,16 @@ data AnnotationProblem = AnnotationProblem
     annotationProblemMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationProblem)
 
 instance Validity AnnotationProblem
+
+instance HasCodec AnnotationProblem where
+  codec =
+    object "AnnotationProblem" $
+      AnnotationProblem
+        <$> requiredField "span" "where the annotation is" .= annotationProblemSpan
+        <*> requiredField "message" "what is wrong with it" .= annotationProblemMessage
 
 -- | Stored whole through the codec it already carries, because a suppression is
 -- read back as one thing or not at all.

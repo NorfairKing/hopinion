@@ -81,6 +81,7 @@ instance HasCodec RuleId where
 data Level
   = LevelModule
   | LevelPackage
+  | LevelProject
   deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
 
 instance Validity Level
@@ -89,6 +90,7 @@ levelText :: Level -> Text
 levelText = \case
   LevelModule -> "module"
   LevelPackage -> "package"
+  LevelProject -> "project"
 
 -- | The confidence gate a rule cleared before it shipped, which @list-rules@
 -- prints and nothing else acts on.

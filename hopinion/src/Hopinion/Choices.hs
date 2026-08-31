@@ -29,6 +29,7 @@ module Hopinion.Choices
     ChoicesFileError (..),
     renderChoicesFileError,
     parseChoices,
+    readChoicesFrom,
     readChoicesIn,
   )
 where
@@ -124,16 +125,29 @@ data ChoicesError
   | SettingRefused !Text
   deriving (Show, Eq)
 
--- | One of those, and the file it is about, which is what tells a reader which
--- file to open.
-data ChoicesFileError = ChoicesFileError !(Path Abs File) !ChoicesError
+-- | What can be wrong with the file a caller named, which is that file and
+-- either what it says or that it is not there.
+--
+-- Absence is only an error for a caller that named the file: a repository that
+-- has not written one has decided nothing, which is 'readChoicesIn' below.
+data ChoicesFileError
+  = ChoicesFileAbsent !(Path Abs File)
+  | ChoicesFileRefused !(Path Abs File) !ChoicesError
   deriving (Show, Eq)
 
 -- | What one of those reads as, which is the only place any of them is put into
 -- words.
 renderChoicesFileError :: ChoicesFileError -> Text
-renderChoicesFileError (ChoicesFileError path err) =
-  T.pack (unwords [toFilePath path, said err])
+renderChoicesFileError = \case
+  ChoicesFileAbsent path ->
+    T.pack
+      ( unwords
+          [ "There is no file at",
+            toFilePath path ++ ", and it was named as this repository's",
+            toFilePath choicesFile
+          ]
+      )
+  ChoicesFileRefused path err -> T.pack (unwords [toFilePath path, said err])
   where
     said = \case
       NotYaml t -> unwords ["is not YAML:", T.unpack t]
@@ -175,6 +189,17 @@ parseChoices contents = do
       [] -> Right ()
       unknown -> Left (SettingsNobodyKnows (NE.fromList unknown))
 
+-- | The file at this path, which has to be there.
+--
+-- Named rather than found, so a name that is not a file is a mistake in what
+-- named it rather than a repository that decided nothing.
+readChoicesFrom :: Path Abs File -> IO (Either ChoicesFileError Choices)
+readChoicesFrom path = do
+  read' <- forgivingAbsence (BS.readFile (toFilePath path))
+  pure $ case read' of
+    Nothing -> Left (ChoicesFileAbsent path)
+    Just contents -> first (ChoicesFileRefused path) (parseChoices contents)
+
 -- | The file beside a repository, which is what the development loop reads.
 --
 -- Absence is a real answer here, where it is an error above: most repositories
@@ -186,4 +211,4 @@ readChoicesIn root = do
   read' <- forgivingAbsence (BS.readFile (toFilePath path))
   pure $ case read' of
     Nothing -> Right noChoices
-    Just contents -> first (ChoicesFileError path) (parseChoices contents)
+    Just contents -> first (ChoicesFileRefused path) (parseChoices contents)

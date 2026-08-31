@@ -19,6 +19,7 @@ module Hopinion.Check.Package.GenValidInGenPackage (rule, GeneratorFact (..)) wh
 
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
+import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -91,8 +92,8 @@ carry pkg ctx =
 --
 -- Nothing here asks the compiler anything: an instance in the wrong package is
 -- one that is written down, and where it is written is all of this.
-findings :: PackageName -> Query CheckResult
-findings pkg = do
+findings :: PackageName -> CompiledModules -> Query CheckResult
+findings pkg _ = do
   generators <-
     select
       ( do
