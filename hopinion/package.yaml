@@ -26,11 +26,20 @@ library:
   - autodocodec
   - autodocodec-schema
   - bytestring
+  - conduit
   - containers
+  - esqueleto
   - diagnose
   - filepath
   - path
+  - http-api-data
+  - path-pieces
+  - persistent
+  - persistent-sqlite
   - path-io
+  - monad-logger
+  - mtl
+  - resourcet
   - ghc-lib-parser
   - ghc-lib-parser-ex
   - opt-env-conf

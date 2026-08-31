@@ -1,5 +1,6 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
 -- | What a suppression is, once it has been read out of a comment.
@@ -26,10 +27,19 @@ module Hopinion.Facts.Suppression
   )
 where
 
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
+import qualified Data.Aeson as JSON
+import qualified Data.ByteString.Lazy as LB
+import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Data.Validity
+import Database.Persist
+import Database.Persist.Sql
 import GHC.Generics (Generic)
+import Hopinion.Facts.Persist
 import Hopinion.Facts.Place
 import Hopinion.Rule.Id
 
@@ -40,6 +50,7 @@ import Hopinion.Rule.Id
 -- cannot write the empty one by hand.
 newtype NonEmptyText = NonEmptyText Text
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec NonEmptyText)
 
 instance Validity NonEmptyText where
   validate net@(NonEmptyText t) =
@@ -54,13 +65,35 @@ nonEmptyText t = if T.null t then Nothing else Just (NonEmptyText t)
 nonEmptyTextText :: NonEmptyText -> Text
 nonEmptyTextText (NonEmptyText t) = t
 
+instance HasCodec NonEmptyText where
+  codec =
+    named "NonEmptyText" $
+      bimapCodec
+        (maybe (Left "empty text where non-empty text was required") Right . nonEmptyText)
+        nonEmptyTextText
+        codec
+
 data AnnotationPrecision
   = PrecisionFile
   | PrecisionDecl
   | PrecisionStatement !Span
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationPrecision)
 
 instance Validity AnnotationPrecision
+
+instance HasCodec AnnotationPrecision where
+  codec =
+    named "AnnotationPrecision" $
+      dimapCodec fromEither toEither $
+        disjointEitherCodec
+          (stringConstCodec ((PrecisionFile, "file") :| [(PrecisionDecl, "decl")]))
+          (object "PrecisionStatement" (requiredField "statement" "the statement it covers"))
+    where
+      fromEither = either id PrecisionStatement
+      toEither = \case
+        PrecisionStatement s -> Right s
+        other -> Left other
 
 -- | Two constructors rather than a magic string, so the adoption-debt
 -- meta-check is a pattern match.
@@ -68,6 +101,7 @@ data Reason
   = ReasonAdoption
   | ReasonGiven !NonEmptyText
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Reason)
 
 instance Validity Reason
 
@@ -79,6 +113,16 @@ adoptionReason = NonEmptyText "pre-existing at adoption"
 adoptionReasonText :: Text
 adoptionReasonText = nonEmptyTextText adoptionReason
 
+-- | A reason is its text. The distinction the two constructors draw is which
+-- text it is, so nothing is gained by writing that distinction down twice.
+instance HasCodec Reason where
+  codec = named "Reason" (dimapCodec fromText toText codec)
+    where
+      fromText t = if t == adoptionReason then ReasonAdoption else ReasonGiven t
+      toText = \case
+        ReasonAdoption -> adoptionReason
+        ReasonGiven t -> t
+
 data AnnotationFact = AnnotationFact
   { annotationFactRule :: !RuleId,
     annotationFactScope :: !ScopeKey,
@@ -87,12 +131,24 @@ data AnnotationFact = AnnotationFact
     annotationFactSpan :: !Span
   }
   deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec AnnotationFact)
 
 instance Validity AnnotationFact
 
--- | A comment that meant to be a suppression and is not one. Carried as a fact
--- rather than thrown at extraction time, because a suppression that silently
--- suppresses nothing is the failure this whole mechanism exists to prevent.
+instance HasCodec AnnotationFact where
+  codec =
+    object "AnnotationFact" $
+      AnnotationFact
+        <$> requiredField "rule" "the rule it suppresses" .= annotationFactRule
+        <*> requiredField "scope" "what it covers" .= annotationFactScope
+        <*> requiredField "precision" "how precisely it is placed" .= annotationFactPrecision
+        <*> requiredField "reason" "why" .= annotationFactReason
+        <*> requiredField "span" "where the annotation itself is" .= annotationFactSpan
+
+-- | A comment that meant to be a suppression and is not one. Carried in the
+-- facts rather than raised at extraction time, because the project layer has
+-- to see it too, and because a suppression that silently suppresses nothing is
+-- the failure this whole mechanism exists to prevent.
 data AnnotationProblem = AnnotationProblem
   { annotationProblemSpan :: !Span,
     annotationProblemMessage :: !Text
@@ -100,3 +156,12 @@ data AnnotationProblem = AnnotationProblem
   deriving stock (Show, Eq, Generic)
 
 instance Validity AnnotationProblem
+
+-- | Stored whole through the codec it already carries, because a suppression is
+-- read back as one thing or not at all.
+instance PersistField AnnotationFact where
+  toPersistValue = toPersistValue . TE.decodeUtf8 . LB.toStrict . JSON.encode . toJSONViaCodec
+  fromPersistValue = fromPersistValueViaCodec
+
+instance PersistFieldSql AnnotationFact where
+  sqlType _ = SqlString

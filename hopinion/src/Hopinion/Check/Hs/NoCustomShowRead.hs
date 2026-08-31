@@ -23,7 +23,7 @@ rule =
         \ them honest. Where the point is to hide something rather than to\
         \ print it, say so, because that is a decision about secrecy rather\
         \ than about formatting.",
-      ruleCheck = FromSource check
+      ruleImpl = ModuleRule (FromSource check)
     }
 
 check :: ModuleContext -> CheckResult

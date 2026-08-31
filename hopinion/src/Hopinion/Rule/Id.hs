@@ -8,6 +8,8 @@
 module Hopinion.Rule.Id
   ( RuleId (..),
     parseRuleId,
+    Level (..),
+    levelText,
     Class (..),
     classText,
     GuideRef (..),
@@ -75,6 +77,18 @@ instance HasCodec RuleId where
         (maybe (Left "not a rule id") Right . parseRuleId)
         ruleIdText
         codec
+
+data Level
+  = LevelModule
+  | LevelPackage
+  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
+
+instance Validity Level
+
+levelText :: Level -> Text
+levelText = \case
+  LevelModule -> "module"
+  LevelPackage -> "package"
 
 -- | The confidence gate a rule cleared before it shipped, which @list-rules@
 -- prints and nothing else acts on.

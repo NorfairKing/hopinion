@@ -36,11 +36,13 @@ spec = do
     genValidSpec @GuideRef
   describe "ModuleKey" $ do
     genValidSpec @ModuleKey
+    jsonSpec @ModuleKey
   describe "DeclName" $ do
     genValidSpec @DeclName
     jsonSpec @DeclName
   describe "PackageName" $ do
     genValidSpec @PackageName
+    jsonSpec @PackageName
   describe "TypeHead" $ do
     genValidSpec @TypeHead
   describe "Position" $ do
@@ -49,11 +51,46 @@ spec = do
   describe "Span" $ do
     genValidSpec @Span
     jsonSpec @Span
+    -- Every fact that points at code stores its span in one column as text, so
+    -- this is the boundary the whole store crosses. A path may hold a colon or
+    -- a space, which is why the numbers are written first and the rest of the
+    -- text is the path.
+    it "roundtrips through the text a fact stores it as" $
+      forAllValid $ \sp ->
+        parseSpan (spanText sp) `shouldBe` Just sp
+  describe "ModuleRef" $ do
+    genValidSpec @ModuleRef
+    jsonSpec @ModuleRef
+    -- A module's identity is one column, so that a query has nothing to compare
+    -- but the whole of it. This is that column.
+    it "roundtrips through the text a fact stores it as" $
+      forAllValid $ \ref ->
+        parseModuleRef (moduleRefText ref) `shouldBe` Just ref
+  describe "ScopeKey" $ do
+    genValidSpec @ScopeKey
+    jsonSpec @ScopeKey
+  describe "ComponentKind" $ do
+    genValidSpec @ComponentKind
+    -- The spelling a row stores is also the spelling @--component@ accepts, so
+    -- this covers the flag and the column at once.
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \k ->
+        parseComponentKind (componentKindText k) `shouldBe` Just k
+  describe "ComponentName" $ do
+    genValidSpec @ComponentName
+    jsonSpec @ComponentName
+  describe "ParseOutcome" $ do
+    genValidSpec @ParseOutcome
+    jsonSpec @ParseOutcome
+  describe "DeclKind" $ do
+    genValidSpec @DeclKind
+  describe "DeclFact" $ do
+    genValidSpec @DeclFact
+  describe "InstanceOrigin" $ do
+    genValidSpec @InstanceOrigin
+  describe "InstanceFact" $ do
+    genValidSpec @InstanceFact
 
--- Every fact that points at code stores its span in one column as text, so
--- this is the boundary the whole store crosses. A path may hold a colon or
--- a space, which is why the numbers are written first and the rest of the
--- text is the path.
 isPascalCase :: Text -> Bool
 isPascalCase t = case T.uncons t of
   Nothing -> False

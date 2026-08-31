@@ -129,12 +129,18 @@ data ComponentModel = ComponentModel
     componentModelName :: !ComponentName,
     componentModelDefaultExtensions :: ![Text],
     componentModelModules :: ![ModuleModel],
+    -- | What the cabal file says the component contains, which the project
+    -- layer asserts the facts cover. From the cabal file rather than from what
+    -- resolved, or the assertion would compare a list against itself and a
+    -- module that vanished from disk would go unnoticed.
+    componentModelDeclaredModules :: ![ModuleKey],
     componentModelSourceDirs :: ![Path Abs Dir]
   }
   deriving (Show, Eq)
 
 data PackageModel = PackageModel
   { packageModelName :: !PackageName,
+    packageModelRole :: !PackageRole,
     -- | The cabal file, which is a real file to point a reader at where the
     -- directory it sits in is not.
     packageModelCabal :: !(Path Rel File),
@@ -201,8 +207,9 @@ discoverPackages root from = do
   where
     -- A package name is what every fact is filed under, so two cabal files
     -- claiming one name would file both packages' facts as one package's. Said
-    -- here, as a complaint about the repository, because the alternative is one
-    -- package's facts quietly overwriting another's.
+    -- here, as a complaint about the repository, because the alternatives are a
+    -- fact quietly overwriting another and a constraint violation from inside
+    -- the store, neither of which a person can act on.
     assertNamesAreUnique :: [PackageModel] -> Either DiscoveryError [PackageModel]
     assertNamesAreUnique models =
       case [group | group@(_ :| (_ : _)) <- byName models] of
@@ -288,6 +295,7 @@ readPackageModel root cabalFile = do
         ( Right
             PackageModel
               { packageModelName = PackageName name,
+                packageModelRole = if T.isSuffixOf "-gen" name then RoleGen else RoleMain,
                 packageModelCabal = relCabal,
                 packageModelComponents = components,
                 packageModelDataPaths = map (dir </>) (dataPathsOf pd)
@@ -374,6 +382,9 @@ componentOf root dir declared = do
         componentModelName = declaredName declared,
         componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
         componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
+        componentModelDeclaredModules =
+          map moduleKeyOf wanted
+            ++ [ModuleKey "Main" | Just _ <- [declaredMainIs declared]],
         componentModelSourceDirs = sourceDirs
       }
 
@@ -461,6 +472,9 @@ dataPathsOf pd =
     -- and a directory when the glob was cut before it. Dropping it keeps the
     -- type honest: what is skipped is a subtree.
     dropLast xs = take (length xs - 1) xs
+
+moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
+moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))
 
 -- | The module a component's @main-is@ names, which is always @Main@ however
 -- the file is spelled.
