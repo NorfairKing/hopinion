@@ -1,0 +1,196 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE OverloadedStrings #-}
+
+-- | What a rule is, and what running one produces.
+--
+-- Checks are values in a registry rather than instances of a class: no generic
+-- code is polymorphic in a check type, so a record of functions is the right
+-- encoding.
+module Hopinion.Rule
+  ( Finding (..),
+    CheckResult (..),
+    ModuleCheck (..),
+    moduleCheckFindings,
+    noResult,
+    findingsResult,
+    Rule (..),
+    RuleSet,
+    RuleSetError (..),
+    renderRuleSetError,
+    ruleSet,
+    emptyRuleSet,
+    ruleSetRules,
+    ruleFor,
+  )
+where
+
+import Autodocodec
+import Data.Aeson (FromJSON, ToJSON)
+import Data.List (sort)
+import Data.List.NonEmpty (NonEmpty)
+import qualified Data.List.NonEmpty as NE
+import Data.Text (Text)
+import qualified Data.Text as T
+import Data.Validity
+import GHC.Generics (Generic)
+import Hopinion.Facts
+import Hopinion.Rule.Id
+import Text.Colour (Chunk, chunk, fore, red)
+
+data Finding = Finding
+  { findingRule :: !RuleId,
+    findingSpan :: !Span,
+    findingMessage :: !Text
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec Finding)
+
+instance Validity Finding
+
+instance HasCodec Finding where
+  codec =
+    object "Finding" $
+      Finding
+        <$> requiredField "rule" "the rule that produced it" .= findingRule
+        <*> requiredField "span" "where it is" .= findingSpan
+        <*> requiredField "message" "what is wrong" .= findingMessage
+
+-- | What a rule has to say, which is what it found and nothing else.
+--
+-- There is no third answer. Every way a rule could fail to tell is either a
+-- demand on the build, which fails the run, or a question narrowed until it is
+-- answerable.
+newtype CheckResult = CheckResult
+  { checkResultFindings :: [Finding]
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Semigroup CheckResult where
+  a <> b =
+    CheckResult
+      { checkResultFindings = checkResultFindings a ++ checkResultFindings b
+      }
+
+instance Monoid CheckResult where
+  mempty = noResult
+
+noResult :: CheckResult
+noResult = CheckResult {checkResultFindings = []}
+
+findingsResult :: [Finding] -> CheckResult
+findingsResult fs = CheckResult {checkResultFindings = fs}
+
+-- | What a rule can see, which so far is one module at a time.
+--
+-- Pure, and over what the parser saw and nothing else. A rule that wanted what
+-- the compiler wrote down, or what another module holds, would need something
+-- this does not have, and would arrive with it.
+newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
+
+moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
+moduleCheckFindings (FromSource f) = f
+
+-- | What a rule asks for, why, and how it decides.
+data Rule = Rule
+  { ruleId :: !RuleId,
+    ruleClass :: !Class,
+    ruleGuide :: !GuideRef,
+    -- | What the rule asks for, in one sentence.
+    ruleText :: !Text,
+    -- | Why it asks: what goes wrong in code that does not, said well enough
+    -- that a reader just stopped by it can choose between fixing the code and
+    -- writing the suppression. A rule that cannot answer this is one nobody
+    -- will believe.
+    ruleWhy :: !Text,
+    ruleCheck :: !ModuleCheck
+  }
+
+-- | The rules a run is made of, in the order they were registered.
+--
+-- A value rather than a constant, so a repository can add rules of its own.
+-- It is also what makes the halves of a run agree: the set that produced a
+-- report is the set that renders it.
+--
+-- One list rather than a @Map RuleId Rule@, tempting as that looks. A rule
+-- carries its own id, so a map keyed on one has a state where key and rule
+-- disagree, and building it from a list is where a duplicate id would be
+-- silently resolved rather than loudly refused, which is what 'ruleSet' exists
+-- to do. A lookup over a hundred rules does not need an index.
+newtype RuleSet = RuleSet {ruleSetRules :: [Rule]}
+
+-- | What can stop a list of rules from being a set, as what happened rather
+-- than as the sentence about it.
+--
+-- Every one of these is a mistake in an executable rather than in a
+-- repository's code: a rule writes its own id as a literal, and the ids to turn
+-- off come from a file this tool refuses before it gets here. So none of them
+-- reaches a report, and 'renderRuleSetError' is the only place any of them is
+-- put into words.
+data RuleSetError
+  = RuleIdsAreNotIds !(NonEmpty RuleId)
+  | TwoRulesByOneId !(NonEmpty RuleId)
+  deriving (Show, Eq)
+
+renderRuleSetError :: RuleSetError -> [Chunk]
+renderRuleSetError = \case
+  RuleIdsAreNotIds rids ->
+    [ chunk "These rule ids are not ids: ",
+      fore red (chunk (listOf rids)),
+      chunk ". An id is PascalCase, alphanumeric, and holds no colon."
+    ]
+  TwoRulesByOneId rids ->
+    [ chunk "Two rules are called ",
+      fore red (chunk (listOf rids)),
+      chunk ". An id is what a report prints and what explain is asked about, so it has to mean one rule."
+    ]
+  where
+    listOf = T.intercalate ", " . map ruleIdText . NE.toList
+
+-- | A set from a list of rules.
+--
+-- Two ids the same is refused rather than resolved: an id is what a report
+-- prints and what @explain@ is asked about, so a set with two rules by one name
+-- has two answers to what it means. This is the whole of what enforces
+-- uniqueness now that ids are not an enum the compiler can check.
+ruleSet :: [Rule] -> Either RuleSetError RuleSet
+ruleSet rules = do
+  assertEveryIdIsWellFormed
+  assertNoDuplicates
+  pure (RuleSet rules)
+  where
+    -- A rule writes its own id as a literal, so this is where one that is not
+    -- an id is caught: no suppression could name it, since the parser holds
+    -- text to exactly this shape.
+    assertEveryIdIsWellFormed =
+      case [rid | r <- rules, let rid = ruleId r, not (isValid rid)] of
+        [] -> Right ()
+        malformed -> Left (RuleIdsAreNotIds (NE.fromList malformed))
+
+    assertNoDuplicates =
+      case [ids | ids@(_ : _ : _) <- groupSame (sort (map ruleId rules))] of
+        [] -> Right ()
+        (clashing : _) -> Left (TwoRulesByOneId (NE.fromList clashing))
+
+    groupSame [] = []
+    groupSame (x : xs) = let (same, rest) = span (== x) xs in (x : same) : groupSame rest
+
+-- | No rules at all, which is what a rule set that failed to build falls back
+-- to in the specs. No run reaches it.
+emptyRuleSet :: RuleSet
+emptyRuleSet = RuleSet []
+
+-- | The rule an id names.
+--
+-- 'Maybe' buys a repository the ability to add rules at all, and costs this one
+-- branch, which is reachable: a report is data, so one produced by another rule
+-- set can be handed to this one to render.
+ruleFor :: RuleSet -> RuleId -> Maybe Rule
+ruleFor rs rid = case [r | r <- ruleSetRules rs, ruleId r == rid] of
+  (r : _) -> Just r
+  [] -> Nothing
+
+-- | The scope an annotation about this comment would have to name. A comment
+-- inside a declaration is about that declaration as far as the portable scope
+-- key is concerned; statement precision is recovered from the span.

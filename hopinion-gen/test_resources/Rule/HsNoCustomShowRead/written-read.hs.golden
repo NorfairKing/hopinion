@@ -1,0 +1,1 @@
+HsNoCustomShowRead	5:1-6:32 test_resources/Rule/HsNoCustomShowRead/written-read.hs	This Read instance is written out. Derive it instead.
