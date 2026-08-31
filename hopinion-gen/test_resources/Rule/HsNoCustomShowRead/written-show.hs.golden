@@ -1,1 +1,1 @@
-HsNoCustomShowRead	5:1-6:21 test_resources/Rule/HsNoCustomShowRead/written-show.hs	This Show instance is written out. Derive it instead.
+HsNoCustomShowRead	5:1-6:21 test_resources/Rule/HsNoCustomShowRead/written-show.hs	lib:test_resources/Rule/HsNoCustomShowRead/written-show.hs instance Show Token	This Show instance is written out. Derive it instead.

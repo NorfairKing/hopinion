@@ -1,8 +1,9 @@
-{ mkDerivation, base, containers, directory, filepath, genvalidity
-, genvalidity-aeson, genvalidity-containers, genvalidity-path
-, genvalidity-sydtest, genvalidity-sydtest-aeson, genvalidity-text
-, hopinion, lib, path, path-io, QuickCheck, safe-coloured-text
-, sydtest, sydtest-discover, text
+{ mkDerivation, autodocodec-yaml, base, containers, directory
+, filepath, genvalidity, genvalidity-aeson, genvalidity-containers
+, genvalidity-path, genvalidity-sydtest, genvalidity-sydtest-aeson
+, genvalidity-text, hopinion, lib, ormolu, path, path-io, process
+, QuickCheck, safe-coloured-text, sydtest, sydtest-aeson
+, sydtest-discover, text, yaml
 }:
 mkDerivation {
   pname = "hopinion-gen";
@@ -13,10 +14,10 @@ mkDerivation {
     genvalidity-path genvalidity-text hopinion QuickCheck text
   ];
   testHaskellDepends = [
-    base containers directory filepath genvalidity-sydtest
-    genvalidity-sydtest-aeson hopinion path path-io safe-coloured-text
-    sydtest text
+    autodocodec-yaml base containers directory filepath
+    genvalidity-sydtest genvalidity-sydtest-aeson hopinion path path-io
+    process safe-coloured-text sydtest sydtest-aeson text yaml
   ];
-  testToolDepends = [ sydtest-discover ];
+  testToolDepends = [ ormolu sydtest-discover ];
   license = "unknown";
 }

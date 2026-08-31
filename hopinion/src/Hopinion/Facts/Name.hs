@@ -11,6 +11,7 @@ module Hopinion.Facts.Name
   ( relPathText,
     relPathCodec,
     ModuleKey (..),
+    DeclName (..),
     PackageName (..),
     ComponentName (..),
     TypeHead (..),
@@ -45,16 +46,21 @@ relPathCodec =
       codec
 
 newtype ModuleKey = ModuleKey {moduleKeyText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ModuleKey)
+  deriving stock (Show, Read, Eq, Ord, Generic)
 
 instance Validity ModuleKey
 
-instance HasCodec ModuleKey where
-  codec = named "ModuleKey" (dimapCodec ModuleKey moduleKeyText codec)
+newtype DeclName = DeclName {declNameText :: Text}
+  deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec DeclName)
+
+instance Validity DeclName
+
+instance HasCodec DeclName where
+  codec = named "DeclName" (dimapCodec DeclName declNameText codec)
 
 newtype PackageName = PackageName {packageNameText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
 
 instance Validity PackageName
 
@@ -65,14 +71,23 @@ instance Validity PackageName
 -- @main-is@ component has a module called @Main@, and keying on the module name
 -- alone lets one of them stand in for the others.
 newtype ComponentName = ComponentName {componentNameText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
 
-instance Validity ComponentName
+-- | No colon, which is true of every name cabal will accept and of the one this
+-- tool writes for a main library. Said here because a module's identity is
+-- stored as @component:module@ in one column, so the colon that separates the
+-- halves has to be the first one.
+instance Validity ComponentName where
+  validate cn =
+    mconcat
+      [ genericValidate cn,
+        declare "the name holds no colon" (not (T.isInfixOf ":" (componentNameText cn)))
+      ]
 
 -- | The head type constructor, applied arguments dropped. Matching on the head
 -- answers "is this type tested at all" rather than "is this instantiation
 -- tested".
 newtype TypeHead = TypeHead {typeHeadText :: Text}
-  deriving stock (Show, Eq, Ord, Generic)
+  deriving stock (Show, Read, Eq, Ord, Generic)
 
 instance Validity TypeHead

@@ -17,10 +17,12 @@
 -- Adding a rule is still one line in one place, and it is this list.
 module Hopinion.Rule.Registry (builtinRules) where
 
+import qualified Hopinion.Check.Comment.BareTodo as BareTodo
 import qualified Hopinion.Check.Hs.NoCustomShowRead as NoCustomShowRead
 import Hopinion.Rule (Rule)
 
 builtinRules :: [Rule]
 builtinRules =
-  [ NoCustomShowRead.rule
+  [ BareTodo.rule,
+    NoCustomShowRead.rule
   ]

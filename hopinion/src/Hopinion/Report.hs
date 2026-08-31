@@ -1,5 +1,5 @@
 {-# LANGUAGE DeriveGeneric #-}
-{-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -20,13 +20,11 @@ module Hopinion.Report
   )
 where
 
-import Autodocodec
-import Data.Aeson (FromJSON, ToJSON)
-import qualified Data.HashMap.Strict as HM
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
 import GHC.Generics (Generic)
+import Hopinion.Annotation (OverBroad (..))
 import Hopinion.Facts
 import Hopinion.Rule
 import Path (File, Path, Rel)
@@ -39,17 +37,8 @@ data ParseFailure = ParseFailure
     parseFailureMessage :: !Text
   }
   deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec ParseFailure)
 
 instance Validity ParseFailure
-
-instance HasCodec ParseFailure where
-  codec =
-    object "ParseFailure" $
-      ParseFailure
-        <$> requiredFieldWith "path" relPathCodec "the module that did not parse" .= parseFailurePath
-        <*> requiredField "position" "where it stopped" .= parseFailurePosition
-        <*> requiredField "message" "what the parser said" .= parseFailureMessage
 
 -- | What stopped the tool from being able to tell, as what happened rather than
 -- as the sentence about it.
@@ -66,27 +55,11 @@ data Failure
   = ModuleDidNotParse !ParseFailure
   | NoSourceFor !(Path Rel File)
   | RepositoryUnreadable !Text
+  | ChoicesRefused !Text
+  | RuleSetRefused !Text
   deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Failure)
 
 instance Validity Failure
-
-instance HasCodec Failure where
-  codec =
-    named "Failure" $
-      object "Failure" $
-        discriminatedUnionCodec "kind" enc dec
-    where
-      enc = \case
-        ModuleDidNotParse pf -> ("did-not-parse", mapToEncoder pf (requiredField' "did-not-parse"))
-        NoSourceFor rp -> ("no-source", mapToEncoder rp (requiredFieldWith' "no-source" relPathCodec))
-        RepositoryUnreadable t -> ("unreadable", mapToEncoder t (requiredField' "unreadable"))
-      dec =
-        HM.fromList
-          [ ("did-not-parse", ("a module the tool could not read", mapToDecoder ModuleDidNotParse (requiredField' "did-not-parse"))),
-            ("no-source", ("a reported path no source root accounts for", mapToDecoder NoSourceFor (requiredFieldWith' "no-source" relPathCodec))),
-            ("unreadable", ("what stopped the repository from being read", mapToDecoder RepositoryUnreadable (requiredField' "unreadable")))
-          ]
 
 -- | What one of those reads as, which is the only place any of them is put into
 -- words.
@@ -104,6 +77,8 @@ renderFailure = \case
       ]
   NoSourceFor rp -> T.concat ["There is nothing to read at ", relPathText rp, "."]
   RepositoryUnreadable t -> t
+  ChoicesRefused t -> t
+  RuleSetRefused t -> t
 
 -- | One thing a run has to complain about.
 --
@@ -117,38 +92,21 @@ renderFailure = \case
 -- because there is no code to point at.
 data Complaint
   = ComplaintFinding !Finding
+  | ComplaintUnused !AnnotationFact
+  | ComplaintOverBroad !OverBroad
+  | ComplaintProblem !AnnotationProblem
   | ComplaintFailure !Failure
   deriving stock (Show, Eq, Generic)
-  deriving (FromJSON, ToJSON) via (Autodocodec Complaint)
 
 instance Validity Complaint
-
-instance HasCodec Complaint where
-  codec =
-    named "Complaint" $
-      object "Complaint" $
-        discriminatedUnionCodec "kind" enc dec
-    where
-      enc = \case
-        ComplaintFinding f -> ("finding", mapToEncoder f (requiredField' "finding"))
-        ComplaintFailure t -> ("failure", mapToEncoder t (requiredField' "failure"))
-      dec =
-        HM.fromList
-          [ ("finding", ("code a rule reported on", mapToDecoder ComplaintFinding (requiredField' "finding"))),
-            ("failure", ("what stopped the tool from being able to tell", mapToDecoder ComplaintFailure (requiredField' "failure")))
-          ]
 
 -- | Everything a run has to say, which is everything it has to complain about.
 -- A clean run is 'mempty', which is the whole of what 'isClean' has to ask.
 newtype Complaints = Complaints {complaintList :: [Complaint]}
   deriving stock (Show, Eq, Generic)
   deriving newtype (Semigroup, Monoid)
-  deriving (FromJSON, ToJSON) via (Autodocodec Complaints)
 
 instance Validity Complaints
-
-instance HasCodec Complaints where
-  codec = named "Complaints" (dimapCodec Complaints complaintList codec)
 
 complaintsOf :: [Complaint] -> Complaints
 complaintsOf = Complaints
