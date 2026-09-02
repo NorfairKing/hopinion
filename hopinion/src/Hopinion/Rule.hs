@@ -13,6 +13,14 @@ module Hopinion.Rule
     CheckResult (..),
     ModuleCheck (..),
     moduleCheckFindings,
+    PackageCheck (..),
+    RuleImpl (..),
+    Carry,
+    Query,
+    ruleLevel,
+    ruleMigrations,
+    carryOf,
+    rulesAtLevel,
     noResult,
     findingsResult,
     Rule (..),
@@ -38,10 +46,12 @@ import qualified Data.List.NonEmpty as NE
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
+import Database.Persist.Sql (Migration)
 import GHC.Generics (Generic)
 import Hopinion.Comment
 import Hopinion.Facts
 import Hopinion.Rule.Id
+import Hopinion.Store (Carry, Query)
 import Text.Colour (Chunk, chunk, fore, red)
 
 data Finding = Finding
@@ -91,6 +101,45 @@ newtype ModuleCheck = FromSource (ModuleContext -> CheckResult)
 moduleCheckFindings :: ModuleCheck -> ModuleContext -> CheckResult
 moduleCheckFindings (FromSource f) = f
 
+-- | What a rule does, and where its findings come from.
+--
+-- A rule above the module level owns a table: the migration, what it writes out
+-- of one module, and the query it answers with. The envelope never learns what
+-- is in that table, which is why adding a rule adds no case here.
+--
+-- The constructor is also the level, so nothing can disagree with it.
+data RuleImpl
+  = ModuleRule !ModuleCheck
+  | PackageRule !PackageCheck
+
+data PackageCheck = PackageCheck
+  { packageCheckMigration :: Migration,
+    packageCheckCarry :: PackageName -> ModuleContext -> Carry,
+    packageCheckFindings :: PackageName -> Query CheckResult
+  }
+
+ruleLevel :: Rule -> Level
+ruleLevel r = case ruleImpl r of
+  ModuleRule _ -> LevelModule
+  PackageRule _ -> LevelPackage
+
+-- | Every table a rule brought, so that a store is created with room for all of
+-- them whether or not anything writes one.
+ruleMigrations :: [Rule] -> [Migration]
+ruleMigrations rules =
+  [ m
+  | r <- rules,
+    m <- case ruleImpl r of
+      ModuleRule _ -> []
+      PackageRule c -> [packageCheckMigration c]
+  ]
+
+-- | What this rule writes out of one module, or nothing when it writes nothing.
+carryOf :: Rule -> PackageName -> ModuleContext -> Carry
+carryOf r pkg ctx = case ruleImpl r of
+  ModuleRule _ -> pure ()
+  PackageRule c -> packageCheckCarry c pkg ctx
+
 -- | What a rule asks for, why, and how it decides.
 data Rule = Rule
   { ruleId :: !RuleId,
@@ -103,7 +152,7 @@ data Rule = Rule
     -- writing the suppression. A rule that cannot answer this is one nobody
     -- will believe.
     ruleWhy :: !Text,
-    ruleCheck :: !ModuleCheck
+    ruleImpl :: !RuleImpl
   }
 
 -- | Whether a rule in a set is one this run makes.
@@ -278,3 +327,6 @@ scopeOfComment mk cf =
     AttachedToFile -> ScopeOfFile mk
     AttachedToExportList -> ScopeOfFile mk
     Unattached -> ScopeOfFile mk
+
+rulesAtLevel :: RuleSet -> Level -> [Rule]
+rulesAtLevel rs l = [r | r <- ruleSetRules rs, ruleLevel r == l]

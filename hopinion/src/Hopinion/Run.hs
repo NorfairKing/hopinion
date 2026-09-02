@@ -18,6 +18,7 @@ module Hopinion.Run
   )
 where
 
+import Control.Monad.IO.Class (liftIO)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Annotation
@@ -29,6 +30,7 @@ import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Rule
 import Hopinion.Rule.Id
+import Hopinion.Store
 import Path (File, Path, Rel, toFilePath)
 import Path.IO (resolveFile')
 import Text.Colour (Chunk, TerminalCapabilities (..), blue, chunk, cyan, fore, red, renderChunksText)
@@ -60,10 +62,52 @@ runCheck given root = do
 -- Exported so a test can ask what a run would have said without the file, which
 -- is what makes a test of the file about the file.
 runCheckWithoutChoices :: RuleSet -> SourceRoot -> IO Complaints
-runCheckWithoutChoices rs root = withPackages root $ \models -> do
-  contexts <- readModules rs (concatMap packageModelComponents models)
-  strays <- concat <$> traverse (strayAnnotationsIn root) models
-  pure (foldMap (runModuleLayer rs) contexts <> complaintsOf (map ComplaintProblem strays))
+runCheckWithoutChoices rs root =
+  withPackages root $ \models ->
+    withMemoryStore (ruleMigrations (ruleSetRules rs ++ ruleSetTurnedOff rs)) $ do
+      written <- traverse (writePackage rs root) models
+      names <- packageNames
+      packageComplaints <- traverse (runPackagePhase rs) names
+      pure (mconcat written <> mconcat packageComplaints)
+
+-- | One package, read once: the module phase over every module in it, writing
+-- what the package phase needs and returning what the module rules found.
+writePackage :: RuleSet -> SourceRoot -> PackageModel -> Query Complaints
+writePackage rs root pm = do
+  contexts <- liftIO (readModules rs (packageModelComponents pm))
+  stray <- liftIO (strayAnnotationsIn root pm)
+  writePackageEnvelope
+    pkg
+    (packageModelRole pm)
+    (packageModelCabal pm)
+    [ ModuleRef {moduleRefComponent = componentModelName c, moduleRefModule = m}
+    | c <- packageModelComponents pm,
+      m <- componentModelDeclaredModules c
+    ]
+  mapM_ writeContext contexts
+  pure (mconcat (map (runModuleLayer rs) contexts) <> complaintsOf (map ComplaintProblem stray))
+  where
+    pkg = packageModelName pm
+
+    writeContext ctx = do
+      writeModuleEnvelope
+        pkg
+        (moduleContextRef ctx)
+        (moduleContextPath ctx)
+        (moduleContextOutcome ctx)
+        (moduleContextAnnotations ctx)
+      mapM_ (\r -> carryOf r pkg ctx) (ruleSetRules rs)
+
+-- | The package phase: every package rule, over what the modules wrote for it.
+runPackagePhase :: RuleSet -> PackageName -> Query Complaints
+runPackagePhase rs pkg = do
+  results <- traverse perRule (rulesAtLevel rs LevelPackage)
+  annotations <- annotationsOfPackage pkg
+  pure (layerComplaints rs LevelPackage (mconcat results) annotations)
+  where
+    perRule r = case ruleImpl r of
+      PackageRule c -> packageCheckFindings c pkg
+      ModuleRule _ -> pure noResult
 
 withPackages :: SourceRoot -> ([PackageModel] -> IO Complaints) -> IO Complaints
 withPackages root act = do
@@ -134,7 +178,7 @@ runModuleLayer rs mf =
         )
   where
     resultFor = \case
-      ParsedOk -> foldMap (\c -> c mf) [moduleCheckFindings (ruleCheck r) | r <- ruleSetRules rs]
+      ParsedOk -> foldMap (\c -> c mf) [moduleCheckFindings c | r <- rulesAtLevel rs LevelModule, ModuleRule c <- [ruleImpl r]]
       ParseFailed _ _ -> noResult
       NotHaskellSource -> noResult
 
@@ -208,6 +252,8 @@ listRules rs =
         chunk "\t",
         if off then fore red (chunk "off") else chunk "runs",
         chunk "\t",
+        chunk (levelText (ruleLevel r)),
+        chunk "\t",
         chunk (classText (ruleClass r)),
         chunk "\t",
         chunk (guideRefFile (ruleGuide r)),
@@ -277,3 +323,25 @@ strayAnnotationsIn root pm = do
             }
         | T.isInfixOf "[allow:" contents
         ]
+
+-- | One level's verdict: what its rules found, with its own suppressions given
+-- the chance to answer for it.
+--
+-- The two layers differ only in what they run over and where their suppressions
+-- live, so this is built once here.
+layerComplaints :: RuleSet -> Level -> CheckResult -> [AnnotationFact] -> Complaints
+layerComplaints rs level result inScope =
+  let sup = applySuppression (annotationsAtLevel rs level inScope) (checkResultFindings result)
+   in complaintsOf
+        ( concat
+            [ map ComplaintFinding (suppressionRemaining sup),
+              map ComplaintUnused (suppressionUnused sup),
+              map ComplaintOverBroad (suppressionOverBroad sup)
+            ]
+        )
+
+-- | Each level judges exactly the annotations naming its own rules, which keeps
+-- unused-annotation detection sound without a global pass.
+annotationsAtLevel :: RuleSet -> Level -> [AnnotationFact] -> [AnnotationFact]
+annotationsAtLevel rs l =
+  filter ((== Just l) . fmap ruleLevel . ruleFor rs . annotationFactRule)

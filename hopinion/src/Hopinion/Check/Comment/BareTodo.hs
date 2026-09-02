@@ -26,7 +26,7 @@ rule =
         \ unnecessary. If it is neither tracked nor worth doing, the honest\
         \ version is a comment that says what is missing and what would make it\
         \ worth doing.",
-      ruleCheck = FromSource check
+      ruleImpl = ModuleRule (FromSource check)
     }
 
 check :: ModuleContext -> CheckResult

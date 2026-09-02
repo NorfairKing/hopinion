@@ -103,7 +103,8 @@ spec = do
 
   -- A package name is what every fact is filed under, so two cabal files
   -- claiming one name is a repository nothing can reason about. A complaint
-  -- about the repository, because the alternative is a quiet overwrite.
+  -- about the repository, because the alternatives are a quiet overwrite and a
+  -- constraint violation from inside the store.
   it "fails when two packages are called the same thing, naming both cabal files" $ do
     let dir = resourceDir </> [reldir|duplicate-package|]
     report <- runCheck shippedRules =<< rootAt dir

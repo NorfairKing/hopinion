@@ -20,11 +20,13 @@ module Hopinion.Rule.Registry (builtinRules) where
 import qualified Hopinion.Check.Comment.BareTodo as BareTodo
 import qualified Hopinion.Check.Hs.NoCustomShowRead as NoCustomShowRead
 import qualified Hopinion.Check.Hs.NoFilePath as NoFilePath
+import qualified Hopinion.Check.Package.GenValidInGenPackage as GenValidInGenPackage
 import Hopinion.Rule (Rule)
 
 builtinRules :: [Rule]
 builtinRules =
   [ BareTodo.rule,
+    GenValidInGenPackage.rule,
     NoCustomShowRead.rule,
     NoFilePath.rule
   ]

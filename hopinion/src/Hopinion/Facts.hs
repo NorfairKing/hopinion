@@ -29,6 +29,7 @@ module Hopinion.Facts
     ModuleContext (..),
     moduleContextRef,
     PackageRole (..),
+    GenPackage (..),
     FormatVersion (..),
     currentFormatVersion,
     componentKindText,
@@ -200,6 +201,17 @@ instance Validity FormatVersion
 -- check that reads as stronger than it is.
 currentFormatVersion :: FormatVersion
 currentFormatVersion = FormatVersion 4
+
+-- | Where a test for some package lives, and where it would live if it lived
+-- anywhere: both carry the name, because a package with nowhere to put its
+-- tests has all its obligations unmet, and saying which package is missing is
+-- most of what the reader needs.
+data GenPackage
+  = NoGenPackage !PackageName
+  | GenPackage !PackageName
+  deriving stock (Show, Eq, Generic)
+
+instance Validity GenPackage
 
 -- | The enum-shaped envelope types go to the database as the spelling they
 -- already have, rather than through Show and Read, so a stored row stays

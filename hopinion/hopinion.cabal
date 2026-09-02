@@ -15,6 +15,7 @@ library
       Hopinion.Check.Comment.BareTodo
       Hopinion.Check.Hs.NoCustomShowRead
       Hopinion.Check.Hs.NoFilePath
+      Hopinion.Check.Package.GenValidInGenPackage
       Hopinion.Choices
       Hopinion.Comment
       Hopinion.Extract

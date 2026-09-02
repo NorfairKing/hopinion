@@ -16,6 +16,7 @@ module Hopinion.Report
     Complaint (..),
     Complaints (..),
     complaintsOf,
+    complaintsFindings,
     isClean,
   )
 where
@@ -110,6 +111,10 @@ instance Validity Complaints
 
 complaintsOf :: [Complaint] -> Complaints
 complaintsOf = Complaints
+
+-- | The findings alone, which is what a test asking what a rule found asks.
+complaintsFindings :: Complaints -> [Finding]
+complaintsFindings cs = [f | ComplaintFinding f <- complaintList cs]
 
 -- | The only question a caller deciding whether to fail has to ask. A run with
 -- nothing to complain about is one whose complaints are 'mempty', so this
