@@ -63,6 +63,7 @@ extractModuleContext input parsed =
           moduleContextComponent = extractInputComponent input,
           moduleContextComponentName = extractInputComponentName input,
           moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
+          moduleContextNames = map (nameFactOf ref decls) (parsedModuleNames parsed),
           moduleContextComments = attached,
           moduleContextAnnotations = annotations,
           moduleContextAnnotationProblems = annotationProblems,
@@ -87,11 +88,39 @@ emptyModuleContext input =
       moduleContextComponent = extractInputComponent input,
       moduleContextComponentName = extractInputComponentName input,
       moduleContextInstances = [],
+      moduleContextNames = [],
       moduleContextComments = [],
       moduleContextAnnotations = [],
       moduleContextAnnotationProblems = [],
       moduleContextOutcome = ParsedOk
     }
+
+nameFactOf :: ModuleRef -> [DeclFact] -> NameOccurrence -> NameFact
+nameFactOf ref decls occ =
+  NameFact
+    { nameFactText = nameOccurrenceText occ,
+      nameFactSpan = nameOccurrenceSpan occ,
+      nameFactScope = declScopeOf ref decls (nameOccurrenceSpan occ)
+    }
+
+-- | The declaration a span falls inside, which is where an annotation about
+-- something written there has to go.
+--
+-- Whole lines rather than columns, because a suppression is written above a
+-- line and a declaration is what a reader would put it above.
+declScopeOf :: ModuleRef -> [DeclFact] -> Span -> ScopeKey
+declScopeOf ref decls sp =
+  case [d | d <- decls, spansLine d] of
+    (d : _) -> ScopeOfDecl ref (declFactName d)
+    [] -> ScopeOfFile ref
+  where
+    line :: Word
+    line = positionLine (spanStart sp)
+
+    spansLine :: DeclFact -> Bool
+    spansLine d =
+      positionLine (spanStart (declFactSpan d)) <= line
+        && line <= positionLine (spanEnd (declFactSpan d))
 
 spanOfLocated :: Path Rel File -> LHsDecl GhcPs -> Span
 spanOfLocated rp ldecl = spanOfSrcSpan rp (getLocA ldecl)

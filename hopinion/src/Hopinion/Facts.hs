@@ -19,6 +19,7 @@ module Hopinion.Facts
     ParseOutcome (..),
     InstanceOrigin (..),
     InstanceFact (..),
+    NameFact (..),
     ModuleContext (..),
     moduleContextRef,
     componentKindText,
@@ -102,6 +103,21 @@ moduleContextRef ctx =
       moduleRefModule = moduleContextModule ctx
     }
 
+-- | A capitalised name as the module's own tokens have it, and where an
+-- annotation about it has to go.
+--
+-- Read off the tokens rather than off the parse tree, because the tokens are
+-- where a name written in the code is already told apart from the same word in
+-- a comment, in a string literal, or in the tail of a module name.
+data NameFact = NameFact
+  { nameFactText :: !Text,
+    nameFactSpan :: !Span,
+    nameFactScope :: !ScopeKey
+  }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity NameFact
+
 -- | Everything the parser saw about one module.
 --
 -- Never serialised, and that is the point: a rule reads one in the process that
@@ -114,6 +130,7 @@ data ModuleContext = ModuleContext
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
     moduleContextInstances :: ![InstanceFact],
+    moduleContextNames :: ![NameFact],
     moduleContextComments :: ![CommentFact],
     moduleContextAnnotations :: ![AnnotationFact],
     moduleContextAnnotationProblems :: ![AnnotationProblem],

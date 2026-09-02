@@ -10,6 +10,7 @@
 module Hopinion.Parse
   ( ParseInput (..),
     ParsedModule (..),
+    NameOccurrence (..),
     parseHaskellModule,
   )
 where
@@ -17,7 +18,7 @@ where
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
-import GHC.Data.FastString (mkFastString)
+import GHC.Data.FastString (mkFastString, unpackFS)
 import qualified GHC.Data.StringBuffer as SB
 import GHC.Driver.Config.Parser (initParserOpts)
 import GHC.Driver.Session
@@ -76,7 +77,15 @@ data ParsedModule = ParsedModule
     parsedModuleHeaderLine :: !(Maybe Word),
     -- | The parenthesised export list, from its opening paren to its closing
     -- paren, which is what tells a legitimate section header from a stray one.
-    parsedModuleExportListSpan :: !(Maybe Span)
+    parsedModuleExportListSpan :: !(Maybe Span),
+    parsedModuleNames :: ![NameOccurrence]
+  }
+
+-- | A capitalised name the module writes, before anything has worked out which
+-- declaration it is inside.
+data NameOccurrence = NameOccurrence
+  { nameOccurrenceText :: !Text,
+    nameOccurrenceSpan :: !Span
   }
 
 parseHaskellModule :: ParseInput -> IO (Either (Position, Text) ParsedModule)
@@ -116,7 +125,8 @@ parseHaskellModule input = do
                         parsedModuleComments = commentsOf located,
                         parsedModuleSource = maybe (parseInputSource input) T.pack preprocessed,
                         parsedModuleHeaderLine = headerLineOf located,
-                        parsedModuleExportListSpan = exportListSpanOf located
+                        parsedModuleExportListSpan = exportListSpanOf located,
+                        parsedModuleNames = namesOf located
                       }
                 )
 
@@ -204,6 +214,18 @@ commentText = \case
   ITlineComment s _ -> Just s
   ITblockComment s _ -> Just s
   _ -> Nothing
+
+-- | Every capitalised name the module writes, which is every @conid@ token.
+--
+-- The token stream is what makes this answerable at all: the same word in a
+-- comment or in a string literal is a different token, and a qualified name is
+-- one token holding both halves, so a bare name here is one the code wrote and
+-- not the tail of a module name.
+namesOf :: [(Token, Span)] -> [NameOccurrence]
+namesOf toks =
+  [ NameOccurrence {nameOccurrenceText = T.pack (unpackFS s), nameOccurrenceSpan = sp}
+  | (ITconid s, sp) <- toks
+  ]
 
 headerLineOf :: [(Token, Span)] -> Maybe Word
 headerLineOf toks = case [sp | (ITmodule, sp) <- toks] of
