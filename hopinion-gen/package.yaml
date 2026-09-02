@@ -53,6 +53,7 @@ tests:
     - hopinion-gen
     - path
     - path-io
+    - persistent
     - process
     - safe-coloured-text
     - sydtest
