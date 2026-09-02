@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TypeApplications #-}
 
 -- | What a person actually sees, pinned as golden output.
@@ -19,14 +20,13 @@ import Hopinion.Report.Render
 import Hopinion.Rule (Finding)
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run
-import Path.IO (resolveDir')
-import System.Directory (listDirectory)
-import System.FilePath ((</>))
+import Path (Dir, Path, Rel, reldir, relfile, toFilePath, (</>))
+import Path.IO (listDirRel, makeAbsolute)
 import Test.Syd
 import Test.Syd.Validity
 
-resourceDir :: FilePath
-resourceDir = "test_resources/Report"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Report|]
 
 spec :: Spec
 spec = do
@@ -48,12 +48,13 @@ spec = do
         isClean complaints `shouldBe` null (complaintList complaints)
 
   it "has the repository the goldens are of, and the goldens" $ do
-    entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["every-kind.golden", "failure.golden", "repo"]
+    (dirs, files) <- listDirRel resourceDir
+    sort dirs `shouldBe` [[reldir|repo|]]
+    sort files `shouldBe` [[relfile|every-kind.golden|], [relfile|failure.golden|]]
 
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
-    goldenTextFile (resourceDir </> "every-kind.golden") $ do
-      root <- rootAt (resourceDir </> "repo")
+    goldenTextFile (toFilePath (resourceDir </> [relfile|every-kind.golden|])) $ do
+      root <- rootAt (resourceDir </> [reldir|repo|])
       complaints <- runCheck shippedRules root
       (sources, missing) <- sourcesForReport [root] complaints
       pure (renderReport shippedRules sources (complaints <> missing))
@@ -63,7 +64,7 @@ spec = do
   -- rendering exists and is the one a terminal gets: without it, 'printReport'
   -- could hand a terminal the plain text and every golden would still match.
   it "colours the report for a terminal and not for a pipe" $ do
-    root <- rootAt (resourceDir </> "repo")
+    root <- rootAt (resourceDir </> [reldir|repo|])
     complaints <- runCheck shippedRules root
     (sources, missing) <- sourcesForReport [root] complaints
     let together = complaints <> missing
@@ -73,7 +74,7 @@ spec = do
   -- A failure is what the tool could not do rather than what is wrong with the
   -- code, so it has no position and nothing to show underneath.
   it "shows a failure with no code under it" $
-    pureGoldenTextFile (resourceDir </> "failure.golden") $
+    pureGoldenTextFile (toFilePath (resourceDir </> [relfile|failure.golden|])) $
       renderReport
         shippedRules
         (SourceMap M.empty)
@@ -81,7 +82,7 @@ spec = do
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.
-rootAt :: FilePath -> IO SourceRoot
+rootAt :: Path Rel Dir -> IO SourceRoot
 rootAt dir = do
-  absDir <- resolveDir' dir
+  absDir <- makeAbsolute dir
   pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}

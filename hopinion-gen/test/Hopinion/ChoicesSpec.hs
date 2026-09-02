@@ -11,21 +11,21 @@ import qualified Data.Yaml as Yaml
 import Hopinion.Choices
 import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Id
-import Path (absfile)
-import System.Directory (listDirectory)
-import System.FilePath ((</>))
+import Path (Dir, Path, Rel, absfile, reldir, relfile, toFilePath, (</>))
+import Path.IO (listDirRel)
 import Test.Syd
 import Test.Syd.Validity
 import Test.Syd.Validity.Aeson
 
-resourceDir :: FilePath
-resourceDir = "test_resources/Choices"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Choices|]
 
 spec :: Spec
 spec = do
   it "has the goldens it reads and no others" $ do
-    entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["schema.txt"]
+    (dirs, files) <- listDirRel resourceDir
+    dirs `shouldBe` []
+    sort files `shouldBe` [[relfile|schema.txt|]]
 
   describe "Choices" $ do
     genValidSpec @Choices
@@ -36,7 +36,7 @@ spec = do
     -- what it may say is a decision, and this is where it is seen being made.
     it "has the schema the golden says" $
       goldenTextFile
-        (resourceDir </> "schema.txt")
+        (toFilePath (resourceDir </> [relfile|schema.txt|]))
         (pure (renderPlainSchemaViaCodec @Choices))
 
   describe "parseChoices" $ do

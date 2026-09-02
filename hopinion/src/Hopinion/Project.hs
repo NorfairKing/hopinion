@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | Discovery: which packages a repository has, what is in them, and how to read
 -- one of their files.
@@ -62,6 +63,7 @@ import Path
     parent,
     parseRelDir,
     parseRelFile,
+    reldir,
     stripProperPrefix,
     toFilePath,
     (</>),
@@ -239,11 +241,14 @@ packageCabalFiles = go
 
     -- Hidden directories are skipped wholesale: .git, .stack-work and .direnv
     -- all hold copies of sources that are not this repository's.
+    -- The named ones are compared as directories rather than as words, and the
+    -- two prefixes are asked of the rendering, which a trailing separator
+    -- cannot affect.
     interesting d =
-      let name = FP.dropTrailingPathSeparator (toFilePath (dirname d))
+      let name = toFilePath (dirname d)
        in not
             ( "." `isPrefixOf` name
-                || name `elem` ["dist-newstyle", "node_modules"]
+                || dirname d `elem` [[reldir|dist-newstyle|], [reldir|node_modules|]]
                 || "result" `isPrefixOf` name
             )
 

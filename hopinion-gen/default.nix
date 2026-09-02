@@ -1,5 +1,5 @@
-{ mkDerivation, autodocodec-yaml, base, containers, directory
-, filepath, genvalidity, genvalidity-aeson, genvalidity-containers
+{ mkDerivation, autodocodec-yaml, base, containers, filepath
+, genvalidity, genvalidity-aeson, genvalidity-containers
 , genvalidity-path, genvalidity-sydtest, genvalidity-sydtest-aeson
 , genvalidity-text, hopinion, lib, ormolu, path, path-io, process
 , QuickCheck, safe-coloured-text, sydtest, sydtest-aeson
@@ -14,9 +14,9 @@ mkDerivation {
     genvalidity-path genvalidity-text hopinion QuickCheck text
   ];
   testHaskellDepends = [
-    autodocodec-yaml base containers directory filepath
-    genvalidity-sydtest genvalidity-sydtest-aeson hopinion path path-io
-    process safe-coloured-text sydtest sydtest-aeson text yaml
+    autodocodec-yaml base containers filepath genvalidity-sydtest
+    genvalidity-sydtest-aeson hopinion path path-io process
+    safe-coloured-text sydtest sydtest-aeson text yaml
   ];
   testToolDepends = [ ormolu sydtest-discover ];
   license = "unknown";

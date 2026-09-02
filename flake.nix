@@ -14,7 +14,7 @@
     safe-coloured-text.flake = false;
     fast-myers-diff.url = "github:NorfairKing/fast-myers-diff/78ac171911bac6a9aafc2c9a642012c5a0e731f0";
     fast-myers-diff.flake = false;
-    sydtest.url = "github:NorfairKing/sydtest/ee46d43f37b5faca4518fdcf7b2cb3e91d72de8d";
+    sydtest.url = "github:NorfairKing/sydtest/27be1a6de567b76878511bd1d60392372c6accdf";
     sydtest.flake = false;
     opt-env-conf.url = "github:NorfairKing/opt-env-conf/de7ac850e960c28e5182810515a87fbe1d6daede";
     opt-env-conf.flake = false;

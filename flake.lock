@@ -174,17 +174,17 @@
     "sydtest": {
       "flake": false,
       "locked": {
-        "lastModified": 1785339143,
-        "narHash": "sha256-G8aOQqbM/CIt1lXk7Dn4a2WDYS0ZLipNXTWGEByQCVQ=",
+        "lastModified": 1788353349,
+        "narHash": "sha256-rSQE09K7kb8Npvb9Vrf7kTLHEquXmsHKaXlfqQrPbWw=",
         "owner": "NorfairKing",
         "repo": "sydtest",
-        "rev": "ee46d43f37b5faca4518fdcf7b2cb3e91d72de8d",
+        "rev": "27be1a6de567b76878511bd1d60392372c6accdf",
         "type": "github"
       },
       "original": {
         "owner": "NorfairKing",
         "repo": "sydtest",
-        "rev": "ee46d43f37b5faca4518fdcf7b2cb3e91d72de8d",
+        "rev": "27be1a6de567b76878511bd1d60392372c6accdf",
         "type": "github"
       }
     },
