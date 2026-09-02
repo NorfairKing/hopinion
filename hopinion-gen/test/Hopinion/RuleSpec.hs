@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | One spec for every rule, so that adding a rule adds resources and no test
 -- code, and one test for every resource, so that adding a case adds a file and
@@ -14,14 +15,13 @@ import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
-import Path (parseRelFile)
-import System.Directory (listDirectory)
-import System.FilePath (takeExtension, (</>))
+import Path (Dir, File, Path, Rel, addExtension, fileExtension, parseRelDir, reldir, toFilePath, (</>))
+import Path.IO (listDirRel)
 import Test.Syd
 import Text.Colour (TerminalCapabilities (..), renderChunksText)
 
-resourceDir :: FilePath
-resourceDir = "test_resources/Rule"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Rule|]
 
 spec :: Spec
 spec = do
@@ -41,8 +41,10 @@ spec = do
   -- Both directions at once: a rule with no resources fails here, and so does a
   -- directory left behind by a renamed or deleted rule.
   it "has a directory of resources for each rule and no others" $ do
-    entries <- listDirectory resourceDir
-    sort entries `shouldBe` sort (map (T.unpack . ruleIdText . ruleId) builtinRules)
+    (dirs, files) <- listDirRel resourceDir
+    expected <- traverse (parseRelDir . T.unpack . ruleIdText . ruleId) builtinRules
+    sort dirs `shouldBe` sort expected
+    files `shouldBe` []
 
   -- An id is what a suppression will name, so it has to survive being written
   -- down and read back.
@@ -53,9 +55,9 @@ spec = do
 
 ruleSpec :: Rule -> Spec
 ruleSpec r = describe (T.unpack (ruleIdText (ruleId r))) $ do
-  let dir = resourceDir </> T.unpack (ruleIdText (ruleId r))
-  entries <- runIO (listDirectory dir)
-  let modules = sort [e | e <- entries, takeExtension e == ".hs"]
+  dir <- runIO ((resourceDir </>) <$> parseRelDir (T.unpack (ruleIdText (ruleId r))))
+  (_, entries) <- runIO (listDirRel dir)
+  let modules = sort [e | e <- entries, fileExtension e == Just ".hs"]
 
   -- A rule with only clean resources would pass while never firing, and a rule
   -- with only dirty ones would pass while firing on everything, so both have to
@@ -70,12 +72,13 @@ ruleSpec r = describe (T.unpack (ruleIdText (ruleId r))) $ do
 -- The golden rather than only its emptiness, because "reports something" is
 -- satisfied by a rule that reports the wrong line, about the wrong declaration,
 -- with the wrong sentence in it.
-moduleCase :: Rule -> FilePath -> FilePath -> Spec
-moduleCase r dir file = describe file $
+moduleCase :: Rule -> Path Rel Dir -> Path Rel File -> Spec
+moduleCase r dir file = describe (toFilePath file) $ do
+  let moduleFile = dir </> file
+  golden <- runIO (addExtension ".golden" moduleFile)
   it "reports what the golden says" $
-    goldenTextFile (dir </> file ++ ".golden") $ do
-      relFile <- parseRelFile (dir </> file)
-      ctx <- factsForFile shippedRules relFile [] ComponentLib
+    goldenTextFile (toFilePath golden) $ do
+      ctx <- factsForFile shippedRules moduleFile [] ComponentLib
       pure (renderFindings (findingsOf r ctx))
 
 findingsOf :: Rule -> ModuleContext -> [Finding]

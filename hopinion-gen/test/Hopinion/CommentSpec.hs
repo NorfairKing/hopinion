@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TypeApplications #-}
 
 module Hopinion.CommentSpec (spec) where
@@ -13,9 +14,8 @@ import Hopinion.Facts
 import Hopinion.Facts.Gen ()
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run (factsForFile, factsForSource)
-import Path (parseRelFile)
+import Path (Dir, File, Path, Rel, addExtension, fileExtension, filename, parent, parseRelFile, reldir, relfile, toFilePath, (</>))
 import Path.IO (forgivingAbsence, getModificationTime)
-import System.FilePath (dropExtension, takeExtension, takeExtensions, takeFileName)
 import System.Process (readProcess)
 import Test.Syd
 import Test.Syd.Aeson
@@ -23,8 +23,8 @@ import Test.Syd.Validity
 
 -- | One module per attachment case, each beside the golden of what hopinion
 -- makes of it.
-resourceDir :: FilePath
-resourceDir = "test_resources/Comment"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Comment|]
 
 spec :: Spec
 spec = do
@@ -38,10 +38,11 @@ spec = do
           let blocks = commentBlocks ctx comments
           concatMap commentBlockComments blocks `shouldBe` comments
 
-  scenarioDir resourceDir $ \path -> do
-    relFile <- runIO (parseRelFile path)
-    if takeExtension path == ".hs"
+  scenarioDir resourceDir $ \entry -> do
+    let path = resourceDir </> entry
+    if fileExtension path == Just ".hs"
       then do
+        golden <- runIO (addExtension ".json" =<< addExtension ".golden" path)
         -- The comment facts themselves, through the codec they already have. A
         -- bespoke rendering would be a second format for the same data, with
         -- its own names for every style and attachment to keep in step with the
@@ -50,8 +51,8 @@ spec = do
         -- than only on generated ones, which is what goldenJSONValueFile
         -- asserts.
         it "attaches every comment to what the golden says" $
-          goldenJSONValueFile (path ++ ".golden.json") $
-            moduleContextComments <$> factsForFile shippedRules relFile [] ComponentLib
+          goldenJSONValueFile (toFilePath golden) $
+            moduleContextComments <$> factsForFile shippedRules path [] ComponentLib
 
         -- Attachment is anchored to structure rather than to layout, so
         -- reformatting must not move a comment from one subject to another, and
@@ -60,21 +61,26 @@ spec = do
         -- Only the subject is compared. Spans obviously move, and ormolu also
         -- rewrites a trailing @-- ^@ on a record field into a leading @-- |@,
         -- which changes the comment without changing what it is about.
-        unless (takeFileName path `elem` formatSensitive) $
+        unless (filename path `elem` formatSensitive) $
           it "attaches the same way after ormolu" $ do
-            before' <- subjects <$> factsForFile shippedRules relFile [] ComponentLib
-            original <- TIO.readFile path
-            formatted <- T.pack <$> readProcess "ormolu" ["--stdin-input-file", path] (T.unpack original)
-            after' <- subjects <$> factsForSource shippedRules relFile [] ComponentLib formatted
+            before' <- subjects <$> factsForFile shippedRules path [] ComponentLib
+            original <- TIO.readFile (toFilePath path)
+            formatted <-
+              T.pack
+                <$> readProcess "ormolu" ["--stdin-input-file", toFilePath path] (T.unpack original)
+            after' <- subjects <$> factsForSource shippedRules path [] ComponentLib formatted
             after' `shouldBe` before'
       else
         -- Nothing else belongs here, so a stray file fails rather than sitting
         -- unread, and a golden whose module was deleted fails with it.
-        it "is a golden belonging to a module beside it" $ do
-          takeExtensions path `shouldBe` ".hs.golden.json"
-          moduleFile <- parseRelFile (dropExtension (dropExtension path))
-          present <- forgivingAbsence (getModificationTime moduleFile)
-          isJust present `shouldBe` True
+        it "is a golden belonging to a module beside it" $
+          case T.stripSuffix ".golden.json" (T.pack (toFilePath (filename path))) of
+            Nothing ->
+              expectationFailure (unwords ["Neither a module nor its golden:", toFilePath path])
+            Just moduleName -> do
+              moduleFile <- (parent path </>) <$> parseRelFile (T.unpack moduleName)
+              present <- forgivingAbsence (getModificationTime moduleFile)
+              isJust present `shouldBe` True
 
 -- | ormolu does not preserve what these comments are about, so hopinion cannot
 -- either, and asserting that it does would be asserting something false.
@@ -83,8 +89,8 @@ spec = do
 -- line above it, which is exactly the shape that means "attached to nothing".
 -- The reformatting changes the meaning, so the attachment changing with it is
 -- correct.
-formatSensitive :: [FilePath]
-formatSensitive = ["07-end-of-do-block.hs"]
+formatSensitive :: [Path Rel File]
+formatSensitive = [[relfile|07-end-of-do-block.hs|]]
 
 -- | What each comment is about, in order, with the positions left out.
 subjects :: ModuleContext -> [Text]

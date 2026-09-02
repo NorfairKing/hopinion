@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 module Hopinion.RunSpec (spec) where
 
@@ -8,13 +9,13 @@ import Hopinion.Rule (renderRuleSetError, withoutRules)
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Run
-import System.Directory (listDirectory)
-import System.FilePath ((</>))
+import Path (Dir, Path, Rel, reldir, relfile, toFilePath, (</>))
+import Path.IO (listDirRel)
 import Test.Syd
 import Text.Colour (TerminalCapabilities (..), renderChunksText)
 
-resourceDir :: FilePath
-resourceDir = "test_resources/Run"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Run|]
 
 spec :: Spec
 spec = describe "explainRule" $ do
@@ -22,8 +23,9 @@ spec = describe "explainRule" $ do
   -- be is a name nothing answers to, whose whole text this module owns and is
   -- asserted exactly below.
   it "has a golden for each rule an explanation can be about" $ do
-    entries <- listDirectory resourceDir
-    sort entries `shouldBe` ["runs.golden", "turned-off.golden"]
+    (dirs, files) <- listDirRel resourceDir
+    dirs `shouldBe` []
+    sort files `shouldBe` [[relfile|runs.golden|], [relfile|turned-off.golden|]]
 
   -- What a reader is shown is external output, so it is goldened rather than
   -- restated here out of the same fields the code assembles it from. The words
@@ -31,7 +33,7 @@ spec = describe "explainRule" $ do
   -- caller capturing the output gets; that any colour is asked for at all is
   -- asserted separately below.
   it "explains a rule this run makes" $
-    goldenTextFile (resourceDir </> "runs.golden") $
+    goldenTextFile (toFilePath (resourceDir </> [relfile|runs.golden|])) $
       pure $
         renderChunksText WithoutColours $ case explainRule shippedRules (RuleId "HsNoCustomShowRead") of
           Explained cs -> cs
@@ -53,7 +55,7 @@ spec = describe "explainRule" $ do
   -- there is no such rule would send a reader looking for a typo they did not
   -- make.
   it "explains a rule this repository has turned off, and says it is off" $
-    goldenTextFile (resourceDir </> "turned-off.golden") $
+    goldenTextFile (toFilePath (resourceDir </> [relfile|turned-off.golden|])) $
       case withoutRules [RuleId "HsNoCustomShowRead"] shippedRules of
         Left err -> fail (T.unpack (renderChunksText WithoutColours (renderRuleSetError err)))
         Right rs ->

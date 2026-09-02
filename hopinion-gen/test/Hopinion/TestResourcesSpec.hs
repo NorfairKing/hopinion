@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | Every directory of test resources belongs to exactly one spec, and says so
 -- in its name: @test_resources/Comment@ belongs to @Hopinion.CommentSpec@.
@@ -9,38 +10,46 @@
 -- thing one level down, over its own contents.
 module Hopinion.TestResourcesSpec (spec) where
 
-import System.Directory (listDirectory)
-import System.FilePath ((</>))
+import Path (Dir, File, Path, Rel, dirname, parseRelFile, reldir, toFilePath, (</>))
+import Path.IO (listDirRel)
+import System.FilePath (dropTrailingPathSeparator)
 import Test.Syd
 
-resourceDir :: FilePath
-resourceDir = "test_resources"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources|]
 
-specDir :: FilePath
-specDir = "test" </> "Hopinion"
+specDir :: Path Rel Dir
+specDir = [reldir|test/Hopinion|]
 
 spec :: Spec
 spec = do
-  entries <- runIO (listDirectory resourceDir)
+  (entries, _) <- runIO (listDirRel resourceDir)
   -- The spec directory listed once rather than a question asked per resource:
   -- one answer about what is there cannot be true for one entry and false for
   -- the next.
-  specs <- runIO (listDirectory specDir)
+  (_, specs) <- runIO (listDirRel specDir)
   mapM_ (ownedSpec specs) entries
 
-ownedSpec :: [FilePath] -> FilePath -> Spec
+ownedSpec :: [Path Rel File] -> Path Rel Dir -> Spec
 ownedSpec specs entry =
-  it (unwords [entry, "belongs to Hopinion." ++ entry ++ "Spec"]) $
-    if (entry ++ "Spec.hs") `elem` specs
+  it (unwords [name, "belongs to Hopinion." ++ name ++ "Spec"]) $ do
+    expected <- parseRelFile (name ++ "Spec.hs")
+    if expected `elem` specs
       then pure ()
       else
         expectationFailure
           ( unwords
               [ "The resources in",
-                resourceDir </> entry,
+                toFilePath (resourceDir </> entry),
                 "have no spec.",
                 "Either read them from",
-                specDir </> entry ++ "Spec.hs",
+                toFilePath (specDir </> expected),
                 "or delete them."
               ]
           )
+  where
+    -- A directory's name and the first half of its spec's name are the same
+    -- word, and the separator a directory's rendering ends in is the only thing
+    -- between them.
+    name :: String
+    name = dropTrailingPathSeparator (toFilePath (dirname entry))

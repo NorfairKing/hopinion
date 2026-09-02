@@ -46,7 +46,6 @@ tests:
     dependencies:
     - autodocodec-yaml
     - containers
-    - directory
     - filepath
     - genvalidity-sydtest
     - genvalidity-sydtest-aeson

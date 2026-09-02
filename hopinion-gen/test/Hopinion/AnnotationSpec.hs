@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TemplateHaskell #-}
 
 module Hopinion.AnnotationSpec (spec) where
@@ -16,28 +17,28 @@ import Hopinion.Rule
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Run
-import Path (File, Path, Rel, mkRelFile)
-import Path.IO (resolveDir')
-import System.Directory (listDirectory)
-import qualified System.FilePath as FP
+import Path (Dir, File, Path, Rel, mkRelFile, reldir, relfile, toFilePath, (</>))
+import Path.IO (listDirRel, makeAbsolute)
 import Test.Syd
 
 -- | One miniature repository per thing a suppression can be doing: answering
 -- for a finding, no longer relevant, or written somewhere it cannot attach.
 -- Each one beside the golden of what the tool makes of it.
-resourceDir :: FilePath
-resourceDir = "test_resources/Annotation"
+resourceDir :: Path Rel Dir
+resourceDir = [reldir|test_resources/Annotation|]
 
 spec :: Spec
 spec = do
   it "has a project for each of the three states a suppression can be in" $ do
-    entries <- listDirectory resourceDir
-    sort entries
-      `shouldBe` [ "misplaced",
-                   "misplaced.golden",
-                   "self-weeding",
-                   "self-weeding.golden",
-                   "suppressed"
+    (dirs, files) <- listDirRel resourceDir
+    sort dirs
+      `shouldBe` [ [reldir|misplaced|],
+                   [reldir|self-weeding|],
+                   [reldir|suppressed|]
+                 ]
+    sort files
+      `shouldBe` [ [relfile|misplaced.golden|],
+                   [relfile|self-weeding.golden|]
                  ]
 
   -- What the marker test lets through, which decides what is held to being a
@@ -165,7 +166,7 @@ spec = do
   -- such a finding.
   describe "suppressed" $
     it "is clean, because every finding in it is suppressed" $ do
-      report <- runCheck shippedRules =<< rootAt (resourceDir FP.</> "suppressed")
+      report <- runCheck shippedRules =<< rootAt (resourceDir </> [reldir|suppressed|])
       report `shouldBe` mempty
 
   -- The keystone. On-by-default with unlimited local escapes is only safe while
@@ -180,7 +181,9 @@ spec = do
       isClean report `shouldBe` False
 
     it "reports every suppression that has stopped being relevant" $
-      goldenTextFile (resourceDir FP.</> "self-weeding.golden") (renderedReportFor selfWeeding)
+      goldenTextFile
+        (toFilePath (resourceDir </> [relfile|self-weeding.golden|]))
+        (renderedReportFor selfWeeding)
 
   -- A suppression can also fail by being somewhere it cannot attach, which is
   -- not the same as being irrelevant: it answers for nothing because it reaches
@@ -193,16 +196,18 @@ spec = do
       isClean report `shouldBe` False
 
     it "reports a site-scoped suppression in each place one cannot attach" $
-      goldenTextFile (resourceDir FP.</> "misplaced.golden") (renderedReportFor misplaced)
+      goldenTextFile
+        (toFilePath (resourceDir </> [relfile|misplaced.golden|]))
+        (renderedReportFor misplaced)
 
-selfWeeding :: FilePath
-selfWeeding = resourceDir FP.</> "self-weeding"
+selfWeeding :: Path Rel Dir
+selfWeeding = resourceDir </> [reldir|self-weeding|]
 
-misplaced :: FilePath
-misplaced = resourceDir FP.</> "misplaced"
+misplaced :: Path Rel Dir
+misplaced = resourceDir </> [reldir|misplaced|]
 
 -- | What a person would see, which is what the goldens are of.
-renderedReportFor :: FilePath -> IO Text
+renderedReportFor :: Path Rel Dir -> IO Text
 renderedReportFor dir = do
   root <- rootAt dir
   report <- runCheck shippedRules root
@@ -211,9 +216,9 @@ renderedReportFor dir = do
 
 -- | A source root over a directory, resolved against the working directory the
 -- suite runs in, which is the package directory.
-rootAt :: FilePath -> IO SourceRoot
+rootAt :: Path Rel Dir -> IO SourceRoot
 rootAt dir = do
-  absDir <- resolveDir' dir
+  absDir <- makeAbsolute dir
   pure SourceRoot {sourceRootDir = absDir, sourceRootPrefix = Nothing}
 
 todoFinding :: Finding
