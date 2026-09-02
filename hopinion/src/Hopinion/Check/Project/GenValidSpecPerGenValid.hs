@@ -78,8 +78,6 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "TestGenValidSpecPerGenValid",
-      ruleClass = ClassRatchet,
-      ruleGuide = GuideRef "testing.md" "For every GenValid instance, have a genValidSpec @FooBar",
       ruleText =
         "A GenValid instance creates an obligation: genValidSpec @T must be called\
         \ in the test suite of that package's gen package.",

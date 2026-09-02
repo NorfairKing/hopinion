@@ -194,10 +194,16 @@ rather than during adoption.
 
 **Both decisions that blocked work are settled**, and one of them is work now.
 A rule may opt out of being suppressible, so `ProseNoEmdash` at 275 findings
-ships as an absolute rather than as 275 suppressions nobody would write. That
-needs a third class, a report that says why the finding cannot be refused, and a
-suppression naming such a rule reported as the mistake it is. It is M1 work,
-because `ProseNoEmdash` is an M1 rule and the class has no other user.
+ships as one that cannot be refused rather than as 275 suppressions nobody would
+write. What that needs is a way for a rule to say so, a report that says why the
+finding cannot be refused, and a suppression naming such a rule reported as the
+mistake it is. It is M1 work, because `ProseNoEmdash` is an M1 rule and nothing
+else wants it.
+
+Note that the tool has no severities to add this to. It had a class field that
+`list-rules` printed and nothing acted on, and it is gone: every rule fails the
+run, and a repository that does not want a rule's findings turns the rule off.
+So this is a property of its own rather than a third value of something.
 
 The guide files stay where they are. A rule does not have to cite a guide, which
 is what the other decision came to, so `ruleGuide` becomes optional rather than

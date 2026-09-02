@@ -12,19 +12,28 @@ this one is deliberate, or decides the rule is not for it.
 
 ## The rules it ships
 
-| Rule | Guide | Asks for |
+| Rule | Sees | Asks for |
 |---|---|---|
-| `CommentBareTodo` | `comments.md` | A TODO carries an issue reference or a URL |
-| `HsNoCustomShowRead` | `haskell-style.md` | `Show` and `Read` are derived, not written |
-| `HsNoFilePath` | `haskell-style.md` | A path is a `Path`, not a `FilePath` |
-| `HsGenValidInGenPackage` | `haskell-style.md` | A `GenValid` instance lives in the gen package |
-| `TestGenValidSpecPerGenValid` | `testing.md` | Every `GenValid` instance has a `genValidSpec` |
+| `CommentBareTodo` | `module` | A TODO carries an issue reference or a URL |
+| `HsNoCustomShowRead` | `module` | `Show` and `Read` are derived, not written |
+| `HsNoFilePath` | `module` | A path is a `Path`, not a `FilePath` |
+| `HsGenValidInGenPackage` | `package` | A `GenValid` instance lives in the gen package |
+| `TestGenValidSpecPerGenValid` | `project` | Every `GenValid` instance has a `genValidSpec` |
 
 `scripts/check-readme.sh` holds that table to what the tool actually runs, so a
 rule added or removed fails the build until this file says so too.
 
+What a rule sees is how far it can look: one module, one package's modules
+together, or every package at once. A rule sees the least it can, because that
+is what decides whether it can run in an editor or only in a whole-project
+build.
+
 `hopinion list-rules` prints the same list, and `hopinion explain <RuleId>` says
 what a rule asks for and why, which is the same text a finding carries.
+
+Every rule fails the run. There is no severity to set: a repository that does
+not want a rule's findings turns the rule off, rather than asking for a quieter
+kind of failure.
 
 ## Running it
 

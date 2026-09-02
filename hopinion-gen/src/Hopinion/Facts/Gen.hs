@@ -36,10 +36,6 @@ instance GenValid RuleId where
 
 instance GenValid Level
 
-instance GenValid Class
-
-instance GenValid GuideRef
-
 instance GenValid ModuleKey
 
 instance GenValid DeclName

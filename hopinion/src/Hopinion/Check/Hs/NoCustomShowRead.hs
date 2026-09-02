@@ -11,8 +11,6 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "HsNoCustomShowRead",
-      ruleClass = ClassError,
-      ruleGuide = GuideRef "haskell-style.md" "Never implement a custom Show and/or Read instance",
       ruleText = "Show and Read are derived, never written out.",
       ruleWhy =
         "A written Show is a second, undeclared serialisation of the type, and\

@@ -27,17 +27,17 @@ if [ -z "$HOPINION" ]; then
   }
 fi
 
-# Rule and guide, which is what the table claims about each one. list-rules
+# Rule and level, which is what the table claims about each one. list-rules
 # writes a tab-separated row per rule, whatever this run makes of it.
-"$HOPINION" list-rules | awk -F'\t' '{print $1"\t"$5}' | sort > /tmp/check-readme-tool.$$
+"$HOPINION" list-rules | awk -F'\t' '{print $1"\t"$3}' | sort > /tmp/check-readme-tool.$$
 
 # The backticked id in the first column and the backticked guide in the second,
 # from the rows of the one table in the README that has three columns.
 awk -F'|' '
   NF >= 4 && $2 ~ /^ *`[A-Za-z]+` *$/ {
     id = $2; gsub(/[ `]/, "", id)
-    guide = $3; gsub(/[ `]/, "", guide)
-    print id"\t"guide
+    level = $3; gsub(/[ `]/, "", level)
+    print id"\t"level
   }
 ' README.md | sort > /tmp/check-readme-doc.$$
 
@@ -46,10 +46,10 @@ if [ ! -s /tmp/check-readme-doc.$$ ]; then
 else
   missing=$(comm -23 /tmp/check-readme-tool.$$ /tmp/check-readme-doc.$$ | tr '\t' ' ' | tr '\n' ';')
   extra=$(comm -13 /tmp/check-readme-tool.$$ /tmp/check-readme-doc.$$ | tr '\t' ' ' | tr '\n' ';')
-  [ -n "$missing" ] && fail "the tool runs rules the README does not list, or lists under another guide: $missing"
-  [ -n "$extra" ] && fail "the README lists rules the tool does not run, or under another guide: $extra"
+  [ -n "$missing" ] && fail "the tool runs rules the README does not list, or lists at another level: $missing"
+  [ -n "$extra" ] && fail "the README lists rules the tool does not run, or at another level: $extra"
   [ -z "$missing" ] && [ -z "$extra" ] &&
-    ok "the README's rule table is the rules this build runs ($(wc -l < /tmp/check-readme-tool.$$) rules)"
+    ok "the README's rule table is the rules this build runs at the levels it runs them ($(wc -l < /tmp/check-readme-tool.$$) rules)"
 fi
 
 # Every command the README names, against the ones the tool's own help lists.

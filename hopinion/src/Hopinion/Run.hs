@@ -55,7 +55,7 @@ import Hopinion.Rule.Id
 import Hopinion.Store
 import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
 import Path.IO (ensureDir, resolveFile')
-import Text.Colour (Chunk, TerminalCapabilities (..), blue, chunk, cyan, fore, red, renderChunksText)
+import Text.Colour (Chunk, TerminalCapabilities (..), blue, chunk, fore, red, renderChunksText)
 import UnliftIO.Async (pooledMapConcurrently)
 
 -- | Where a run's store lives: in the output directory when there is one, and
@@ -270,10 +270,6 @@ listRules rs =
         if off then fore red (chunk "off") else chunk "runs",
         chunk "\t",
         chunk (levelText (ruleLevel r)),
-        chunk "\t",
-        chunk (classText (ruleClass r)),
-        chunk "\t",
-        chunk (guideRefFile (ruleGuide r)),
         chunk "\n"
       ]
 
@@ -309,10 +305,7 @@ explainRule rs rid = case ruleNamed rs rid of
           [ [fore blue (chunk (ruleIdText (ruleId r))), chunk "\n"],
             [chunk (ruleText r), chunk "\n"],
             [chunk (ruleWhy r), chunk "\n"],
-            [ fore cyan (chunk (T.concat ["From ", guideRefFile (ruleGuide r), ": ", guideRefSection (ruleGuide r)])),
-              chunk "\n"
-            ],
-            [ chunk (T.concat ["Level: ", levelText (ruleLevel r), ", class: ", classText (ruleClass r)]),
+            [ chunk (T.concat ["Level: ", levelText (ruleLevel r)]),
               chunk "\n"
             ],
             turnedOff

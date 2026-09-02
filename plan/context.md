@@ -258,16 +258,21 @@ Mine to settle by trying things out:
 ## Decisions that were open and are not
 
 **A rule may opt out of being suppressible.** `[allow:ProseNoEmdash]` is more
-absurd than fixing the character, so a third class exists for the rules where
-refusing a finding makes no sense. What it needs is in plan.md, under M1, with
-`ProseNoEmdash`: the class has no other user, so it arrives with the rule that
-wants it.
+absurd than fixing the character, so a rule may say that refusing its findings
+makes no sense. What it needs is in plan.md, under M1, with `ProseNoEmdash`:
+nothing else wants it, so it arrives with the rule that does.
 
-**A rule does not have to cite a guide.** `HsNoFilePath` was decided in review
-rather than written into a guide first, and pointing it at some other section to
-make the citation resolve would have been worse than pointing it nowhere. So
-`ruleGuide` becomes optional, and the guide files stay where they are rather than
-moving here to make every citation checkable.
+**A rule does not cite a guide, and has no class.** Both were fields the tool
+carried and nothing acted on. The guide was a citation, and for `HsNoFilePath`
+it pointed at a section that does not say it; what a rule asks for and why is
+already in the rule, and the report said it twice, once in the guide's words and
+once in the rule's. The class was the shipping gate this document describes,
+printed by `list-rules` as though it were a runtime setting. Both are gone. The
+class column here stays, because it is a gate on shipping rather than something
+the tool was ever meant to distinguish.
+
+The guide files therefore stay where they are, rather than moving here to make
+every citation resolvable.
 
 **`weeder.toml` keeps `type-class-roots = true`.** An instance nothing reaches
 is therefore not reported, which is a gap this repository cannot close: with them

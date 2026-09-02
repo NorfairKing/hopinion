@@ -173,8 +173,6 @@ carryOf r pkg ctx = case ruleImpl r of
 -- classes or guide references to edit when a rule is added.
 data Rule = Rule
   { ruleId :: !RuleId,
-    ruleClass :: !Class,
-    ruleGuide :: !GuideRef,
     -- | What the rule asks for, in one sentence.
     ruleText :: !Text,
     -- | Why it asks: what goes wrong in code that does not, said well enough

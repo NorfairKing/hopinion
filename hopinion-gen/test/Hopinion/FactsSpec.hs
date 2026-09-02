@@ -33,10 +33,6 @@ spec = do
         ruleIdText r `shouldSatisfy` not . T.isInfixOf ":"
   describe "Level" $ do
     genValidSpec @Level
-  describe "Class" $ do
-    genValidSpec @Class
-  describe "GuideRef" $ do
-    genValidSpec @GuideRef
   describe "ModuleKey" $ do
     genValidSpec @ModuleKey
     jsonSpec @ModuleKey

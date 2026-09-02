@@ -47,8 +47,6 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "HsGenValidInGenPackage",
-      ruleClass = ClassError,
-      ruleGuide = GuideRef "haskell-style.md" "Put generators (like GenValid instances) in the <package>-gen package",
       ruleText =
         "A GenValid instance in a package's own library gets compiled into the\
         \ executable. Move it to the matching -gen package.",

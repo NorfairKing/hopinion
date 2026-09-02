@@ -181,9 +181,8 @@ findingReport rs sources f =
           D.Err
             (Just rid)
             (T.unpack (findingMessage f))
-            [(positionOf sources (findingSpan f), D.This (T.unpack (guideRefSection (ruleGuide rule))))]
-            [ D.Note (unwords ["From", T.unpack (guideRefFile (ruleGuide rule)) ++ ".", T.unpack (ruleText rule)]),
-              D.Note (T.unpack (ruleWhy rule)),
+            [(positionOf sources (findingSpan f), D.This (T.unpack (ruleText rule)))]
+            [ D.Note (T.unpack (ruleWhy rule)),
               D.Hint (suppressionHint sources f)
             ]
 

@@ -10,9 +10,6 @@ module Hopinion.Rule.Id
     parseRuleId,
     Level (..),
     levelText,
-    Class (..),
-    classText,
-    GuideRef (..),
   )
 where
 
@@ -91,35 +88,3 @@ levelText = \case
   LevelModule -> "module"
   LevelPackage -> "package"
   LevelProject -> "project"
-
--- | The confidence gate a rule cleared before it shipped, which @list-rules@
--- prints and nothing else acts on.
---
--- Not a runtime setting. Every finding fails the run whatever this says, and a
--- repository that does not want a rule's findings turns the rule off in its own
--- file rather than asking for a quieter kind of failure.
---
--- 'ClassError' is a rule whose findings were all genuine on the corpus.
--- 'ClassRatchet' is one with real findings a repository will suppress at
--- adoption and pay down after.
-data Class
-  = ClassError
-  | ClassRatchet
-  deriving stock (Show, Eq, Ord, Enum, Bounded, Generic)
-
-instance Validity Class
-
-classText :: Class -> Text
-classText = \case
-  ClassError -> "error"
-  ClassRatchet -> "ratchet"
-
--- | Where in the standards a rule comes from. The guide files live in the
--- home-manager store, so this is a citation rather than a resolvable path.
-data GuideRef = GuideRef
-  { guideRefFile :: !Text,
-    guideRefSection :: !Text
-  }
-  deriving stock (Show, Eq, Generic)
-
-instance Validity GuideRef

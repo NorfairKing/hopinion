@@ -10,8 +10,6 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "HsNoFilePath",
-      ruleClass = ClassError,
-      ruleGuide = GuideRef "haskell-style.md" "Preferred libraries",
       ruleText = "Say what a path is with path's Path, rather than with FilePath.",
       ruleWhy =
         "A FilePath is a String, so it says nothing about what it holds: not\

@@ -42,8 +42,6 @@ exampleRule :: Rule
 exampleRule =
   Rule
     { ruleId = RuleId "ExampleNoShouting",
-      ruleClass = ClassError,
-      ruleGuide = GuideRef "the example repository" "a rule a repository added for itself",
       ruleText = "A comment in this repository is not written in capitals.",
       ruleWhy =
         "There is no standard about this and there does not need to be. It is\
