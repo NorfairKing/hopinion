@@ -19,6 +19,7 @@ module Hopinion.Project
     DiscoveryError (..),
     renderDiscoveryError,
     discoverPackages,
+    skippedByName,
     readPackageModel,
     unclaimedSourceFiles,
     readSource,
@@ -235,22 +236,40 @@ packageCabalFiles = go
       (subs, files) <- listDir dir
       case sort (filter isCabalFile files) of
         (cabalFile : _) -> pure [cabalFile]
-        [] -> concat <$> traverse go (sort (filter interesting subs))
+        [] -> concat <$> traverse go (sort (filter (not . skippedByName . dirname) subs))
 
+    isCabalFile :: Path Abs File -> Bool
     isCabalFile f = fileExtension f == Just ".cabal"
 
-    -- Hidden directories are skipped wholesale: .git, .stack-work and .direnv
-    -- all hold copies of sources that are not this repository's.
-    -- The named ones are compared as directories rather than as words, and the
-    -- two prefixes are asked of the rendering, which a trailing separator
-    -- cannot affect.
-    interesting d =
-      let name = toFilePath (dirname d)
-       in not
-            ( "." `isPrefixOf` name
-                || dirname d `elem` [[reldir|dist-newstyle|], [reldir|node_modules|]]
-                || "result" `isPrefixOf` name
-            )
+-- | The directories the walk does not go into, knowing only their name.
+--
+-- None of this is needed inside a Nix build, where the source is a store path
+-- copied from the git tree and an ignored directory never arrives. It is for a
+-- working tree, which is what the development loop and the corpus script are
+-- pointed at, and there they are all present.
+--
+-- @dist-newstyle@ earns its place: cabal unpacks a @source-repository-package@
+-- into @dist-newstyle\/src@, cabal file and all, so a walk that goes in there
+-- reports a dependency's code as this repository's. A hidden directory is the
+-- same story, @.stack-work@ most of all.
+--
+-- Whole names, not prefixes. Asking by prefix skipped a directory called
+-- @results@ along with the @result@ it meant, and the packages under it went
+-- missing with nothing said about them: a walk that finds no cabal file and one
+-- that refused to look are the same answer to a caller.
+--
+-- Neither @result@ nor @node_modules@ is named here. @result@ is a symlink to a
+-- build output that holds no cabal file, and refusing to follow a symlink would
+-- lose a package a repository links in on purpose. Nothing puts a Haskell
+-- package under @node_modules@, so skipping it only adds a name this could be
+-- wrong about.
+skippedByName :: Path Rel Dir -> Bool
+skippedByName d =
+  "." `isPrefixOf` name
+    || d == [reldir|dist-newstyle|]
+  where
+    name :: String
+    name = toFilePath d
 
 readPackageModel :: SourceRoot -> Path Abs File -> IO (Either DiscoveryError PackageModel)
 readPackageModel root cabalFile = do

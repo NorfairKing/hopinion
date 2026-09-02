@@ -84,6 +84,8 @@ extra-source-files:
     test_resources/Project/duplicate-package/first/thing.cabal
     test_resources/Project/duplicate-package/second/src/Thing.hs
     test_resources/Project/duplicate-package/second/thing.cabal
+    test_resources/Project/name-lookalike/results/thing/src/Thing.hs
+    test_resources/Project/name-lookalike/results/thing/thing.cabal
     test_resources/Report/every-kind.golden
     test_resources/Report/failure.golden
     test_resources/Report/repo/thing/src/Stray.hs
