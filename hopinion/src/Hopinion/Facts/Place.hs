@@ -13,11 +13,13 @@ module Hopinion.Facts.Place
     positionFromGhc,
     Span (..),
     spanText,
+    parseSpan,
     spanContains,
     wholeFileSpan,
     isWholeFileSpan,
     ModuleRef (..),
     moduleRefText,
+    parseModuleRef,
     ScopeKey (..),
     scopeKeyModule,
   )
@@ -27,11 +29,14 @@ import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Read as T
 import Data.Validity
 import Data.Validity.Path ()
+import Database.Persist (PersistField (..))
+import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
 import Hopinion.Facts.Name
-import Path (File, Path, Rel)
+import Path (File, Path, Rel, parseRelFile)
 
 -- | 'Word' rather than 'Int', because half of an 'Int' is a line number that
 -- cannot exist.
@@ -76,7 +81,7 @@ instance HasCodec Position where
 --
 -- The file is on the span rather than on each end. Both ends are always in the
 -- same file, so carrying it twice makes a disagreement representable without
--- making it mean anything.
+-- making it mean anything, and it was most of what the fact files weighed.
 data Span = Span
   { spanFile :: !(Path Rel File),
     spanStart :: !Position,
@@ -108,6 +113,36 @@ spanText sp =
       " ",
       relPathText (spanFile sp)
     ]
+
+parseSpan :: Text -> Maybe Span
+parseSpan t = do
+  let (positions, rest) = T.breakOn " " t
+  file <- parseRelFile (T.unpack (T.drop 1 rest))
+  (start, end) <- twoOf "-" positions
+  startPos <- position start
+  endPos <- position end
+  pure Span {spanFile = file, spanStart = startPos, spanEnd = endPos}
+  where
+    twoOf sep s = case T.splitOn sep s of
+      [a, b] -> Just (a, b)
+      _ -> Nothing
+
+    position s = do
+      (l, c) <- twoOf ":" s
+      Position <$> number l <*> number c
+
+    number s = case T.decimal s of
+      Right (n, "") -> Just n
+      _ -> Nothing
+
+instance PersistField Span where
+  toPersistValue = toPersistValue . spanText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a span") Right (parseSpan t)
+
+instance PersistFieldSql Span where
+  sqlType _ = SqlString
 
 instance HasCodec Span where
   codec =
@@ -152,8 +187,16 @@ data ModuleRef = ModuleRef
   }
   -- Read because persistent asks it of anything in a composite key.
   deriving stock (Show, Read, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ModuleRef)
 
 instance Validity ModuleRef
+
+instance HasCodec ModuleRef where
+  codec =
+    object "ModuleRef" $
+      ModuleRef
+        <$> requiredField "component" "the component that claims it" .= moduleRefComponent
+        <*> requiredField "module" "the module's own name" .= moduleRefModule
 
 -- | A module's identity in one column, as @component:module@.
 --
@@ -167,6 +210,25 @@ moduleRefText :: ModuleRef -> Text
 moduleRefText r =
   T.concat [componentNameText (moduleRefComponent r), ":", moduleKeyText (moduleRefModule r)]
 
+parseModuleRef :: Text -> Maybe ModuleRef
+parseModuleRef t = case T.breakOn ":" t of
+  (_, rest) | T.null rest -> Nothing
+  (component, rest) ->
+    Just
+      ModuleRef
+        { moduleRefComponent = ComponentName component,
+          moduleRefModule = ModuleKey (T.drop 1 rest)
+        }
+
+instance PersistField ModuleRef where
+  toPersistValue = toPersistValue . moduleRefText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a module reference") Right (parseModuleRef t)
+
+instance PersistFieldSql ModuleRef where
+  sqlType _ = SqlString
+
 -- | Coarse and portable across the fact boundary. Deliberately no
 -- statement-level variant: a portable statement address would have to be an
 -- index path into a syntax tree, which breaks under editing.
@@ -174,8 +236,24 @@ data ScopeKey
   = ScopeOfFile !ModuleRef
   | ScopeOfDecl !ModuleRef !DeclName
   deriving stock (Show, Eq, Ord, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
 
 instance Validity ScopeKey
+
+instance HasCodec ScopeKey where
+  codec =
+    named "ScopeKey" $
+      object "ScopeKey" $
+        bimapCodec
+          (\(m, mDecl) -> Right (maybe (ScopeOfFile m) (ScopeOfDecl m) mDecl))
+          ( \case
+              ScopeOfFile m -> (m, Nothing)
+              ScopeOfDecl m d -> (m, Just d)
+          )
+          ( (,)
+              <$> requiredField "module" "the module the scope is in" .= fst
+              <*> optionalField "decl" "the declaration, absent for a whole file" .= snd
+          )
 
 scopeKeyModule :: ScopeKey -> ModuleRef
 scopeKeyModule = \case

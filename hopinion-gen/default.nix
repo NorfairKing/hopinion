@@ -1,9 +1,9 @@
 { mkDerivation, autodocodec-yaml, base, containers, filepath
 , genvalidity, genvalidity-aeson, genvalidity-containers
 , genvalidity-path, genvalidity-sydtest, genvalidity-sydtest-aeson
-, genvalidity-text, hopinion, lib, ormolu, path, path-io, process
-, QuickCheck, safe-coloured-text, sydtest, sydtest-aeson
-, sydtest-discover, text, yaml
+, genvalidity-text, hopinion, lib, ormolu, path, path-io
+, persistent, process, QuickCheck, safe-coloured-text, sydtest
+, sydtest-aeson, sydtest-discover, text, yaml
 }:
 mkDerivation {
   pname = "hopinion-gen";
@@ -15,7 +15,7 @@ mkDerivation {
   ];
   testHaskellDepends = [
     autodocodec-yaml base containers filepath genvalidity-sydtest
-    genvalidity-sydtest-aeson hopinion path path-io process
+    genvalidity-sydtest-aeson hopinion path path-io persistent process
     safe-coloured-text sydtest sydtest-aeson text yaml
   ];
   testToolDepends = [ ormolu sydtest-discover ];

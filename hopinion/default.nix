@@ -1,7 +1,9 @@
 { mkDerivation, aeson, autodocodec, autodocodec-schema, base
-, bytestring, Cabal-syntax, containers, diagnose, filepath
-, ghc-lib-parser, ghc-lib-parser-ex, lib, opt-env-conf, path
-, path-io, prettyprinter, prettyprinter-ansi-terminal
+, bytestring, Cabal-syntax, conduit, containers, diagnose
+, esqueleto, filepath, ghc-lib-parser, ghc-lib-parser-ex
+, http-api-data, lib, monad-logger, mtl, opt-env-conf, path
+, path-io, path-pieces, persistent, persistent-sqlite
+, prettyprinter, prettyprinter-ansi-terminal, resourcet
 , safe-coloured-text, safe-coloured-text-terminfo, text, unliftio
 , validity, validity-aeson, validity-containers, validity-path
 , validity-text, yaml
@@ -14,11 +16,12 @@ mkDerivation {
   isExecutable = true;
   libraryHaskellDepends = [
     aeson autodocodec autodocodec-schema base bytestring Cabal-syntax
-    containers diagnose filepath ghc-lib-parser ghc-lib-parser-ex
-    opt-env-conf path path-io prettyprinter prettyprinter-ansi-terminal
-    safe-coloured-text safe-coloured-text-terminfo text unliftio
-    validity validity-aeson validity-containers validity-path
-    validity-text yaml
+    conduit containers diagnose esqueleto filepath ghc-lib-parser
+    ghc-lib-parser-ex http-api-data monad-logger mtl opt-env-conf path
+    path-io path-pieces persistent persistent-sqlite prettyprinter
+    prettyprinter-ansi-terminal resourcet safe-coloured-text
+    safe-coloured-text-terminfo text unliftio validity validity-aeson
+    validity-containers validity-path validity-text yaml
   ];
   executableHaskellDepends = [ base ];
   license = "unknown";

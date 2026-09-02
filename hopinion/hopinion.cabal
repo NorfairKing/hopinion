@@ -21,6 +21,7 @@ library
       Hopinion.Facts
       Hopinion.Facts.Decl
       Hopinion.Facts.Name
+      Hopinion.Facts.Persist
       Hopinion.Facts.Place
       Hopinion.Facts.Suppression
       Hopinion.OptParse
@@ -32,6 +33,7 @@ library
       Hopinion.Rule.Id
       Hopinion.Rule.Registry
       Hopinion.Run
+      Hopinion.Store
   other-modules:
       Paths_hopinion
   hs-source-dirs:
@@ -44,16 +46,25 @@ library
     , autodocodec-schema
     , base >=4.7 && <5
     , bytestring
+    , conduit
     , containers
     , diagnose
+    , esqueleto
     , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
+    , http-api-data
+    , monad-logger
+    , mtl
     , opt-env-conf
     , path
     , path-io
+    , path-pieces
+    , persistent
+    , persistent-sqlite
     , prettyprinter
     , prettyprinter-ansi-terminal
+    , resourcet
     , safe-coloured-text
     , safe-coloured-text-terminfo
     , text
