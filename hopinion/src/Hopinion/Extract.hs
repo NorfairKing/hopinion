@@ -221,10 +221,10 @@ instanceFactsOf rp ref ldecl =
               scope = ScopeOfDecl ref (DeclName (rdrText (unLoc n)))
            in [ InstanceFact
                   { instanceFactClass = cls,
-                    -- The subject of a derived instance is the enclosing
-                    -- declaration. The type in a via clause is the
-                    -- representation, and reading it as the subject would name
-                    -- the wrong type.
+                    -- The instance head type is the enclosing declaration. The
+                    -- type in a via clause is the representation, and reading
+                    -- it as the subject would produce obligations nothing can
+                    -- satisfy.
                     instanceFactType = subject,
                     instanceFactOrigin = origin,
                     instanceFactSpan = sp,
@@ -276,7 +276,7 @@ viaHead :: LHsSigType GhcPs -> TypeHead
 viaHead sigTy = TypeHead (maybe "?" fst (sigTypeHeadOrClassOnly sigTy))
 
 -- | The class and the head of its first argument, which is what an instance
--- declaration is about.
+-- declaration's obligation is keyed on.
 sigTypeHead :: LHsSigType GhcPs -> Maybe (Text, TypeHead)
 sigTypeHead sigTy = do
   (cls, args) <- sigTypeHeadOrClassOnly sigTy

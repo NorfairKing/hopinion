@@ -191,8 +191,8 @@ findingReport rs sources f =
 --
 -- The line named is not always the one the finding points at: a comment above
 -- another comment attaches to that comment, so the line to name is the first at
--- or below the finding that is not itself a comment. Without the source there is
--- no line to name.
+-- or below the finding that is not itself a comment. Without the source there
+-- is no line to name, which is what a project run from fact files alone has.
 suppressionHint :: SourceMap -> Finding -> String
 suppressionHint (SourceMap srcs) f =
   unwords

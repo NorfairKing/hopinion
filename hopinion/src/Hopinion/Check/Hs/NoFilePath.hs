@@ -27,7 +27,7 @@ rule =
         \ demands a String wants toFilePath at the call, and that is correct.\
         \ What it reports is the type in your own signatures, where it could\
         \ have said what the path is.",
-      ruleCheck = FromSource check
+      ruleImpl = ModuleRule (FromSource check)
     }
 
 check :: ModuleContext -> CheckResult
