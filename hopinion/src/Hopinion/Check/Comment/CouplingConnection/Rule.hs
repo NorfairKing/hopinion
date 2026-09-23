@@ -83,10 +83,10 @@ bracketed t = case T.breakOn "[" t of
 -- | Every spelling of one half of a pair, each of which has to name the other
 -- half: an annotation naming nothing connects nothing.
 isConnection :: Text -> Bool
-isConnection inside = any named ["tag:", "ref:", "check:tag ", "check:ref "]
-  where
-    named :: Text -> Bool
-    named m = maybe False (not . T.null . T.strip) (T.stripPrefix m (T.stripStart inside))
+isConnection inside =
+  let named :: Text -> Bool
+      named m = maybe False (not . T.null . T.strip) (T.stripPrefix m (T.stripStart inside))
+   in any named ["tag:", "ref:", "check:tag ", "check:ref "]
 
 -- | The first coupling a comment states, which is what the finding is about. A
 -- comment saying it twice is still one coupling.
@@ -99,14 +99,13 @@ isConnection inside = any named ["tag:", "ref:", "check:tag ", "check:ref "]
 -- and a phrase falls across the join as often as not.
 couplingPhraseIn :: Text -> Maybe Text
 couplingPhraseIn t =
-  case concatMap couplingsIn (sentencesOf (T.toLower (T.unwords (T.words t)))) of
-    (phrase : _) -> Just phrase
-    [] -> Nothing
-  where
-    couplingsIn :: Text -> [Text]
-    couplingsIn s =
-      filter (`T.isInfixOf` s) couplingPhrases
-        ++ (if asksToKeep s then filter (`T.isInfixOf` s) alikePhrases else [])
+  let couplingsIn :: Text -> [Text]
+      couplingsIn s =
+        filter (`T.isInfixOf` s) couplingPhrases
+          ++ (if asksToKeep s then filter (`T.isInfixOf` s) alikePhrases else [])
+   in case concatMap couplingsIn (sentencesOf (T.toLower (T.unwords (T.words t)))) of
+        (phrase : _) -> Just phrase
+        [] -> Nothing
 
 -- | Sentences, taken at every mark that ends a clause. An abbreviation splits
 -- one sentence into two, which costs a finding and never invents one.
@@ -130,9 +129,7 @@ keepingWords =
     "stayed",
     "staying",
     "remain",
-    "remains",
-    "remained",
-    "remaining"
+    "remains"
   ]
 
 -- | Prose that says this code and other code are edited together, which needs
