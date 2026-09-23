@@ -116,7 +116,7 @@ sentencesOf = T.split (`elem` (".!?;:" :: String))
 -- what separates an instruction to the next person editing this code from a
 -- description of what the code does while it runs.
 asksToKeep :: Text -> Bool
-asksToKeep s = any (`elem` keepingWords) (map (T.filter isAlpha) (T.words s))
+asksToKeep s = any ((`elem` keepingWords) . T.filter isAlpha) (T.words s)
 
 keepingWords :: [Text]
 keepingWords =
