@@ -4,6 +4,6 @@ module Fixture where
 encode :: Int -> Int
 encode = id
 
--- The counterpart of this lives in the writer.
-readRow :: Int -> Int
-readRow = id
+-- The row this writes and the one the reader expects change together.
+writeRow :: Int -> Int
+writeRow = id

@@ -20,7 +20,17 @@ readRow = id
 writeRow :: Int -> Int
 writeRow = id
 
--- A comment that describes this function the same way any comment does, and
--- couples it to nothing.
+-- Returns once the replica is in sync, which is a state this waits for rather
+-- than a coupling anybody has to maintain.
+await :: Int -> Int
+await = id
+
+-- Keep this one simple. Two rows in lockstep would be a state the reader
+-- happens to observe, and nothing here asks for it.
+simple :: Int -> Int
+simple = id
+
+-- A comment that describes this function the way any comment does, and couples
+-- it to nothing.
 plain :: Int -> Int
 plain = id

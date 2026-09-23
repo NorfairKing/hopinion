@@ -2,6 +2,7 @@
 
 module Hopinion.Check.Comment.CouplingConnection.Rule (rule) where
 
+import Data.Char (isAlpha)
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -86,34 +87,80 @@ isConnection inside = any named ["tag:", "ref:", "check:tag ", "check:ref "]
     named :: Text -> Bool
     named m = maybe False (not . T.null . T.strip) (T.stripPrefix m (T.stripStart inside))
 
--- | The first coupling phrase a comment holds, which is what the finding is
--- about. A comment saying it twice is still one coupling.
+-- | The first coupling a comment states, which is what the finding is about. A
+-- comment saying it twice is still one coupling.
 --
--- Whitespace is normalised first, because a comment block is several lines
--- joined and a phrase falls across the join as often as not.
+-- Read a sentence at a time, because that is the unit a reader means one thing
+-- in, and because 'alikePhrases' needs the two halves of what it asks about to
+-- have been said about each other rather than a paragraph apart.
+--
+-- Whitespace is normalised first, since a comment block is several lines joined
+-- and a phrase falls across the join as often as not.
 couplingPhraseIn :: Text -> Maybe Text
 couplingPhraseIn t =
-  let normalised = T.toLower (T.unwords (T.words t))
-   in case filter (`T.isInfixOf` normalised) couplingPhrases of
-        (phrase : _) -> Just phrase
-        [] -> Nothing
+  case concatMap couplingsIn (sentencesOf (T.toLower (T.unwords (T.words t)))) of
+    (phrase : _) -> Just phrase
+    [] -> Nothing
+  where
+    couplingsIn :: Text -> [Text]
+    couplingsIn s =
+      filter (`T.isInfixOf` s) couplingPhrases
+        ++ (if asksToKeep s then filter (`T.isInfixOf` s) alikePhrases else [])
 
--- | Prose that says this code and other code move together.
---
--- Short on purpose, and every entry says a coupling and nothing else. The cost
--- of a wrong entry is a finding whose only honest answer is a suppression, and a
--- rule people suppress is a rule they stop reading. So a phrase that merely
--- compares two things, like "the same way" or "must match", is not here: that is
--- how most prose describes anything.
+-- | Sentences, taken at every mark that ends a clause. An abbreviation splits
+-- one sentence into two, which costs a finding and never invents one.
+sentencesOf :: Text -> [Text]
+sentencesOf = T.split (`elem` (".!?;:" :: String))
+
+-- | Whether a sentence asks for something to be held the way it is, which is
+-- what separates an instruction to the next person editing this code from a
+-- description of what the code does while it runs.
+asksToKeep :: Text -> Bool
+asksToKeep s = any (`elem` keepingWords) (map (T.filter isAlpha) (T.words s))
+
+keepingWords :: [Text]
+keepingWords =
+  [ "keep",
+    "keeps",
+    "kept",
+    "keeping",
+    "stay",
+    "stays",
+    "stayed",
+    "staying",
+    "remain",
+    "remains",
+    "remained",
+    "remaining"
+  ]
+
+-- | Prose that says this code and other code are edited together, which needs
+-- nothing else in the sentence to mean that.
 couplingPhrases :: [Text]
 couplingPhrases =
+  [ "change together",
+    "changed together",
+    "changes together",
+    "update together",
+    "updated together",
+    "updates together"
+  ]
+
+-- | Prose that says two things are alike, which is a coupling only where the
+-- sentence also asks for them to be held that way. On its own it is as likely
+-- to be describing what the code does at run time. A replica that is already
+-- alike is a state somebody waits for. A replica somebody is told to hold that
+-- way is an instruction to whoever edits this next.
+--
+-- Both lists are short on purpose, and every entry earns its place by having no
+-- reading that is not a coupling. The cost of a wrong entry is a finding whose
+-- only honest answer is a suppression, and a rule people suppress is a rule they
+-- stop reading. So a phrase that merely compares two things, like "the same way"
+-- or "must match", is in neither list: that is how most prose describes
+-- anything.
+alikePhrases :: [Text]
+alikePhrases =
   [ "in sync",
     "in lockstep",
-    "in tandem",
-    "hand in hand",
-    "vice versa",
-    "counterpart",
-    "change together",
-    "changed together",
-    "changes together"
+    "in tandem"
   ]
