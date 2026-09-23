@@ -13,7 +13,10 @@ library
       Hopinion
       Hopinion.Annotation
       Hopinion.Check.Comment.BareTodo.Rule
+      Hopinion.Check.Comment.Connection
       Hopinion.Check.Comment.CouplingConnection.Rule
+      Hopinion.Check.Comment.Name
+      Hopinion.Check.Comment.NameConnection.Rule
       Hopinion.Check.Hs.LambdaCase.Extract
       Hopinion.Check.Hs.LambdaCase.Fact
       Hopinion.Check.Hs.LambdaCase.Rule

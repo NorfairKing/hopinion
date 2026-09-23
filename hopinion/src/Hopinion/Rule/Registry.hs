@@ -8,6 +8,7 @@ module Hopinion.Rule.Registry (builtinRules) where
 
 import qualified Hopinion.Check.Comment.BareTodo.Rule as BareTodo
 import qualified Hopinion.Check.Comment.CouplingConnection.Rule as CouplingConnection
+import qualified Hopinion.Check.Comment.NameConnection.Rule as NameConnection
 import qualified Hopinion.Check.Hs.LambdaCase.Rule as LambdaCase
 import qualified Hopinion.Check.Hs.NoCustomEq.Rule as NoCustomEq
 import qualified Hopinion.Check.Hs.NoCustomOrd.Rule as NoCustomOrd
@@ -28,6 +29,7 @@ builtinRules =
   [ AppOnlyMain.rule,
     BareTodo.rule,
     CouplingConnection.rule,
+    NameConnection.rule,
     GenValidInGenPackage.rule,
     GenValidSpecPerGenValid.rule,
     JsonSpecPerJsonType.rule,
