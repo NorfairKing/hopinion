@@ -22,7 +22,8 @@ rule =
         "Prose saying that two places move together names neither of them to a\
         \ tool, so nothing brings a reader to the other one when this changes. A\
         \ tag and a ref do, and tagref and marginalia report the pair when one\
-        \ half of it goes missing.",
+        \ half of it goes missing. Write [tag:Name] here and [ref:Name] there, or\
+        \ [check:tag Name] and [check:ref Name].",
       ruleImpl = ModuleRule (FromSource check)
     }
 
