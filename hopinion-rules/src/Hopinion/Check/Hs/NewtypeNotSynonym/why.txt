@@ -1,0 +1,3 @@
+A synonym is the type it names, so a UserId passed where an OrderId was meant compiles, and so does an argument list in the wrong order.
+A newtype is a type of its own, so the compiler refuses the swap and costs nothing at runtime.
+A synonym for a compound type, or one with parameters, is shorthand for a shape rather than a name for a value, and is left alone.

@@ -197,6 +197,10 @@ extra-source-files:
     test_resources/Rule/HsLambdaCase/bad.hs.golden
     test_resources/Rule/HsLambdaCase/good.hs
     test_resources/Rule/HsLambdaCase/good.hs.golden
+    test_resources/Rule/HsNewtypeNotSynonym/bad.hs
+    test_resources/Rule/HsNewtypeNotSynonym/bad.hs.golden
+    test_resources/Rule/HsNewtypeNotSynonym/good.hs
+    test_resources/Rule/HsNewtypeNotSynonym/good.hs.golden
     test_resources/Rule/HsNoCatchAllOwnSum/bad-equations.golden
     test_resources/Rule/HsNoCatchAllOwnSum/bad-equations/thing/src/Thing.hs
     test_resources/Rule/HsNoCatchAllOwnSum/bad-equations/thing/thing.cabal
