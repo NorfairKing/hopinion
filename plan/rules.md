@@ -3,12 +3,13 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The seventeen that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The twenty that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsLambdaCase`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
 `HsNoFilePath`, `HsNoSemigroupOnText`, `HsNoStringError`, `HsPrefixNaming`,
 `HsRecordFieldPerLine`, `HsTestOneSpecPerFile`, `HsAppOnlyMain`,
-`HsGenValidInGenPackage`, `TestGenValidSpecPerGenValid`,
-`TestJsonSpecPerJsonType` and `TestNoTestHelpers`.
+`HsGenValidInGenPackage`, `HsNoRestatedValidityDefaults`,
+`HsNoCatchAllOwnSum`, `TestGenValidSpecPerGenValid`,
+`TestJsonSpecPerJsonType`, `TestNoTestHelpers` and `TestSydtestOnly`.
 
 ## How to read this
 
@@ -122,7 +123,6 @@ Rule ids are stable. They are what a check module cites and what an
 | `HsIllegalStatesUnrepresentable` | Make illegal states unrepresentable | D | | | The parent principle |
 | `HsNewtypeNotSynonym` | `newtype`s, not `type` synonyms, for domain scalars | B | syntax | error | `type X = Text / Int / String / Double` |
 | `HsNoDomainBool` | Named two-constructor type over `Bool` for domain flags | C | syntax | ratchet | Scope to record fields and non-final argument positions. A predicate returning `Bool` is fine |
-| `HsNoCatchAllOwnSum` | No catch-all `_ ->` on your own sum types | B | types | error | Needs to know the scrutinee type is project-defined |
 | `HsNonempty` | `NonEmpty` for collections that must not be empty | D | | | |
 | `HsUndefinedTrick` | Use the undefined trick when every field must be considered | D | | | Cannot tell where it is warranted |
 | `HsPreferredLibraries` | sydtest, genvalidity, opt-env-conf, autodocodec, servant, yesod, persistent, monad-logger | B | layout | warn | Denylist the alternatives in build-depends |
@@ -243,8 +243,8 @@ each.
 `HsTestDescribeOrder`, `HsClassesOnlyForPolymorphism`,
 `HsRecordSyntaxForProducts`
 
-**F11 Types** (3). Needs `.hie` enrichment.
-`HsNoCatchAllOwnSum`, `HsMonomorphicOverConstraints`, `HsPreferText`
+**F11 Types** (2). Needs `.hie` enrichment.
+`HsMonomorphicOverConstraints`, `HsPreferText`
 
 **F0 Parent** (1). No implementation; satisfied by its subchecks.
 `CommentRefactorSafe`
