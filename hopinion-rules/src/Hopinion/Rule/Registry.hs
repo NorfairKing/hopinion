@@ -16,6 +16,7 @@ import qualified Hopinion.Check.Hs.NoCustomShowRead.Rule as NoCustomShowRead
 import qualified Hopinion.Check.Hs.NoFilePath.Rule as NoFilePath
 import qualified Hopinion.Check.Hs.NoSemigroupOnText.Rule as NoSemigroupOnText
 import qualified Hopinion.Check.Hs.NoStringError.Rule as NoStringError
+import qualified Hopinion.Check.Hs.OneLetPerBinding.Rule as OneLetPerBinding
 import qualified Hopinion.Check.Hs.PrefixNaming.Rule as PrefixNaming
 import qualified Hopinion.Check.Hs.RecordFieldPerLine.Rule as RecordFieldPerLine
 import qualified Hopinion.Check.Hs.StrictFields.Rule as StrictFields
@@ -52,6 +53,7 @@ builtinRules =
     NoSemigroupOnText.rule,
     NoStringError.rule,
     NoTestHelpers.rule,
+    OneLetPerBinding.rule,
     PrefixNaming.rule,
     RecordFieldPerLine.rule,
     StrictFields.rule,

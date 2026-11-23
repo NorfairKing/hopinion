@@ -111,7 +111,6 @@ Rule ids are stable. They are what a check module cites and what an
 | `HsMultilineRecord` | Multi-line record values with multiple fields | B | syntax | error | ormolu preserves the author's choice, so this is unenforced today |
 | `HsLetOverWhere` | Prefer let-bindings over where bindings | B | syntax | warn | Exceptions for guards and multi-equation functions |
 | `HsWhereHoldingLogic` | A where-bound helper with real logic becomes top-level | B | syntax | warn | Size and control-flow heuristic |
-| `HsOneLetPerBinding` | One let-binding per variable bound, in do-blocks | B | syntax | error | Stated reason (accidental mutual recursion) is a correctness argument |
 | `HsOrderEntrypointFirst` | Order entrypoint to implementation detail | B | syntax | warn | Module-local call graph. Flag a callee defined above its first caller |
 | `HsTypesAboveUses` | Define types above the functions that use them | B | syntax | error | |
 | `HsInstanceAdjacentToType` | Instances immediately after the type they are for | B | syntax | error | Subsumes the Validity-close-to-the-type rule |
@@ -209,10 +208,10 @@ combinator.
 **F4 CommentPlacement** (2). A predicate on attachment rather than on text.
 `CommentSectionLabelInFunction`, `HsNoSectionHeadersInCode`
 
-**F5 DeclPredicate** (11). A predicate on one declaration. The largest family, so
+**F5 DeclPredicate** (10). A predicate on one declaration. The largest family, so
 its combinator matters most.
 `HsNewtypeNotSynonym`, `HsMultilineRecord`, `HsLetOverWhere`,
-`HsOneLetPerBinding`, `HsLocalTypeSignatures`, `HsWhereHoldingLogic`,
+`HsLocalTypeSignatures`, `HsWhereHoldingLogic`,
 `HsNoDomainBool`, `HsTextViaPack`, `TestExactAssertions`,
 `TestAssertWholeValues`, `TestTestableTopLevel`
 
