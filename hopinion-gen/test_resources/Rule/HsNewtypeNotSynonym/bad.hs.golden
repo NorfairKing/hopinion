@@ -1,0 +1,154 @@
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type UserId is a synonym for Text.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@9:1-9:19[0m
+     [0;90;1m│[0m
+[0;90;1m   9 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mI[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type UserName is a synonym for String.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@11:1-11:23[0m
+     [0;90;1m│[0m
+[0;90;1m  11 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type RetryCount is a synonym for Int.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@13:1-13:22[0m
+     [0;90;1m│[0m
+[0;90;1m  13 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mR[0m[0;91;1me[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1my[0m[0;91;1mC[0m[0;91;1mo[0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Body is a synonym for ByteString.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@16:1-16:26[0m
+     [0;90;1m│[0m
+[0;90;1m  16 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mB[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1my[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mL[0m[0;91;1mB[0m[0;91;1m.[0m[0;91;1mB[0m[0;91;1my[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Comment is a synonym for Text.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@18:1-18:23[0m
+     [0;90;1m│[0m
+[0;90;1m  18 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mC[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Path is a synonym for String.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@21:1-21:19[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1m[[0m[0;91;1mC[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1m][0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Price is a synonym for Double.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@24:1-24:22[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mP[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mD[0m[0;91;1mo[0m[0;91;1mu[0m[0;91;1mb[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Offset is a synonym for Int64.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@26:1-26:20[0m
+     [0;90;1m│[0m
+[0;90;1m  26 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mO[0m[0;91;1mf[0m[0;91;1mf[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1m6[0m[0;91;1m4[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Total is a synonym for Integer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@28:1-28:21[0m
+     [0;90;1m│[0m
+[0;90;1m  28 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mr[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 28 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type Byte is a synonym for Word.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@30:1-30:17[0m
+     [0;90;1m│[0m
+[0;90;1m  30 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mB[0m[0;91;1my[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1md[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNewtypeNotSynonym][0m: The type ExitError is a synonym for Int.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNewtypeNotSynonym/bad.hs@33:1-33:21[0m
+     [0;90;1m│[0m
+[0;90;1m  33 │[0m [0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mE[0m[0;91;1mr[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the synonym with a newtype whose constructor is the type's name and whose field is `un` and the type's name: `type UserId = Text` becomes `newtype UserId = UserId {unUserId :: Text}`.
+     [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
+     [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
+     [0;90;1m│[0;96m       Wrap a value in the constructor where it enters the program, and unwrap it with the field only where a library needs the scalar itself.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsNewtypeNotSynonym

@@ -78,6 +78,9 @@ sentence ws = T.pack (concat [unwords ws, "."])
 
 -- | What to call an error that is prose, and nothing at all for one that is
 -- already a type.
+--
+-- [check:tag ProseErrorSynonym] HsNewtypeNotSynonym leaves to this rule the
+-- error synonyms it reports, so which errors count as prose has to agree there.
 proseErrorName :: ErrorType -> Maybe String
 proseErrorName = \case
   ErrorTypeString -> Just "String"
