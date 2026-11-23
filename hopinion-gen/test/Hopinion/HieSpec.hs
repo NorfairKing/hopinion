@@ -70,7 +70,13 @@ spec = do
             "$(spliceInstance)",
             "",
             "called :: ()",
-            "called = $(spliceCall)"
+            "called = $(spliceCall)",
+            "",
+            "data Choice = ChoiceYes | ChoiceNo",
+            "",
+            "chosen :: Choice -> Bool",
+            "chosen ChoiceYes = True",
+            "chosen _ = False"
           ]
 
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
@@ -131,6 +137,38 @@ spec = do
         -- compared by trailing components rather than as text. See
         -- 'Hopinion.Compiled.sameSourceFile'.
         compiledModuleFile compiled `shouldBe` Just [relfile|Fixture.hs|]
+
+    -- A wildcard's type is written nowhere in the source, which is what the
+    -- catch-all rule needs it for.
+    it "says what type the compiler gave a wildcard" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Fixture.hie|])
+        compiledModuleTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 21,
+              sourceRangeStartColumn = 8,
+              sourceRangeEndLine = 21,
+              sourceRangeEndColumn = 9
+            }
+          `shouldBe` Just
+            TypeConstructor
+              { typeConstructorModule = "Fixture",
+                typeConstructorName = "Choice"
+              }
+
+    it "says nothing about a range that is no one piece of code" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Fixture.hie|])
+        compiledModuleTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 21,
+              sourceRangeStartColumn = 6,
+              sourceRangeEndLine = 21,
+              sourceRangeEndColumn = 9
+            }
+          `shouldBe` Nothing
 
     it "reports a file that is not a .hie file rather than throwing" $
       withSystemTempDir "hopinion-hie" $ \tmp -> do

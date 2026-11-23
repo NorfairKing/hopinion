@@ -21,6 +21,9 @@ module Hopinion.Hie
     compiledModuleName,
     compiledModuleFile,
     compiledModuleGenerated,
+    SourceRange (..),
+    TypeConstructor (..),
+    compiledModuleTypeAt,
     ArtifactUnreadable (..),
     renderArtifactUnreadable,
     readCompiledModule,
@@ -32,8 +35,10 @@ module Hopinion.Hie
 where
 
 import Control.Exception (SomeException, displayException, evaluate, fromException, tryJust)
+import Data.Array (Array, bounds, (!))
+import Data.Ix (inRange)
 import qualified Data.Map as M
-import Data.Maybe (mapMaybe)
+import Data.Maybe (listToMaybe, mapMaybe)
 import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -43,7 +48,10 @@ import GHC.Iface.Ext.Binary (hie_file_result, readHieFile)
 import GHC.Iface.Ext.Types
   ( HieAST (..),
     HieFile (..),
+    HieType (..),
+    HieTypeFlat,
     NodeInfo (..),
+    TypeIndex,
     getAsts,
     getSourcedNodeInfo,
     hie_asts,
@@ -55,6 +63,7 @@ import GHC.Platform.Profile (Profile (..))
 import GHC.Types.Name (nameModule_maybe, nameOccName)
 import GHC.Types.Name.Cache (initNameCache)
 import GHC.Types.Name.Occurrence (occNameString)
+import GHC.Types.SrcLoc (RealSrcSpan, srcSpanEndCol, srcSpanEndLine, srcSpanStartCol, srcSpanStartLine)
 import GHC.Unit.Module (moduleName, moduleNameString)
 import GHC.Unit.Module.ModIface (ModIface, mi_insts)
 import Path (Abs, File, Path, Rel, parseRelFile, toFilePath)
@@ -97,6 +106,95 @@ compiledModuleFile = parseRelFile . hie_hs_file . compiledModuleHieFile
 
 generatedIn :: HieFile -> [Set Text]
 generatedIn = concatMap generatedOf . M.elems . getAsts . hie_asts
+
+-- | A range of the source a module was compiled from, counted the way GHC
+-- counts: lines and columns from one, and the end column one past the last
+-- character.
+--
+-- Its own type rather than a span from the parser, because this package sees
+-- neither the parser nor hopinion.
+-- A parse and a @.hie@ file of one module count the same way, so a range read
+-- off one names the same code in the other.
+data SourceRange = SourceRange
+  { sourceRangeStartLine :: !Int,
+    sourceRangeStartColumn :: !Int,
+    sourceRangeEndLine :: !Int,
+    sourceRangeEndColumn :: !Int
+  }
+  deriving (Eq)
+
+-- | A type constructor, told apart from another of the same name by the module
+-- that defines it.
+data TypeConstructor = TypeConstructor
+  { typeConstructorModule :: !Text,
+    typeConstructorName :: !Text
+  }
+  deriving (Show, Eq)
+
+-- | The type constructor at the head of the type the compiler gave the code
+-- written at exactly this range, such as a pattern.
+--
+-- Nothing when the compiler gave that code no type, or gave it one whose head
+-- is not a constructor, such as a type variable or a function type.
+-- A synonym is not seen through, since the compiler writes a type down the way
+-- the code wrote it.
+compiledModuleTypeAt :: CompiledModule -> SourceRange -> Maybe TypeConstructor
+compiledModuleTypeAt compiled range =
+  let file = compiledModuleHieFile compiled
+   in listToMaybe
+        [ tc
+        | ast <- M.elems (getAsts (hie_asts file)),
+          node <- nodesAt range ast,
+          info <- M.elems (getSourcedNodeInfo (sourcedNodeInfo node)),
+          ty <- nodeType info,
+          Just tc <- [typeConstructorOf (hie_types file) ty]
+        ]
+
+-- | Every node at exactly this range, descending only into the nodes that
+-- contain it, since a node's children lie within it.
+nodesAt :: SourceRange -> HieAST a -> [HieAST a]
+nodesAt range ast =
+  [ast | rangeOf (nodeSpan ast) == range]
+    ++ concatMap (nodesAt range) [c | c <- nodeChildren ast, contains (rangeOf (nodeSpan c))]
+  where
+    contains :: SourceRange -> Bool
+    contains outer =
+      (sourceRangeStartLine outer, sourceRangeStartColumn outer) <= (sourceRangeStartLine range, sourceRangeStartColumn range)
+        && (sourceRangeEndLine range, sourceRangeEndColumn range) <= (sourceRangeEndLine outer, sourceRangeEndColumn outer)
+
+rangeOf :: RealSrcSpan -> SourceRange
+rangeOf sp =
+  SourceRange
+    { sourceRangeStartLine = srcSpanStartLine sp,
+      sourceRangeStartColumn = srcSpanStartCol sp,
+      sourceRangeEndLine = srcSpanEndLine sp,
+      sourceRangeEndColumn = srcSpanEndCol sp
+    }
+
+-- | The constructor at the head of one of the file's types.
+--
+-- An index out of the file's own table is not one the compiler writes, and is
+-- read as a type with no constructor rather than trusted.
+typeConstructorOf :: Array TypeIndex HieTypeFlat -> TypeIndex -> Maybe TypeConstructor
+typeConstructorOf types i
+  | not (inRange (bounds types) i) = Nothing
+  | otherwise = case types ! i of
+      HTyConApp tc _ -> do
+        let name = ifaceTyConName tc
+        defining <- nameModule_maybe name
+        pure
+          TypeConstructor
+            { typeConstructorModule = T.pack (moduleNameString (moduleName defining)),
+              typeConstructorName = T.pack (occNameString (nameOccName name))
+            }
+      HTyVarTy _ -> Nothing
+      HAppTy _ _ -> Nothing
+      HForAllTy _ _ -> Nothing
+      HFunTy {} -> Nothing
+      HQualTy _ _ -> Nothing
+      HLitTy _ -> Nothing
+      HCastTy _ -> Nothing
+      HCoercionTy -> Nothing
 
 -- | Why a file the compiler was supposed to have written could not be read.
 --
