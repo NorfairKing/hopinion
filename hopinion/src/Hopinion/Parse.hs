@@ -22,11 +22,12 @@ where
 import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
+import GHC.Data.EnumSet (EnumSet)
 import GHC.Data.FastString (mkFastString)
 import qualified GHC.Data.StringBuffer as SB
 import GHC.Driver.Config.Parser (initParserOpts)
 import GHC.Driver.Session
-  ( DynFlags,
+  ( DynFlags (extensionFlags),
     defaultDynFlags,
     xopt,
     xopt_set,
@@ -83,7 +84,14 @@ data ParsedModule = ParsedModule
     parsedModuleHeaderLine :: !(Maybe Word),
     -- | The parenthesised export list, from its opening paren to its closing
     -- paren, which is what tells a legitimate section header from a stray one.
-    parsedModuleExportListSpan :: !(Maybe Span)
+    parsedModuleExportListSpan :: !(Maybe Span),
+    -- | The language extensions the module was parsed with: the cabal file's
+    -- @default-extensions@, with the module's own pragmas on top.
+    --
+    -- An extension named in a pragma turns on the ones it implies as well, and
+    -- one named in the cabal file does not, so a rule asking about an extension
+    -- that another implies asks about both.
+    parsedModuleExtensions :: !(EnumSet LangExt.Extension)
   }
 
 -- | One token, and where it is in the source the spans refer to.
@@ -141,7 +149,8 @@ parseHaskellModule input = do
                           ],
                         parsedModuleComments = commentsOf located,
                         parsedModuleHeaderLine = headerLineOf located,
-                        parsedModuleExportListSpan = exportListSpanOf located
+                        parsedModuleExportListSpan = exportListSpanOf located,
+                        parsedModuleExtensions = extensionFlags flags
                       }
                 )
 

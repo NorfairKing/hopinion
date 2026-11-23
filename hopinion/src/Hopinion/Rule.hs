@@ -150,12 +150,12 @@ data RuleImpl
 -- further argument; nothing does yet. Package and project rules are
 -- unaffected, since those already run in IO.
 data ModuleCheck where
-  ModuleCheckFromSource :: (ModuleContext -> ParsedModule -> CheckResult) -> ModuleCheck
+  ModuleCheckFromSource :: !(ModuleContext -> ParsedModule -> CheckResult) -> ModuleCheck
   -- | A rule that looks for every node of one type, wherever it is in the
   -- module, is handed them rather than walking the tree for itself.
   -- One walk finds the nodes of every such rule at once; see
   -- "Hopinion.Nodes" for why that matters.
-  ModuleCheckOverNodes :: (Data node) => (ModuleContext -> ParsedModule -> [node] -> CheckResult) -> ModuleCheck
+  ModuleCheckOverNodes :: (Data node) => !(ModuleContext -> ParsedModule -> [node] -> CheckResult) -> ModuleCheck
 
 -- | What a check finds in one module, given the nodes one walk found for every
 -- rule that asked.
@@ -169,21 +169,21 @@ moduleCheckFindings c ctx parsed nodes = case c of
 -- The same two shapes as a 'ModuleCheck', for the same reason: a carry that
 -- wants every node of one type is handed them from the walk every rule shares.
 data ModuleCarry where
-  ModuleCarryFromContext :: (PackageName -> ModuleContext -> Carry) -> ModuleCarry
+  ModuleCarryFromContext :: !(PackageName -> ModuleContext -> Carry) -> ModuleCarry
   -- | Only ever run over a module that parsed, since that is the only kind
   -- with nodes, and it writes nothing about any other.
-  ModuleCarryOverNodes :: (Data node) => (PackageName -> ModuleContext -> ParsedModule -> [node] -> Carry) -> ModuleCarry
+  ModuleCarryOverNodes :: (Data node) => !(PackageName -> ModuleContext -> ParsedModule -> [node] -> Carry) -> ModuleCarry
 
 data PackageCheck = PackageCheck
-  { packageCheckMigration :: Migration,
-    packageCheckCarry :: ModuleCarry,
-    packageCheckFindings :: PackageName -> CompiledModules -> Query CheckResult
+  { packageCheckMigration :: !Migration,
+    packageCheckCarry :: !ModuleCarry,
+    packageCheckFindings :: !(PackageName -> CompiledModules -> Query CheckResult)
   }
 
 data ProjectCheck = ProjectCheck
-  { projectCheckMigration :: Migration,
-    projectCheckCarry :: ModuleCarry,
-    projectCheckFindings :: CompiledModules -> Query CheckResult
+  { projectCheckMigration :: !Migration,
+    projectCheckCarry :: !ModuleCarry,
+    projectCheckFindings :: !(CompiledModules -> Query CheckResult)
   }
 
 ruleLevel :: Rule -> Level
