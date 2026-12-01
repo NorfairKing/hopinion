@@ -37,7 +37,8 @@ spec = do
     sort dirs
       `shouldBe` [ [reldir|absent-module|],
                    [reldir|absent-source-dir|],
-                   [reldir|detailed-suite|]
+                   [reldir|detailed-suite|],
+                   [reldir|named-main|]
                  ]
 
   -- A detailed suite names its entry point in test-module and nowhere else, so
@@ -47,6 +48,19 @@ spec = do
     result <- readPackageIn root (sourceRootDir root </> [reldir|thing|])
     fmap (map componentModelDeclaredModules . packageModelComponents) result
       `shouldBe` Right [[ModuleKey "Helper", ModuleKey "Tests"]]
+
+  -- With -main-is, an executable's main file may be any module, and GHC writes
+  -- its .hie file under the name in its header. Expecting Main there would
+  -- make the component look uncovered, however complete the build.
+  it "names a main-is module by its header" $ do
+    root <- rootAt (resourceDir </> [reldir|named-main|])
+    result <- readPackageIn root (sourceRootDir root </> [reldir|thing|])
+    fmap (map componentModelDeclaredModules . packageModelComponents) result
+      `shouldBe` Right [[ModuleKey "Thing"], [ModuleKey "Tool"]]
+
+  it "finds a build covering a main-is module named by its header" $ do
+    report <- checkBuilt shippedRules =<< rootAt (resourceDir </> [reldir|named-main|])
+    report `shouldBe` mempty
 
   -- The directory a command is pointed at may not be there, which is a mistake
   -- in whatever named it. It has to be a complaint rather than an exception for

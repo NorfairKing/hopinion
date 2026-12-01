@@ -75,8 +75,8 @@ rule =
             }
     }
 
--- | Every main-is module is called @Main@ whatever its file is called, so the
--- name is what tells it apart from the other modules of its component.
+-- | The main-is module is told apart from the other modules of its component
+-- by its role rather than its name, which @-main-is@ can make anything.
 carry :: PackageName -> ModuleContext -> Carry
 carry pkg ctx =
   let row :: Span -> Maybe DeclName -> StrayAppDeclFact
@@ -89,7 +89,7 @@ carry pkg ctx =
             strayAppDeclFactDecl = decl
           }
    in mapM_ insert_ $
-        if moduleContextModule ctx == ModuleKey "Main"
+        if moduleContextRole ctx == ModuleRoleEntryPoint
           then
             [ row (strayAppDeclSpan d) (Just (strayAppDeclName d))
             | ModuleSyntaxParsed parsed _ <- [moduleContextSyntax ctx],

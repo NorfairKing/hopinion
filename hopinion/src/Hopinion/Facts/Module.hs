@@ -41,6 +41,9 @@ data ModuleContext = ModuleContext
     -- | Which component, by name, so that two modules GHC both calls Main are
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
+    -- | Whether this is the component's entry point, which the name does not
+    -- say when the component passes @-main-is@.
+    moduleContextRole :: !ModuleRole,
     -- | Every top-level declaration, in source order.
     moduleContextDecls :: ![DeclFact],
     moduleContextInstances :: ![InstanceFact],

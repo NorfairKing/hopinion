@@ -21,7 +21,7 @@ module Hopinion.Project
   )
 where
 
-import Control.Monad (filterM)
+import Control.Monad (filterM, join)
 import qualified Data.ByteString as BS
 import Data.List (intercalate, isPrefixOf, sort)
 import Data.Maybe (catMaybes, isJust)
@@ -44,9 +44,12 @@ import Distribution.Types.Library (Library (..))
 import Distribution.Types.LibraryName (LibraryName (..))
 import Distribution.Types.UnqualComponentName (unUnqualComponentName)
 import Distribution.Utils.Path (getSymbolicPath)
+import GHC.Hs (HsModule (..), moduleNameString)
+import qualified GHC.Types.SrcLoc as SrcLoc
 import Hopinion.Facts.Component
 import Hopinion.Facts.Name
 import Hopinion.Facts.Package
+import Hopinion.Parse (ParseInput (..), ParsedModule (..), parseHaskellModule)
 import qualified Language.Haskell.Extension as CabalExt
 import Path
   ( Abs,
@@ -102,7 +105,8 @@ data ModuleModel = ModuleModel
     moduleModelFile :: !(Path Abs File),
     -- | Repo-relative, for every fact and finding.
     moduleModelRelPath :: !(Path Rel File),
-    moduleModelSource :: !ModuleSource
+    moduleModelSource :: !ModuleSource,
+    moduleModelRole :: !ModuleRole
   }
 
 -- | Whether the file behind a declared module is Haskell to read or a
@@ -213,8 +217,9 @@ readPackageModel root cabalFile = do
 
 -- | What every component declares, before any of it is resolved to files on
 -- disk. @main-is@ is a file path rather than a module name, so it is carried
--- separately: the module inside it is @Main@ whatever the file is called, and
--- looking for @Main.hs@ instead would miss a suite whose main is @Spec.hs@.
+-- separately: the module inside it is named by its header, which is @Main@
+-- whatever the file is called unless @-main-is@ says otherwise, and looking for
+-- @Main.hs@ instead would miss a suite whose main is @Spec.hs@.
 componentsOf :: PackageDescription -> [DeclaredComponent]
 componentsOf pd =
   concat
@@ -291,16 +296,17 @@ componentOf root dir declared = do
   let sourceDirs = [dir </> d | Just d <- map (parseRelDir . getSymbolicPath) (hsSourceDirs bi)]
   let wanted = filter (not . isAutogen) (declaredComponentModules declared)
   found <- traverse (resolveModule root sourceDirs) wanted
-  mainModule <- traverse (resolveMain root sourceDirs) (declaredComponentMainIs declared)
+  let extensions = map extensionText (defaultExtensions bi)
+  mainModule <- join <$> traverse (resolveMain root sourceDirs extensions) (declaredComponentMainIs declared)
   pure
     ComponentModel
       { componentModelKind = kind,
         componentModelName = declaredComponentName declared,
-        componentModelDefaultExtensions = map extensionText (defaultExtensions bi),
-        componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
+        componentModelDefaultExtensions = extensions,
+        componentModelModules = catMaybes found ++ catMaybes [mainModule],
         componentModelDeclaredModules =
           map moduleKeyOf wanted
-            ++ [ModuleKey "Main" | Just _ <- [declaredComponentMainIs declared]],
+            ++ [maybe mainKey moduleModelKey mainModule | isJust (declaredComponentMainIs declared)],
         componentModelSourceDirs = sourceDirs
       }
 
@@ -334,7 +340,8 @@ resolveModule root sourceDirs m = do
           { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
             moduleModelFile = f,
             moduleModelRelPath = rp,
-            moduleModelSource = source
+            moduleModelSource = source,
+            moduleModelRole = ModuleRoleOther
           }
 
 -- | Whether a file is there, asked so that absence arrives as an answer rather
@@ -436,23 +443,49 @@ dataPathsOf pd =
 moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
 moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))
 
--- | The module a component's @main-is@ names, which is always @Main@ however
--- the file is spelled.
-resolveMain :: SourceRoot -> [Path Abs Dir] -> Path Rel File -> IO (Maybe ModuleModel)
-resolveMain root sourceDirs mainIs = do
+-- | The module a component's @main-is@ names.
+--
+-- That is @Main@ unless the file's header names another module, which GHC
+-- accepts when the component passes @-main-is@ that module. GHC then writes
+-- the module's @.hie@ file under the name in its header, so the name has to
+-- come from there for the module to be found covered.
+resolveMain :: SourceRoot -> [Path Abs Dir] -> [Text] -> Path Rel File -> IO (Maybe ModuleModel)
+resolveMain root sourceDirs extensions mainIs = do
   let candidates = [d </> mainIs | d <- sourceDirs]
   existing <- filterM isPresent candidates
-  pure $ case existing of
-    (f : _) -> do
-      rp <- relPathIn root f
+  case existing of
+    (f : _) | Just rp <- relPathIn root f -> do
+      let source =
+            if fileExtension f `elem` map Just preprocessorExtensions
+              then ModuleSourcePreprocessed
+              else ModuleSourceHaskell
+      key <- case source of
+        ModuleSourcePreprocessed -> pure mainKey
+        ModuleSourceHaskell -> headerModuleKey rp extensions =<< readSource f
       pure
-        ModuleModel
-          { moduleModelKey = ModuleKey "Main",
-            moduleModelFile = f,
-            moduleModelRelPath = rp,
-            moduleModelSource =
-              if fileExtension f `elem` map Just preprocessorExtensions
-                then ModuleSourcePreprocessed
-                else ModuleSourceHaskell
-          }
-    [] -> Nothing
+        ( Just
+            ModuleModel
+              { moduleModelKey = key,
+                moduleModelFile = f,
+                moduleModelRelPath = rp,
+                moduleModelSource = source,
+                moduleModelRole = ModuleRoleEntryPoint
+              }
+        )
+    _ -> pure Nothing
+
+-- | The module a main file's header names, or @Main@ when it has no header.
+--
+-- A file that does not parse is also taken to be @Main@: reading its module
+-- reports the parse failure, and that is the complaint to see.
+headerModuleKey :: Path Rel File -> [Text] -> Text -> IO ModuleKey
+headerModuleKey rp extensions source = do
+  parsed <- parseHaskellModule (ParseInput rp extensions source)
+  pure $ case parsed of
+    Right m
+      | Just name <- hsmodName (SrcLoc.unLoc (parsedModuleAst m)) ->
+          ModuleKey (T.pack (moduleNameString (SrcLoc.unLoc name)))
+    _ -> mainKey
+
+mainKey :: ModuleKey
+mainKey = ModuleKey "Main"

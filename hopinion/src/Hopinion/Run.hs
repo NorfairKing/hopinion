@@ -194,6 +194,7 @@ factsForSource rs rp extensions component src = do
             -- This is given a file rather than a package, so
             -- there is no cabal file to say which component claims it.
             extractInputComponentName = ComponentName "lib",
+            extractInputRole = ModuleRoleOther,
             extractInputRules = rs
           }
   parseHaskellModule input >>= \case
@@ -334,6 +335,7 @@ moduleContextFor rs cm mm = do
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm,
             extractInputComponentName = componentModelName cm,
+            extractInputRole = moduleModelRole mm,
             extractInputRules = rs
           }
   case moduleModelSource mm of

@@ -5,6 +5,7 @@
 
 module Hopinion.Facts.Component
   ( ComponentKind (..),
+    ModuleRole (..),
     componentKindText,
     parseComponentKind,
   )
@@ -24,6 +25,17 @@ data ComponentKind
   deriving stock (Show, Eq, Enum, Bounded, Generic)
 
 instance Validity ComponentKind
+
+-- | Whether a module is the one a component's @main-is@ names.
+--
+-- Usually that module is called @Main@, but @-main-is@ lets it be any module,
+-- so its name does not say.
+data ModuleRole
+  = ModuleRoleEntryPoint
+  | ModuleRoleOther
+  deriving stock (Show, Eq, Generic)
+
+instance Validity ModuleRole
 
 instance PersistField ComponentKind where
   toPersistValue = toPersistValue . componentKindText

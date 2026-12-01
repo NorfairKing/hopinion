@@ -125,6 +125,9 @@ extra-source-files:
     test_resources/Project/detailed-suite/thing/test/Helper.hs
     test_resources/Project/detailed-suite/thing/test/Tests.hs
     test_resources/Project/detailed-suite/thing/thing.cabal
+    test_resources/Project/named-main/thing/app/Tool.hs
+    test_resources/Project/named-main/thing/src/Thing.hs
+    test_resources/Project/named-main/thing/thing.cabal
     test_resources/Report/every-kind.golden
     test_resources/Report/failure.golden
     test_resources/Report/repo/thing/src/Stray.hs
