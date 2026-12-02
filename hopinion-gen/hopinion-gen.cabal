@@ -125,6 +125,9 @@ extra-source-files:
     test_resources/Project/detailed-suite/thing/test/Helper.hs
     test_resources/Project/detailed-suite/thing/test/Tests.hs
     test_resources/Project/detailed-suite/thing/thing.cabal
+    test_resources/Project/named-main/thing/app/Tool.hs
+    test_resources/Project/named-main/thing/src/Thing.hs
+    test_resources/Project/named-main/thing/thing.cabal
     test_resources/Report/every-kind.golden
     test_resources/Report/failure.golden
     test_resources/Report/repo/thing/src/Stray.hs
@@ -148,6 +151,10 @@ extra-source-files:
     test_resources/Rule/CommentCouplingConnection/good-connected-in-another-comment.hs.golden
     test_resources/Rule/CommentCouplingConnection/good.hs
     test_resources/Rule/CommentCouplingConnection/good.hs.golden
+    test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-a-main-is-module.golden
+    test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-a-main-is-module/thing/app/Tool.hs
+    test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-a-main-is-module/thing/src/Thing.hs
+    test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-a-main-is-module/thing/thing.cabal
     test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-main.golden
     test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-main/thing/app/Main.hs
     test_resources/Rule/HsAppOnlyMain/bad-a-declaration-beside-main/thing/src/Thing.hs
@@ -165,6 +172,14 @@ extra-source-files:
     test_resources/Rule/HsAppOnlyMain/bad-main-does-the-work/thing/app/Main.hs
     test_resources/Rule/HsAppOnlyMain/bad-main-does-the-work/thing/src/Thing.hs
     test_resources/Rule/HsAppOnlyMain/bad-main-does-the-work/thing/thing.cabal
+    test_resources/Rule/HsAppOnlyMain/bad-main-is-function-does-the-work.golden
+    test_resources/Rule/HsAppOnlyMain/bad-main-is-function-does-the-work/thing/app/Tool.hs
+    test_resources/Rule/HsAppOnlyMain/bad-main-is-function-does-the-work/thing/src/Thing.hs
+    test_resources/Rule/HsAppOnlyMain/bad-main-is-function-does-the-work/thing/thing.cabal
+    test_resources/Rule/HsAppOnlyMain/good-main-is-a-function.golden
+    test_resources/Rule/HsAppOnlyMain/good-main-is-a-function/thing/app/Tool.hs
+    test_resources/Rule/HsAppOnlyMain/good-main-is-a-function/thing/src/Thing.hs
+    test_resources/Rule/HsAppOnlyMain/good-main-is-a-function/thing/thing.cabal
     test_resources/Rule/HsAppOnlyMain/good-parenthesised-name.golden
     test_resources/Rule/HsAppOnlyMain/good-parenthesised-name/thing/app/Main.hs
     test_resources/Rule/HsAppOnlyMain/good-parenthesised-name/thing/src/Thing.hs
@@ -494,6 +509,11 @@ extra-source-files:
     test_resources/Rule/TestSydtestOnly/bad-hspec/thing/src/Thing.hs
     test_resources/Rule/TestSydtestOnly/bad-hspec/thing/test/Main.hs
     test_resources/Rule/TestSydtestOnly/bad-hspec/thing/thing.cabal
+    test_resources/Rule/TestSydtestOnly/bad-no-framework-main-is-module.golden
+    test_resources/Rule/TestSydtestOnly/bad-no-framework-main-is-module/thing/src/Thing.hs
+    test_resources/Rule/TestSydtestOnly/bad-no-framework-main-is-module/thing/test/Helper.hs
+    test_resources/Rule/TestSydtestOnly/bad-no-framework-main-is-module/thing/test/Spec.hs
+    test_resources/Rule/TestSydtestOnly/bad-no-framework-main-is-module/thing/thing.cabal
     test_resources/Rule/TestSydtestOnly/bad-no-framework.golden
     test_resources/Rule/TestSydtestOnly/bad-no-framework/thing/src/Thing.hs
     test_resources/Rule/TestSydtestOnly/bad-no-framework/thing/test/Main.hs

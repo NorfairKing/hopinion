@@ -13,7 +13,7 @@
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
 
-module Hopinion.Check.Package.AppOnlyMain.Rule (rule, StrayAppDeclFact (..)) where
+module Hopinion.Check.Package.AppOnlyMain.Rule (rule, StrayAppDeclFact (..), StrayAppModuleFact (..)) where
 
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
@@ -29,8 +29,8 @@ import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Prose (proseBeside)
 
--- | This rule's table, defined here because this rule is the only thing that
--- writes it and the only thing that reads it.
+-- | This rule's tables, defined here because this rule is the only thing that
+-- writes them and the only thing that reads them.
 --
 -- [allow:file:TestJsonSpecPerJsonType] The quasi-quoter below writes ToJSON
 -- and FromJSON for the Key of every table it makes, and every table in this
@@ -40,9 +40,12 @@ import Hopinion.Rule.Prose (proseBeside)
 --
 -- One row per declaration rather than one per module, because each is its own
 -- thing to move and therefore its own thing to suppress.
--- A module that is not the executable's main module is one row of its own,
--- with no declaration, instead of a row per declaration in it: the whole
--- module is the one thing to move.
+-- A module that is not the executable's main module is one row of the other
+-- table instead of a row per declaration in it: the whole module is the one
+-- thing to move.
+-- A declaration carries the function its program starts in, since
+-- @-main-is@ can make that something other than @main@, and that function
+-- doing work is a different complaint from a declaration beside it.
 --
 -- The kind is a column rather than a filter at write time, so that what the
 -- store holds is what the module said and the rule's question is asked in one
@@ -55,7 +58,15 @@ StrayAppDeclFact
     moduleRef ModuleRef
     kind ComponentKind
     span Span
-    decl DeclName Maybe
+    decl DeclName
+    entry DeclName
+    deriving Show Eq
+
+StrayAppModuleFact
+    package PackageName
+    moduleRef ModuleRef
+    kind ComponentKind
+    span Span
     deriving Show Eq
 |]
 
@@ -63,7 +74,7 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "HsAppOnlyMain",
-      ruleText = "An executable's own source is one Main module holding only main = theRealMain.",
+      ruleText = "An executable's own source is one main module holding only main = theRealMain.",
       ruleWhy = $(proseBeside "why.txt"),
       ruleFix = $(proseBeside "fix.txt"),
       ruleImpl =
@@ -75,27 +86,32 @@ rule =
             }
     }
 
--- | Every main-is module is called @Main@ whatever its file is called, so the
--- name is what tells it apart from the other modules of its component.
+-- | The main-is module is told apart from the other modules of its component
+-- by its role rather than its name, which @-main-is@ can make anything.
 carry :: PackageName -> ModuleContext -> Carry
-carry pkg ctx =
-  let row :: Span -> Maybe DeclName -> StrayAppDeclFact
-      row sp decl =
-        StrayAppDeclFact
+carry pkg ctx = case moduleContextRole ctx of
+  ModuleRoleEntryPoint entry ->
+    mapM_
+      insert_
+      [ StrayAppDeclFact
           { strayAppDeclFactPackage = pkg,
             strayAppDeclFactModuleRef = moduleContextRef ctx,
             strayAppDeclFactKind = moduleContextComponent ctx,
-            strayAppDeclFactSpan = sp,
-            strayAppDeclFactDecl = decl
+            strayAppDeclFactSpan = strayAppDeclSpan d,
+            strayAppDeclFactDecl = strayAppDeclName d,
+            strayAppDeclFactEntry = entry
           }
-   in mapM_ insert_ $
-        if moduleContextModule ctx == ModuleKey "Main"
-          then
-            [ row (strayAppDeclSpan d) (Just (strayAppDeclName d))
-            | ModuleSyntaxParsed parsed _ <- [moduleContextSyntax ctx],
-              d <- strayAppDeclsOf ctx parsed
-            ]
-          else [row (wholeFileSpan (moduleContextPath ctx)) Nothing]
+      | ModuleSyntaxParsed parsed _ <- [moduleContextSyntax ctx],
+        d <- strayAppDeclsOf entry ctx parsed
+      ]
+  ModuleRoleOther ->
+    insert_
+      StrayAppModuleFact
+        { strayAppModuleFactPackage = pkg,
+          strayAppModuleFactModuleRef = moduleContextRef ctx,
+          strayAppModuleFactKind = moduleContextComponent ctx,
+          strayAppModuleFactSpan = wholeFileSpan (moduleContextPath ctx)
+        }
 
 -- | Everything this package's executables hold beyond their one line.
 --
@@ -103,7 +119,16 @@ carry pkg ctx =
 -- one that is written down, and where it is written is all of this.
 findings :: PackageName -> CompiledModules -> Query CheckResult
 findings pkg _ = do
-  strays <-
+  modules <-
+    select
+      ( do
+          s <- from (table @StrayAppModuleFact)
+          where_ (s ^. StrayAppModuleFactPackage ==. val pkg)
+          where_ (s ^. StrayAppModuleFactKind ==. val ComponentKindApp)
+          orderBy [asc (s ^. StrayAppModuleFactModuleRef)]
+          pure s
+      )
+  decls <-
     select
       ( do
           s <- from (table @StrayAppDeclFact)
@@ -112,30 +137,49 @@ findings pkg _ = do
           orderBy [asc (s ^. StrayAppDeclFactModuleRef), asc (s ^. StrayAppDeclFactId)]
           pure s
       )
-  pure (findingsResult (map (findingFor . entityVal) strays))
+  pure
+    ( findingsResult
+        ( map (moduleFindingFor . entityVal) modules
+            ++ map (declFindingFor . entityVal) decls
+        )
+    )
 
--- | Which of the three things went wrong is read off the declaration, because
--- @main@ is the one declaration that is allowed to be there and therefore the
--- one whose presence is not the complaint.
-findingFor :: StrayAppDeclFact -> Finding
-findingFor s =
-  let ref = strayAppDeclFactModuleRef s
+moduleFindingFor :: StrayAppModuleFact -> Finding
+moduleFindingFor s =
+  let ref = strayAppModuleFactModuleRef s
    in Finding
         { findingRule = ruleId rule,
-          findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (strayAppDeclFactDecl s),
+          findingScope = ScopeKeyOfFile ref,
+          findingSpan = strayAppModuleFactSpan s,
+          findingMessage =
+            T.concat
+              [ "A module beside the main module: ",
+                unModuleKey (moduleRefModule ref),
+                "."
+              ]
+        }
+
+-- | Which of the two things went wrong is read off the declaration, because
+-- the function the program starts in is the one declaration that is allowed to
+-- be there and therefore the one whose presence is not the complaint.
+declFindingFor :: StrayAppDeclFact -> Finding
+declFindingFor s =
+  let ref = strayAppDeclFactModuleRef s
+      decl = strayAppDeclFactDecl s
+      entry = strayAppDeclFactEntry s
+   in Finding
+        { findingRule = ruleId rule,
+          findingScope = ScopeKeyOfDecl ref decl,
           findingSpan = strayAppDeclFactSpan s,
-          findingMessage = case strayAppDeclFactDecl s of
-            Nothing ->
-              T.concat
-                [ "A module beside Main: ",
-                  unModuleKey (moduleRefModule ref),
-                  "."
-                ]
-            Just (DeclName "main") -> "This main does more than name the real main."
-            Just d ->
-              T.concat
-                [ "A declaration beside main: ",
-                  unDeclName d,
-                  "."
-                ]
+          findingMessage =
+            if decl == entry
+              then T.concat ["This ", unDeclName entry, " does more than name the real main."]
+              else
+                T.concat
+                  [ "A declaration beside ",
+                    unDeclName entry,
+                    ": ",
+                    unDeclName decl,
+                    "."
+                  ]
         }

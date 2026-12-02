@@ -12,8 +12,9 @@ import Hopinion.Facts.Place
 -- line an executable exists to write.
 --
 -- The name is what tells the two cases apart, so nothing here says which it
--- is: @main@ doing work of its own is a fact about @main@, and anything else
--- is a declaration that should not be there at all.
+-- is: the function the program starts in doing work of its own is a fact about
+-- that function, and anything else is a declaration that should not be there
+-- at all.
 data StrayAppDecl = StrayAppDecl
   { strayAppDeclName :: !DeclName,
     strayAppDeclSpan :: !Span

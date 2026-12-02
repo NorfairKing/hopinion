@@ -40,6 +40,7 @@ data ExtractInput = ExtractInput
     extractInputRelPath :: !(Path Rel File),
     extractInputComponent :: !ComponentKind,
     extractInputComponentName :: !ComponentName,
+    extractInputRole :: !ModuleRole,
     -- | The rules this run is made of, which is what decides whether a comment
     -- that looks like a suppression is one, names a rule that has been turned
     -- off, or names nothing at all.
@@ -70,6 +71,7 @@ extractModuleContext input parsed =
           moduleContextPath = rp,
           moduleContextComponent = extractInputComponent input,
           moduleContextComponentName = extractInputComponentName input,
+          moduleContextRole = extractInputRole input,
           moduleContextDecls = decls,
           moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
           moduleContextComments = attached,
@@ -95,6 +97,7 @@ emptyModuleContext input syntax =
       moduleContextPath = extractInputRelPath input,
       moduleContextComponent = extractInputComponent input,
       moduleContextComponentName = extractInputComponentName input,
+      moduleContextRole = extractInputRole input,
       moduleContextDecls = [],
       moduleContextInstances = [],
       moduleContextComments = [],

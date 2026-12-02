@@ -4,7 +4,7 @@
 module Hopinion.ProjectSpec (spec) where
 
 import Data.List (sort)
-import Hopinion.Facts.Name (ComponentName (..), ModuleKey (..), PackageName (..))
+import Hopinion.Facts.Name (ComponentName (..), DeclName (..), ModuleKey (..), PackageName (..))
 import Hopinion.Facts.Place (ModuleRef (..))
 import Hopinion.Project
 import Hopinion.Report
@@ -31,13 +31,52 @@ spec = do
               sourceRootPrefix = Nothing
             }
 
+  -- These follow how GHC reads the flag, since GHC is what decides which
+  -- module the .hie file is named after and which function runs.
+  describe "entryPointOf" $ do
+    it "starts in Main.main without -main-is" $
+      entryPointOf ["-Wall", "-threaded"]
+        `shouldBe` EntryPoint
+          { entryPointModule = ModuleKey "Main",
+            entryPointFunction = DeclName "main"
+          }
+
+    it "starts in main of a module named by -main-is" $
+      entryPointOf ["-main-is", "App.Tool"]
+        `shouldBe` EntryPoint
+          { entryPointModule = ModuleKey "App.Tool",
+            entryPointFunction = DeclName "main"
+          }
+
+    it "starts in a function of a module named by -main-is" $
+      entryPointOf ["-main-is", "App.Tool.realMain"]
+        `shouldBe` EntryPoint
+          { entryPointModule = ModuleKey "App.Tool",
+            entryPointFunction = DeclName "realMain"
+          }
+
+    it "starts in a function of Main named by -main-is" $
+      entryPointOf ["-main-is", "realMain"]
+        `shouldBe` EntryPoint
+          { entryPointModule = ModuleKey "Main",
+            entryPointFunction = DeclName "realMain"
+          }
+
+    it "takes the last -main-is, as GHC does" $
+      entryPointOf ["-main-is", "First", "-O2", "-main-is", "Second"]
+        `shouldBe` EntryPoint
+          { entryPointModule = ModuleKey "Second",
+            entryPointFunction = DeclName "main"
+          }
+
   it "has a project for each way a package can be given something it cannot read" $ do
     (dirs, files) <- listDirRel resourceDir
     files `shouldBe` []
     sort dirs
       `shouldBe` [ [reldir|absent-module|],
                    [reldir|absent-source-dir|],
-                   [reldir|detailed-suite|]
+                   [reldir|detailed-suite|],
+                   [reldir|named-main|]
                  ]
 
   -- A detailed suite names its entry point in test-module and nowhere else, so
@@ -47,6 +86,19 @@ spec = do
     result <- readPackageIn root (sourceRootDir root </> [reldir|thing|])
     fmap (map componentModelDeclaredModules . packageModelComponents) result
       `shouldBe` Right [[ModuleKey "Helper", ModuleKey "Tests"]]
+
+  -- With -main-is, an executable's main file may be any module, and GHC writes
+  -- its .hie file under that module's name. Expecting Main there would make
+  -- the component look uncovered, however complete the build.
+  it "names a main-is module by the -main-is flag" $ do
+    root <- rootAt (resourceDir </> [reldir|named-main|])
+    result <- readPackageIn root (sourceRootDir root </> [reldir|thing|])
+    fmap (map componentModelDeclaredModules . packageModelComponents) result
+      `shouldBe` Right [[ModuleKey "Thing"], [ModuleKey "Tool"]]
+
+  it "finds a build covering a main-is module named by the -main-is flag" $ do
+    report <- checkBuilt shippedRules =<< rootAt (resourceDir </> [reldir|named-main|])
+    report `shouldBe` mempty
 
   -- The directory a command is pointed at may not be there, which is a mistake
   -- in whatever named it. It has to be a complaint rather than an exception for

@@ -13,6 +13,8 @@ module Hopinion.Project
     ComponentModel (..),
     ModuleModel (..),
     ModuleSource (..),
+    EntryPoint (..),
+    entryPointOf,
     DiscoveryError (..),
     renderDiscoveryError,
     readPackageIn,
@@ -23,13 +25,15 @@ where
 
 import Control.Monad (filterM)
 import qualified Data.ByteString as BS
+import Data.Char (isLower, isUpper)
 import Data.List (intercalate, isPrefixOf, sort)
-import Data.Maybe (catMaybes, isJust)
+import Data.Maybe (catMaybes, fromMaybe, isJust)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
+import Distribution.Compiler (CompilerFlavor (GHC))
 import qualified Distribution.ModuleName as CabalModule
 import Distribution.PackageDescription
   ( BuildInfo (..),
@@ -45,6 +49,7 @@ import Distribution.Types.LibraryName (LibraryName (..))
 import Distribution.Types.UnqualComponentName (unUnqualComponentName)
 import Distribution.Utils.Path (getSymbolicPath)
 import Hopinion.Facts.Component
+import Hopinion.Facts.Module (ModuleRole (..))
 import Hopinion.Facts.Name
 import Hopinion.Facts.Package
 import qualified Language.Haskell.Extension as CabalExt
@@ -102,7 +107,8 @@ data ModuleModel = ModuleModel
     moduleModelFile :: !(Path Abs File),
     -- | Repo-relative, for every fact and finding.
     moduleModelRelPath :: !(Path Rel File),
-    moduleModelSource :: !ModuleSource
+    moduleModelSource :: !ModuleSource,
+    moduleModelRole :: !ModuleRole
   }
 
 -- | Whether the file behind a declared module is Haskell to read or a
@@ -213,8 +219,9 @@ readPackageModel root cabalFile = do
 
 -- | What every component declares, before any of it is resolved to files on
 -- disk. @main-is@ is a file path rather than a module name, so it is carried
--- separately: the module inside it is @Main@ whatever the file is called, and
--- looking for @Main.hs@ instead would miss a suite whose main is @Spec.hs@.
+-- separately: the module inside it is the one @-main-is@ names, which is
+-- @Main@ whatever the file is called when there is no such flag, and looking
+-- for @Main.hs@ instead would miss a suite whose main is @Spec.hs@.
 componentsOf :: PackageDescription -> [DeclaredComponent]
 componentsOf pd =
   concat
@@ -291,7 +298,8 @@ componentOf root dir declared = do
   let sourceDirs = [dir </> d | Just d <- map (parseRelDir . getSymbolicPath) (hsSourceDirs bi)]
   let wanted = filter (not . isAutogen) (declaredComponentModules declared)
   found <- traverse (resolveModule root sourceDirs) wanted
-  mainModule <- traverse (resolveMain root sourceDirs) (declaredComponentMainIs declared)
+  let entry = entryPointOf (Cabal.hcOptions GHC bi)
+  mainModule <- traverse (resolveMain root sourceDirs entry) (declaredComponentMainIs declared)
   pure
     ComponentModel
       { componentModelKind = kind,
@@ -300,9 +308,65 @@ componentOf root dir declared = do
         componentModelModules = catMaybes found ++ catMaybes (catMaybes [mainModule]),
         componentModelDeclaredModules =
           map moduleKeyOf wanted
-            ++ [ModuleKey "Main" | Just _ <- [declaredComponentMainIs declared]],
+            ++ [entryPointModule entry | Just _ <- [declaredComponentMainIs declared]],
         componentModelSourceDirs = sourceDirs
       }
+
+-- | Where a component's program starts.
+--
+-- GHC writes the entry module's @.hie@ file under that module's name, so the
+-- name has to come from here for the module to be found covered.
+-- The main file's header has to agree with it for the component to build at
+-- all, so the flag says everything the file would.
+data EntryPoint = EntryPoint
+  { entryPointModule :: !ModuleKey,
+    entryPointFunction :: !DeclName
+  }
+  deriving (Show, Eq)
+
+-- | The entry point that a component's GHC options give, reading @-main-is@
+-- the way GHC does: @Foo.Bar@ is a module, @Foo.Bar.baz@ is a function in one,
+-- and @baz@ is a function in @Main@.
+-- The last @-main-is@ wins, as a later flag does in GHC.
+entryPointOf :: [String] -> EntryPoint
+entryPointOf ghcOptions =
+  let lastMainIs :: [String] -> Maybe String
+      lastMainIs = \case
+        "-main-is" : arg : rest -> Just (fromMaybe arg (lastMainIs rest))
+        _ : rest -> lastMainIs rest
+        [] -> Nothing
+   in maybe
+        EntryPoint
+          { entryPointModule = ModuleKey "Main",
+            entryPointFunction = DeclName "main"
+          }
+        readMainIs
+        (lastMainIs ghcOptions)
+
+-- | One @-main-is@ argument, split as GHC splits it: at its last dot when what
+-- follows starts lowercase, and otherwise by whether it starts uppercase.
+readMainIs :: String -> EntryPoint
+readMainIs arg =
+  let (reversedFunction, reversedModule) = break (== '.') (reverse arg)
+   in case (reverse reversedFunction, reversedModule) of
+        (function@(c : _), _ : reversedModuleName)
+          | isLower c ->
+              EntryPoint
+                { entryPointModule = ModuleKey (T.pack (reverse reversedModuleName)),
+                  entryPointFunction = DeclName (T.pack function)
+                }
+        _ -> case arg of
+          c : _
+            | isUpper c ->
+                EntryPoint
+                  { entryPointModule = ModuleKey (T.pack arg),
+                    entryPointFunction = DeclName "main"
+                  }
+          _ ->
+            EntryPoint
+              { entryPointModule = ModuleKey "Main",
+                entryPointFunction = DeclName (T.pack arg)
+              }
 
 -- | @Paths_foo@ and friends are generated at build time, so they are declared
 -- in the cabal file and absent from the source tree.
@@ -334,7 +398,8 @@ resolveModule root sourceDirs m = do
           { moduleModelKey = ModuleKey (T.pack (intercalate "." (CabalModule.components m))),
             moduleModelFile = f,
             moduleModelRelPath = rp,
-            moduleModelSource = source
+            moduleModelSource = source,
+            moduleModelRole = ModuleRoleOther
           }
 
 -- | Whether a file is there, asked so that absence arrives as an answer rather
@@ -436,10 +501,10 @@ dataPathsOf pd =
 moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
 moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))
 
--- | The module a component's @main-is@ names, which is always @Main@ however
--- the file is spelled.
-resolveMain :: SourceRoot -> [Path Abs Dir] -> Path Rel File -> IO (Maybe ModuleModel)
-resolveMain root sourceDirs mainIs = do
+-- | The module a component's @main-is@ names, called what its entry point says
+-- however the file is spelled.
+resolveMain :: SourceRoot -> [Path Abs Dir] -> EntryPoint -> Path Rel File -> IO (Maybe ModuleModel)
+resolveMain root sourceDirs entry mainIs = do
   let candidates = [d </> mainIs | d <- sourceDirs]
   existing <- filterM isPresent candidates
   pure $ case existing of
@@ -447,12 +512,13 @@ resolveMain root sourceDirs mainIs = do
       rp <- relPathIn root f
       pure
         ModuleModel
-          { moduleModelKey = ModuleKey "Main",
+          { moduleModelKey = entryPointModule entry,
             moduleModelFile = f,
             moduleModelRelPath = rp,
             moduleModelSource =
               if fileExtension f `elem` map Just preprocessorExtensions
                 then ModuleSourcePreprocessed
-                else ModuleSourceHaskell
+                else ModuleSourceHaskell,
+            moduleModelRole = ModuleRoleEntryPoint (entryPointFunction entry)
           }
     [] -> Nothing

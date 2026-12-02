@@ -2,6 +2,7 @@
 
 module Hopinion.Facts.Module
   ( ModuleContext (..),
+    ModuleRole (..),
     ModuleSyntax (..),
     moduleContextOutcome,
     moduleContextRef,
@@ -41,6 +42,9 @@ data ModuleContext = ModuleContext
     -- | Which component, by name, so that two modules GHC both calls Main are
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
+    -- | Whether this is the component's entry point, which neither the name nor
+    -- the file says when the component passes @-main-is@.
+    moduleContextRole :: !ModuleRole,
     -- | Every top-level declaration, in source order.
     moduleContextDecls :: ![DeclFact],
     moduleContextInstances :: ![InstanceFact],
@@ -49,6 +53,15 @@ data ModuleContext = ModuleContext
     moduleContextAnnotationProblems :: ![AnnotationProblem],
     moduleContextSyntax :: !ModuleSyntax
   }
+
+-- | Whether a module is the one a component's @main-is@ names, and if so, the
+-- function its program starts in.
+--
+-- That module is usually @Main@ and that function usually @main@, but
+-- @-main-is@ can make them anything.
+data ModuleRole
+  = ModuleRoleEntryPoint !DeclName
+  | ModuleRoleOther
 
 -- | What reading the module's source came to, with the parse itself when there
 -- was one.

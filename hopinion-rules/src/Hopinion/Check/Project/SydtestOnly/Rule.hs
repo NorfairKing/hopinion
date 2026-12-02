@@ -17,6 +17,7 @@ module Hopinion.Check.Project.SydtestOnly.Rule
   ( rule,
     ModuleImport (..),
     TestSuiteModule (..),
+    TestSuiteEntryPoint (..),
   )
 where
 
@@ -50,6 +51,8 @@ import Hopinion.Rule.Prose (proseBeside)
 -- Every module of a test suite is kept, not only those that import something,
 -- because a suite with no imports at all is the one the second finding is
 -- about.
+-- Which of a suite's modules its main-is names is a third table, because
+-- @-main-is@ means the module's name does not say.
 share
   [mkPersist sqlSettings, mkMigrate "sydtestOnlyMigration"]
   [persistLowerCase|
@@ -65,6 +68,11 @@ TestSuiteModule
     package PackageName
     moduleRef ModuleRef
     span Span
+    deriving Show Eq
+
+TestSuiteEntryPoint
+    package PackageName
+    moduleRef ModuleRef
     deriving Show Eq
 |]
 
@@ -108,13 +116,21 @@ carry pkg ctx = do
       i <- importsOf ctx parsed
     ]
   case kind of
-    ComponentKindTest ->
+    ComponentKindTest -> do
       insert_
         TestSuiteModule
           { testSuiteModulePackage = pkg,
             testSuiteModuleModuleRef = ref,
             testSuiteModuleSpan = wholeFileSpan (moduleContextPath ctx)
           }
+      case moduleContextRole ctx of
+        ModuleRoleEntryPoint _ ->
+          insert_
+            TestSuiteEntryPoint
+              { testSuiteEntryPointPackage = pkg,
+                testSuiteEntryPointModuleRef = ref
+              }
+        ModuleRoleOther -> pure ()
     ComponentKindLib -> pure ()
     ComponentKindApp -> pure ()
     ComponentKindBench -> pure ()
@@ -128,6 +144,7 @@ findings :: CompiledModules -> Query CheckResult
 findings _ = do
   imports <- map entityVal <$> select (from (table @ModuleImport))
   suiteModules <- map entityVal <$> select (from (table @TestSuiteModule))
+  entryPoints <- map entityVal <$> select (from (table @TestSuiteEntryPoint))
   let reaching = librariesReachingSydtest imports
   let sydtestUsers =
         nub
@@ -143,7 +160,7 @@ findings _ = do
             isOtherFramework (moduleImportImported i)
           ]
             ++ [ noSydtestFinding m
-               | m <- suiteRepresentatives suiteModules,
+               | m <- suiteRepresentatives entryPoints suiteModules,
                  suiteOfModule m `notElem` sydtestUsers
                ]
         )
@@ -189,13 +206,17 @@ suiteOfModule m = suiteOf (testSuiteModulePackage m) (testSuiteModuleModuleRef m
 -- | One module per test suite, for a finding about the suite to point at: its
 -- main module if it has one, since that is where a reader looks first, and
 -- otherwise its first module.
-suiteRepresentatives :: [TestSuiteModule] -> [TestSuiteModule]
-suiteRepresentatives ms =
-  [ m
-  | suite <- nub (map suiteOfModule ms),
-    let inSuite = [m' | m' <- sortOn testSuiteModuleSpan ms, suiteOfModule m' == suite],
-    m <- take 1 ([m' | m' <- inSuite, moduleRefModule (testSuiteModuleModuleRef m') == ModuleKey "Main"] ++ inSuite)
-  ]
+suiteRepresentatives :: [TestSuiteEntryPoint] -> [TestSuiteModule] -> [TestSuiteModule]
+suiteRepresentatives entryPoints ms =
+  let isEntryPoint :: TestSuiteModule -> Bool
+      isEntryPoint m =
+        (testSuiteModulePackage m, testSuiteModuleModuleRef m)
+          `elem` [(testSuiteEntryPointPackage e, testSuiteEntryPointModuleRef e) | e <- entryPoints]
+   in [ m
+      | suite <- nub (map suiteOfModule ms),
+        let inSuite = [m' | m' <- sortOn testSuiteModuleSpan ms, suiteOfModule m' == suite],
+        m <- take 1 (filter isEntryPoint inSuite ++ inSuite)
+      ]
 
 otherFrameworkFinding :: ModuleImport -> Finding
 otherFrameworkFinding i =

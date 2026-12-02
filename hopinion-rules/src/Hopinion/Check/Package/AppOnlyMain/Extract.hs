@@ -1,5 +1,3 @@
-{-# LANGUAGE OverloadedStrings #-}
-
 -- | Beside the rule rather than in the shared extraction, because nothing else
 -- asks whether an expression does work.
 module Hopinion.Check.Package.AppOnlyMain.Extract (strayAppDeclsOf) where
@@ -19,14 +17,15 @@ import Hopinion.Parse (ParsedModule, parsedModuleDecls)
 -- component claims a module is the rule's question rather than extraction's.
 --
 -- The declaration list is what says what is there, so a declaration whose name
--- this does not have to work out is one it cannot get wrong. Only @main@ is
--- read out of the parse tree, and only for what its right-hand side does.
+-- this does not have to work out is one it cannot get wrong. Only the function
+-- the program starts in is read out of the parse tree, and only for what its
+-- right-hand side does.
 --
 -- A type signature is not one of these. It cannot be moved on its own, and the
 -- binding it belongs to is reported already, so counting it would ask for two
 -- suppressions where there is one thing to move.
-strayAppDeclsOf :: ModuleContext -> ParsedModule -> [StrayAppDecl]
-strayAppDeclsOf ctx parsed =
+strayAppDeclsOf :: DeclName -> ModuleContext -> ParsedModule -> [StrayAppDecl]
+strayAppDeclsOf entryFunction ctx parsed =
   let rp = moduleContextPath ctx
       decls = moduleContextDecls ctx
       ds = parsedModuleDecls parsed
@@ -36,20 +35,17 @@ strayAppDeclsOf ctx parsed =
           }
       | d <- decls,
         declFactKind d /= DeclKindSignature,
-        declFactName d /= mainName
+        declFactName d /= entryFunction
       ]
         ++ [ StrayAppDecl
-               { strayAppDeclName = mainName,
+               { strayAppDeclName = entryFunction,
                  strayAppDeclSpan = spanOfSrcSpan rp (getLocA ldecl)
                }
            | ldecl <- ds,
              ValD _ FunBind {fun_id = n, fun_matches = mg} <- [unLoc ldecl],
-             rdrText (unLoc n) == "main",
+             DeclName (rdrText (unLoc n)) == entryFunction,
              bindingDoesWork mg
            ]
-
-mainName :: DeclName
-mainName = DeclName "main"
 
 -- | Whether this binding does anything beyond naming what to run.
 --
