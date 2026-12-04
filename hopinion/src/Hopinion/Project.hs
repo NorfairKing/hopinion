@@ -236,7 +236,7 @@ componentsOf pd =
           (unqualName (exeName e))
           (buildInfo e)
           (otherModules (buildInfo e))
-          (parseRelFile (modulePath e))
+          (parseRelFile (getSymbolicPath (modulePath e)))
       | e <- executables pd
       ],
       [ DeclaredComponent
@@ -269,7 +269,7 @@ componentsOf pd =
     -- A cabal file says main-is as a string, so this is where one becomes a
     -- path. A name that is not a relative file is no module to look for.
     mainOfTest t = case testInterface t of
-      Cabal.TestSuiteExeV10 _ p -> parseRelFile p
+      Cabal.TestSuiteExeV10 _ p -> parseRelFile (getSymbolicPath p)
       _ -> Nothing
 
     -- A detailed suite names its entry point as a module rather than a file,
@@ -280,7 +280,7 @@ componentsOf pd =
       _ -> []
 
     mainOfBenchmark b = case Cabal.benchmarkInterface b of
-      Cabal.BenchmarkExeV10 _ p -> parseRelFile p
+      Cabal.BenchmarkExeV10 _ p -> parseRelFile (getSymbolicPath p)
       _ -> Nothing
 
 data DeclaredComponent = DeclaredComponent
@@ -485,7 +485,7 @@ moduleSourceFilesUnder dataPaths dir
 dataPathsOf :: PackageDescription -> [Path Rel Dir]
 dataPathsOf pd =
   [ dir
-  | entry <- extraSrcFiles pd,
+  | entry <- map getSymbolicPath (extraSrcFiles pd),
     let literal = takeWhile (not . isGlob) (FP.splitDirectories entry),
     not (null literal),
     Just dir <- [parseRelDir (FP.joinPath (dropLast literal))]

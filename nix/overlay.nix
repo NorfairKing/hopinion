@@ -25,6 +25,11 @@ in
         # marking it broken. Nothing else about it minds.
         diagnose = doJailbreak (dontCheck (unmarkBroken super.diagnose));
 
+        # Its test suite runs against MySQL through mysql-simple, which needs
+        # pcre-light, which is broken because nixpkgs dropped pcre.
+        # The library itself does not need any of that.
+        esqueleto = dontCheck super.esqueleto;
+
         hopinionPkg = name:
           buildStrictly (overrideCabal
             (self.callPackage (../${name}) { })
@@ -42,7 +47,7 @@ in
         };
       in
       {
-        inherit hopinionPackages diagnose;
+        inherit hopinionPackages diagnose esqueleto;
       } // hopinionPackages
     );
   });
