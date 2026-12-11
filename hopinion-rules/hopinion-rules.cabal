@@ -124,8 +124,6 @@ library
       Hopinion.Check.Project.NoCatchAllOwnSum.Extract
       Hopinion.Check.Project.NoCatchAllOwnSum.Fact
       Hopinion.Check.Project.NoCatchAllOwnSum.Rule
-      Hopinion.Check.Project.SydtestOnly.Extract
-      Hopinion.Check.Project.SydtestOnly.Fact
       Hopinion.Check.Project.SydtestOnly.Rule
       Hopinion.Check.Test.NoTestHelpers.Rule
       Hopinion.Rule.Registry

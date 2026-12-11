@@ -1,2 +1,4 @@
 FilePath is String, so a directory passed where a file was meant compiles.
 Path says in the type whether it is a file or a directory, and whether it is absolute or relative, and fromAbsFile and its siblings say it again at each conversion.
+System.FilePath and System.Directory take and return FilePath, so a module that imports them hands strings back into code that had paths.
+path and path-io do the same work on Path, so the type that was checked where a path entered the program stays checked wherever it goes.

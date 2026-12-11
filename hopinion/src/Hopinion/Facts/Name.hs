@@ -13,6 +13,7 @@ module Hopinion.Facts.Name
     relPathCodec,
     ModuleKey (..),
     moduleIsWithin,
+    moduleFileOf,
     DeclName (..),
     PackageName (..),
     ComponentName (..),
@@ -22,6 +23,8 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
+import Data.Foldable (foldr')
+import qualified Data.List.NonEmpty as NE
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity
@@ -29,7 +32,7 @@ import Data.Validity.Text ()
 import Database.Persist (PersistField)
 import Database.Persist.Sql (PersistFieldSql)
 import GHC.Generics (Generic)
-import Path (File, Path, Rel, parseRelFile, toFilePath)
+import Path (File, Path, Rel, parseRelDir, parseRelFile, toFilePath, (</>))
 import Web.HttpApiData (FromHttpApiData, ToHttpApiData)
 import Web.PathPieces (PathPiece)
 
@@ -65,6 +68,15 @@ instance HasCodec ModuleKey where
 -- whose name merely starts with the same letters is not taken for it.
 moduleIsWithin :: Text -> ModuleKey -> Bool
 moduleIsWithin root (ModuleKey name) = name == root || T.isPrefixOf (T.concat [root, "."]) name
+
+-- | Where a module's file is below a directory that holds modules, without an
+-- extension, by the layout both GHC and cabal use: @A.B.C@ is @A\/B\/C@.
+moduleFileOf :: ModuleKey -> Maybe (Path Rel File)
+moduleFileOf (ModuleKey name) = do
+  components <- NE.nonEmpty (map T.unpack (T.splitOn "." name))
+  dirs <- traverse parseRelDir (NE.init components)
+  file <- parseRelFile (NE.last components)
+  pure (foldr' (</>) file dirs)
 
 newtype DeclName = DeclName {unDeclName :: Text}
   deriving stock (Show, Eq, Ord, Generic)

@@ -8,6 +8,10 @@ name:           hopinion-gen
 version:        0.0.0
 build-type:     Simple
 extra-source-files:
+    test_resources/Annotation/import-reach.golden
+    test_resources/Annotation/import-reach/thing/src/Imports.hs
+    test_resources/Annotation/import-reach/thing/src/Twice.hs
+    test_resources/Annotation/import-reach/thing/thing.cabal
     test_resources/Annotation/misplaced.golden
     test_resources/Annotation/misplaced/thing/src/AtTheEnd.hs
     test_resources/Annotation/misplaced/thing/src/InTheExportList.hs
@@ -26,6 +30,7 @@ extra-source-files:
     test_resources/Annotation/suppressed/thing-gen/thing-gen.cabal
     test_resources/Annotation/suppressed/thing/src/Annotated.hs
     test_resources/Annotation/suppressed/thing/src/Header.hs
+    test_resources/Annotation/suppressed/thing/src/Imports.hs
     test_resources/Annotation/suppressed/thing/src/Thing.hs
     test_resources/Annotation/suppressed/thing/src/Trailing.hs
     test_resources/Annotation/suppressed/thing/thing.cabal
@@ -92,6 +97,8 @@ extra-source-files:
     test_resources/Comment/30-above-an-ann-pragma-for-another-name.hs.golden.json
     test_resources/Comment/31-above-a-multiline-ann-pragma.hs
     test_resources/Comment/31-above-a-multiline-ann-pragma.hs.golden.json
+    test_resources/Comment/32-above-an-import.hs
+    test_resources/Comment/32-above-an-import.hs.golden.json
     test_resources/Example/clean/lonely/default.nix
     test_resources/Example/clean/lonely/lonely.cabal
     test_resources/Example/clean/lonely/src/Lonely.hs
@@ -125,6 +132,12 @@ extra-source-files:
     test_resources/Project/detailed-suite/thing/test/Helper.hs
     test_resources/Project/detailed-suite/thing/test/Tests.hs
     test_resources/Project/detailed-suite/thing/thing.cabal
+    test_resources/Project/extra-source-glob/thing/src/Fixture/Example.hs
+    test_resources/Project/extra-source-glob/thing/src/Fixture/notes.txt
+    test_resources/Project/extra-source-glob/thing/src/notes.txt
+    test_resources/Project/extra-source-glob/thing/src/Thing.hs
+    test_resources/Project/extra-source-glob/thing/src/Unlisted.hs
+    test_resources/Project/extra-source-glob/thing/thing.cabal
     test_resources/Project/named-main/thing/app/Tool.hs
     test_resources/Project/named-main/thing/src/Thing.hs
     test_resources/Project/named-main/thing/thing.cabal
@@ -301,8 +314,12 @@ extra-source-files:
     test_resources/Rule/HsNoCustomShowRead/good-hidden.hs.golden
     test_resources/Rule/HsNoCustomShowRead/good.hs
     test_resources/Rule/HsNoCustomShowRead/good.hs.golden
+    test_resources/Rule/HsNoFilePath/bad-imports.hs
+    test_resources/Rule/HsNoFilePath/bad-imports.hs.golden
     test_resources/Rule/HsNoFilePath/bad.hs
     test_resources/Rule/HsNoFilePath/bad.hs.golden
+    test_resources/Rule/HsNoFilePath/good-imports.hs
+    test_resources/Rule/HsNoFilePath/good-imports.hs.golden
     test_resources/Rule/HsNoFilePath/good.hs
     test_resources/Rule/HsNoFilePath/good.hs.golden
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded.golden

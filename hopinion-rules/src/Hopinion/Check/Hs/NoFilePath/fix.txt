@@ -1,5 +1,14 @@
 Use `Path b t` from the path package instead of `FilePath`: `Path Abs File`, `Path Rel File`, `Path Abs Dir`, `Path Rel Dir`, or polymorphic in `b` or `t`.
 Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
 Write literals as `[absfile|...|]`, `[relfile|...|]`, `[absdir|...|]` or `[reldir|...|]`.
-Use path's `</>`, `parent`, `filename` and `fileExtension` instead of System.FilePath, and path-io instead of System.Directory.
+Remove every import of System.FilePath and of the modules below it, and use path's `</>`, `parent`, `filename`, `dirname`, `fileExtension`, `addExtension` and `replaceExtension` from `Path` instead.
+Remove every import of System.Directory and of the modules below it, and use the functions of the same purpose from `Path.IO` in path-io instead.
+Use `doesFileExist` and `doesDirExist` for `doesFileExist` and `doesDirectoryExist`.
+Use `ensureDir` for `createDirectoryIfMissing True`, and `createDir` for `createDirectory`.
+Use `listDir`, which returns the directories and the files apart and as absolute paths, for `listDirectory` and `getDirectoryContents`.
+Use `getCurrentDir`, `getHomeDir` and `getTempDir` for `getCurrentDirectory`, `getHomeDirectory` and `getTemporaryDirectory`.
+Use `removeFile`, `removeDir` and `removeDirRecur` for `removeFile`, `removeDirectory` and `removeDirectoryRecursive`.
+Use `copyFile`, `renameFile` and `renameDir` for `copyFile`, `renameFile` and `renameDirectory`.
+Use `makeAbsolute`, `resolveFile'` or `resolveDir'` for `makeAbsolute`.
+Add path and path-io to the component's dependencies, in package.yaml if the package uses hpack, and remove filepath and directory from them once nothing else uses them.
 Where a library only takes a `FilePath`, convert at the call with `fromAbsFile`, `fromRelFile`, `fromAbsDir` or `fromRelDir`, and with `toFilePath` only for a polymorphic path.

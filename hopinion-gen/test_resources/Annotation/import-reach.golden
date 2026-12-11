@@ -1,0 +1,35 @@
+[0;91;1m[error HsNoFilePath][0m: An import of System.FilePath to work on paths as strings.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@6:8-6:23[0m
+     [0;90;1m│[0m
+[0;90;1m   6 │[0m [0;97mi[0m[0;97mm[0m[0;97mp[0m[0;97mo[0m[0;97mr[0m[0;97mt[0m[0;97m [0m[0;91;1mS[0m[0;91;1my[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mm[0m[0;91;1m.[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1mh[0m[0;97m [0m[0;97m([0m[0;97mt[0m[0;97ma[0m[0;97mk[0m[0;97me[0m[0;97mE[0m[0;97mx[0m[0;97mt[0m[0;97me[0m[0;97mn[0m[0;97ms[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m)[0m
+     [0;90;1m•[0m        [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m        [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `Path b t` from the path package instead of `FilePath`: `Path Abs File`, `Path Rel File`, `Path Abs Dir`, `Path Rel Dir`, or polymorphic in `b` or `t`.
+     [0;90;1m│[0;96m       Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
+     [0;90;1m│[0;96m       Write literals as `[absfile|...|]`, `[relfile|...|]`, `[absdir|...|]` or `[reldir|...|]`.
+     [0;90;1m│[0;96m       Remove every import of System.FilePath and of the modules below it, and use path's `</>`, `parent`, `filename`, `dirname`, `fileExtension`, `addExtension` and `replaceExtension` from `Path` instead.
+     [0;90;1m│[0;96m       Remove every import of System.Directory and of the modules below it, and use the functions of the same purpose from `Path.IO` in path-io instead.
+     [0;90;1m│[0;96m       Use `doesFileExist` and `doesDirExist` for `doesFileExist` and `doesDirectoryExist`.
+     [0;90;1m│[0;96m       Use `ensureDir` for `createDirectoryIfMissing True`, and `createDir` for `createDirectory`.
+     [0;90;1m│[0;96m       Use `listDir`, which returns the directories and the files apart and as absolute paths, for `listDirectory` and `getDirectoryContents`.
+     [0;90;1m│[0;96m       Use `getCurrentDir`, `getHomeDir` and `getTempDir` for `getCurrentDirectory`, `getHomeDirectory` and `getTemporaryDirectory`.
+     [0;90;1m│[0;96m       Use `removeFile`, `removeDir` and `removeDirRecur` for `removeFile`, `removeDirectory` and `removeDirectoryRecursive`.
+     [0;90;1m│[0;96m       Use `copyFile`, `renameFile` and `renameDir` for `copyFile`, `renameFile` and `renameDirectory`.
+     [0;90;1m│[0;96m       Use `makeAbsolute`, `resolveFile'` or `resolveDir'` for `makeAbsolute`.
+     [0;90;1m│[0;96m       Add path and path-io to the component's dependencies, in package.yaml if the package uses hpack, and remove filepath and directory from them once nothing else uses them.
+     [0;90;1m│[0;96m       Where a library only takes a `FilePath`, convert at the call with `fromAbsFile`, `fromRelFile`, `fromAbsDir` or `fromRelDir`, and with `toFilePath` only for a polymorphic path.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of thing/src/Imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error OVER_BROAD_SUPPRESSION][0m: [allow:HsNoFilePath] suppresses 2 findings at once.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Twice.hs@3:1-4:70[0m
+     [0;90;1m│[0m
+[0;90;1m   3 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1m-[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1m[[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mw[0m[0;91;1m:[0m[0;91;1mH[0m[0;91;1ms[0m[0;91;1mN[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1m][0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mw[0m[0;91;1mo[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mm[0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mo[0m[0;91;1mf[0m[0;91;1m [0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1mu[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1me[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mc[0m[0;91;1mo[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mo[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mi[0m[0;91;1ms[0m
+[0;90;1m   4 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m-[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mu[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1mi[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1mc[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mm[0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mo[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1m.[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ this suppression[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Place it on the statement instead, or fix one of them.[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoFilePath

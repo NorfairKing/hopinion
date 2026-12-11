@@ -6,6 +6,7 @@ module Hopinion.Facts.Module
     ModuleSyntax (..),
     moduleContextOutcome,
     moduleContextRef,
+    scopeOf,
     moduleContextIsSpecFile,
     isSpecFilePath,
   )
@@ -47,6 +48,8 @@ data ModuleContext = ModuleContext
     moduleContextRole :: !ModuleRole,
     -- | Every top-level declaration, in source order.
     moduleContextDecls :: ![DeclFact],
+    -- | Every import, in source order.
+    moduleContextImports :: ![ImportSite],
     moduleContextInstances :: ![InstanceFact],
     moduleContextComments :: ![CommentFact],
     moduleContextAnnotations :: ![AnnotationFact],
@@ -92,6 +95,29 @@ moduleContextRef ctx =
     { moduleRefComponent = moduleContextComponentName ctx,
       moduleRefModule = moduleContextModule ctx
     }
+
+-- | The scope a span falls inside, which is where an annotation about
+-- something written there has to go: the import or the declaration it is in,
+-- and otherwise the whole file.
+--
+-- Whole lines rather than columns, because a suppression is written above a
+-- line and an import or a declaration is what a reader would put it above.
+--
+-- An import is outside every declaration, so it is looked for on its own.
+-- Comment attachment places a suppression written directly above an import in
+-- that import's scope too, which is what lets the one reach a finding on the
+-- other, for every rule, without reaching the rest of the file.
+scopeOf :: ModuleContext -> Span -> ScopeKey
+scopeOf ctx sp =
+  let ref = moduleContextRef ctx
+      line = positionLine (spanStart sp)
+      spansLine :: Span -> Bool
+      spansLine s = positionLine (spanStart s) <= line && line <= positionLine (spanEnd s)
+   in case [i | i <- moduleContextImports ctx, spansLine (importSiteSpan i)] of
+        (i : _) -> ScopeKeyOfImport ref (importSiteModule i)
+        [] -> case [d | d <- moduleContextDecls ctx, spansLine (declFactSpan d)] of
+          (d : _) -> ScopeKeyOfDecl ref (declFactName d)
+          [] -> ScopeKeyOfFile ref
 
 -- | Whether this module is a test file, which is what the rules about test
 -- files are asking about.

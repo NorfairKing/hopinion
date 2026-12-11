@@ -33,6 +33,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import qualified Data.Text.Encoding.Error as TE
+import Distribution.CabalSpecVersion (CabalSpecVersion)
 import Distribution.Compiler (CompilerFlavor (GHC))
 import qualified Distribution.ModuleName as CabalModule
 import Distribution.PackageDescription
@@ -44,6 +45,8 @@ import Distribution.PackageDescription
 import qualified Distribution.PackageDescription as Cabal
 import Distribution.PackageDescription.Configuration (flattenPackageDescription)
 import Distribution.PackageDescription.Parsec (parseGenericPackageDescription, runParseResult)
+import Distribution.Simple.Glob (GlobResult (..), fileGlobMatches, parseFileGlob)
+import Distribution.Simple.Glob.Internal (Glob)
 import Distribution.Types.Library (Library (..))
 import Distribution.Types.LibraryName (LibraryName (..))
 import Distribution.Types.UnqualComponentName (unUnqualComponentName)
@@ -59,6 +62,7 @@ import Path
     File,
     Path,
     Rel,
+    addExtension,
     fileExtension,
     parent,
     parseRelDir,
@@ -68,7 +72,6 @@ import Path
     (</>),
   )
 import Path.IO (forgivingAbsence, getModificationTime, listDir)
-import qualified System.FilePath as FP
 
 -- | Where the sources are, and what every reported path is relative to. The
 -- two differ under Nix, where a package derivation is given only its own
@@ -142,10 +145,7 @@ data PackageModel = PackageModel
     -- directory it sits in is not.
     packageModelCabal :: !(Path Rel File),
     packageModelComponents :: ![ComponentModel],
-    -- | What the cabal file declares as extra source files. That is data
-    -- rather than modules, so a Haskell file there is not a module that fell
-    -- out of a component.
-    packageModelDataPaths :: ![Path Abs Dir]
+    packageModelExtraSourceFiles :: !ExtraSourceFiles
   }
 
 -- | What can stop a package from being read at all, as what happened rather
@@ -213,7 +213,7 @@ readPackageModel root cabalFile = do
                 packageModelDir = dir,
                 packageModelCabal = relCabal,
                 packageModelComponents = components,
-                packageModelDataPaths = map (dir </>) (dataPathsOf pd)
+                packageModelExtraSourceFiles = extraSourceFilesOf pd
               }
         )
 
@@ -375,12 +375,12 @@ isAutogen m = "Paths_" `isPrefixOf` intercalate "." (CabalModule.components m)
 
 resolveModule :: SourceRoot -> [Path Abs Dir] -> CabalModule.ModuleName -> IO (Maybe ModuleModel)
 resolveModule root sourceDirs m = do
-  let relative = FP.joinPath (CabalModule.components m)
   let candidatesWith exts =
         [ d </> rel
         | d <- sourceDirs,
+          Just relative <- [moduleFileOf (moduleKeyOf m)],
           ext <- exts,
-          Just rel <- [parseRelFile (relative ++ ext)]
+          Just rel <- [addExtension ext relative]
         ]
   haskell <- filterM isPresent (candidatesWith haskellExtensions)
   preprocessed <- filterM isPresent (candidatesWith preprocessorExtensions)
@@ -442,8 +442,12 @@ unclaimedSourceFiles :: PackageModel -> IO [Path Abs File]
 unclaimedSourceFiles pm = do
   let claimed = S.fromList [moduleModelFile m | c <- packageModelComponents pm, m <- componentModelModules c]
   let dirs = S.toList (S.fromList (concatMap componentModelSourceDirs (packageModelComponents pm)))
-  present <- concat <$> traverse (moduleSourceFilesUnder (packageModelDataPaths pm)) dirs
-  pure (S.toAscList (S.difference (S.fromList present) claimed))
+  present <- concat <$> traverse moduleSourceFilesUnder dirs
+  let isData :: Path Abs File -> Bool
+      isData f = case stripProperPrefix (packageModelDir pm) f of
+        Just rel -> isExtraSourceFile (packageModelExtraSourceFiles pm) rel
+        Nothing -> False
+  pure (S.toAscList (S.difference (S.fromList (filter (not . isData) present)) claimed))
 
 -- | Lenient decoding, because an undecodable byte sequence is not the same
 -- problem as a module that does not parse, and conflating them would make the
@@ -451,52 +455,66 @@ unclaimedSourceFiles pm = do
 readSource :: Path Abs File -> IO Text
 readSource f = TE.decodeUtf8With TE.lenientDecode <$> BS.readFile (toFilePath f)
 
--- | Whether a directory is, or is under, something the cabal file declares as
--- data.
-isDataPath :: [Path Abs Dir] -> Path Abs Dir -> Bool
-isDataPath dataPaths dir = any (\d -> d == dir || isProperPrefixOf d dir) dataPaths
-  where
-    isProperPrefixOf d x = case stripProperPrefix d x of
-      Just _ -> True
-      Nothing -> False
-
--- Two kinds of directory are somebody else's: one holding a cabal file is its
--- own package, and one the cabal file declares as data holds data. A declared
--- source directory need not exist, so absence is a normal answer.
-moduleSourceFilesUnder :: [Path Abs Dir] -> Path Abs Dir -> IO [Path Abs File]
-moduleSourceFilesUnder dataPaths dir
-  | isDataPath dataPaths dir = pure []
-  | otherwise = do
-      listed <- forgivingAbsence (listDir dir)
-      case listed of
-        Nothing -> pure []
-        Just (subs, files)
-          | any (\f -> fileExtension f == Just ".cabal") files -> pure []
-          | otherwise -> do
-              deeper <- traverse (moduleSourceFilesUnder dataPaths) subs
-              pure (filter isModuleSource files ++ concat deeper)
+-- A directory holding a cabal file is somebody else's: it is its own package.
+-- A declared source directory need not exist, so absence is a normal answer.
+moduleSourceFilesUnder :: Path Abs Dir -> IO [Path Abs File]
+moduleSourceFilesUnder dir = do
+  listed <- forgivingAbsence (listDir dir)
+  case listed of
+    Nothing -> pure []
+    Just (subs, files)
+      | any (\f -> fileExtension f == Just ".cabal") files -> pure []
+      | otherwise -> do
+          deeper <- traverse moduleSourceFilesUnder subs
+          pure (filter isModuleSource files ++ concat deeper)
   where
     isModuleSource f = fileExtension f `elem` map Just (haskellExtensions ++ preprocessorExtensions)
 
--- | Each @extra-source-files@ entry, up to its first glob, and only the
--- directory part of it. A package that declares something as extra source
--- files has said it is data rather than a module, and it is the directory that
--- has to be skipped.
-dataPathsOf :: PackageDescription -> [Path Rel Dir]
-dataPathsOf pd =
-  [ dir
-  | entry <- map getSymbolicPath (extraSrcFiles pd),
-    let literal = takeWhile (not . isGlob) (FP.splitDirectories entry),
-    not (null literal),
-    Just dir <- [parseRelDir (FP.joinPath (dropLast literal))]
-  ]
-  where
-    isGlob = any (`elem` ("*?[" :: String))
+-- | What a cabal file declares as extra source files, which is data rather
+-- than modules, so a Haskell file among them is not a module that fell out of
+-- a component.
+--
+-- File by file, by cabal's own glob matching, rather than as the directories
+-- the entries are in: a glob over a source directory, like @src/**/*.txt@,
+-- says which files there are data, and taking it to mean the whole directory
+-- would hide every unlisted module beside them.
+data ExtraSourceFiles = ExtraSourceFiles
+  { -- | The version the globs are read and matched by, since which glob
+    -- syntax is allowed depends on it.
+    extraSourceFilesSpec :: !CabalSpecVersion,
+    -- | An entry that is not a valid glob is left out: cabal itself rejects
+    -- such a package, and skipping no file for it only reports more.
+    extraSourceFilesGlobs :: ![Glob]
+  }
 
-    -- The last component of a literal prefix is a file when the entry named one
-    -- and a directory when the glob was cut before it. Dropping it keeps the
-    -- type honest: what is skipped is a subtree.
-    dropLast xs = take (length xs - 1) xs
+extraSourceFilesOf :: PackageDescription -> ExtraSourceFiles
+extraSourceFilesOf pd =
+  let spec = specVersion pd
+   in ExtraSourceFiles
+        { extraSourceFilesSpec = spec,
+          extraSourceFilesGlobs =
+            [ g
+            | entry <- extraSrcFiles pd,
+              Right g <- [parseFileGlob spec (getSymbolicPath entry)]
+            ]
+        }
+
+-- | Whether a file, relative to the package's directory, is one the cabal file
+-- declares as an extra source file.
+--
+-- Only an outright match counts, as it does for cabal: a file a glob would
+-- match but for a second dot in its extension is one cabal leaves out too.
+isExtraSourceFile :: ExtraSourceFiles -> Path Rel File -> Bool
+isExtraSourceFile esf file =
+  any
+    ( \g -> case fileGlobMatches (extraSourceFilesSpec esf) g (toFilePath file) of
+        Just (GlobMatch ()) -> True
+        Just (GlobWarnMultiDot ()) -> False
+        Just (GlobMissingDirectory ()) -> False
+        Just (GlobMatchesDirectory ()) -> False
+        Nothing -> False
+    )
+    (extraSourceFilesGlobs esf)
 
 moduleKeyOf :: CabalModule.ModuleName -> ModuleKey
 moduleKeyOf m = ModuleKey (T.pack (intercalate "." (CabalModule.components m)))

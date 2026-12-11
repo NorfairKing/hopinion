@@ -11,7 +11,7 @@
      [0;90;1m│[0;96m       For a value from a configuration file, add `conf "name"` to the setting's builders, and read the file with `withYamlConfig` or `withConfigurableYamlConfig`.
      [0;90;1m│[0;96m       Remove every import of optparse-applicative and System.Console.GetOpt, and remove them from the dependencies.
      [0;90;1m│[0;96m       Run the parser once, in the executable's entry point, with `runSettingsParser` or `runParser`, and pass the result down as a value.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: An import of Options.Applicative.Types to parse settings.
@@ -27,7 +27,7 @@
      [0;90;1m│[0;96m       For a value from a configuration file, add `conf "name"` to the setting's builders, and read the file with `withYamlConfig` or `withConfigurableYamlConfig`.
      [0;90;1m│[0;96m       Remove every import of optparse-applicative and System.Console.GetOpt, and remove them from the dependencies.
      [0;90;1m│[0;96m       Run the parser once, in the executable's entry point, with `runSettingsParser` or `runParser`, and pass the result down as a value.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: An import of System.Console.GetOpt to parse settings.
@@ -43,7 +43,7 @@
      [0;90;1m│[0;96m       For a value from a configuration file, add `conf "name"` to the setting's builders, and read the file with `withYamlConfig` or `withConfigurableYamlConfig`.
      [0;90;1m│[0;96m       Remove every import of optparse-applicative and System.Console.GetOpt, and remove them from the dependencies.
      [0;90;1m│[0;96m       Run the parser once, in the executable's entry point, with `runSettingsParser` or `runParser`, and pass the result down as a value.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: Arguments read by hand with getArgs.

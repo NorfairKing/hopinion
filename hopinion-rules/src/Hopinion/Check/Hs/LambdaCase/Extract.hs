@@ -28,12 +28,10 @@ import Hopinion.Facts.Module
 casedArgumentsOf :: ModuleContext -> [HsBind GhcPs] -> [CasedArgument]
 casedArgumentsOf ctx binds =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ CasedArgument
           { casedArgumentShape = shape,
             casedArgumentSpan = sp,
-            casedArgumentScope = declScopeOf ref decls sp
+            casedArgumentScope = scopeOf ctx sp
           }
       | b <- binds,
         Just (shape, name) <- [shapeOf b],

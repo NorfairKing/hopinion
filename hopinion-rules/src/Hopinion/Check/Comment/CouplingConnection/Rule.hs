@@ -43,11 +43,11 @@ rule =
 check :: ModuleContext -> ParsedModule -> CheckResult
 check mf _ =
   let connected = scopesWithAConnection mf
-      scopeOf = scopeOfComment (moduleContextRef mf)
+      commentScope = scopeOfComment (moduleContextRef mf)
    in findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingScope = scopeOf cf,
+              findingScope = commentScope cf,
               findingSpan = commentFactSpan cf,
               findingMessage =
                 T.concat
@@ -60,7 +60,7 @@ check mf _ =
             }
         | cf <- moduleContextComments mf,
           commentFactStyle cf /= CommentStylePragma,
-          not (S.member (scopeOf cf) connected),
+          not (S.member (commentScope cf) connected),
           Just (phrase, name) <- [couplingIn (commentFactText cf)]
         ]
 

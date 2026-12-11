@@ -36,14 +36,12 @@ import Path (File, Path, Rel)
 unprefixedNamesOf :: ModuleContext -> [TyClDecl GhcPs] -> [UnprefixedName]
 unprefixedNamesOf ctx tyClDecls =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ UnprefixedName
           { unprefixedNameRole = role,
             unprefixedNameWritten = written,
             unprefixedNameType = th,
             unprefixedNameSpan = sp,
-            unprefixedNameScope = declScopeOf ref decls sp
+            unprefixedNameScope = scopeOf ctx sp
           }
       | DataDecl {tcdLName = n, tcdDataDefn = defn} <- tyClDecls,
         let th = TypeHead (rdrText (unLoc n)),

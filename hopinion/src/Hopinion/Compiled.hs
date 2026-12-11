@@ -47,9 +47,8 @@ import Hopinion.Hie
     readCompiledModule,
     renderArtifactUnreadable,
   )
-import Path (Abs, Dir, File, Path, Rel, parseRelFile, toFilePath, (</>))
+import Path (Abs, Dir, File, Path, Rel, addExtension, dirname, filename, parent, toFilePath, (</>))
 import Path.IO (forgivingAbsence, getModificationTime)
-import qualified System.FilePath as FP
 import UnliftIO.Memoize (Memoized, memoizeMVar, runMemoized)
 
 -- | Where a build collected its @.hie@ output.
@@ -150,8 +149,8 @@ uncoveredModules (CompiledModules byFile) =
       (M.toList byFile)
   where
     covered dirs mk = do
-      names <- anyDirectoryHolds dirs (artifactFileOf "hie" mk)
-      declarations <- anyDirectoryHolds dirs (artifactFileOf "hi" mk)
+      names <- anyDirectoryHolds dirs (artifactFileOf ".hie" mk)
+      declarations <- anyDirectoryHolds dirs (artifactFileOf ".hi" mk)
       pure (names && declarations)
 
 -- | Whether a build wrote this file anywhere it was told to look.
@@ -168,7 +167,7 @@ anyDirectoryHolds (HieDirectories dirs) (Just relative) =
 -- @A\/B\/C.hie@ or @A\/B\/C.hi@ under one of the directories.
 artifactFileOf :: String -> ModuleKey -> Maybe (Path Rel File)
 artifactFileOf extension mk =
-  parseRelFile (FP.joinPath (map T.unpack (T.splitOn "." (unModuleKey mk))) FP.<.> extension)
+  moduleFileOf mk >>= addExtension extension
 
 -- | This module's @.hie@ file, read the first time anything asks.
 compiledModuleOf :: Path Rel File -> CompiledModules -> IO CompiledModule
@@ -275,11 +274,19 @@ couldGenerateUseOf caller callee rp compiled = do
 sameSourceFile :: Maybe (Path Rel File) -> Path Rel File -> Bool
 sameSourceFile compiled rp = case compiled of
   Nothing -> False
-  Just file -> case (backwards (toFilePath file), backwards (T.unpack (relPathText rp))) of
+  Just file -> case (componentsBackwards file, componentsBackwards rp) of
     (theirs@(_ : _ : _), ours@(_ : _ : _)) -> and (zipWith (==) theirs ours)
     _ -> False
-  where
-    backwards = reverse . FP.splitDirectories
+
+-- | The components of a path, its file's name first.
+componentsBackwards :: Path Rel File -> [String]
+componentsBackwards file =
+  let dirsBackwards :: Path Rel Dir -> [String]
+      dirsBackwards dir
+        -- The parent of the directory a relative path starts from is itself.
+        | parent dir == dir = []
+        | otherwise = toFilePath (dirname dir) : dirsBackwards (parent dir)
+   in toFilePath (filename file) : dirsBackwards (parent file)
 
 -- | The first directory holding this module's file, where holding it means the
 -- file is about this module and about the source it was read from.
@@ -291,7 +298,7 @@ sameSourceFile compiled rp = case compiled of
 -- @.hie@ file this build cannot parse is the expected failure, and the reason
 -- is what says which compiler wrote it.
 lookUp :: HieDirectories -> ModuleKey -> Path Rel File -> IO (Answer (Path Abs Dir, CompiledModule))
-lookUp (HieDirectories dirs) mk rp = case artifactFileOf "hie" mk of
+lookUp (HieDirectories dirs) mk rp = case artifactFileOf ".hie" mk of
   Nothing -> pure AnswerNothingThere
   Just relative -> go relative [] (NE.toList dirs)
   where
@@ -361,7 +368,7 @@ lookUpInterface (HieDirectories dirs) mk rp = go []
             go (whys ++ theirs) later
 
     interfaceIn :: Path Abs Dir -> IO (Answer CompiledInterface)
-    interfaceIn d = case artifactFileOf "hi" mk of
+    interfaceIn d = case artifactFileOf ".hi" mk of
       Nothing -> pure AnswerNothingThere
       Just relative -> do
         let file = d </> relative

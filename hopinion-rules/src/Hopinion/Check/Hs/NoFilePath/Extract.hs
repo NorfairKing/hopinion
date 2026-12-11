@@ -4,7 +4,6 @@ import qualified Data.Text as T
 import GHC.Data.FastString (unpackFS)
 import GHC.Parser.Lexer (Token (..))
 import Hopinion.Check.Hs.NoFilePath.Fact
-import Hopinion.Extract.Ghc (declScopeOf)
 import Hopinion.Facts.Module
 import Hopinion.Parse (ParsedModule (..), SourceToken (..))
 
@@ -17,7 +16,7 @@ namesOf ctx parsed =
   [ NameFact
       { nameFactText = T.pack (unpackFS name),
         nameFactSpan = sp,
-        nameFactScope = declScopeOf (moduleContextRef ctx) (moduleContextDecls ctx) sp
+        nameFactScope = scopeOf ctx sp
       }
   | SourceToken (ITconid name) sp <- parsedModuleTokens parsed
   ]

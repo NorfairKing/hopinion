@@ -58,6 +58,9 @@ import Path
   )
 import Path.IO (ensureDir, forgivingAbsence, getCurrentDir, listDir, listDirRel, makeAbsolute, withSystemTempDir)
 import System.Exit (ExitCode (..))
+-- [allow:HsNoFilePath] path renders a directory's name with a separator after
+-- it and has nothing that names a file after a directory, so the separator has
+-- to come off the rendering with System.FilePath.
 import System.FilePath (dropTrailingPathSeparator)
 import System.Process (CreateProcess (..), proc, readCreateProcessWithExitCode, readProcess)
 import Test.Syd

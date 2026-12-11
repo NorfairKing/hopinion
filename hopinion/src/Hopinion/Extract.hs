@@ -57,11 +57,13 @@ extractModuleContext input parsed =
             moduleRefModule = mk
           }
       decls = concatMap (declFactsOf rp) (hsmodDecls (unLoc (parsedModuleAst parsed)))
+      imports = map (importSiteOf rp) (hsmodImports (unLoc (parsedModuleAst parsed)))
       ctx =
         mkCommentContext
           (T.lines (parsedModuleSource parsed))
           (parsedModuleComments parsed)
           decls
+          imports
           (parsedModuleExportListSpan parsed)
           (parsedModuleHeaderLine parsed)
       attached = attachComments ctx (parsedModuleComments parsed)
@@ -73,6 +75,7 @@ extractModuleContext input parsed =
           moduleContextComponentName = extractInputComponentName input,
           moduleContextRole = extractInputRole input,
           moduleContextDecls = decls,
+          moduleContextImports = imports,
           moduleContextInstances = concatMap (instanceFactsOf rp ref) (hsmodDecls (unLoc (parsedModuleAst parsed))),
           moduleContextComments = attached,
           moduleContextAnnotations = annotations,
@@ -99,6 +102,7 @@ emptyModuleContext input syntax =
       moduleContextComponentName = extractInputComponentName input,
       moduleContextRole = extractInputRole input,
       moduleContextDecls = [],
+      moduleContextImports = [],
       moduleContextInstances = [],
       moduleContextComments = [],
       moduleContextAnnotations = [],
@@ -111,6 +115,15 @@ emptyModuleContext input syntax =
 -- finding at that instance agree on one scope key.
 instanceDeclName :: Text -> TypeHead -> DeclName
 instanceDeclName cls th = DeclName (T.pack (unwords ["instance", T.unpack cls, T.unpack (unTypeHead th)]))
+
+importSiteOf :: Path Rel File -> LImportDecl GhcPs -> ImportSite
+importSiteOf rp limport =
+  let name = ideclName (unLoc limport)
+   in ImportSite
+        { importSiteModule = ModuleKey (T.pack (moduleNameString (unLoc name))),
+          importSiteSpan = spanOfSrcSpan rp (getLocA limport),
+          importSiteModuleSpan = spanOfSrcSpan rp (getLocA name)
+        }
 
 declFactsOf :: Path Rel File -> LHsDecl GhcPs -> [DeclFact]
 declFactsOf rp ldecl =

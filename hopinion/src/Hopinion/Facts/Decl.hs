@@ -11,6 +11,7 @@
 module Hopinion.Facts.Decl
   ( DeclKind (..),
     DeclFact (..),
+    ImportSite (..),
   )
 where
 
@@ -47,3 +48,19 @@ data DeclFact = DeclFact
   deriving stock (Show, Generic)
 
 instance Validity DeclFact
+
+-- | An import, by the module it imports as the import wrote it, and where it is
+-- written.
+--
+-- Not a declaration: it declares nothing, so it is kept apart from them, and
+-- what it shares with them is only that something can be written above it.
+data ImportSite = ImportSite
+  { importSiteModule :: !ModuleKey,
+    -- | The whole import, which is what a scope and a comment above it are
+    -- placed by.
+    importSiteSpan :: !Span,
+    -- | The module name alone, which is what a finding about the import
+    -- points at, so that an import list running over several lines does not
+    -- underline everything it imports.
+    importSiteModuleSpan :: !Span
+  }

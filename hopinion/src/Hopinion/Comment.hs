@@ -78,9 +78,13 @@ instance HasCodec CommentStyle where
 -- 'AttachmentToStatement' carries the enclosing declaration too, because the
 -- portable scope key is only as fine as a declaration and would otherwise not
 -- be recoverable for a comment inside one.
+--
+-- 'AttachmentToImport' names the module the import imports, which is what an
+-- import's scope key is made of.
 data Attachment
   = AttachmentToDecl !DeclName
   | AttachmentToStatement !DeclName !Span
+  | AttachmentToImport !ModuleKey
   | AttachmentToFile
   | AttachmentToExportList
   | AttachmentToNothing
@@ -89,9 +93,10 @@ data Attachment
 
 instance Validity Attachment
 
--- | A string for the three that are only themselves, an object for the two
--- that carry what they are about. The two shapes cannot be confused, which is
--- what makes the choice disjoint.
+-- | A string for the three that are only themselves, an object for the three
+-- that carry what they are about. The shapes cannot be confused, which is what
+-- makes each choice disjoint: an import's object has a required field a
+-- declaration's lacks, and the other way around.
 instance HasCodec Attachment where
   codec =
     named "Attachment" $
@@ -102,16 +107,26 @@ instance HasCodec Attachment where
                   :| [(AttachmentToExportList, "export-list"), (AttachmentToNothing, "unattached")]
               )
           )
-          ( object "AttachedTo" $
-              (,)
-                <$> requiredField "decl" "the declaration it is about" .= fst
-                <*> optionalField "statement" "the statement it is about, when it is one" .= snd
+          ( disjointEitherCodec
+              (object "AttachedToImport" (requiredField "import" "the module the import it is about imports"))
+              ( object "AttachedTo" $
+                  (,)
+                    <$> requiredField "decl" "the declaration it is about" .= fst
+                    <*> optionalField "statement" "the statement it is about, when it is one" .= snd
+              )
           )
     where
-      fromEither = either id (\(d, mSpan) -> maybe (AttachmentToDecl d) (AttachmentToStatement d) mSpan)
+      fromEither =
+        either
+          id
+          ( either
+              AttachmentToImport
+              (\(d, mSpan) -> maybe (AttachmentToDecl d) (AttachmentToStatement d) mSpan)
+          )
       toEither = \case
-        AttachmentToDecl d -> Right (d, Nothing)
-        AttachmentToStatement d s -> Right (d, Just s)
+        AttachmentToDecl d -> Right (Right (d, Nothing))
+        AttachmentToStatement d s -> Right (Right (d, Just s))
+        AttachmentToImport m -> Right (Left m)
         AttachmentToFile -> Left AttachmentToFile
         AttachmentToExportList -> Left AttachmentToExportList
         AttachmentToNothing -> Left AttachmentToNothing
@@ -155,17 +170,21 @@ data CommentContext = CommentContext
     commentContextCommentOnly :: !(Set Word),
     -- | Top-level declarations in source order.
     commentContextDecls :: ![DeclFact],
+    -- | Imports in source order. Kept apart from the declarations, since an
+    -- import declares nothing.
+    commentContextImports :: ![ImportSite],
     commentContextExportList :: !(Maybe Span),
     commentContextModuleHeaderLine :: !(Maybe Word)
   }
 
-mkCommentContext :: [Text] -> [RawComment] -> [DeclFact] -> Maybe Span -> Maybe Word -> CommentContext
-mkCommentContext ls comments decls mExportList mHeaderLine =
+mkCommentContext :: [Text] -> [RawComment] -> [DeclFact] -> [ImportSite] -> Maybe Span -> Maybe Word -> CommentContext
+mkCommentContext ls comments decls imports mExportList mHeaderLine =
   let lineMap = M.fromList (zip [1 ..] ls)
    in CommentContext
         { commentContextLines = lineMap,
           commentContextCommentOnly = S.unions (map (commentOnlyLines lineMap) comments),
           commentContextDecls = decls,
+          commentContextImports = imports,
           commentContextExportList = mExportList,
           commentContextModuleHeaderLine = mHeaderLine
         }
@@ -367,11 +386,13 @@ attachComments ctx rcs = map toFact (commentBlocks ctx rcs)
       | otherwise = case nextCodeLine ctx (endLine b) of
           Just next
             | not (blankBetween ctx (endLine b) next) ->
-                case topLevelDeclStartingAt ctx next of
-                  Just d -> AttachmentToDecl (declFactName d)
-                  Nothing -> case enclosingDecl ctx next of
-                    Just d -> AttachmentToStatement (declFactName d) (statementSpanAt ctx d next)
-                    Nothing -> postfixOrUnattached b
+                case importStartingAt ctx next of
+                  Just i -> AttachmentToImport (importSiteModule i)
+                  Nothing -> case topLevelDeclStartingAt ctx next of
+                    Just d -> AttachmentToDecl (declFactName d)
+                    Nothing -> case enclosingDecl ctx next of
+                      Just d -> AttachmentToStatement (declFactName d) (statementSpanAt ctx d next)
+                      Nothing -> postfixOrUnattached b
           _ -> postfixOrUnattached b
 
     -- A trailing comment belongs to the code on its own line: to the whole
@@ -482,6 +503,12 @@ blankBetween :: CommentContext -> Word -> Word -> Bool
 blankBetween ctx from to = any isBlank (takeWhile (< to) [from + 1 ..])
   where
     isBlank l = maybe True (T.null . T.strip) (lineAt ctx l)
+
+importStartingAt :: CommentContext -> Word -> Maybe ImportSite
+importStartingAt ctx l =
+  case [i | i <- commentContextImports ctx, positionLine (spanStart (importSiteSpan i)) == l] of
+    (i : _) -> Just i
+    [] -> Nothing
 
 topLevelDeclStartingAt :: CommentContext -> Word -> Maybe DeclFact
 topLevelDeclStartingAt ctx l =

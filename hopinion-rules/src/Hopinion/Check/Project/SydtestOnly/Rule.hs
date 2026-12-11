@@ -28,10 +28,9 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
-import Hopinion.Check.Project.SydtestOnly.Extract (importsOf)
-import Hopinion.Check.Project.SydtestOnly.Fact
 import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts.Component
+import Hopinion.Facts.Decl (ImportSite (..))
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
@@ -109,11 +108,10 @@ carry pkg ctx = do
         { moduleImportPackage = pkg,
           moduleImportModuleRef = ref,
           moduleImportKind = kind,
-          moduleImportSpan = importFactSpan i,
-          moduleImportImported = importFactModule i
+          moduleImportSpan = importSiteModuleSpan i,
+          moduleImportImported = importSiteModule i
         }
-    | ModuleSyntaxParsed parsed _ <- [moduleContextSyntax ctx],
-      i <- importsOf ctx parsed
+    | i <- moduleContextImports ctx
     ]
   case kind of
     ComponentKindTest -> do
@@ -222,7 +220,7 @@ otherFrameworkFinding :: ModuleImport -> Finding
 otherFrameworkFinding i =
   Finding
     { findingRule = ruleId rule,
-      findingScope = ScopeKeyOfFile (moduleImportModuleRef i),
+      findingScope = ScopeKeyOfImport (moduleImportModuleRef i) (moduleImportImported i),
       findingSpan = moduleImportSpan i,
       findingMessage =
         T.concat

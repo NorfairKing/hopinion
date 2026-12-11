@@ -201,6 +201,7 @@ carry o pkg ctx = do
     declOf = \case
       ScopeKeyOfDecl _ d -> d
       ScopeKeyOfFile _ -> DeclName ""
+      ScopeKeyOfImport _ _ -> DeclName ""
 
 findings :: Obligation -> CompiledModules -> Query CheckResult
 findings o compiled = do

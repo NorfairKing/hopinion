@@ -20,12 +20,10 @@ import Hopinion.Facts.Module
 crowdedLetsOf :: ModuleContext -> [LHsExpr GhcPs] -> [CrowdedLet]
 crowdedLetsOf ctx exprs =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ CrowdedLet
           { crowdedLetBindings = bindings,
             crowdedLetSpan = sp,
-            crowdedLetScope = declScopeOf ref decls sp
+            crowdedLetScope = scopeOf ctx sp
           }
       | le <- exprs,
         stmt <- doStatementsOf (unLoc le),

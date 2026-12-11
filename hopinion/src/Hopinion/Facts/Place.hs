@@ -248,9 +248,16 @@ instance PersistFieldSql ModuleRef where
 -- | Coarse and portable across the fact boundary. Deliberately no
 -- statement-level variant: a portable statement address would have to be an
 -- index path into a syntax tree, which breaks under editing.
+--
+-- An import has a scope of its own because it is outside every declaration,
+-- and a suppression written directly above it has to reach a finding on it
+-- without reaching the whole file. It is keyed by the module it imports
+-- rather than by its position for the same reason a declaration is keyed by
+-- its name: a key has to stay the same when lines above it move.
 data ScopeKey
   = ScopeKeyOfFile !ModuleRef
   | ScopeKeyOfDecl !ModuleRef !DeclName
+  | ScopeKeyOfImport !ModuleRef !ModuleKey
   deriving stock (Show, Eq, Ord, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec ScopeKey)
 
@@ -260,18 +267,28 @@ scopeKeyModule :: ScopeKey -> ModuleRef
 scopeKeyModule = \case
   ScopeKeyOfFile m -> m
   ScopeKeyOfDecl m _ -> m
+  ScopeKeyOfImport m _ -> m
 
+-- | One object with the module and at most one of what it narrows to, so that
+-- a fact file written before imports had scopes still reads.
 instance HasCodec ScopeKey where
   codec =
     named "ScopeKey" $
       object "ScopeKey" $
         bimapCodec
-          (\(m, mDecl) -> Right (maybe (ScopeKeyOfFile m) (ScopeKeyOfDecl m) mDecl))
           ( \case
-              ScopeKeyOfFile m -> (m, Nothing)
-              ScopeKeyOfDecl m d -> (m, Just d)
+              (m, Nothing, Nothing) -> Right (ScopeKeyOfFile m)
+              (m, Just d, Nothing) -> Right (ScopeKeyOfDecl m d)
+              (m, Nothing, Just i) -> Right (ScopeKeyOfImport m i)
+              (_, Just _, Just _) -> Left "a scope is a declaration or an import, not both"
           )
-          ( (,)
-              <$> requiredField "module" "the module the scope is in" .= fst
-              <*> optionalField "decl" "the declaration, absent for a whole file" .= snd
+          ( \case
+              ScopeKeyOfFile m -> (m, Nothing, Nothing)
+              ScopeKeyOfDecl m d -> (m, Just d, Nothing)
+              ScopeKeyOfImport m i -> (m, Nothing, Just i)
+          )
+          ( (,,)
+              <$> requiredField "module" "the module the scope is in" .= (\(m, _, _) -> m)
+              <*> optionalField "decl" "the declaration, absent for a whole file or an import" .= (\(_, d, _) -> d)
+              <*> optionalField "import" "the module an import imports, absent for a whole file or a declaration" .= (\(_, _, i) -> i)
           )

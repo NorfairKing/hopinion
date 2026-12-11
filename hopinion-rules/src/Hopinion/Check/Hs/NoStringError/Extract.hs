@@ -26,13 +26,11 @@ import Hopinion.Facts.Module
 errorSlotsOf :: ModuleContext -> [LHsType GhcPs] -> [ErrorSlot]
 errorSlotsOf ctx types =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ ErrorSlot
           { errorSlotCarrier = carrier,
             errorSlotError = carrierErrorType carrier arg,
             errorSlotSpan = sp,
-            errorSlotScope = declScopeOf ref decls sp
+            errorSlotScope = scopeOf ctx sp
           }
       | t <- outermostApplications,
         Just (carrier, arg) <- [errorArgumentOf t],

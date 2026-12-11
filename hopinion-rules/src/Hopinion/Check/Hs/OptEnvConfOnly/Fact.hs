@@ -1,11 +1,9 @@
 module Hopinion.Check.Hs.OptEnvConfOnly.Fact
   ( VariableFact (..),
-    ImportFact (..),
   )
 where
 
 import Data.Text (Text)
-import Hopinion.Facts.Name
 import Hopinion.Facts.Place
 
 -- | A variable the module's code uses, by its name without the qualifier, so
@@ -18,11 +16,4 @@ data VariableFact = VariableFact
   { variableFactName :: !Text,
     variableFactSpan :: !Span,
     variableFactScope :: !ScopeKey
-  }
-
--- | One module a module imports, by the name its import wrote.
-data ImportFact = ImportFact
-  { importFactModule :: !ModuleKey,
-    importFactSpan :: !Span,
-    importFactScope :: !ScopeKey
   }

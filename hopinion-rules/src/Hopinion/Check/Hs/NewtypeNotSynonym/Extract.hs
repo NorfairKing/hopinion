@@ -37,8 +37,6 @@ import Hopinion.Parse (ParsedModule, parsedModuleDecls)
 scalarSynonymsOf :: ModuleContext -> ParsedModule -> [ScalarSynonym]
 scalarSynonymsOf ctx parsed =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
       ds = map unLoc (parsedModuleDecls parsed)
       proseErrors =
         [ errorDeclName ed
@@ -50,7 +48,7 @@ scalarSynonymsOf ctx parsed =
           { scalarSynonymName = name,
             scalarSynonymScalar = scalar,
             scalarSynonymSpan = sp,
-            scalarSynonymScope = declScopeOf ref decls sp
+            scalarSynonymScope = scopeOf ctx sp
           }
       | ldecl <- parsedModuleDecls parsed,
         TyClD _ SynDecl {tcdLName = n, tcdRhs = rhs} <- [unLoc ldecl],

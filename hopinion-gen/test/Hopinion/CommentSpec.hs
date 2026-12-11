@@ -53,6 +53,7 @@ spec = do
       subjectOf = \case
         AttachmentToDecl d -> T.concat ["decl ", unDeclName d]
         AttachmentToStatement d _ -> T.concat ["statement in ", unDeclName d]
+        AttachmentToImport m -> T.concat ["import of ", unModuleKey m]
         AttachmentToFile -> "file"
         AttachmentToExportList -> "export list"
         AttachmentToNothing -> "unattached"
@@ -67,7 +68,7 @@ spec = do
     it "puts every comment in exactly one block, in source order" $
       forAllValid $ \ls ->
         forAllValid $ \comments -> do
-          let ctx = mkCommentContext ls comments [] Nothing Nothing
+          let ctx = mkCommentContext ls comments [] [] Nothing Nothing
           let blocks = commentBlocks ctx comments
           concatMap commentBlockComments blocks `shouldBe` comments
 

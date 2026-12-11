@@ -435,6 +435,7 @@ scopeOfComment mk cf =
   case commentFactAttachment cf of
     AttachmentToDecl d -> ScopeKeyOfDecl mk d
     AttachmentToStatement d _ -> ScopeKeyOfDecl mk d
+    AttachmentToImport i -> ScopeKeyOfImport mk i
     AttachmentToFile -> ScopeKeyOfFile mk
     AttachmentToExportList -> ScopeKeyOfFile mk
     AttachmentToNothing -> ScopeKeyOfFile mk

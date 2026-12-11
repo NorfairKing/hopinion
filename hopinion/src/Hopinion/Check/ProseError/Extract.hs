@@ -30,15 +30,13 @@ import Hopinion.Parse (ParsedModule, parsedModuleDecls)
 errorDeclsOf :: ModuleContext -> ParsedModule -> [ErrorDecl]
 errorDeclsOf ctx parsed =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
       ds = parsedModuleDecls parsed
    in [ ErrorDecl
           { errorDeclName = name,
             errorDeclShape = shape,
             errorDeclError = errorTypeOf prose,
             errorDeclSpan = sp,
-            errorDeclScope = declScopeOf ref decls sp
+            errorDeclScope = scopeOf ctx sp
           }
       | TyClD _ d <- map unLoc ds,
         Just (name, shape, prose) <- [declaredError d],

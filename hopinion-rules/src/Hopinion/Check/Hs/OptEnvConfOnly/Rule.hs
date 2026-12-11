@@ -8,6 +8,7 @@ import qualified Data.Text as T
 import GHC.Hs (GhcPs, LHsExpr)
 import Hopinion.Check.Hs.OptEnvConfOnly.Extract
 import Hopinion.Check.Hs.OptEnvConfOnly.Fact
+import Hopinion.Facts.Decl (ImportSite (..))
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Parse (ParsedModule)
@@ -26,7 +27,7 @@ rule =
     }
 
 check :: ModuleContext -> ParsedModule -> [LHsExpr GhcPs] -> CheckResult
-check ctx parsed exprs =
+check ctx _ exprs =
   findingsResult
     ( [ Finding
           { findingRule = ruleId rule,
@@ -39,12 +40,12 @@ check ctx parsed exprs =
       ]
         ++ [ Finding
                { findingRule = ruleId rule,
-                 findingScope = importFactScope imp,
-                 findingSpan = importFactSpan imp,
-                 findingMessage = T.pack (unwords ["An import of", T.unpack (unModuleKey (importFactModule imp)), "to parse settings."])
+                 findingScope = scopeOf ctx (importSiteSpan imp),
+                 findingSpan = importSiteModuleSpan imp,
+                 findingMessage = T.pack (unwords ["An import of", T.unpack (unModuleKey (importSiteModule imp)), "to parse settings."])
                }
-           | imp <- importsOf ctx parsed,
-             any (`moduleIsWithin` importFactModule imp) otherParsers
+           | imp <- moduleContextImports ctx,
+             any (`moduleIsWithin` importSiteModule imp) otherParsers
            ]
     )
 

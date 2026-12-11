@@ -25,13 +25,11 @@ import Path (File, Path, Rel)
 crowdedRecordsOf :: ModuleContext -> [LHsExpr GhcPs] -> [CrowdedRecord]
 crowdedRecordsOf ctx exprs =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ CrowdedRecord
           { crowdedRecordUse = use,
             crowdedRecordFields = fromIntegral (length fieldLines),
             crowdedRecordSpan = sp,
-            crowdedRecordScope = declScopeOf ref decls sp
+            crowdedRecordScope = scopeOf ctx sp
           }
       | le <- exprs,
         Just (use, fieldLines) <- [layoutOf rp le],

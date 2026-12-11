@@ -40,13 +40,12 @@ import Hopinion.Parse (ParsedModule, parsedModuleDecls)
 catchAllsOf :: ModuleContext -> [MatchGroup GhcPs (LHsExpr GhcPs)] -> [CatchAll]
 catchAllsOf ctx groups =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ CatchAll
           { catchAllSpan = sp,
-            catchAllDecl = case declScopeOf ref decls sp of
+            catchAllDecl = case scopeOf ctx sp of
               ScopeKeyOfDecl _ d -> Just d
               ScopeKeyOfFile _ -> Nothing
+              ScopeKeyOfImport _ _ -> Nothing
           }
       | mg <- groups,
         column <-

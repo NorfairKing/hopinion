@@ -50,7 +50,8 @@ library
       src
   ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages
   build-depends:
-      Cabal-syntax
+      Cabal
+    , Cabal-syntax
     , aeson
     , autodocodec
     , autodocodec-schema
@@ -61,7 +62,6 @@ library
     , diagnose
     , esqueleto
     , file-embed
-    , filepath
     , ghc-lib-parser
     , ghc-lib-parser-ex
     , hopinion-hie

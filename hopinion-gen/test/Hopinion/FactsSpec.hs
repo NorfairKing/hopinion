@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 {-# LANGUAGE TypeApplications #-}
 
 module Hopinion.FactsSpec (spec) where
@@ -26,6 +27,7 @@ import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
 import Hopinion.Rule.Id
+import Path (relfile)
 import Test.Syd
 import Test.Syd.Validity
 import Test.Syd.Validity.Aeson
@@ -68,6 +70,13 @@ spec = do
       moduleIsWithin "Options.Applicative" (ModuleKey "Options.ApplicativeLike") `shouldBe` False
     it "does not hold for the root's parent" $
       moduleIsWithin "Options.Applicative" (ModuleKey "Options") `shouldBe` False
+  describe "moduleFileOf" $ do
+    it "puts each component of a module's name but the last in a directory of its own" $
+      moduleFileOf (ModuleKey "Hopinion.Facts.Name") `shouldBe` Just [relfile|Hopinion/Facts/Name|]
+    it "puts a module outside any hierarchy at the root" $
+      moduleFileOf (ModuleKey "Main") `shouldBe` Just [relfile|Main|]
+    it "is nothing for a name with an empty component" $
+      moduleFileOf (ModuleKey "Hopinion..Name") `shouldBe` Nothing
   describe "DeclName" $ do
     genValidSpec @DeclName
     jsonSpec @DeclName

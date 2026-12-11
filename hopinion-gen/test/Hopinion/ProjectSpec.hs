@@ -11,7 +11,7 @@ import Hopinion.Report
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Run (HieDirectories (..), runPackageCommand)
 import Hopinion.TestUtils (checkBuilt)
-import Path (Dir, Path, Rel, reldir, (</>))
+import Path (Dir, Path, Rel, reldir, relfile, (</>))
 import Path.IO (listDirRel, makeAbsolute, withSystemTempDir)
 import Test.Syd
 
@@ -69,13 +69,14 @@ spec = do
             entryPointFunction = DeclName "main"
           }
 
-  it "has a project for each way a package can be given something it cannot read" $ do
+  it "has a project for each way a package can be given something it cannot read, and one for what it declares as data" $ do
     (dirs, files) <- listDirRel resourceDir
     files `shouldBe` []
     sort dirs
       `shouldBe` [ [reldir|absent-module|],
                    [reldir|absent-source-dir|],
                    [reldir|detailed-suite|],
+                   [reldir|extra-source-glob|],
                    [reldir|named-main|]
                  ]
 
@@ -125,6 +126,19 @@ spec = do
     let dir = resourceDir </> [reldir|absent-source-dir|]
     report <- checkBuilt shippedRules =<< rootAt dir
     report `shouldBe` mempty
+
+  -- What extra-source-files declares is data, file by file: a glob over a
+  -- source directory says which of its files are data, not that the whole
+  -- directory is.
+  it "leaves out of the unclaimed modules exactly the files extra-source-files declares" $ do
+    root <- rootAt (resourceDir </> [reldir|extra-source-glob|])
+    let dir = sourceRootDir root </> [reldir|thing|]
+    result <- readPackageIn root dir
+    case result of
+      Left err -> expectationFailure (show err)
+      Right pm -> do
+        unclaimed <- unclaimedSourceFiles pm
+        unclaimed `shouldBe` [dir </> [relfile|src/Unlisted.hs|]]
 
   -- Absent input is an error, never an empty set.
   --

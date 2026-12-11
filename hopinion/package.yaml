@@ -21,6 +21,7 @@ dependencies:
 library:
   source-dirs: src
   dependencies:
+  - Cabal
   - Cabal-syntax
   - aeson
   - autodocodec
@@ -30,7 +31,6 @@ library:
   - conduit
   - containers
   - diagnose
-  - filepath
   - path
   - esqueleto
   - file-embed

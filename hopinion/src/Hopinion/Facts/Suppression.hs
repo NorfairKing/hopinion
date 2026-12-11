@@ -75,7 +75,11 @@ instance HasCodec NonEmptyText where
 
 data AnnotationPrecision
   = AnnotationPrecisionFile
-  | AnnotationPrecisionDecl
+  | -- | The whole of the scope the annotation names, a declaration or an
+    -- import.
+    -- Written as @decl@ in a fact file, its name from before imports had
+    -- scopes, so that fact files written then still read.
+    AnnotationPrecisionScope
   | AnnotationPrecisionStatement !Span
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec AnnotationPrecision)
@@ -87,14 +91,14 @@ instance HasCodec AnnotationPrecision where
     named "AnnotationPrecision" $
       dimapCodec fromEither toEither $
         disjointEitherCodec
-          (stringConstCodec ((AnnotationPrecisionFile, "file") :| [(AnnotationPrecisionDecl, "decl")]))
+          (stringConstCodec ((AnnotationPrecisionFile, "file") :| [(AnnotationPrecisionScope, "decl")]))
           (object "AnnotationPrecisionStatement" (requiredField "statement" "the statement it covers"))
     where
       fromEither = either id AnnotationPrecisionStatement
       toEither = \case
         AnnotationPrecisionStatement s -> Right s
         AnnotationPrecisionFile -> Left AnnotationPrecisionFile
-        AnnotationPrecisionDecl -> Left AnnotationPrecisionDecl
+        AnnotationPrecisionScope -> Left AnnotationPrecisionScope
 
 -- | Two constructors rather than a magic string, so the adoption-debt
 -- meta-check is a pattern match.

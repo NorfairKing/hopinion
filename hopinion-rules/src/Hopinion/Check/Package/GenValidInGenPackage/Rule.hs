@@ -83,6 +83,7 @@ carry pkg ctx =
     declOf = \case
       ScopeKeyOfDecl _ d -> d
       ScopeKeyOfFile _ -> DeclName ""
+      ScopeKeyOfImport _ _ -> DeclName ""
 
 -- | A generator in the library of a package whose role is main, which is the
 -- whole rule as one query. A gen package is where generators belong, so joining

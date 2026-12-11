@@ -17,7 +17,6 @@ import Data.Either (fromRight)
 import qualified Data.Text as T
 import GHC.Parser.Lexer (Token (..))
 import Hopinion (hopinionWith)
-import Hopinion.Extract.Ghc (declScopeOf)
 import Hopinion.Facts.Module
 import Hopinion.Parse (ParsedModule (..), SourceToken (..))
 import Hopinion.Rule
@@ -62,7 +61,7 @@ exampleRule =
       findingsResult
         [ Finding
             { findingRule = ruleId exampleRule,
-              findingScope = declScopeOf (moduleContextRef mf) (moduleContextDecls mf) sp,
+              findingScope = scopeOf mf sp,
               findingSpan = sp,
               findingMessage = "A comment in capitals."
             }

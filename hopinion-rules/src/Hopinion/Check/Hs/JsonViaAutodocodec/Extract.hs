@@ -52,7 +52,7 @@ derivingSplicesOf names ctx exprs =
   [ DerivingSplice
       { derivingSpliceFunction = name,
         derivingSpliceSpan = sp,
-        derivingSpliceScope = declScopeOf (moduleContextRef ctx) (moduleContextDecls ctx) sp
+        derivingSpliceScope = scopeOf ctx sp
       }
   | le <- exprs,
     HsVar _ n <- [unLoc le],

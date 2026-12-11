@@ -139,15 +139,17 @@ spec = do
         Left err -> expectationFailure (T.unpack (renderAnnotationError err))
         Right a -> act a
 
-  it "has a project for each of the three states a suppression can be in" $ do
+  it "has a project for each of the three states a suppression can be in, and one for how far one reaches" $ do
     (dirs, files) <- listDirRel resourceDir
     sort dirs
-      `shouldBe` [ [reldir|misplaced|],
+      `shouldBe` [ [reldir|import-reach|],
+                   [reldir|misplaced|],
                    [reldir|self-weeding|],
                    [reldir|suppressed|]
                  ]
     sort files
-      `shouldBe` [ [relfile|misplaced.golden|],
+      `shouldBe` [ [relfile|import-reach.golden|],
+                   [relfile|misplaced.golden|],
                    [relfile|self-weeding.golden|]
                  ]
 
@@ -191,7 +193,7 @@ spec = do
           AnnotationFact
             { annotationFactRule = RuleId "CommentBareTodo",
               annotationFactScope = ScopeKeyOfDecl exampleModule (DeclName "loose"),
-              annotationFactPrecision = AnnotationPrecisionDecl,
+              annotationFactPrecision = AnnotationPrecisionScope,
               annotationFactReason = ReasonGiven reason,
               annotationFactSpan = spanAt 1
             }
@@ -201,7 +203,7 @@ spec = do
           AnnotationFact
             { annotationFactRule = RuleId "CommentBareTodo",
               annotationFactScope = ScopeKeyOfDecl exampleModule (DeclName "loose"),
-              annotationFactPrecision = AnnotationPrecisionDecl,
+              annotationFactPrecision = AnnotationPrecisionScope,
               annotationFactReason = ReasonAdoption,
               annotationFactSpan = spanAt 1
             }
@@ -407,3 +409,15 @@ spec = do
       goldenTextFile
         (toFilePath (resourceDir </> [relfile|misplaced.golden|]))
         (renderedReportFor misplaced)
+
+  -- An import is outside every declaration, and a suppression written directly
+  -- above one has to reach that import and nothing else: not the file, and not
+  -- the next import.
+  -- Two imports of one module share a scope, so a suppression above one of them
+  -- reaches both, and has to be reported for it rather than swallow the second
+  -- finding quietly.
+  describe "import-reach" $
+    it "reports the finding on the next import, and a suppression reaching two imports of one module as over-broad" $
+      goldenTextFile
+        (toFilePath (resourceDir </> [relfile|import-reach.golden|]))
+        (renderedReportFor (resourceDir </> [reldir|import-reach|]))

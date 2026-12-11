@@ -29,12 +29,10 @@ import Path (File, Path, Rel)
 concatChainsOf :: ModuleContext -> [LHsExpr GhcPs] -> [ConcatChain]
 concatChainsOf ctx exprs =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
    in [ ConcatChain
           { concatChainOperands = map operandOf (NE.toList run),
             concatChainSpan = sp,
-            concatChainScope = declScopeOf ref decls sp
+            concatChainScope = scopeOf ctx sp
           }
       | spine <- outermostInfixes,
         run <- concatRuns spine,

@@ -222,10 +222,12 @@ parseAnnotation rs mk cf = do
 
     placement fileScoped = case (fileScoped, commentFactAttachment cf) of
       (AnnotationReachFile, _) -> Right (ScopeKeyOfFile mk, AnnotationPrecisionFile)
-      (AnnotationReachSite, AttachmentToDecl d) -> Right (ScopeKeyOfDecl mk d, AnnotationPrecisionDecl)
+      (AnnotationReachSite, AttachmentToDecl d) -> Right (ScopeKeyOfDecl mk d, AnnotationPrecisionScope)
       (AnnotationReachSite, AttachmentToStatement d sp) -> Right (ScopeKeyOfDecl mk d, AnnotationPrecisionStatement sp)
-      (AnnotationReachSite, _) ->
-        Left AnnotationErrorAttachedToNothing
+      (AnnotationReachSite, AttachmentToImport i) -> Right (ScopeKeyOfImport mk i, AnnotationPrecisionScope)
+      (AnnotationReachSite, AttachmentToFile) -> Left AnnotationErrorAttachedToNothing
+      (AnnotationReachSite, AttachmentToExportList) -> Left AnnotationErrorAttachedToNothing
+      (AnnotationReachSite, AttachmentToNothing) -> Left AnnotationErrorAttachedToNothing
 
 -- | The rule a suppression names, if this run makes it.
 --
@@ -271,7 +273,7 @@ suppresses a f =
     && scopeKeyModule (annotationFactScope a) == scopeKeyModule (findingScope f)
     && case annotationFactPrecision a of
       AnnotationPrecisionFile -> True
-      AnnotationPrecisionDecl -> annotationFactScope a == findingScope f
+      AnnotationPrecisionScope -> annotationFactScope a == findingScope f
       AnnotationPrecisionStatement sp -> spanContains sp (findingSpan f)
 
 -- | A suppression that answers for nothing: the rule it names, and where it is
@@ -400,7 +402,7 @@ applySuppression annotations findings =
     specificity :: AnnotationPrecision -> Word
     specificity = \case
       AnnotationPrecisionStatement _ -> 0
-      AnnotationPrecisionDecl -> 1
+      AnnotationPrecisionScope -> 1
       AnnotationPrecisionFile -> 2
 
 -- | The suppression that answers for this finding, which is the same text
@@ -408,9 +410,9 @@ applySuppression annotations findings =
 -- to the caller to finish.
 --
 -- Two forms, and the finding decides which. A site-scoped comment only attaches
--- to a declaration or to a statement, so a finding about neither needs the
--- file-scoped form or the next run would reject the suppression as attached to
--- nothing.
+-- to a declaration, to a statement or to an import, so a finding about none of
+-- them needs the file-scoped form or the next run would reject the suppression
+-- as attached to nothing.
 --
 -- Both halves of the test are load-bearing and neither implies the other: a
 -- comment before the module header has a real span and a file scope, and a
@@ -436,3 +438,4 @@ suppressionIsFileScoped f =
     isFileScope = \case
       ScopeKeyOfFile _ -> True
       ScopeKeyOfDecl _ _ -> False
+      ScopeKeyOfImport _ _ -> False

@@ -104,7 +104,8 @@ carry _ ctx = case moduleContextSyntax ctx of
             defaultingGenValidInstanceSpan = instanceFactSpan inst,
             defaultingGenValidInstanceDecl = case instanceFactScope inst of
               ScopeKeyOfDecl _ d -> Just d
-              ScopeKeyOfFile _ -> Nothing,
+              ScopeKeyOfFile _ -> Nothing
+              ScopeKeyOfImport _ _ -> Nothing,
             defaultingGenValidInstanceClassAt = writtenInstanceClassAt w,
             defaultingGenValidInstanceTypeAt = writtenInstanceTypeAt w,
             defaultingGenValidInstanceTypeHead = instanceFactType inst,

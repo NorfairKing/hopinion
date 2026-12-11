@@ -30,13 +30,11 @@ import Path (File, Path, Rel)
 lazyFieldsOf :: ModuleContext -> ParsedModule -> [HsDataDefn GhcPs] -> [LazyField]
 lazyFieldsOf ctx parsed defns =
   let rp = moduleContextPath ctx
-      ref = moduleContextRef ctx
-      decls = moduleContextDecls ctx
       unmarked = unmarkedFieldsIn parsed
    in [ LazyField
           { lazyFieldName = fieldName field,
             lazyFieldSpan = fieldSpan field,
-            lazyFieldScope = declScopeOf ref decls (fieldSpan field)
+            lazyFieldScope = scopeOf ctx (fieldSpan field)
           }
       | defn <- defns,
         DataTypeCons False lcons <- [dd_cons defn],
