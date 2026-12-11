@@ -20,6 +20,8 @@ module Hopinion.Extract.Ghc
     derivClauseTypes,
     infixOperands,
     spineOf,
+    importedModuleOf,
+    importedModuleSpanOf,
   )
 where
 
@@ -31,6 +33,7 @@ import qualified GHC.Types.Name.Reader as Rdr
 import GHC.Types.SrcLoc (unLoc)
 import qualified GHC.Types.SrcLoc as SrcLoc
 import Hopinion.Facts.Decl
+import Hopinion.Facts.Name (ModuleKey (..))
 import Hopinion.Facts.Place
 import Path (File, Path, Rel)
 
@@ -158,3 +161,12 @@ spineOf le = case unLoc (peelExpr le) of
         (rightFirst, rightRest) = spineOf r
      in (leftmost, leftRest ++ ((op, rightFirst) : rightRest))
   _ -> (peelExpr le, [])
+
+-- | The module an import names, as the import wrote it.
+importedModuleOf :: LImportDecl GhcPs -> ModuleKey
+importedModuleOf = ModuleKey . T.pack . moduleNameString . unLoc . ideclName . unLoc
+
+-- | The module name of an import rather than the whole import, so that an
+-- import list running over several lines underlines what it imports.
+importedModuleSpanOf :: Path Rel File -> LImportDecl GhcPs -> Span
+importedModuleSpanOf rp = spanOfSrcSpan rp . getLocA . ideclName . unLoc

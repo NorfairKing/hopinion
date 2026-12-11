@@ -191,7 +191,7 @@ librariesReachingSydtest imports =
 -- | Whether importing this module brings in sydtest, given the library modules
 -- known to.
 reachesSydtest :: Set ModuleKey -> ModuleKey -> Bool
-reachesSydtest reaching imported = isWithin sydtest imported || S.member imported reaching
+reachesSydtest reaching imported = moduleIsWithin sydtest imported || S.member imported reaching
 
 -- | Which test suite a module belongs to.
 --
@@ -258,8 +258,8 @@ sydtest = "Test.Syd"
 -- benchmarks, which are not tests.
 isOtherFramework :: ModuleKey -> Bool
 isOtherFramework imported =
-  any (`isWithin` imported) otherFrameworks
-    && not (isWithin "Test.Tasty.Bench" imported)
+  any (`moduleIsWithin` imported) otherFrameworks
+    && not (moduleIsWithin "Test.Tasty.Bench" imported)
 
 otherFrameworks :: [Text]
 otherFrameworks =
@@ -273,8 +273,3 @@ otherFrameworks =
     -- Cabal's detailed-0.9 test interface
     "Distribution.TestSuite"
   ]
-
--- | Whether a module is the hierarchy's root or below it, so that a module
--- whose name merely starts with the same letters is not taken for it.
-isWithin :: Text -> ModuleKey -> Bool
-isWithin root (ModuleKey name) = name == root || T.isPrefixOf (T.concat [root, "."]) name

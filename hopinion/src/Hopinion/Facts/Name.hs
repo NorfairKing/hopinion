@@ -12,6 +12,7 @@ module Hopinion.Facts.Name
   ( relPathText,
     relPathCodec,
     ModuleKey (..),
+    moduleIsWithin,
     DeclName (..),
     PackageName (..),
     ComponentName (..),
@@ -59,6 +60,11 @@ instance Validity ModuleKey
 
 instance HasCodec ModuleKey where
   codec = named "ModuleKey" (dimapCodec ModuleKey unModuleKey codec)
+
+-- | Whether a module is the root of a hierarchy or below it, so that a module
+-- whose name merely starts with the same letters is not taken for it.
+moduleIsWithin :: Text -> ModuleKey -> Bool
+moduleIsWithin root (ModuleKey name) = name == root || T.isPrefixOf (T.concat [root, "."]) name
 
 newtype DeclName = DeclName {unDeclName :: Text}
   deriving stock (Show, Eq, Ord, Generic)

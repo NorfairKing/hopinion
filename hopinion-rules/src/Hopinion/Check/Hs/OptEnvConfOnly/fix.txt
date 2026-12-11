@@ -1,0 +1,6 @@
+Describe the setting in the program's opt-env-conf `Parser` instead of reading it by hand, and add opt-env-conf to the component's dependencies, in package.yaml if the package uses hpack.
+For an argument, use `setting [argument, reader str, metavar "NAME", help "..."]` or `setting [option, long "name", reader str, help "..."]`.
+For an environment variable, add `env "NAME"` to the setting's builders.
+For a value from a configuration file, add `conf "name"` to the setting's builders, and read the file with `withYamlConfig` or `withConfigurableYamlConfig`.
+Remove every import of optparse-applicative and System.Console.GetOpt, and remove them from the dependencies.
+Run the parser once, in the executable's entry point, with `runSettingsParser` or `runParser`, and pass the result down as a value.

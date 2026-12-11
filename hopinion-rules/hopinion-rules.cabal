@@ -30,6 +30,8 @@ extra-source-files:
     src/Hopinion/Check/Hs/NoStringError/why.txt
     src/Hopinion/Check/Hs/OneLetPerBinding/fix.txt
     src/Hopinion/Check/Hs/OneLetPerBinding/why.txt
+    src/Hopinion/Check/Hs/OptEnvConfOnly/fix.txt
+    src/Hopinion/Check/Hs/OptEnvConfOnly/why.txt
     src/Hopinion/Check/Hs/PrefixNaming/fix.txt
     src/Hopinion/Check/Hs/PrefixNaming/why.txt
     src/Hopinion/Check/Hs/RecordFieldPerLine/fix.txt
@@ -84,6 +86,9 @@ library
       Hopinion.Check.Hs.OneLetPerBinding.Extract
       Hopinion.Check.Hs.OneLetPerBinding.Fact
       Hopinion.Check.Hs.OneLetPerBinding.Rule
+      Hopinion.Check.Hs.OptEnvConfOnly.Extract
+      Hopinion.Check.Hs.OptEnvConfOnly.Fact
+      Hopinion.Check.Hs.OptEnvConfOnly.Rule
       Hopinion.Check.Hs.PrefixNaming.Extract
       Hopinion.Check.Hs.PrefixNaming.Fact
       Hopinion.Check.Hs.PrefixNaming.Rule

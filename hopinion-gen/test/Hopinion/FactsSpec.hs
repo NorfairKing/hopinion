@@ -56,6 +56,18 @@ spec = do
   describe "ModuleKey" $ do
     genValidSpec @ModuleKey
     jsonSpec @ModuleKey
+  describe "moduleIsWithin" $ do
+    it "holds for the root itself" $
+      forAllValid $ \root ->
+        moduleIsWithin root (ModuleKey root) `shouldBe` True
+    it "holds for a module below the root" $
+      forAllValid $ \root ->
+        forAllValid $ \below ->
+          moduleIsWithin root (ModuleKey (T.concat [root, ".", below])) `shouldBe` True
+    it "does not hold for a module that only starts with the root's letters" $
+      moduleIsWithin "Options.Applicative" (ModuleKey "Options.ApplicativeLike") `shouldBe` False
+    it "does not hold for the root's parent" $
+      moduleIsWithin "Options.Applicative" (ModuleKey "Options") `shouldBe` False
   describe "DeclName" $ do
     genValidSpec @DeclName
     jsonSpec @DeclName
