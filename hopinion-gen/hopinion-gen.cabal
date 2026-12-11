@@ -229,6 +229,14 @@ extra-source-files:
     test_resources/Rule/HsGenValidWithoutExtraChecking/good/thing/src/Other.hs
     test_resources/Rule/HsGenValidWithoutExtraChecking/good/thing/src/Thing.hs
     test_resources/Rule/HsGenValidWithoutExtraChecking/good/thing/thing.cabal
+    test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs
+    test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs.golden
+    test_resources/Rule/HsJsonViaAutodocodec/bad-template-haskell.hs
+    test_resources/Rule/HsJsonViaAutodocodec/bad-template-haskell.hs.golden
+    test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs
+    test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs.golden
+    test_resources/Rule/HsJsonViaAutodocodec/good.hs
+    test_resources/Rule/HsJsonViaAutodocodec/good.hs.golden
     test_resources/Rule/HsLambdaCase/bad-equations.hs
     test_resources/Rule/HsLambdaCase/bad-equations.hs.golden
     test_resources/Rule/HsLambdaCase/bad-in-a-where-clause.hs

@@ -1,0 +1,6 @@
+A written ToJSON and a written FromJSON are two functions the compiler does not compare, so the encoder and the decoder drift apart while both still compile.
+A HasCodec instance is one description that both directions are made from, so they cannot disagree.
+The same description also produces documentation and a JSON schema of the format, which stay true because they are made from the code that encodes and decodes.
+An encoding derived from Generic takes its keys from the Haskell field names, so renaming a field changes the format that other programs and stored files depend on, without a single type error.
+A codec writes every key down, so a rename in Haskell leaves the format alone.
+YAML read with the yaml package goes through the same ToJSON and FromJSON instances, and its ToYaml has an AutodocodecYaml to derive via for the same reasons.

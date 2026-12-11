@@ -1,0 +1,212 @@
+[0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Anyclass is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@13:1-15:39[0m
+     [0;90;1m│[0m
+[0;90;1m  13 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  14 │[0m [0;91m│  [0m[0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mc[0m[0;91;1mk[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+[0;90;1m  15 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Anyclass is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@13:1-15:39[0m
+     [0;90;1m│[0m
+[0;90;1m  13 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  14 │[0m [0;91m│  [0m[0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mc[0m[0;91;1mk[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+[0;90;1m  15 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Unspecified is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@17:1-18:39[0m
+     [0;90;1m│[0m
+[0;90;1m  17 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  18 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Unspecified is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@17:1-18:39[0m
+     [0;90;1m│[0m
+[0;90;1m  17 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1me[0m[0;91;1md[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  18 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Wrapped is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@21:1-22:38[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m
+[0;90;1m  22 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Wrapped is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@21:1-22:38[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m
+[0;90;1m  22 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON ViaGeneric is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@24:1-26:59[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  25 │[0m [0;91m│  [0m[0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mc[0m[0;91;1mk[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+[0;90;1m  26 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m[0;91;1m [0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1ml[0m[0;91;1my[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON ViaGeneric is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@24:1-26:59[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m [0m[0;91;1m{[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mN[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m}[0m
+[0;90;1m  25 │[0m [0;91m│  [0m[0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mc[0m[0;91;1mk[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+[0;90;1m  26 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m)[0m[0;91;1m [0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1ml[0m[0;91;1my[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1m)[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Standalone is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@31:1-31:45[0m
+     [0;90;1m│[0m
+[0;90;1m  31 │[0m [0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mJSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Standalone is derived without Autodocodec.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs@33:1-33:47[0m
+     [0;90;1m│[0m
+[0;90;1m  33 │[0m [0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mJ[0m[0;91;1mS[0m[0;91;1mO[0m[0;91;1mN[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mJSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
+     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
+     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
+     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
+     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
+     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
+     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
+     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
+     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of test_resources/Rule/HsJsonViaAutodocodec/bad-derived.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsJsonViaAutodocodec

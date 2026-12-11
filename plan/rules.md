@@ -3,11 +3,12 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The twenty-five that ship are `CommentBareTodo`, `CommentCouplingConnection`,
-`HsLambdaCase`, `HsNewtypeNotSynonym`, `HsNoCatchAllOwnSum`, `HsNoCustomEq`,
-`HsNoCustomOrd`, `HsNoCustomShowRead`, `HsNoFilePath`, `HsNoSemigroupOnText`,
-`HsNoStringError`, `HsOneLetPerBinding`, `HsPrefixNaming`,
-`HsRecordFieldPerLine`, `HsStrictFields`, `HsTestOneSpecPerFile`,
+The twenty-seven that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+`HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
+`HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
+`HsNoFilePath`, `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
+`HsOptEnvConfOnly`, `HsPrefixNaming`, `HsRecordFieldPerLine`, `HsStrictFields`,
+`HsTestOneSpecPerFile`,
 `HsAppOnlyMain`, `HsGenValidInGenPackage`, `HsGenValidWithoutExtraChecking`,
 `HsNoRestatedGenValidDefaults`, `HsValidateExtendsGeneric`,
 `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`, `TestNoTestHelpers`
@@ -124,7 +125,7 @@ Rule ids are stable. They are what a check module cites and what an
 | `HsNoDomainBool` | Named two-constructor type over `Bool` for domain flags | C | syntax | ratchet | Scope to record fields and non-final argument positions. A predicate returning `Bool` is fine |
 | `HsNonempty` | `NonEmpty` for collections that must not be empty | D | | | |
 | `HsUndefinedTrick` | Use the undefined trick when every field must be considered | D | | | Cannot tell where it is warranted |
-| `HsPreferredLibraries` | sydtest, genvalidity, opt-env-conf, autodocodec, servant, yesod, persistent, monad-logger | B | layout | warn | Denylist the alternatives in build-depends |
+| `HsPreferredLibraries` | sydtest, genvalidity, opt-env-conf, autodocodec, servant, yesod, persistent, monad-logger | B | layout | warn | Denylist the alternatives in build-depends. `HsOptEnvConfOnly` and `HsJsonViaAutodocodec` already ask for opt-env-conf and autodocodec from the code that uses them |
 | `HsStackYamlAtRoot` | `stack.yaml` at the repository root | B | layout | error | |
 | `HsPackageDirMatchesName` | Each package in a directory matching its name, at the root | B | layout | error | |
 | `HsSrcAndTestDirs` | Library code in `src/`, tests in `test/` | B | layout | error | |
