@@ -4,5 +4,5 @@ mkDerivation {
   version = "0.0.0";
   src = ./.;
   libraryHaskellDepends = [ array base containers ghc path text ];
-  license = "unknown";
+  license = lib.licenses.mit;
 }

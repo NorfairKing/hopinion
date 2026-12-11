@@ -22,5 +22,5 @@ mkDerivation {
     template-haskell text unliftio unordered-containers validity
     validity-containers validity-path validity-text yaml
   ];
-  license = "unknown";
+  license = lib.licenses.mit;
 }

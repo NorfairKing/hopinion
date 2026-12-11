@@ -13,6 +13,6 @@ mkDerivation {
     persistent syb text validity validity-text
   ];
   executableHaskellDepends = [ base ];
-  license = "unknown";
+  license = lib.licenses.mit;
   mainProgram = "hopinion";
 }

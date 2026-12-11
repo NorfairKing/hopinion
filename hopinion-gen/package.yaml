@@ -1,5 +1,6 @@
 name: hopinion-gen
 version: 0.0.0
+license: MIT
 
 extra-source-files:
 - test_resources/**/*

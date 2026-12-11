@@ -25,6 +25,6 @@ mkDerivation {
     syb sydtest sydtest-aeson text yaml
   ];
   testToolDepends = [ ormolu sydtest-discover ];
-  license = "unknown";
+  license = lib.licenses.mit;
   mainProgram = "hopinion-example";
 }

@@ -1,5 +1,6 @@
 name: hopinion-rules
 version: 0.0.0
+license: MIT
 
 # A rule's prose is embedded at compile time, so cabal has to know that editing
 # it means rebuilding.
