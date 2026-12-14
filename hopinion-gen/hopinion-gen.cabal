@@ -548,6 +548,7 @@ extra-source-files:
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing-gen/test/ThingChecks.hs
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing-gen/thing-gen.cabal
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing/src/Thing.hs
+    test_resources/Rule/TestJsonSpecPerJsonType/good/thing/src/Thing/Table.hs
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing/thing.cabal
     test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad.golden
     test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing-gen/src/Thing/Gen.hs
@@ -585,6 +586,27 @@ extra-source-files:
     test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing-gen/thing-gen.cabal
     test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing/src/Thing.hs
     test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing/thing.cabal
+    test_resources/Rule/TestPersistSpecPerPersistField/bad.golden
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/alone/alone.cabal
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/alone/src/Alone.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/alone/test/AloneChecks.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/alone/test/Main.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing/src/Thing.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing/src/Thing/Orphan.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing/src/Thing/Table.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/bad/thing/thing.cabal
+    test_resources/Rule/TestPersistSpecPerPersistField/good.golden
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing/src/Thing.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing/src/Thing/Table.hs
+    test_resources/Rule/TestPersistSpecPerPersistField/good/thing/thing.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed.golden
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/cabal.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/src/Distribution/TestSuite.hs
@@ -733,6 +755,7 @@ test-suite hopinion-test
     , filepath
     , genvalidity-sydtest
     , genvalidity-sydtest-aeson
+    , genvalidity-sydtest-persistent
     , ghc-lib-parser
     , hopinion
     , hopinion-gen

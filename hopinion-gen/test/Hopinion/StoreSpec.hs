@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.StoreSpec (spec) where
 
@@ -8,6 +9,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist (get, insertKey)
 import Database.Persist.Sql (rawExecute)
+import Hopinion.Facts.Gen ()
 import Hopinion.Facts.Name
 import Hopinion.Facts.Outcome
 import Hopinion.Facts.Package
@@ -19,6 +21,8 @@ import Hopinion.Store
 import Path (File, Path, Rel, relfile, toFilePath, (</>))
 import Path.IO (withSystemTempDir)
 import Test.Syd
+import Test.Syd.Validity (genValidSpec)
+import Test.Syd.Validity.Persist (persistSpec)
 
 spec :: Spec
 spec = do
@@ -62,6 +66,10 @@ spec = do
             annotationFactReason = ReasonAdoption,
             annotationFactSpan = spanOfLine [relfile|thing/src/Thing.hs|] 1
           }
+
+  describe "StoredPath" $ do
+    genValidSpec @StoredPath
+    persistSpec @StoredPath
 
   -- A rule brings its own table, so a store written where a rule existed and
   -- merged where it does not is a merge with nowhere to put a row. Left to

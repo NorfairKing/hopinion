@@ -69,9 +69,12 @@ import qualified Data.Conduit.List as CL
 import Data.Functor.Identity (Identity (..))
 import Data.Text (Text)
 import qualified Data.Text as T
+import Data.Validity (Validity)
+import Data.Validity.Path ()
 import Database.Esqueleto.Experimental
 import Database.Persist.Sqlite (SqliteConnectionInfo, mkSqliteConnectionInfo, walEnabled, withSqliteConnInfo)
 import Database.Persist.TH
+import GHC.Generics (Generic)
 import Hopinion.Facts.Name
 import Hopinion.Facts.Outcome
 import Hopinion.Facts.Package
@@ -98,7 +101,9 @@ type Query a = SqlPersistT (NoLoggingT (ResourceT IO)) a
 -- other path goes through, so a row that is not a relative file path fails here
 -- rather than inside a rule.
 newtype StoredPath = StoredPath {unStoredPath :: Path Rel File}
-  deriving (Show, Eq)
+  deriving (Show, Eq, Generic)
+
+instance Validity StoredPath
 
 instance PersistField StoredPath where
   toPersistValue = toPersistValue . relPathText . unStoredPath
@@ -126,12 +131,6 @@ instance PersistFieldSql StoredPath where
 --
 -- Suppressions are rows, since a module has as many as it has, and one opaque
 -- column each, since nothing queries into one.
---
--- [allow:file:TestJsonSpecPerJsonType] The quasi-quoter below writes ToJSON
--- and FromJSON for the Key of every table it makes, and every table in the
--- package shares one Key type head, so this answers for all of them.
--- Nothing here is a wire format: a Key is a row number that never leaves the
--- store it came from, and persistent tests its own instances.
 share
   [mkPersist sqlSettings, mkMigrate "envelopeMigration"]
   [persistLowerCase|

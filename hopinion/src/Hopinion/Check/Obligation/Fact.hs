@@ -71,9 +71,15 @@ parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
 parseTemplateHaskellUse t =
   lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]
 
--- | Who wrote an instance's body: a person, in an instance declaration, or the
--- compiler, from a deriving clause, a standalone deriving declaration or a
--- splice.
+-- | Who wrote an instance's body, as precisely as the source tells: a person,
+-- in an instance declaration; the compiler, from a deriving clause or a
+-- standalone deriving declaration in the source; or Template Haskell, which
+-- only the compiled interface shows.
+--
+-- Deriving and Template Haskell are kept apart although the compiler writes
+-- the body either way, because a deriving declaration in the source is a choice
+-- the package made about that type, where a splice may have generated the type
+-- along with the instance.
 --
 -- A rule that asks about it records it for every instance rather than leaving
 -- the derived ones out, because a module's instances are also measured against
@@ -81,7 +87,8 @@ parseTemplateHaskellUse t =
 -- mistaken there for one a splice generated.
 data InstanceAuthor
   = InstanceAuthorPerson
-  | InstanceAuthorCompiler
+  | InstanceAuthorDeriving
+  | InstanceAuthorTemplateHaskell
   deriving stock (Show, Eq, Enum, Bounded, Generic)
 
 instance Validity InstanceAuthor
@@ -98,7 +105,8 @@ instance PersistFieldSql InstanceAuthor where
 instanceAuthorText :: InstanceAuthor -> Text
 instanceAuthorText = \case
   InstanceAuthorPerson -> "person"
-  InstanceAuthorCompiler -> "compiler"
+  InstanceAuthorDeriving -> "deriving"
+  InstanceAuthorTemplateHaskell -> "template-haskell"
 
 parseInstanceAuthor :: Text -> Maybe InstanceAuthor
 parseInstanceAuthor t =

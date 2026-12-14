@@ -175,7 +175,7 @@ recordGenerated compiled pkg s = do
               hashableSpecMadeDecl = generatedInstanceDecl cls th,
               hashableSpecMadeClassName = cls,
               hashableSpecMadeTypeHead = th,
-              hashableSpecMadeAuthor = InstanceAuthorCompiler
+              hashableSpecMadeAuthor = InstanceAuthorTemplateHaskell
             }
     )
     (generatedInstances classes declared recorded)

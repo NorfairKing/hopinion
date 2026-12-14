@@ -36,6 +36,7 @@ module Hopinion.Check.Obligation
   ( obligatingInstances,
     instanceDecl,
     instanceAuthorOf,
+    typesDeclared,
     combinatorCalls,
     moduleTemplateHaskell,
     testedIn,
@@ -55,6 +56,7 @@ import qualified Data.Text as T
 import Hopinion.Check.Obligation.Extract (templateHaskellOf, typeAppsOf)
 import Hopinion.Check.Obligation.Fact
 import Hopinion.Compiled (CompiledModules, couldGenerateUseOf)
+import Hopinion.Facts.Decl
 import Hopinion.Facts.Instance
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
@@ -79,18 +81,51 @@ instanceDecl inst = case instanceFactScope inst of
   ScopeKeyOfFile _ -> DeclName ""
   ScopeKeyOfImport _ _ -> DeclName ""
 
--- | Who wrote an instance: a person, if its body is one somebody typed out,
--- and otherwise the compiler.
+-- | Who wrote an instance the source shows: a person, if its body is one
+-- somebody typed out, and otherwise a deriving declaration.
+-- One the source does not show is Template Haskell's, which the rules record
+-- themselves when the compiler names it.
 --
 -- The rules about laws keep it as a column of their own table of obligations
 -- made, and ask only about the instances a person wrote: a derived instance
 -- keeps the laws whenever the instances it was derived from do, so only a
 -- written-out one makes a claim nothing has checked.
 instanceAuthorOf :: InstanceFact -> InstanceAuthor
-instanceAuthorOf inst =
-  if originIsWrittenOut (instanceFactOrigin inst)
-    then InstanceAuthorPerson
-    else InstanceAuthorCompiler
+instanceAuthorOf inst = case instanceFactOrigin inst of
+  InstanceOriginInstanceDecl _ -> InstanceAuthorPerson
+  InstanceOriginStandaloneDeriving -> InstanceAuthorDeriving
+  InstanceOriginDerivingStock -> InstanceAuthorDeriving
+  InstanceOriginDerivingNewtype -> InstanceAuthorDeriving
+  InstanceOriginDerivingAnyclass -> InstanceAuthorDeriving
+  InstanceOriginDerivingVia _ -> InstanceAuthorDeriving
+  InstanceOriginDerivingUnspecified -> InstanceAuthorDeriving
+
+-- | The types a module declares in its source, which an instance Template
+-- Haskell generated can be told apart by: one on a type the package wrote is
+-- a choice the package made, where one on a type the splice generated too is
+-- the generator's to test.
+typesDeclared :: ModuleContext -> [TypeHead]
+typesDeclared ctx =
+  [ TypeHead (unDeclName (declFactName d))
+  | d <- moduleContextDecls ctx,
+    declaresType (declFactKind d)
+  ]
+
+-- | Whether a declaration of this kind declares a type an instance can be
+-- about.
+declaresType :: DeclKind -> Bool
+declaresType = \case
+  DeclKindData -> True
+  DeclKindNewtype -> True
+  DeclKindValue -> False
+  DeclKindSignature -> False
+  DeclKindTypeSynonym -> False
+  DeclKindClass -> False
+  DeclKindInstance -> False
+  DeclKindPattern -> False
+  DeclKindForeign -> False
+  DeclKindAnnotation -> False
+  DeclKindOther -> False
 
 -- | The types this module calls the combinator at.
 combinatorCalls :: Text -> ModuleContext -> [TypeHead]

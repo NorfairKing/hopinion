@@ -31,11 +31,13 @@ import Path (relfile)
 import Test.Syd
 import Test.Syd.Validity
 import Test.Syd.Validity.Aeson
+import Test.Syd.Validity.Persist
 
 spec :: Spec
 spec = do
   describe "RuleId" $ do
     genValidSpec @RuleId
+    persistSpec @RuleId
     jsonSpec @RuleId
     it "round trips through its text" $
       forAllValid $ \r ->
@@ -57,6 +59,7 @@ spec = do
     genValidSpec @Level
   describe "ModuleKey" $ do
     genValidSpec @ModuleKey
+    persistSpec @ModuleKey
     jsonSpec @ModuleKey
   describe "moduleIsWithin" $ do
     it "holds for the root itself" $
@@ -79,12 +82,15 @@ spec = do
       moduleFileOf (ModuleKey "Hopinion..Name") `shouldBe` Nothing
   describe "DeclName" $ do
     genValidSpec @DeclName
+    persistSpec @DeclName
     jsonSpec @DeclName
   describe "PackageName" $ do
     genValidSpec @PackageName
+    persistSpec @PackageName
     jsonSpec @PackageName
   describe "TypeHead" $ do
     genValidSpec @TypeHead
+    persistSpec @TypeHead
   describe "NonEmptyText" $ do
     genValidSpec @NonEmptyText
     jsonSpec @NonEmptyText
@@ -93,6 +99,7 @@ spec = do
     jsonSpec @Position
   describe "Span" $ do
     genValidSpec @Span
+    persistSpec @Span
     jsonSpec @Span
     -- Every fact that points at code stores its span in one column as text, so
     -- this is the boundary the whole store crosses. A path may hold a colon or
@@ -103,6 +110,7 @@ spec = do
         parseSpan (spanText sp) `shouldBe` Just sp
   describe "ModuleRef" $ do
     genValidSpec @ModuleRef
+    persistSpec @ModuleRef
     jsonSpec @ModuleRef
     -- A module's identity is one column, so that a query has nothing to compare
     -- but the whole of it. This is that column.
@@ -114,6 +122,7 @@ spec = do
     jsonSpec @ScopeKey
   describe "ComponentKind" $ do
     genValidSpec @ComponentKind
+    persistSpec @ComponentKind
     -- The spelling a row stores is also the spelling @--component@ accepts, so
     -- this covers the flag and the column at once.
     it "roundtrips through the text a row stores it as" $
@@ -135,6 +144,7 @@ spec = do
     jsonSpec @ComponentName
   describe "ParseOutcome" $ do
     genValidSpec @ParseOutcome
+    persistSpec @ParseOutcome
     jsonSpec @ParseOutcome
   describe "DeclKind" $ do
     genValidSpec @DeclKind
@@ -165,6 +175,7 @@ spec = do
     jsonSpec @Reason
   describe "AnnotationFact" $ do
     genValidSpec @AnnotationFact
+    persistSpec @AnnotationFact
     jsonSpec @AnnotationFact
   describe "AnnotationProblem" $ do
     genValidSpec @AnnotationProblem
@@ -193,16 +204,19 @@ spec = do
     genValidSpec @ErrorDecl
   describe "TemplateHaskellUse" $ do
     genValidSpec @TemplateHaskellUse
+    persistSpec @TemplateHaskellUse
     it "roundtrips through the text a row stores it as" $
       forAllValid $ \u ->
         parseTemplateHaskellUse (templateHaskellUseText u) `shouldBe` Just u
   describe "InstanceAuthor" $ do
     genValidSpec @InstanceAuthor
+    persistSpec @InstanceAuthor
     it "roundtrips through the text a row stores it as" $
       forAllValid $ \a ->
         parseInstanceAuthor (instanceAuthorText a) `shouldBe` Just a
   describe "PackageRole" $ do
     genValidSpec @PackageRole
+    persistSpec @PackageRole
     it "roundtrips through the text a row stores it as" $
       forAllValid $ \r ->
         parsePackageRole (packageRoleText r) `shouldBe` Just r

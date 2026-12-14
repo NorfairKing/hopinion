@@ -175,7 +175,7 @@ recordGenerated compiled pkg s = do
               ordSpecMadeDecl = generatedInstanceDecl cls th,
               ordSpecMadeClassName = cls,
               ordSpecMadeTypeHead = th,
-              ordSpecMadeAuthor = InstanceAuthorCompiler
+              ordSpecMadeAuthor = InstanceAuthorTemplateHaskell
             }
     )
     (generatedInstances classes declared recorded)

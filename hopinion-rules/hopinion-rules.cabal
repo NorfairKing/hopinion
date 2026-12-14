@@ -68,6 +68,8 @@ extra-source-files:
     src/Hopinion/Check/Project/NoCatchAllOwnSum/why.txt
     src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/fix.txt
     src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/why.txt
+    src/Hopinion/Check/Project/PersistSpecPerPersistField/fix.txt
+    src/Hopinion/Check/Project/PersistSpecPerPersistField/why.txt
     src/Hopinion/Check/Project/SydtestOnly/fix.txt
     src/Hopinion/Check/Project/SydtestOnly/why.txt
     src/Hopinion/Check/Test/NoTestHelpers/fix.txt
@@ -144,6 +146,8 @@ library
       Hopinion.Check.Project.NoCatchAllOwnSum.Rule
       Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Fact
       Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule
+      Hopinion.Check.Project.PersistSpecPerPersistField.Fact
+      Hopinion.Check.Project.PersistSpecPerPersistField.Rule
       Hopinion.Check.Project.SydtestOnly.Rule
       Hopinion.Check.Test.NoTestHelpers.Rule
       Hopinion.Rule.Registry

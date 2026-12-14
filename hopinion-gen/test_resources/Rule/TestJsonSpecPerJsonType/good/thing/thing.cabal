@@ -6,6 +6,7 @@ build-type: Simple
 library
   exposed-modules:
       Thing
+      Thing.Table
   hs-source-dirs:
       src
   build-depends:

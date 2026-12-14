@@ -33,6 +33,7 @@ import Hopinion.Facts.Version
 import Hopinion.Report (Complaint, Complaints, Failure, ParseFailure, StoreProblem)
 import Hopinion.Rule (CheckResult, Finding)
 import Hopinion.Rule.Id
+import Hopinion.Store (StoredPath)
 import Test.QuickCheck (elements)
 
 instance GenValid RawComment where
@@ -260,5 +261,9 @@ instance GenValid OverBroad where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid Choices where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid StoredPath where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering

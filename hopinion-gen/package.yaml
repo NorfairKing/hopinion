@@ -68,6 +68,7 @@ tests:
     - filepath
     - genvalidity-sydtest
     - genvalidity-sydtest-aeson
+    - genvalidity-sydtest-persistent
     - ghc-lib-parser
     - hopinion
     - hopinion-rules

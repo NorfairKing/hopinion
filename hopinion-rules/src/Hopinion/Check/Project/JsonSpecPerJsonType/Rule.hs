@@ -11,7 +11,7 @@ import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import Database.Persist (Entity (..), SelectOpt (..), insert_, selectList, (==.))
 import Hopinion.Check.Obligation
-import Hopinion.Check.Obligation.Fact (TemplateHaskellUse (..))
+import Hopinion.Check.Obligation.Fact (InstanceAuthor (..), TemplateHaskellUse (..))
 import Hopinion.Check.Project.JsonSpecPerJsonType.Fact
 import Hopinion.Compiled (CompiledModules, declaredInstancesOf)
 import Hopinion.Facts.Component (ComponentKind (..))
@@ -59,10 +59,25 @@ carry pkg ctx = do
               jsonSpecMadeSpan = instanceFactSpan inst,
               jsonSpecMadeDecl = instanceDecl inst,
               jsonSpecMadeClassName = instanceFactClass inst,
-              jsonSpecMadeTypeHead = instanceFactType inst
+              jsonSpecMadeTypeHead = instanceFactType inst,
+              jsonSpecMadeAuthor = instanceAuthorOf inst
             }
     )
     (obligatingInstances classes ctx)
+  case moduleContextComponent ctx of
+    ComponentKindLib ->
+      mapM_
+        ( \th ->
+            insert_
+              JsonSpecTypeWritten
+                { jsonSpecTypeWrittenPackage = pkg,
+                  jsonSpecTypeWrittenTypeHead = th
+                }
+        )
+        (typesDeclared ctx)
+    ComponentKindApp -> pure ()
+    ComponentKindTest -> pure ()
+    ComponentKindBench -> pure ()
   mapM_
     ( \th ->
         insert_
@@ -104,8 +119,20 @@ findingsIn compiled pkg = do
   mapM_ (recordGenerated compiled pkg . entityVal) generating
   home <- genPackageFor pkg
   let tests = testedIn pkg home
+  written <-
+    map (jsonSpecTypeWrittenTypeHead . entityVal)
+      <$> selectList [JsonSpecTypeWrittenPackage ==. pkg] []
+  -- A generated instance on a type the splice generated too, such as the ToJSON
+  -- persistent's mkPersist writes for every table's Key, is the generator's to
+  -- test; one on a type the package wrote, or one the source derived, is a
+  -- choice the package made.
+  let obliges :: JsonSpecMade -> Bool
+      obliges m = case jsonSpecMadeAuthor m of
+        InstanceAuthorPerson -> True
+        InstanceAuthorDeriving -> True
+        InstanceAuthorTemplateHaskell -> jsonSpecMadeTypeHead m `elem` written
   made <-
-    map entityVal
+    filter obliges . map entityVal
       <$> selectList
         [ JsonSpecMadePackage ==. pkg,
           JsonSpecMadeKind ==. ComponentKindLib
@@ -172,7 +199,8 @@ recordGenerated compiled pkg s = do
               jsonSpecMadeSpan = wholeFileSpan file,
               jsonSpecMadeDecl = generatedInstanceDecl cls th,
               jsonSpecMadeClassName = cls,
-              jsonSpecMadeTypeHead = th
+              jsonSpecMadeTypeHead = th,
+              jsonSpecMadeAuthor = InstanceAuthorTemplateHaskell
             }
     )
     (generatedInstances classes declared recorded)

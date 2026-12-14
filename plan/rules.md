@@ -3,7 +3,7 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The thirty-one that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The thirty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
 `HsNoFilePath`, `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
@@ -14,7 +14,8 @@ The thirty-one that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `TestEqSpecPerWrittenOutEq`, `TestGenValidSpecPerGenValid`,
 `TestHashableSpecPerWrittenOutHashable`, `TestJsonSpecPerJsonType`,
 `TestMonoidSpecPerWrittenOutMonoid`, `TestNoTestHelpers`,
-`TestOrdSpecPerWrittenOutOrd` and `TestSydtestOnly`.
+`TestOrdSpecPerWrittenOutOrd`, `TestPersistSpecPerPersistField` and
+`TestSydtestOnly`.
 
 ## How to read this
 
@@ -142,7 +143,7 @@ Rule ids are stable. They are what a check module cites and what an
 
 | ID | Rule | Bucket | Tier | Class | Note |
 |---|---|---|---|---|---|
-| `TestRoundtripForSerialisation` | Roundtrip tests for any serialisation | C | project | error | Obligation, per instance-class-set table: `HasCodec`, `Binary`, `PersistField`, `ToHttpApiData` |
+| `TestRoundtripForSerialisation` | Roundtrip tests for any serialisation | C | project | error | Obligation, per instance-class-set table: `HasCodec`, `Binary`, `ToHttpApiData` |
 | `TestGoldenForExternalOutput` | Golden tests for any external output | C | project | warn | Cannot tell what leaves the system. Approximate by module location |
 | `TestPropertyOverDummyValues` | Property testing instead of dummy values | D | | | Retired by the annotation model: a ratio has no site an annotation can attach to |
 | `TestPreferPropertyTesting` | Prefer property testing in general | D | | | |

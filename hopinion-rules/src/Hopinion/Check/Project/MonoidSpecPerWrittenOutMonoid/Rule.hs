@@ -176,7 +176,7 @@ recordGenerated compiled pkg s = do
               monoidSpecMadeDecl = generatedInstanceDecl cls th,
               monoidSpecMadeClassName = cls,
               monoidSpecMadeTypeHead = th,
-              monoidSpecMadeAuthor = InstanceAuthorCompiler
+              monoidSpecMadeAuthor = InstanceAuthorTemplateHaskell
             }
     )
     (generatedInstances classes declared recorded)

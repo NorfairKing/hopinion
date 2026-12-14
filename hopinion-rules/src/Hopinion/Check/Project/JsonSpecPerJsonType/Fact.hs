@@ -15,7 +15,7 @@ module Hopinion.Check.Project.JsonSpecPerJsonType.Fact where
 
 import Data.Text (Text)
 import Database.Persist.TH
-import Hopinion.Check.Obligation.Fact (TemplateHaskellUse)
+import Hopinion.Check.Obligation.Fact (InstanceAuthor, TemplateHaskellUse)
 import Hopinion.Facts.Component (ComponentKind)
 import Hopinion.Facts.Name (DeclName, PackageName, TypeHead)
 import Hopinion.Facts.Place (ModuleRef, Span)
@@ -32,6 +32,7 @@ JsonSpecMade
     decl DeclName
     className Text
     typeHead TypeHead
+    author InstanceAuthor
 
 JsonSpecMet
     package PackageName
@@ -44,4 +45,8 @@ JsonSpecTemplateHaskell
     kind ComponentKind
     file StoredPath
     use TemplateHaskellUse
+
+JsonSpecTypeWritten
+    package PackageName
+    typeHead TypeHead
 |]

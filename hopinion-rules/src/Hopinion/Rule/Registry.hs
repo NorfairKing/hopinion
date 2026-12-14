@@ -36,6 +36,7 @@ import qualified Hopinion.Check.Project.JsonSpecPerJsonType.Rule as JsonSpecPerJ
 import qualified Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Rule as MonoidSpecPerWrittenOutMonoid
 import qualified Hopinion.Check.Project.NoCatchAllOwnSum.Rule as NoCatchAllOwnSum
 import qualified Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule as OrdSpecPerWrittenOutOrd
+import qualified Hopinion.Check.Project.PersistSpecPerPersistField.Rule as PersistSpecPerPersistField
 import qualified Hopinion.Check.Project.SydtestOnly.Rule as SydtestOnly
 import qualified Hopinion.Check.Test.NoTestHelpers.Rule as NoTestHelpers
 import Hopinion.Rule (Rule)
@@ -71,6 +72,7 @@ builtinRules =
     OneLetPerBinding.rule,
     OptEnvConfOnly.rule,
     OrdSpecPerWrittenOutOrd.rule,
+    PersistSpecPerPersistField.rule,
     PrefixNaming.rule,
     RecordFieldPerLine.rule,
     StrictFields.rule,
