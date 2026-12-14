@@ -84,7 +84,39 @@ spec = do
             "",
             "boxed :: Box Choice -> Bool",
             "boxed (Box ChoiceYes) = True",
-            "boxed _ = False"
+            "boxed _ = False",
+            "",
+            "class Runnable a where",
+            "  runnable :: a",
+            "",
+            "instance Runnable Choice where",
+            "  runnable = ChoiceYes",
+            "",
+            "instance Runnable a => Runnable (Box a) where",
+            "  runnable = Box runnable",
+            "",
+            "run :: Runnable a => () -> a",
+            "run () = runnable",
+            "",
+            "ran :: Choice",
+            "ran = run ()",
+            "",
+            "ranBoxed :: Box Choice",
+            "ranBoxed = run ()",
+            "",
+            "instance Runnable Written where",
+            "  runnable = Written",
+            "",
+            "ranWritten :: ()",
+            "ranWritten = const () (run @Written ())",
+            "",
+            "data Other = Other",
+            "",
+            "instance Runnable Other where",
+            "  runnable = Other",
+            "",
+            "notRun :: Other",
+            "notRun = runnable"
           ]
 
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
@@ -227,6 +259,28 @@ spec = do
               sourceRangeEndColumn = 9
             }
           `shouldBe` Nothing
+
+    -- Two of the calls do not write the type they are at, and one of the
+    -- instances needs another, which is what makes the type hard to read off
+    -- the call.
+    -- Using the class's method at a type is not a call of the function.
+    it "says which types a function is called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Fixture.hie|])
+        compiledModuleCallTypes compiled "run" ["Runnable"]
+          `shouldBe` [ TypeConstructor
+                         { typeConstructorModule = "Fixture",
+                           typeConstructorName = "Choice"
+                         },
+                       TypeConstructor
+                         { typeConstructorModule = "Fixture",
+                           typeConstructorName = "Box"
+                         },
+                       TypeConstructor
+                         { typeConstructorModule = "Fixture",
+                           typeConstructorName = "Written"
+                         }
+                     ]
 
     it "reports a file that is not a .hie file rather than throwing" $
       withSystemTempDir "hopinion-hie" $ \tmp -> do

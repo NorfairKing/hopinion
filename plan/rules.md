@@ -3,7 +3,7 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The thirty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The thirty-four that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
 `HsNoFilePath`, `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
@@ -14,7 +14,8 @@ The thirty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `TestEqSpecPerWrittenOutEq`, `TestGenValidSpecPerGenValid`,
 `TestHashableSpecPerWrittenOutHashable`, `TestJsonSpecPerJsonType`,
 `TestMonoidSpecPerWrittenOutMonoid`, `TestNoTestHelpers`,
-`TestOrdSpecPerWrittenOutOrd`, `TestPersistSpecPerPersistField` and
+`TestOrdSpecPerWrittenOutOrd`, `TestPersistSpecPerPersistField`,
+`TestSettingsDocsGoldenPerHasParser`, `TestSettingsLintSpecPerHasParser` and
 `TestSydtestOnly`.
 
 ## How to read this

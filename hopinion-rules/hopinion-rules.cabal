@@ -70,6 +70,10 @@ extra-source-files:
     src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/why.txt
     src/Hopinion/Check/Project/PersistSpecPerPersistField/fix.txt
     src/Hopinion/Check/Project/PersistSpecPerPersistField/why.txt
+    src/Hopinion/Check/Project/SettingsDocsGoldenPerHasParser/fix.txt
+    src/Hopinion/Check/Project/SettingsDocsGoldenPerHasParser/why.txt
+    src/Hopinion/Check/Project/SettingsLintSpecPerHasParser/fix.txt
+    src/Hopinion/Check/Project/SettingsLintSpecPerHasParser/why.txt
     src/Hopinion/Check/Project/SydtestOnly/fix.txt
     src/Hopinion/Check/Project/SydtestOnly/why.txt
     src/Hopinion/Check/Test/NoTestHelpers/fix.txt
@@ -148,6 +152,10 @@ library
       Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule
       Hopinion.Check.Project.PersistSpecPerPersistField.Fact
       Hopinion.Check.Project.PersistSpecPerPersistField.Rule
+      Hopinion.Check.Project.SettingsDocsGoldenPerHasParser.Fact
+      Hopinion.Check.Project.SettingsDocsGoldenPerHasParser.Rule
+      Hopinion.Check.Project.SettingsLintSpecPerHasParser.Fact
+      Hopinion.Check.Project.SettingsLintSpecPerHasParser.Rule
       Hopinion.Check.Project.SydtestOnly.Rule
       Hopinion.Check.Test.NoTestHelpers.Rule
       Hopinion.Rule.Registry

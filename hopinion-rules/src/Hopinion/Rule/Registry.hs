@@ -37,6 +37,8 @@ import qualified Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Rule as Mo
 import qualified Hopinion.Check.Project.NoCatchAllOwnSum.Rule as NoCatchAllOwnSum
 import qualified Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule as OrdSpecPerWrittenOutOrd
 import qualified Hopinion.Check.Project.PersistSpecPerPersistField.Rule as PersistSpecPerPersistField
+import qualified Hopinion.Check.Project.SettingsDocsGoldenPerHasParser.Rule as SettingsDocsGoldenPerHasParser
+import qualified Hopinion.Check.Project.SettingsLintSpecPerHasParser.Rule as SettingsLintSpecPerHasParser
 import qualified Hopinion.Check.Project.SydtestOnly.Rule as SydtestOnly
 import qualified Hopinion.Check.Test.NoTestHelpers.Rule as NoTestHelpers
 import Hopinion.Rule (Rule)
@@ -75,6 +77,8 @@ builtinRules =
     PersistSpecPerPersistField.rule,
     PrefixNaming.rule,
     RecordFieldPerLine.rule,
+    SettingsDocsGoldenPerHasParser.rule,
+    SettingsLintSpecPerHasParser.rule,
     StrictFields.rule,
     SydtestOnly.rule,
     TestOneSpecPerFile.rule,

@@ -74,6 +74,7 @@ tests:
     - hopinion-rules
     - hopinion-hie
     - hopinion-gen
+    - opt-env-conf-test
     - path
     - path-io
     - persistent

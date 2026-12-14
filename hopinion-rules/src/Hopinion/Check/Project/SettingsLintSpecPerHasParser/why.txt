@@ -1,0 +1,3 @@
+A parser can be wrong in ways the type checker cannot see: a setting with no help text, an option with no reader, a configuration value with no configuration file to read it from, or a group of commands with none in it.
+opt-env-conf finds these by linting the parser, and settingsLintSpec runs that lint in the test suite rather than leaving it to the first person who runs the program.
+Only the types a program runs with runSettingsParser are obliged: the lint walks the whole parser, so linting the one a program runs lints every parser it is built from.

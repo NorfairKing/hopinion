@@ -127,6 +127,7 @@ extra-source-files:
     test_resources/Example/dirty/thing/default.nix
     test_resources/Example/dirty/thing/src/Thing.hs
     test_resources/Example/dirty/thing/thing.cabal
+    test_resources/OptParse/reference.txt
     test_resources/Project/absent-module/thing/src/Thing.hs
     test_resources/Project/absent-module/thing/thing.cabal
     test_resources/Project/absent-source-dir/thing/src/Thing.hs
@@ -607,6 +608,48 @@ extra-source-files:
     test_resources/Rule/TestPersistSpecPerPersistField/good/thing/src/Thing.hs
     test_resources/Rule/TestPersistSpecPerPersistField/good/thing/src/Thing/Table.hs
     test_resources/Rule/TestPersistSpecPerPersistField/good/thing/thing.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad.golden
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/alone/alone.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/alone/src/Alone.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/alone/test/AloneChecks.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/alone/test/Main.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing/app/Main.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing/src/Thing.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/bad/thing/thing.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good.golden
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/alone/alone.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/alone/src/Alone.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/alone/test/AloneChecks.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/alone/test/Main.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/thing/src/Thing.hs
+    test_resources/Rule/TestSettingsDocsGoldenPerHasParser/good/thing/thing.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad.golden
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/alone/alone.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/alone/src/Alone.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/alone/test/AloneChecks.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/alone/test/Main.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing/app/Main.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing/src/Thing.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/bad/thing/thing.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good.golden
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/alone/alone.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/alone/src/Alone.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/alone/test/AloneChecks.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/alone/test/Main.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/thing/src/Thing.hs
+    test_resources/Rule/TestSettingsLintSpecPerHasParser/good/thing/thing.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed.golden
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/cabal.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/src/Distribution/TestSuite.hs
@@ -733,6 +776,7 @@ test-suite hopinion-test
       Hopinion.FactsSpec
       Hopinion.HieSpec
       Hopinion.NodesSpec
+      Hopinion.OptParseSpec
       Hopinion.ParseSpec
       Hopinion.ProjectSpec
       Hopinion.ReportSpec
@@ -761,6 +805,7 @@ test-suite hopinion-test
     , hopinion-gen
     , hopinion-hie
     , hopinion-rules
+    , opt-env-conf-test
     , path
     , path-io
     , persistent

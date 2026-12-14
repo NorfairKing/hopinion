@@ -1,3 +1,5 @@
+{-# LANGUAGE LambdaCase #-}
+
 -- | What the compiler wrote down about a module: the @.hie@ file for what it
 -- names, the @.hi@ interface for what it declares.
 --
@@ -26,6 +28,7 @@ module Hopinion.Hie
     AppliedType (..),
     compiledModuleTypeAt,
     compiledModuleConstructorNamedAt,
+    compiledModuleCallTypes,
     ArtifactUnreadable (..),
     renderArtifactUnreadable,
     readCompiledModule,
@@ -48,11 +51,14 @@ import qualified Data.Text as T
 import GHC.Iface.Binary (CheckHiWay (..), TraceBinIFace (..), readBinIface)
 import GHC.Iface.Ext.Binary (hie_file_result, readHieFile)
 import GHC.Iface.Ext.Types
-  ( HieAST (..),
+  ( ContextInfo (..),
+    HieAST (..),
     HieArgs (..),
     HieFile (..),
     HieType (..),
     HieTypeFlat,
+    Identifier,
+    IdentifierDetails (..),
     NodeInfo (..),
     TypeIndex,
     getAsts,
@@ -179,6 +185,77 @@ compiledModuleConstructorNamedAt compiled range =
       Right name <- M.keys (nodeIdentifiers info),
       Just tc <- [typeConstructorOfName name]
     ]
+
+-- | The types this module calls a function at, where the type is the one an
+-- instance of one of these classes was handed over for at the call.
+--
+-- Read off the instance rather than off the function's type, because the
+-- instance is what says which type a constrained function was used at, however
+-- far into its type that type sits, and whether it was written as @f \@T@ or
+-- inferred.
+-- The compiler records the instance it handed over as evidence on the code it
+-- was handed to: the name itself when the type is inferred, and the name with
+-- its type application, @f \@T@, when it is written.
+-- Either way that code starts with the name, which is how a call is told from
+-- evidence handed to anything else.
+--
+-- Only instances whose head is a type constructor: inside code polymorphic in
+-- the type, the instance is the caller's, and there is no type to name.
+compiledModuleCallTypes :: CompiledModule -> Text -> [Text] -> [TypeConstructor]
+compiledModuleCallTypes compiled function classes =
+  let file = compiledModuleHieFile compiled
+      callsFunction :: HieAST TypeIndex -> Bool
+      callsFunction node =
+        or
+          [ T.pack (occNameString (nameOccName n)) == function
+          | first <- leftmostUnder node,
+            (Right n, _) <- identifiersAt first
+          ]
+   in [ tc
+      | ast <- M.elems (getAsts (hie_asts file)),
+        node <- nodesUnder ast,
+        (_, details) <- identifiersAt node,
+        any isEvidenceUse (S.toList (identInfo details)),
+        callsFunction node,
+        Just ty <- [identType details],
+        Just tc <- [instanceTypeOf (hie_types file) classes ty]
+      ]
+
+nodesUnder :: HieAST a -> [HieAST a]
+nodesUnder ast = ast : concatMap nodesUnder (nodeChildren ast)
+
+-- | This node and the nodes for the code it starts with.
+leftmostUnder :: HieAST a -> [HieAST a]
+leftmostUnder ast =
+  ast : case nodeChildren ast of
+    first : _ | srcSpanStartLine (nodeSpan first) == srcSpanStartLine (nodeSpan ast) && srcSpanStartCol (nodeSpan first) == srcSpanStartCol (nodeSpan ast) -> leftmostUnder first
+    _ -> []
+
+identifiersAt :: HieAST a -> [(Identifier, IdentifierDetails a)]
+identifiersAt node = concatMap (M.toList . nodeIdentifiers) (M.elems (getSourcedNodeInfo (sourcedNodeInfo node)))
+
+isEvidenceUse :: ContextInfo -> Bool
+isEvidenceUse = \case
+  EvidenceVarUse -> True
+  _ -> False
+
+-- | The type an instance of one of these classes is for, from the type of the
+-- evidence for it.
+--
+-- The last argument, for the reason 'declaredInstanceOf' takes the last one.
+-- An instance that needs others, such as one for @Maybe a@, has its context
+-- in front, which is stepped over.
+instanceTypeOf :: Array TypeIndex HieTypeFlat -> [Text] -> TypeIndex -> Maybe TypeConstructor
+instanceTypeOf types classes i
+  | not (inRange (bounds types) i) = Nothing
+  | otherwise = case types ! i of
+      HTyConApp tc (HieArgs args)
+        | T.pack (occNameString (nameOccName (ifaceTyConName tc))) `elem` classes,
+          (_, a) : _ <- reverse args ->
+            appliedTypeConstructor <$> appliedTypeOf types a
+      HForAllTy _ body -> instanceTypeOf types classes body
+      HQualTy _ body -> instanceTypeOf types classes body
+      _ -> Nothing
 
 nodeInfosAt :: SourceRange -> HieFile -> [NodeInfo TypeIndex]
 nodeInfosAt range file =
