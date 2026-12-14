@@ -1,0 +1,27 @@
+[0;91;1m[error TestHashableSpecPerWrittenOutHashable][0m: No hashableSpec @Written in thing-gen's test suite.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@11:1-12:29[0m
+     [0;90;1m│[0m
+[0;90;1m  11 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mH[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mb[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
+[0;90;1m  12 │[0m [0;91m├[0m[0;91m┤[0m [0;91;1m [0m[0;91;1m [0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mh[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mS[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m_[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mt[0m
+     [0;90;1m•[0m [0;91m│ [0m
+     [0;90;1m•[0m [0;91m╰╸ A written-out Hashable instance obliges hashableSpec @T in the gen tests.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Add `hashableSpec @T` from `Test.Syd.Validity.Hashable` in genvalidity-sydtest-hashable to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
+     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
+     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of thing/src/Thing.hs, and say why: -- [allow:TestHashableSpecPerWrittenOutHashable] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error TestHashableSpecPerWrittenOutHashable][0m: No hashableSpec @Empty in thing-gen's test suite.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@20:1-20:24[0m
+     [0;90;1m│[0m
+[0;90;1m  20 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mH[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mb[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mE[0m[0;91;1mm[0m[0;91;1mp[0m[0;91;1mt[0m[0;91;1my[0m
+     [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m [0;91m╰╸[0m [0;91mA written-out Hashable instance obliges hashableSpec @T in the gen tests.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Add `hashableSpec @T` from `Test.Syd.Validity.Hashable` in genvalidity-sydtest-hashable to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
+     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
+     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of thing/src/Thing.hs, and say why: -- [allow:TestHashableSpecPerWrittenOutHashable] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain TestHashableSpecPerWrittenOutHashable

@@ -10,6 +10,9 @@ module Hopinion.Check.Obligation.Fact
     TemplateHaskellUse (..),
     templateHaskellUseText,
     parseTemplateHaskellUse,
+    InstanceAuthor (..),
+    instanceAuthorText,
+    parseInstanceAuthor,
   )
 where
 
@@ -67,3 +70,36 @@ templateHaskellUseText = \case
 parseTemplateHaskellUse :: Text -> Maybe TemplateHaskellUse
 parseTemplateHaskellUse t =
   lookup t [(templateHaskellUseText u, u) | u <- [minBound .. maxBound]]
+
+-- | Who wrote an instance's body: a person, in an instance declaration, or the
+-- compiler, from a deriving clause, a standalone deriving declaration or a
+-- splice.
+--
+-- A rule that asks about it records it for every instance rather than leaving
+-- the derived ones out, because a module's instances are also measured against
+-- what its compiled interface declares, and one left out of the record would be
+-- mistaken there for one a splice generated.
+data InstanceAuthor
+  = InstanceAuthorPerson
+  | InstanceAuthorCompiler
+  deriving stock (Show, Eq, Enum, Bounded, Generic)
+
+instance Validity InstanceAuthor
+
+instance PersistField InstanceAuthor where
+  toPersistValue = toPersistValue . instanceAuthorText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not an instance author") Right (parseInstanceAuthor t)
+
+instance PersistFieldSql InstanceAuthor where
+  sqlType _ = SqlString
+
+instanceAuthorText :: InstanceAuthor -> Text
+instanceAuthorText = \case
+  InstanceAuthorPerson -> "person"
+  InstanceAuthorCompiler -> "compiler"
+
+parseInstanceAuthor :: Text -> Maybe InstanceAuthor
+parseInstanceAuthor t =
+  lookup t [(instanceAuthorText a, a) | a <- [minBound .. maxBound]]

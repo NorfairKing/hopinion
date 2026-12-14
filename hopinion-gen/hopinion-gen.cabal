@@ -448,6 +448,20 @@ extra-source-files:
     test_resources/Rule/HsValidateExtendsGeneric/good.golden
     test_resources/Rule/HsValidateExtendsGeneric/good/thing/src/Thing.hs
     test_resources/Rule/HsValidateExtendsGeneric/good/thing/thing.cabal
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad.golden
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing/src/Thing.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/bad/thing/thing.cabal
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good.golden
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing/src/Thing.hs
+    test_resources/Rule/TestEqSpecPerWrittenOutEq/good/thing/thing.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/bad.golden
     test_resources/Rule/TestGenValidSpecPerGenValid/bad/lonely/lonely.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/bad/lonely/src/Lonely.hs
@@ -498,6 +512,20 @@ extra-source-files:
     test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing-gen/thing-gen.cabal
     test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing/src/Thing.hs
     test_resources/Rule/TestGenValidSpecPerGenValid/goodTwoTestSuites/thing/thing.cabal
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad.golden
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing/src/Thing.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/bad/thing/thing.cabal
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good.golden
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing/src/Thing.hs
+    test_resources/Rule/TestHashableSpecPerWrittenOutHashable/good/thing/thing.cabal
     test_resources/Rule/TestJsonSpecPerJsonType/bad.golden
     test_resources/Rule/TestJsonSpecPerJsonType/bad/alone/alone.cabal
     test_resources/Rule/TestJsonSpecPerJsonType/bad/alone/src/Alone.hs
@@ -521,6 +549,20 @@ extra-source-files:
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing-gen/thing-gen.cabal
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing/src/Thing.hs
     test_resources/Rule/TestJsonSpecPerJsonType/good/thing/thing.cabal
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad.golden
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing/src/Thing.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/bad/thing/thing.cabal
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good.golden
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing/src/Thing.hs
+    test_resources/Rule/TestMonoidSpecPerWrittenOutMonoid/good/thing/thing.cabal
     test_resources/Rule/TestNoTestHelpers/badSpec.hs
     test_resources/Rule/TestNoTestHelpers/badSpec.hs.golden
     test_resources/Rule/TestNoTestHelpers/goodATypeInATestFileSpec.hs
@@ -529,6 +571,20 @@ extra-source-files:
     test_resources/Rule/TestNoTestHelpers/goodNotATestFile.hs.golden
     test_resources/Rule/TestNoTestHelpers/goodSpec.hs
     test_resources/Rule/TestNoTestHelpers/goodSpec.hs.golden
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad.golden
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing-gen/test/Main.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing/src/Thing.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/bad/thing/thing.cabal
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good.golden
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing-gen/test/Main.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing-gen/test/ThingChecks.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing-gen/thing-gen.cabal
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing/src/Thing.hs
+    test_resources/Rule/TestOrdSpecPerWrittenOutOrd/good/thing/thing.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed.golden
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/cabal.cabal
     test_resources/Rule/TestSydtestOnly/bad-detailed/cabal/src/Distribution/TestSuite.hs

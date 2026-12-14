@@ -28,10 +28,14 @@ import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
 import qualified Hopinion.Check.Package.GenValidInGenPackage.Rule as GenValidInGenPackage
 import qualified Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule as NoRestatedGenValidDefaults
 import qualified Hopinion.Check.Package.ValidateExtendsGeneric.Rule as ValidateExtendsGeneric
+import qualified Hopinion.Check.Project.EqSpecPerWrittenOutEq.Rule as EqSpecPerWrittenOutEq
 import qualified Hopinion.Check.Project.GenValidSpecPerGenValid.Rule as GenValidSpecPerGenValid
 import qualified Hopinion.Check.Project.GenValidWithoutExtraChecking.Rule as GenValidWithoutExtraChecking
+import qualified Hopinion.Check.Project.HashableSpecPerWrittenOutHashable.Rule as HashableSpecPerWrittenOutHashable
 import qualified Hopinion.Check.Project.JsonSpecPerJsonType.Rule as JsonSpecPerJsonType
+import qualified Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Rule as MonoidSpecPerWrittenOutMonoid
 import qualified Hopinion.Check.Project.NoCatchAllOwnSum.Rule as NoCatchAllOwnSum
+import qualified Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule as OrdSpecPerWrittenOutOrd
 import qualified Hopinion.Check.Project.SydtestOnly.Rule as SydtestOnly
 import qualified Hopinion.Check.Test.NoTestHelpers.Rule as NoTestHelpers
 import Hopinion.Rule (Rule)
@@ -45,12 +49,15 @@ builtinRules =
   [ AppOnlyMain.rule,
     BareTodo.rule,
     CouplingConnection.rule,
+    EqSpecPerWrittenOutEq.rule,
     GenValidInGenPackage.rule,
     GenValidSpecPerGenValid.rule,
     GenValidWithoutExtraChecking.rule,
+    HashableSpecPerWrittenOutHashable.rule,
     JsonSpecPerJsonType.rule,
     JsonViaAutodocodec.rule,
     LambdaCase.rule,
+    MonoidSpecPerWrittenOutMonoid.rule,
     NewtypeNotSynonym.rule,
     NoCatchAllOwnSum.rule,
     NoCustomEq.rule,
@@ -63,6 +70,7 @@ builtinRules =
     NoTestHelpers.rule,
     OneLetPerBinding.rule,
     OptEnvConfOnly.rule,
+    OrdSpecPerWrittenOutOrd.rule,
     PrefixNaming.rule,
     RecordFieldPerLine.rule,
     StrictFields.rule,

@@ -3,7 +3,7 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The twenty-seven that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The thirty-one that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
 `HsNoFilePath`, `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
@@ -11,8 +11,10 @@ The twenty-seven that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsTestOneSpecPerFile`,
 `HsAppOnlyMain`, `HsGenValidInGenPackage`, `HsGenValidWithoutExtraChecking`,
 `HsNoRestatedGenValidDefaults`, `HsValidateExtendsGeneric`,
-`TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType`, `TestNoTestHelpers`
-and `TestSydtestOnly`.
+`TestEqSpecPerWrittenOutEq`, `TestGenValidSpecPerGenValid`,
+`TestHashableSpecPerWrittenOutHashable`, `TestJsonSpecPerJsonType`,
+`TestMonoidSpecPerWrittenOutMonoid`, `TestNoTestHelpers`,
+`TestOrdSpecPerWrittenOutOrd` and `TestSydtestOnly`.
 
 ## How to read this
 
@@ -102,7 +104,7 @@ Rule ids are stable. They are what a check module cites and what an
 | `HsNoWeederExceptions` | Avoid adding exceptions to `weeder.toml` | B | config | error | Every entry in `weeder.toml` must carry an adjacent annotation giving its reason |
 | `HsFunctionBeforeInstance` | Before writing an instance, write a function | D | | | Operationalised by `HsClassesOnlyForPolymorphism` |
 | `HsClassesOnlyForPolymorphism` | Only define type-classes for generic polymorphic code | B | project | warn | Class defined in the project with a single instance and no constrained-polymorphic use site |
-| `HsInstancesLawAbiding` | Every instance must be law-abiding | C | project | error | Obligation: a law test exists for each instance of a law-bearing class |
+| `HsInstancesLawAbiding` | Every instance must be law-abiding | C | project | error | Obligation: a law test exists for each written-out instance of a law-bearing class. `Eq`, `Ord`, `Monoid` and `Hashable` ship as the `Test*SpecPerWrittenOut*` rules. Left: `Semigroup`, which has no law spec in genvalidity-sydtest, and `Functor`, `Applicative` and `Monad`, whose specs take a type constructor where the engine keys on a type head |
 | `HsNoLenses` | Do not use lenses if you can help it | B | layout | warn | lens in build-depends, or a `Control.Lens` import |
 | `HsFewExtensions` | Use few language extensions | B | config | error | Extension outside the project allowlist. The allowlist is a config parameter; a one-off extension is annotated at its pragma |
 | `HsPreferText` | Prefer `Text`; `String` for errors and interop only | C | types | ratchet | Per-occurrence, annotated at the `String` it concerns. High volume at adoption |
@@ -146,7 +148,7 @@ Rule ids are stable. They are what a check module cites and what an
 | `TestPreferPropertyTesting` | Prefer property testing in general | D | | | |
 | `TestTestableTopLevel` | A helper with real logic becomes an exported top-level function | B | syntax | warn | Same check as `HsWhereHoldingLogic` |
 | `TestParallelNoPollution` | All tests run in parallel, avoid test pollution | D | | | Not statically decidable |
-| `TestTestLaws` | If code has laws, test them | C | project | error | Same engine as `HsInstancesLawAbiding` |
+| `TestTestLaws` | If code has laws, test them | C | project | error | Same engine and the same rows as `HsInstancesLawAbiding` |
 | `TestExactAssertions` | `shouldBe` over `shouldSatisfy` | B | syntax | warn | |
 | `TestAssertWholeValues` | Assert whole values, not picked-out fields | B | syntax | warn | Two or more `shouldBe` on field selectors of the same expression in one do-block |
 

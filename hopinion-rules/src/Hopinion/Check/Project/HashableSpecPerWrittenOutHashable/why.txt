@@ -1,0 +1,3 @@
+HashMap and HashSet assume that equal values hash equally, and the compiler accepts an instance that hashes them apart.
+A derived instance keeps that law whenever the instances of its fields do, so only a written-out one makes a claim nothing has checked.
+hashableSpec asserts the law over generated values.

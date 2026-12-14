@@ -1,4 +1,5 @@
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | One spec for every rule, so that adding a rule adds resources and no test
 -- code, and one test for every resource, so that adding a case adds a file and
@@ -10,6 +11,7 @@ import Data.List (nub, sort)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist.Sql (Migration, Single (..), rawSql)
+import Hopinion.Facts.Gen ()
 import Hopinion.Rule
 import Hopinion.Rule.Gen (shippedRules)
 import Hopinion.Rule.Id
@@ -19,10 +21,15 @@ import Hopinion.TestUtils (ruleResourcesDir, ruleSpec)
 import Path (parseRelDir)
 import Path.IO (listDirRel)
 import Test.Syd
+import Test.Syd.Validity
 import Text.Colour (TerminalCapabilities (..), renderChunksText)
 
 spec :: Spec
 spec = do
+  describe "CheckResult" $ do
+    genValidSpec @CheckResult
+    monoidSpec @CheckResult
+
   -- Two rules by one name, or a name that is not an id, is a value that fails
   -- to be a set, and this is where the rules that ship are held to being one.
   it "ships a set of rules" $

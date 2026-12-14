@@ -1,0 +1,4 @@
+mconcat and every fold assume that mempty is an identity for <> and that <> is associative, and the compiler accepts an instance that breaks either.
+A derived instance keeps those laws whenever the instances it was derived from do, so only a written-out one makes a claim nothing has checked.
+monoidSpec asserts the laws over generated values.
+Semigroup has no law spec of its own, so a written-out Semigroup is tested only through a Monoid built on it.

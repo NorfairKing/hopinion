@@ -31,7 +31,7 @@ import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
 import Hopinion.Report (Complaint, Complaints, Failure, ParseFailure, StoreProblem)
-import Hopinion.Rule (Finding)
+import Hopinion.Rule (CheckResult, Finding)
 import Hopinion.Rule.Id
 import Test.QuickCheck (elements)
 
@@ -135,6 +135,10 @@ instance GenValid Finding where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
+instance GenValid CheckResult where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
 instance GenValid ParseFailure where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
@@ -228,6 +232,10 @@ instance GenValid ErrorDecl where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid TemplateHaskellUse where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid InstanceAuthor where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 

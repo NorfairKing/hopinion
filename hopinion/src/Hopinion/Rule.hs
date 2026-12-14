@@ -107,6 +107,9 @@ instance HasCodec Finding where
 newtype CheckResult = CheckResult
   { unCheckResult :: [Finding]
   }
+  deriving stock (Show, Eq, Generic)
+
+instance Validity CheckResult
 
 instance Semigroup CheckResult where
   a <> b =

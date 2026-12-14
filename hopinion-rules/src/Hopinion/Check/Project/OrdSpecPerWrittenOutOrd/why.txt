@@ -1,0 +1,3 @@
+Set, Map and sort assume that compare is a total order that agrees with ==, and the compiler accepts an instance that is not.
+A derived instance keeps those laws whenever the instances of its fields do, so only a written-out one makes a claim nothing has checked.
+ordSpec asserts the laws over generated values.

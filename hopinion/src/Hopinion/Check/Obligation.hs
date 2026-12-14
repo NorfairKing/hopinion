@@ -35,6 +35,7 @@
 module Hopinion.Check.Obligation
   ( obligatingInstances,
     instanceDecl,
+    instanceAuthorOf,
     combinatorCalls,
     moduleTemplateHaskell,
     testedIn,
@@ -77,6 +78,19 @@ instanceDecl inst = case instanceFactScope inst of
   ScopeKeyOfDecl _ d -> d
   ScopeKeyOfFile _ -> DeclName ""
   ScopeKeyOfImport _ _ -> DeclName ""
+
+-- | Who wrote an instance: a person, if its body is one somebody typed out,
+-- and otherwise the compiler.
+--
+-- The rules about laws keep it as a column of their own table of obligations
+-- made, and ask only about the instances a person wrote: a derived instance
+-- keeps the laws whenever the instances it was derived from do, so only a
+-- written-out one makes a claim nothing has checked.
+instanceAuthorOf :: InstanceFact -> InstanceAuthor
+instanceAuthorOf inst =
+  if originIsWrittenOut (instanceFactOrigin inst)
+    then InstanceAuthorPerson
+    else InstanceAuthorCompiler
 
 -- | The types this module calls the combinator at.
 combinatorCalls :: Text -> ModuleContext -> [TypeHead]

@@ -43,7 +43,16 @@ in
           hopinion = hopinionPkg "hopinion";
           hopinion-rules = hopinionPkg "hopinion-rules";
           hopinion-hie = hopinionPkg "hopinion-hie";
-          hopinion-gen = hopinionPkg "hopinion-gen";
+          # The rule resources are compiled by a plain ghc during the tests, so
+          # what they import comes from this package's test dependencies
+          # rather than from anything the test suite itself imports.
+          # A package only a resource imports is added here, because listing
+          # it in package.yaml would trip -Wunused-packages.
+          hopinion-gen = overrideCabal (hopinionPkg "hopinion-gen") (old: {
+            testHaskellDepends = (old.testHaskellDepends or [ ]) ++ [
+              self.genvalidity-sydtest-hashable
+            ];
+          });
         };
       in
       {

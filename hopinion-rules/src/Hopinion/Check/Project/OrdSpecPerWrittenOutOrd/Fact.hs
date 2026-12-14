@@ -1,0 +1,48 @@
+{-# LANGUAGE DataKinds #-}
+{-# LANGUAGE DerivingStrategies #-}
+{-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE GADTs #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE StandaloneDeriving #-}
+{-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeFamilies #-}
+{-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UndecidableInstances #-}
+
+module Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Fact where
+
+import Data.Text (Text)
+import Database.Persist.TH
+import Hopinion.Check.Obligation.Fact (InstanceAuthor, TemplateHaskellUse)
+import Hopinion.Facts.Component (ComponentKind)
+import Hopinion.Facts.Name (DeclName, PackageName, TypeHead)
+import Hopinion.Facts.Place (ModuleRef, Span)
+import Hopinion.Store (StoredPath)
+
+share
+  [mkPersist sqlSettings, mkMigrate "ordSpecMigration"]
+  [persistLowerCase|
+OrdSpecMade
+    package PackageName
+    moduleRef ModuleRef
+    kind ComponentKind
+    span Span
+    decl DeclName
+    className Text
+    typeHead TypeHead
+    author InstanceAuthor
+
+OrdSpecMet
+    package PackageName
+    kind ComponentKind
+    typeHead TypeHead
+
+OrdSpecTemplateHaskell
+    package PackageName
+    moduleRef ModuleRef
+    kind ComponentKind
+    file StoredPath
+    use TemplateHaskellUse
+|]

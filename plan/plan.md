@@ -5,15 +5,17 @@ catalogue of rules not yet written; this is the order to write them in.
 
 ## What exists
 
-Seventeen rules, one at each of the three levels and then some:
+Twenty-one rules, one at each of the three levels and then some:
 `CommentBareTodo`, `CommentCouplingConnection`, `HsLambdaCase`,
 `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`, `HsNoFilePath`,
 `HsNoSemigroupOnText`, `HsNoStringError`, `HsPrefixNaming`,
 `HsRecordFieldPerLine`, `HsTestOneSpecPerFile` and
 `TestNoTestHelpers` at the module level, `HsAppOnlyMain`
 and `HsGenValidInGenPackage` at the package level,
-`TestGenValidSpecPerGenValid` and `TestJsonSpecPerJsonType` at the project
-level.
+`TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType` and the law specs
+`TestEqSpecPerWrittenOutEq`, `TestOrdSpecPerWrittenOutOrd`,
+`TestMonoidSpecPerWrittenOutMonoid` and
+`TestHashableSpecPerWrittenOutHashable` at the project level.
 
 Under them: extension resolution and two parser passes, comment attachment,
 declaration, instance and expression extraction, a fact store per package in
@@ -299,9 +301,9 @@ is late rather than early despite the value.
   engine that only understands `instance C T where` would miss most of the JSON
   instances it exists to check.
 - `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
-  `HsInstancesLawAbiding`, `TestTestLaws`. What they share is written and two
-  rules use it already, so what is left per rule is its tables and a copy of
-  the pipeline.
+  `HsInstancesLawAbiding`, `TestTestLaws`. What they share is written and six
+  rules use it already, four of them the law specs, so what is left per rule
+  is its tables and a copy of the pipeline.
 - Instance discovery through `.hie` for the classes those rules name, which is
   the half of the engine that abstains rather than concludes today.
 - Then the remaining project-tier rules: `HsTestDescribeOrder`,
@@ -437,6 +439,9 @@ it fails silently when wrong.
 **M5 is unsized.** Several of its rules have no count. It could be twice the
 size it looks.
 
-**`HsInstancesLawAbiding` has no target yet.** The law-test combinators it would
-look for are called nowhere, so the rule cannot ship until what a law test looks
-like in this stack is chosen. Blocked, not merely unimplemented.
+**`HsInstancesLawAbiding` is only partly reachable.** A law test is a
+genvalidity-sydtest law spec, and `Eq`, `Ord`, `Monoid` and `Hashable` ship as
+obligations on written-out instances. `Semigroup` has no law spec to look for,
+so it is blocked until one exists upstream. `Functor`, `Applicative` and
+`Monad` have specs, but they take a type constructor, and whether the engine's
+join on type heads holds for them has not been tried.

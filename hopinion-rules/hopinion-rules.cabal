@@ -52,14 +52,22 @@ extra-source-files:
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/why.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/fix.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/why.txt
+    src/Hopinion/Check/Project/EqSpecPerWrittenOutEq/fix.txt
+    src/Hopinion/Check/Project/EqSpecPerWrittenOutEq/why.txt
     src/Hopinion/Check/Project/GenValidSpecPerGenValid/fix.txt
     src/Hopinion/Check/Project/GenValidSpecPerGenValid/why.txt
     src/Hopinion/Check/Project/GenValidWithoutExtraChecking/fix.txt
     src/Hopinion/Check/Project/GenValidWithoutExtraChecking/why.txt
+    src/Hopinion/Check/Project/HashableSpecPerWrittenOutHashable/fix.txt
+    src/Hopinion/Check/Project/HashableSpecPerWrittenOutHashable/why.txt
     src/Hopinion/Check/Project/JsonSpecPerJsonType/fix.txt
     src/Hopinion/Check/Project/JsonSpecPerJsonType/why.txt
+    src/Hopinion/Check/Project/MonoidSpecPerWrittenOutMonoid/fix.txt
+    src/Hopinion/Check/Project/MonoidSpecPerWrittenOutMonoid/why.txt
     src/Hopinion/Check/Project/NoCatchAllOwnSum/fix.txt
     src/Hopinion/Check/Project/NoCatchAllOwnSum/why.txt
+    src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/fix.txt
+    src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/why.txt
     src/Hopinion/Check/Project/SydtestOnly/fix.txt
     src/Hopinion/Check/Project/SydtestOnly/why.txt
     src/Hopinion/Check/Test/NoTestHelpers/fix.txt
@@ -118,16 +126,24 @@ library
       Hopinion.Check.Package.ValidateExtendsGeneric.Extract
       Hopinion.Check.Package.ValidateExtendsGeneric.Fact
       Hopinion.Check.Package.ValidateExtendsGeneric.Rule
+      Hopinion.Check.Project.EqSpecPerWrittenOutEq.Fact
+      Hopinion.Check.Project.EqSpecPerWrittenOutEq.Rule
       Hopinion.Check.Project.GenValidSpecPerGenValid.Fact
       Hopinion.Check.Project.GenValidSpecPerGenValid.Rule
       Hopinion.Check.Project.GenValidWithoutExtraChecking.Extract
       Hopinion.Check.Project.GenValidWithoutExtraChecking.Fact
       Hopinion.Check.Project.GenValidWithoutExtraChecking.Rule
+      Hopinion.Check.Project.HashableSpecPerWrittenOutHashable.Fact
+      Hopinion.Check.Project.HashableSpecPerWrittenOutHashable.Rule
       Hopinion.Check.Project.JsonSpecPerJsonType.Fact
       Hopinion.Check.Project.JsonSpecPerJsonType.Rule
+      Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Fact
+      Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Rule
       Hopinion.Check.Project.NoCatchAllOwnSum.Extract
       Hopinion.Check.Project.NoCatchAllOwnSum.Fact
       Hopinion.Check.Project.NoCatchAllOwnSum.Rule
+      Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Fact
+      Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule
       Hopinion.Check.Project.SydtestOnly.Rule
       Hopinion.Check.Test.NoTestHelpers.Rule
       Hopinion.Rule.Registry

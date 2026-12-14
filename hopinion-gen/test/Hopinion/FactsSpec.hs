@@ -196,6 +196,11 @@ spec = do
     it "roundtrips through the text a row stores it as" $
       forAllValid $ \u ->
         parseTemplateHaskellUse (templateHaskellUseText u) `shouldBe` Just u
+  describe "InstanceAuthor" $ do
+    genValidSpec @InstanceAuthor
+    it "roundtrips through the text a row stores it as" $
+      forAllValid $ \a ->
+        parseInstanceAuthor (instanceAuthorText a) `shouldBe` Just a
   describe "PackageRole" $ do
     genValidSpec @PackageRole
     it "roundtrips through the text a row stores it as" $
