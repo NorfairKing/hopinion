@@ -299,8 +299,9 @@ is late rather than early despite the value.
   engine that only understands `instance C T where` would miss most of the JSON
   instances it exists to check.
 - `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
-  `HsInstancesLawAbiding`, `TestTestLaws`. The engine they share is written and
-  carries two rules already, so what is left per rule is the row.
+  `HsInstancesLawAbiding`, `TestTestLaws`. What they share is written and two
+  rules use it already, so what is left per rule is its tables and a copy of
+  the pipeline.
 - Instance discovery through `.hie` for the classes those rules name, which is
   the half of the engine that abstains rather than concludes today.
 - Then the remaining project-tier rules: `HsTestDescribeOrder`,
@@ -364,10 +365,11 @@ sharing rather than a step a rule cannot do without. Adding the module
 and not the line leaves a rule nothing runs, which the resource listing test
 catches in both directions. Step 5 is the only step that needs judgement.
 
-A rule in the obligation family stops at step one being a value rather than a
-module of code: `obligationRule` takes the classes and the combinator and
-returns the rule, and the resources are a repository per case rather than a
-module, since the level is project.
+A rule in the obligation family writes out its whole pipeline over tables of
+its own, a copy of the other obligation rules' with its own classes and
+combinator, and shares with them only what touches no table, in
+`Hopinion.Check.Obligation`. Its resources are a repository per case rather
+than a module, since the level is project.
 
 A rule a repository writes for itself takes the same steps minus the second: it
 goes in that repository's own library, which depends on `hopinion` and on

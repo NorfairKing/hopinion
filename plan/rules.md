@@ -222,7 +222,7 @@ combinator taking a comparator covers all of them.
 `HsInstancePriorityOrder`, `HsTestSpecTopmost`,
 `HsOrderEntrypointFirst`
 
-**F7 Obligation** (5). A table row, and close to no code of its own beyond it.
+**F7 Obligation** (5). A `Fact.hs` declaring the rule's tables and a `Rule.hs` writing out its whole pipeline over them, sharing with the other obligation rules only what touches no table.
 `TestRoundtripForSerialisation`, `TestGoldenForExternalOutput`,
 `TestTestLaws`, `HsInstancesLawAbiding`, `HsSpecFilePerModule`
 
