@@ -20,6 +20,7 @@ import Hopinion.Facts.Decl
 import Hopinion.Facts.Instance
 import Hopinion.Facts.Name
 import Hopinion.Facts.Outcome
+import Hopinion.Facts.Package (PackageRole)
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Nodes (Nodes)
@@ -43,6 +44,9 @@ data ModuleContext = ModuleContext
     -- | Which component, by name, so that two modules GHC both calls Main are
     -- two modules here as well.
     moduleContextComponentName :: !ComponentName,
+    -- | Whether the module is in a package that holds what tests share, rather
+    -- than in one that makes a program.
+    moduleContextPackageRole :: !PackageRole,
     -- | Whether this is the component's entry point, which neither the name nor
     -- the file says when the component passes @-main-is@.
     moduleContextRole :: !ModuleRole,

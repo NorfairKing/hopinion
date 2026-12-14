@@ -29,6 +29,7 @@ import Hopinion.Facts.Decl
 import Hopinion.Facts.Instance
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
+import Hopinion.Facts.Package (PackageRole)
 import Hopinion.Facts.Place
 import Hopinion.Nodes (nodesIn)
 import Hopinion.Parse
@@ -40,6 +41,7 @@ data ExtractInput = ExtractInput
     extractInputRelPath :: !(Path Rel File),
     extractInputComponent :: !ComponentKind,
     extractInputComponentName :: !ComponentName,
+    extractInputPackageRole :: !PackageRole,
     extractInputRole :: !ModuleRole,
     -- | The rules this run is made of, which is what decides whether a comment
     -- that looks like a suppression is one, names a rule that has been turned
@@ -73,6 +75,7 @@ extractModuleContext input parsed =
           moduleContextPath = rp,
           moduleContextComponent = extractInputComponent input,
           moduleContextComponentName = extractInputComponentName input,
+          moduleContextPackageRole = extractInputPackageRole input,
           moduleContextRole = extractInputRole input,
           moduleContextDecls = decls,
           moduleContextImports = imports,
@@ -100,6 +103,7 @@ emptyModuleContext input syntax =
       moduleContextPath = extractInputRelPath input,
       moduleContextComponent = extractInputComponent input,
       moduleContextComponentName = extractInputComponentName input,
+      moduleContextPackageRole = extractInputPackageRole input,
       moduleContextRole = extractInputRole input,
       moduleContextDecls = [],
       moduleContextImports = [],

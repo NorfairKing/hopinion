@@ -362,8 +362,16 @@ extra-source-files:
     test_resources/Rule/HsOneLetPerBinding/bad.hs.golden
     test_resources/Rule/HsOneLetPerBinding/good.hs
     test_resources/Rule/HsOneLetPerBinding/good.hs.golden
+    test_resources/Rule/HsOptEnvConfOnly/bad-beside-a-test-suite.golden
+    test_resources/Rule/HsOptEnvConfOnly/bad-beside-a-test-suite/thing/src/Thing.hs
+    test_resources/Rule/HsOptEnvConfOnly/bad-beside-a-test-suite/thing/test/Main.hs
+    test_resources/Rule/HsOptEnvConfOnly/bad-beside-a-test-suite/thing/thing.cabal
     test_resources/Rule/HsOptEnvConfOnly/bad.hs
     test_resources/Rule/HsOptEnvConfOnly/bad.hs.golden
+    test_resources/Rule/HsOptEnvConfOnly/good-in-a-gen-package.golden
+    test_resources/Rule/HsOptEnvConfOnly/good-in-a-gen-package/thing-gen/src/Thing/Gen.hs
+    test_resources/Rule/HsOptEnvConfOnly/good-in-a-gen-package/thing-gen/test/Main.hs
+    test_resources/Rule/HsOptEnvConfOnly/good-in-a-gen-package/thing-gen/thing-gen.cabal
     test_resources/Rule/HsOptEnvConfOnly/good.hs
     test_resources/Rule/HsOptEnvConfOnly/good.hs.golden
     test_resources/Rule/HsPrefixNaming/bad-one-field-naming-two-selectors.hs

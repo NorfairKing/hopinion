@@ -36,6 +36,7 @@ import Hopinion.Facts.Component
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Outcome
+import Hopinion.Facts.Package (PackageRole (..))
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
@@ -194,6 +195,8 @@ factsForSource rs rp extensions component src = do
             -- This is given a file rather than a package, so
             -- there is no cabal file to say which component claims it.
             extractInputComponentName = ComponentName "lib",
+            -- Nor is there a package to say whether it is a gen package.
+            extractInputPackageRole = PackageRoleMain,
             extractInputRole = ModuleRoleOther,
             extractInputRules = rs
           }
@@ -271,7 +274,7 @@ explainRule rs rid = case ruleNamed rs rid of
 -- want all of it.
 writePackage :: RuleSet -> HieDirectories -> SourceRoot -> PackageModel -> Query (Complaints, CompiledModules)
 writePackage rs hieDirs root pm = do
-  contexts <- liftIO (readModules rs (packageModelComponents pm))
+  contexts <- liftIO (readModules rs pm)
   -- One deferred read per module, shared by all three scopes.
   compiled <-
     liftIO
@@ -321,20 +324,21 @@ writePackage rs hieDirs root pm = do
 -- make a run's residency the repository's. @unliftio@ sizes the pool by the
 -- capabilities the runtime was given, which is what @-N8@ in the executable's
 -- options is choosing.
-readModules :: RuleSet -> [ComponentModel] -> IO [ModuleContext]
-readModules rs components =
+readModules :: RuleSet -> PackageModel -> IO [ModuleContext]
+readModules rs pm =
   pooledMapConcurrently
-    (uncurry (moduleContextFor rs))
-    [(cm, mm) | cm <- components, mm <- componentModelModules cm]
+    (uncurry (moduleContextFor rs pm))
+    [(cm, mm) | cm <- packageModelComponents pm, mm <- componentModelModules cm]
 
-moduleContextFor :: RuleSet -> ComponentModel -> ModuleModel -> IO ModuleContext
-moduleContextFor rs cm mm = do
+moduleContextFor :: RuleSet -> PackageModel -> ComponentModel -> ModuleModel -> IO ModuleContext
+moduleContextFor rs pm cm mm = do
   let extractInput =
         ExtractInput
           { extractInputModule = moduleModelKey mm,
             extractInputRelPath = moduleModelRelPath mm,
             extractInputComponent = componentModelKind cm,
             extractInputComponentName = componentModelName cm,
+            extractInputPackageRole = packageModelRole pm,
             extractInputRole = moduleModelRole mm,
             extractInputRules = rs
           }

@@ -141,7 +141,11 @@ ruleSpec r =
             `shouldBe` [Just ResourceCaseClean, Just ResourceCaseDirty]
 
         case ruleLevel r of
-          LevelModule -> scenarioDir dir (moduleScenario rid . (dir </>))
+          -- A module rule can also be given a repository, for a case that
+          -- turns on where the module sits rather than on what it says.
+          LevelModule -> do
+            scenarioDir dir (moduleScenario rid . (dir </>))
+            projectScenarios rid dir
           LevelPackage -> projectScenarios rid dir
           LevelProject -> projectScenarios rid dir
 
@@ -206,7 +210,8 @@ formatSensitive :: [Path Rel File]
 formatSensitive = []
 
 -- | A rule above the module level needs a whole repository per case rather than
--- a module, and @scenarioDir@ enumerates files, so the enumeration is here.
+-- a module, as does a module rule for a case about where a module sits, and
+-- @scenarioDir@ enumerates files, so the enumeration is here.
 projectScenarios :: RuleId -> Path Rel Dir -> Spec
 projectScenarios rid dir = do
   entries <- runIO (subdirectoriesOf dir)
