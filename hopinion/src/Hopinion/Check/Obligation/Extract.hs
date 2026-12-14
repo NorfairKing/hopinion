@@ -1,6 +1,7 @@
 {-# LANGUAGE LambdaCase #-}
 
--- | Reading the obligation family's facts off a module's tokens.
+-- | Reading the obligation family's facts off a module's tokens, wherever the
+-- tokens can tell.
 --
 -- The tokens rather than the parse tree, because GHC's whitespace-sensitive
 -- lexing has already told a type application from an at-pattern and a prefix
@@ -14,10 +15,12 @@ where
 import Data.Text (Text)
 import qualified Data.Text as T
 import GHC.Data.FastString (FastString, unpackFS)
+import GHC.Hs (GhcPs, HsDecl (..), LHsDecl)
 import GHC.Parser.Lexer (Token (..))
+import GHC.Types.SrcLoc (unLoc)
 import Hopinion.Check.Obligation.Fact
 import Hopinion.Facts.Name
-import Hopinion.Parse (ParsedModule (..), SourceToken (..))
+import Hopinion.Parse (ParsedModule (..), SourceToken (..), parsedModuleDecls)
 
 -- | @f \@T@ and @f \@(T a b)@, reported as the function's name and the head
 -- type constructor with applied arguments dropped.
@@ -46,13 +49,23 @@ typeAppsOf = go . parsedModuleTokens
 
 -- | A splice or a quasiquote, and which, since the obligation engine reads the
 -- two differently.
+--
+-- A top-level splice needs no @$@, as in @derivePersistField "T"@, and leaves
+-- no token to tell it from an ordinary expression, so those come from the
+-- parse tree instead.
 templateHaskellOf :: ParsedModule -> TemplateHaskellUse
 templateHaskellOf parsed
   | any (isSplice . sourceTokenToken) toks = TemplateHaskellUseSplices
+  | any isSpliceDecl (parsedModuleDecls parsed) = TemplateHaskellUseSplices
   | any (isQuasiQuote . sourceTokenToken) toks = TemplateHaskellUseQuasiQuotes
   | otherwise = TemplateHaskellUseNone
   where
     toks = parsedModuleTokens parsed
+
+    isSpliceDecl :: LHsDecl GhcPs -> Bool
+    isSpliceDecl decl = case unLoc decl of
+      SpliceD _ _ -> True
+      _ -> False
 
     isSplice :: Token -> Bool
     isSplice = \case
