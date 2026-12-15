@@ -14,6 +14,8 @@ extra-source-files:
     src/Hopinion/Check/Comment/BareTodo/why.txt
     src/Hopinion/Check/Comment/CouplingConnection/fix.txt
     src/Hopinion/Check/Comment/CouplingConnection/why.txt
+    src/Hopinion/Check/Hs/FileExistenceToctou/fix.txt
+    src/Hopinion/Check/Hs/FileExistenceToctou/why.txt
     src/Hopinion/Check/Hs/JsonViaAutodocodec/fix.txt
     src/Hopinion/Check/Hs/JsonViaAutodocodec/why.txt
     src/Hopinion/Check/Hs/LambdaCase/fix.txt
@@ -83,6 +85,9 @@ library
   exposed-modules:
       Hopinion.Check.Comment.BareTodo.Rule
       Hopinion.Check.Comment.CouplingConnection.Rule
+      Hopinion.Check.Hs.FileExistenceToctou.Extract
+      Hopinion.Check.Hs.FileExistenceToctou.Fact
+      Hopinion.Check.Hs.FileExistenceToctou.Rule
       Hopinion.Check.Hs.JsonViaAutodocodec.Extract
       Hopinion.Check.Hs.JsonViaAutodocodec.Fact
       Hopinion.Check.Hs.JsonViaAutodocodec.Rule

@@ -1,0 +1,3 @@
+The path can appear or disappear between the check and the action that follows it, so the action can still throw the very exception the check was there to prevent.
+Checking first also costs a second system call for an answer the action gives anyway.
+forgivingAbsence and ignoringAbsence handle absence where it happens: in the action itself.

@@ -7,6 +7,7 @@ module Hopinion.FactsSpec (spec) where
 import Data.Char (isAlphaNum, isUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
+import Hopinion.Check.Hs.FileExistenceToctou.Fact
 import Hopinion.Check.Hs.LambdaCase.Fact
 import Hopinion.Check.Hs.NoFilePath.Fact
 import Hopinion.Check.Hs.NoSemigroupOnText.Fact
@@ -190,6 +191,10 @@ spec = do
     genValidSpec @StrayAppDecl
   describe "NameFact" $ do
     genValidSpec @NameFact
+  describe "GuardShape" $ do
+    genValidSpec @GuardShape
+  describe "ExistenceGuard" $ do
+    genValidSpec @ExistenceGuard
   describe "ConcatOperand" $ do
     genValidSpec @ConcatOperand
   describe "ConcatChain" $ do

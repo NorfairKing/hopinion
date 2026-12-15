@@ -1,0 +1,189 @@
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@13:3-13:33[0m
+     [0;90;1m│[0m
+[0;90;1m  13 │[0m [0;97m [0m[0;97m [0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@21:3-21:38[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mt[0m[0;91;1mI[0m[0;91;1mO[0m[0;91;1m [0m[0;91;1m$[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@27:3-27:28[0m
+     [0;90;1m│[0m
+[0;90;1m  27 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1md[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@35:3-35:29[0m
+     [0;90;1m│[0m
+[0;90;1m  35 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 35 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@44:3-44:29[0m
+     [0;90;1m│[0m
+[0;90;1m  44 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 44 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This branches on whether a path exists.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@50:23-50:46[0m
+     [0;90;1m│[0m
+[0;90;1m  50 │[0m [0;97mr[0m[0;97me[0m[0;97mm[0m[0;97mo[0m[0;97mv[0m[0;97me[0m[0;97mD[0m[0;97mi[0m[0;97mr[0m[0;97mI[0m[0;97mf[0m[0;97mT[0m[0;97mh[0m[0;97me[0m[0;97mr[0m[0;97me[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mM[0m[0;91;1m [0m[0;91;1m([0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1md[0m[0;91;1m)[0m[0;97m [0m[0;97m([0m[0;97mr[0m[0;97me[0m[0;97mm[0m[0;97mo[0m[0;97mv[0m[0;97me[0m[0;97mD[0m[0;97mi[0m[0;97mr[0m[0;97mR[0m[0;97me[0m[0;97mc[0m[0;97mu[0m[0;97mr[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m)[0m
+     [0;90;1m•[0m                       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                       [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 50 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This branches on whether a path exists.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@53:18-53:40[0m
+     [0;90;1m│[0m
+[0;90;1m  53 │[0m [0;97mr[0m[0;97me[0m[0;97ma[0m[0;97md[0m[0;97mO[0m[0;97mr[0m[0;97mE[0m[0;97mm[0m[0;97mp[0m[0;97mt[0m[0;97my[0m[0;97m [0m[0;97ma[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mi[0m[0;91;1mf[0m[0;91;1mM[0m[0;91;1m [0m[0;91;1m([0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m[0;91;1m)[0m[0;97m [0m[0;97m([0m[0;97mS[0m[0;97mB[0m[0;97m.[0m[0;97mr[0m[0;97me[0m[0;97ma[0m[0;97md[0m[0;97mF[0m[0;97mi[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m([0m[0;97mf[0m[0;97mr[0m[0;97mo[0m[0;97mm[0m[0;97mA[0m[0;97mb[0m[0;97ms[0m[0;97mF[0m[0;97mi[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97ma[0m[0;97mf[0m[0;97m)[0m[0;97m)[0m[0;97m [0m[0;97m([0m[0;97mp[0m[0;97mu[0m[0;97mr[0m[0;97me[0m[0;97m [0m[0;97mS[0m[0;97mB[0m[0;97m.[0m[0;97me[0m[0;97mm[0m[0;97mp[0m[0;97mt[0m[0;97my[0m[0;97m)[0m
+     [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 53 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@58:3-58:29[0m
+     [0;90;1m│[0m
+[0;90;1m  58 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 58 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsFileExistenceToctou][0m: This checks that a path exists and then branches on the answer.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@64:3-64:29[0m
+     [0;90;1m│[0m
+[0;90;1m  64 │[0m [0;97m [0m[0;97m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m<[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mf[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touched the path inside `forgivingAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       Case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the branch is not about an action failing on a missing path, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 64 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsFileExistenceToctou

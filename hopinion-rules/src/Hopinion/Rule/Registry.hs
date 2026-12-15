@@ -9,6 +9,7 @@ module Hopinion.Rule.Registry (hopinion, builtinRules) where
 import Hopinion (hopinionWith)
 import qualified Hopinion.Check.Comment.BareTodo.Rule as BareTodo
 import qualified Hopinion.Check.Comment.CouplingConnection.Rule as CouplingConnection
+import qualified Hopinion.Check.Hs.FileExistenceToctou.Rule as FileExistenceToctou
 import qualified Hopinion.Check.Hs.JsonViaAutodocodec.Rule as JsonViaAutodocodec
 import qualified Hopinion.Check.Hs.LambdaCase.Rule as LambdaCase
 import qualified Hopinion.Check.Hs.NewtypeNotSynonym.Rule as NewtypeNotSynonym
@@ -53,6 +54,7 @@ builtinRules =
     BareTodo.rule,
     CouplingConnection.rule,
     EqSpecPerWrittenOutEq.rule,
+    FileExistenceToctou.rule,
     GenValidInGenPackage.rule,
     GenValidSpecPerGenValid.rule,
     GenValidWithoutExtraChecking.rule,

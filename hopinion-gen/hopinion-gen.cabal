@@ -208,6 +208,10 @@ extra-source-files:
     test_resources/Rule/HsAppOnlyMain/good/thing/app/Main.hs
     test_resources/Rule/HsAppOnlyMain/good/thing/src/Thing.hs
     test_resources/Rule/HsAppOnlyMain/good/thing/thing.cabal
+    test_resources/Rule/HsFileExistenceToctou/bad.hs
+    test_resources/Rule/HsFileExistenceToctou/bad.hs.golden
+    test_resources/Rule/HsFileExistenceToctou/good.hs
+    test_resources/Rule/HsFileExistenceToctou/good.hs.golden
     test_resources/Rule/HsGenValidInGenPackage/bad.golden
     test_resources/Rule/HsGenValidInGenPackage/bad/thing-gen/src/Thing/Gen.hs
     test_resources/Rule/HsGenValidInGenPackage/bad/thing-gen/thing-gen.cabal

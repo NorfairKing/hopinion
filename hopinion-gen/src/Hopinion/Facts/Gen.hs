@@ -11,6 +11,7 @@ import Data.GenValidity.Path ()
 import Data.GenValidity.Text ()
 import qualified Data.Text as T
 import Hopinion.Annotation (OverBroad, Unused)
+import Hopinion.Check.Hs.FileExistenceToctou.Fact
 import Hopinion.Check.Hs.LambdaCase.Fact
 import Hopinion.Check.Hs.NoFilePath.Fact
 import Hopinion.Check.Hs.NoSemigroupOnText.Fact
@@ -205,6 +206,14 @@ instance GenValid StrayAppDecl where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid NameFact where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid GuardShape where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid ExistenceGuard where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
