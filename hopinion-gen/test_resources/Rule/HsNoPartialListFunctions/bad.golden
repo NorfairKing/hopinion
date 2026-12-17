@@ -1,0 +1,484 @@
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@15:11-15:15[0m
+     [0;90;1m│[0m
+[0;90;1m  15 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@18:10-18:16[0m
+     [0;90;1m│[0m
+[0;90;1m  18 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m
+     [0;90;1m•[0m          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial init on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@21:17-21:21[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97mB[0m[0;97mu[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mi[0m[0;91;1mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
+     [0;90;1m•[0m                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@24:10-24:14[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m
+     [0;90;1m•[0m          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@27:15-27:17[0m
+     [0;90;1m│[0m
+[0;90;1m  27 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m2[0m
+     [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@30:18-30:22[0m
+     [0;90;1m│[0m
+[0;90;1m  30 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1m![0m[0;91;1m![0m[0;91;1m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m2[0m
+     [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@33:16-33:18[0m
+     [0;90;1m│[0m
+[0;90;1m  33 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97m([0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m2[0m[0;97m)[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m 
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@36:20-36:22[0m
+     [0;90;1m│[0m
+[0;90;1m  36 │[0m [0;97mi[0m[0;97mn[0m[0;97md[0m[0;97me[0m[0;97mx[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97mo[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m![0m[0;91;1m![0m[0;97m)[0m
+     [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m 
+     [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial genericIndex on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@39:16-39:30[0m
+     [0;90;1m│[0m
+[0;90;1m  39 │[0m [0;97mf[0m[0;97mo[0m[0;97mu[0m[0;97mr[0m[0;97mt[0m[0;97mh[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m`[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m3[0m[0;97m [0m[0;97m:[0m[0;97m:[0m[0;97m [0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97me[0m[0;97mr[0m[0;97m)[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 39 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@42:19-42:25[0m
+     [0;90;1m│[0m
+[0;90;1m  42 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mV[0m[0;97mi[0m[0;97ma[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97ml[0m[0;97mu[0m[0;97md[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mP[0m[0;91;1m.[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
+     [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 42 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@45:14-45:18[0m
+     [0;90;1m│[0m
+[0;90;1m  45 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mV[0m[0;97mi[0m[0;97me[0m[0;97mw[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m([0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97mx[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m
+     [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 45 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a Text.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@48:13-48:19[0m
+     [0;90;1m│[0m
+[0;90;1m  48 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mC[0m[0;97mh[0m[0;97ma[0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1m.[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
+     [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 48 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a Text.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@51:14-51:20[0m
+     [0;90;1m│[0m
+[0;90;1m  51 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97mT[0m[0;97me[0m[0;97mx[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m
+     [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 51 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a lazy Text.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@54:12-54:19[0m
+     [0;90;1m│[0m
+[0;90;1m  54 │[0m [0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mC[0m[0;97mh[0m[0;97ma[0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m
+     [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 54 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial init on a lazy Text.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@57:18-57:25[0m
+     [0;90;1m│[0m
+[0;90;1m  57 │[0m [0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97mB[0m[0;97mu[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97mz[0m[0;97my[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mi[0m[0;91;1mt[0m
+     [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 57 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a NonEmpty.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@60:18-60:23[0m
+     [0;90;1m│[0m
+[0;90;1m  60 │[0m [0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1mN[0m[0;91;1mE[0m[0;91;1m.[0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m1[0m
+     [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 60 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a NonEmpty.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@63:19-63:26[0m
+     [0;90;1m│[0m
+[0;90;1m  63 │[0m [0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1mN[0m[0;91;1mE[0m[0;91;1m.[0m[0;91;1m![0m[0;91;1m![0m[0;91;1m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m1[0m
+     [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@71:22-71:26[0m
+     [0;90;1m│[0m
+[0;90;1m  71 │[0m [0;97m [0m[0;97m [0m[0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97my[0m[0;97m [0m[0;97m([0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
+     [0;90;1m•[0m                      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 71 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@76:15-76:19[0m
+     [0;90;1m│[0m
+[0;90;1m  76 │[0m [0;97m [0m[0;97m [0m[0;97m [0m[0;97m [0m[0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mn[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
+     [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 76 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@85:26-85:30[0m
+     [0;90;1m│[0m
+[0;90;1m  85 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mP[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
+     [0;90;1m•[0m                          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 85 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@88:25-88:31[0m
+     [0;90;1m│[0m
+[0;90;1m  88 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mP[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m[0;97m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
+     [0;90;1m•[0m                         [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 88 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial genericIndex on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@91:16-91:30[0m
+     [0;90;1m│[0m
+[0;90;1m  91 │[0m [0;97mf[0m[0;97mi[0m[0;97mf[0m[0;97mt[0m[0;97mh[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97m([0m[0;91;1m`[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m4[0m[0;97m [0m[0;97m:[0m[0;97m:[0m[0;97m [0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97me[0m[0;97mr[0m[0;97m)[0m[0;97m)[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Replace the call with code that handles the empty or out-of-range case explicitly.
+     [0;90;1m│[0;96m       For head and tail on a list, match on `[]` and `x : xs`.
+     [0;90;1m│[0;96m       For last and init on a list, match on `Data.List.unsnoc`.
+     [0;90;1m│[0;96m       For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+     [0;90;1m│[0;96m       Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+     [0;90;1m│[0;96m       Where only the first element is wanted and absence is fine, use `listToMaybe`.
+     [0;90;1m│[0;96m       Where a shorter list is fine, use `drop 1` instead of tail.
+     [0;90;1m│[0;96m       Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+     [0;90;1m│[0;96m       Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+     [0;90;1m│[0;96m       Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+     [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+     [0;90;1m│[0;96m       If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 91 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoPartialListFunctions

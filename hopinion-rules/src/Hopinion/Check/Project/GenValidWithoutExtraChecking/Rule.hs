@@ -134,8 +134,8 @@ data DefinedType = DefinedType
 -- | Every defaulted GenValid method whose type the compiler says has a
 -- structural Validity instance in this project.
 --
--- No @.hie@ file is read when the project has no structural Validity
--- instance, since then nothing can be reported.
+-- Nothing is asked of a @.hie@ file when the project has no structural
+-- Validity instance, since then nothing can be reported.
 findings :: CompiledModules -> Query CheckResult
 findings compiled = do
   structurals <- map entityVal <$> select (from (table @StructuralValidity))

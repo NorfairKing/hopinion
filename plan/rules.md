@@ -3,12 +3,12 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The forty that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The forty-one that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsFileExistenceToctou`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoByteStringLiteral`,
 `HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
-`HsNoFilePath`, `HsNoNarrowingConversion`,
+`HsNoFilePath`, `HsNoNarrowingConversion`, `HsNoPartialListFunctions`,
 `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
 `HsOptEnvConfOnly`, `HsPrefixNaming`, `HsRecordFieldPerLine`,
 `HsShowTypeApplication`, `HsStrictFields`, `HsTestOneSpecPerFile`,
@@ -104,7 +104,7 @@ Rule ids are stable. They are what a check module cites and what an
 
 | ID | Rule | Bucket | Tier | Class | Note |
 |---|---|---|---|---|---|
-| `HsNoPartialFunctions` | Avoid partial functions | A | | | hlint, plus GHC `-Wincomplete-patterns` |
+| `HsNoPartialFunctions` | Avoid partial functions | A | | | hlint, plus GHC `-Wincomplete-patterns`. The list and Text functions are `HsNoPartialListFunctions`, which resolves names where hlint matches spellings |
 | `HsNoUnusedInstances` | Remove every instance you do not use | A | | | weeder |
 | `HsNoWeederExceptions` | Avoid adding exceptions to `weeder.toml` | B | config | error | Every entry in `weeder.toml` must carry an adjacent annotation giving its reason |
 | `HsFunctionBeforeInstance` | Before writing an instance, write a function | D | | | Operationalised by `HsClassesOnlyForPolymorphism` |

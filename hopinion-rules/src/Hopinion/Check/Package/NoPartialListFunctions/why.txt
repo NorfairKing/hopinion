@@ -1,0 +1,6 @@
+head, tail, init and last throw on an empty list or Text, and !! and genericIndex throw on a negative index or one past the end, all on inputs their types permit.
+The type still allows the case the code forgot, so nothing stops it from compiling, and the failure only shows up at run time, possibly in production.
+Taken apart by pattern matching, the empty case is a branch the compiler makes the code write.
+GHC's -Wx-partial warns about head and tail on lists, but not about the others, and not about Text.
+Which function a name is comes from the compiler, not from its spelling, so Data.List.NonEmpty's head, tail, init and last pass: they are total, and they are the replacement.
+A ban on the bare names catches those too, which is why an hlint ban on them needs an exception per NonEmpty function.

@@ -1,0 +1,12 @@
+Replace the call with code that handles the empty or out-of-range case explicitly.
+For head and tail on a list, match on `[]` and `x : xs`.
+For last and init on a list, match on `Data.List.unsnoc`.
+For head and tail on a Text, match on `T.uncons`; for last and init on a Text, match on `T.unsnoc`.
+Where a shorter Text is fine, use `T.drop 1` instead of tail and `T.dropEnd 1` instead of init.
+Where only the first element is wanted and absence is fine, use `listToMaybe`.
+Where a shorter list is fine, use `drop 1` instead of tail.
+Where the value can never be empty, change its type to `NonEmpty` and use the functions from `Data.List.NonEmpty`.
+Replace `xs !! i` with `xs !? i` from `Data.List`, and `xs NE.!! i` with `NE.toList xs !? i`.
+Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.
+Where the values are looked up by a key rather than a position, keep them in a `Map` and use `Map.lookup`.
+If the enclosing function's type cannot express the empty case, return a `Maybe` or take a `NonEmpty`; never handle it with `error` or `undefined`.

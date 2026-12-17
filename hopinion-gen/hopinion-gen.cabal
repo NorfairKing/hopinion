@@ -155,6 +155,8 @@ extra-source-files:
     test_resources/Project/same-path-in-two-packages/beta/src/Foo.hs
     test_resources/Project/uncompiled-module-a-package-rule-reads/thing/src/Thing.hs
     test_resources/Project/uncompiled-module-a-package-rule-reads/thing/thing.cabal
+    test_resources/Project/uncompiled-module-using-head/thing/src/Thing.hs
+    test_resources/Project/uncompiled-module-using-head/thing/thing.cabal
     test_resources/Report/every-kind.golden
     test_resources/Report/failure.golden
     test_resources/Report/own-fix.golden
@@ -410,6 +412,13 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/good.golden
     test_resources/Rule/HsNoNarrowingConversion/good/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good/thing/thing.cabal
+    test_resources/Rule/HsNoPartialListFunctions/bad.golden
+    test_resources/Rule/HsNoPartialListFunctions/bad/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialListFunctions/bad/thing/thing.cabal
+    test_resources/Rule/HsNoPartialListFunctions/good.golden
+    test_resources/Rule/HsNoPartialListFunctions/good/thing/src/Record.hs
+    test_resources/Rule/HsNoPartialListFunctions/good/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialListFunctions/good/thing/thing.cabal
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded.golden
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/src/Thing.hs
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/thing.cabal

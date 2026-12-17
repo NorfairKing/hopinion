@@ -89,7 +89,8 @@ spec = do
                    [reldir|named-main|],
                    [reldir|same-module-in-two-packages|],
                    [reldir|same-path-in-two-packages|],
-                   [reldir|uncompiled-module-a-package-rule-reads|]
+                   [reldir|uncompiled-module-a-package-rule-reads|],
+                   [reldir|uncompiled-module-using-head|]
                  ]
 
   -- A detailed suite names its entry point in test-module and nowhere else, so
@@ -177,6 +178,23 @@ spec = do
   -- report holding only the failure is no package rule having run.
   it "runs no package rule and names a module the build did not compile" $ do
     root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    reports <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hie|]))) trees
+      forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        runPackageCommand shippedRules hie root (packageModelDir pm) out
+    reports
+      `shouldBe` [ failureComplaints
+                     [FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHie]
+                 ]
+
+  -- HsNoPartialListFunctions asks the .hie file of exactly the modules that
+  -- use a name spelled like a partial function, and this one does.
+  -- A rule reading a file the build did not write would have thrown, so a
+  -- report holding only the failure is the phase having checked first.
+  it "runs no package rule over a module using head that the build did not compile" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-using-head|])
     packages <- packagesIn root
     reports <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
       mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hie|]))) trees

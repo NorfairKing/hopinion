@@ -157,8 +157,8 @@ carry _ ctx parsed groups = do
 -- A @.hie@ file also names the unit, but what the carry knows of a module is
 -- its name, so the unit is the one thing the two sides cannot agree on.
 --
--- No @.hie@ file is read when the project declares nothing a catch-all could be
--- over, since reading one costs more than parsing its module did.
+-- Nothing is asked of a @.hie@ file when the project declares nothing a
+-- catch-all could be over.
 findings :: CompiledModules -> Query CheckResult
 findings compiled = do
   sums <- map entityVal <$> select (from (table @OwnSumType))

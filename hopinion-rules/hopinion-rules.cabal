@@ -58,6 +58,8 @@ extra-source-files:
     src/Hopinion/Check/Package/NoByteStringLiteral/why.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/fix.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/why.txt
+    src/Hopinion/Check/Package/NoPartialListFunctions/fix.txt
+    src/Hopinion/Check/Package/NoPartialListFunctions/why.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/fix.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/why.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/fix.txt
@@ -154,6 +156,9 @@ library
       Hopinion.Check.Package.NoNarrowingConversion.Fact
       Hopinion.Check.Package.NoNarrowingConversion.Representation
       Hopinion.Check.Package.NoNarrowingConversion.Rule
+      Hopinion.Check.Package.NoPartialListFunctions.Extract
+      Hopinion.Check.Package.NoPartialListFunctions.Fact
+      Hopinion.Check.Package.NoPartialListFunctions.Rule
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Extract
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Fact
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule

@@ -50,33 +50,34 @@
 # permits, which is the class of bug the standards exist to prevent, and each
 # has a total replacement that makes the missing case visible.
 #
-# The four that name NonEmpty as the replacement have to say so twice. A bare
-# name matches every function of that name whatever module it came from, so the
-# ban reached Data.List.NonEmpty's own head, tail, init and last, which are
-# total and are the thing the message asks for. hlint concatenates the
-# allowances of every rule matching a use, and a rule with no allowance list at
-# all allows everything, so the module-qualified entry beside each ban lifts it
-# for exactly that module. Data.List.NonEmpty.!! is deliberately not among
-# them: indexing a NonEmpty is as partial as indexing a list.
+# head, tail, init, last and !! on lists and Text are not here:
+# HsNoPartialListFunctions bans them by the function the compiler resolved, so
+# the NonEmpty exceptions a name ban needs are not needed.
+# ByteString's are, by module, because that rule does not cover them.
 - functions:
-    - name: head
-      message: "Partial. Use pattern matching, 'listToMaybe', or NonEmpty."
+    - name: Data.ByteString.head
+      message: "Partial. Use 'BS.uncons' and handle the empty case."
       within: []
-    - name: Data.List.NonEmpty.head
-    - name: tail
-      message: "Partial. Use pattern matching, or 'drop 1' if a shorter list is fine."
+    - name: Data.ByteString.tail
+      message: "Partial. Use 'BS.uncons', or 'BS.drop 1' if a shorter ByteString is fine."
       within: []
-    - name: Data.List.NonEmpty.tail
-    - name: init
-      message: "Partial. Use pattern matching or NonEmpty."
+    - name: Data.ByteString.init
+      message: "Partial. Use 'BS.unsnoc', or 'BS.dropEnd 1' if a shorter ByteString is fine."
       within: []
-    - name: Data.List.NonEmpty.init
-    - name: last
-      message: "Partial. Use pattern matching or NonEmpty."
+    - name: Data.ByteString.last
+      message: "Partial. Use 'BS.unsnoc' and handle the empty case."
       within: []
-    - name: Data.List.NonEmpty.last
-    - name: "!!"
-      message: "Partial. Use a Map, or 'lookup' on the index."
+    - name: Data.ByteString.Lazy.head
+      message: "Partial. Use 'LBS.uncons' and handle the empty case."
+      within: []
+    - name: Data.ByteString.Lazy.tail
+      message: "Partial. Use 'LBS.uncons', or 'LBS.drop 1' if a shorter ByteString is fine."
+      within: []
+    - name: Data.ByteString.Lazy.init
+      message: "Partial. Use 'LBS.unsnoc', or 'LBS.dropEnd 1' if a shorter ByteString is fine."
+      within: []
+    - name: Data.ByteString.Lazy.last
+      message: "Partial. Use 'LBS.unsnoc' and handle the empty case."
       within: []
     - name: fromJust
       message: "Partial. Case on the Maybe and say what the Nothing means."
