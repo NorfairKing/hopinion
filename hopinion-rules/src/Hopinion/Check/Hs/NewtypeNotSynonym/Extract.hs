@@ -46,12 +46,13 @@ scalarSynonymsOf ctx parsed =
       ownTypes = [name | TyClD _ d <- ds, Just name <- [ownTypeName d]]
    in [ ScalarSynonym
           { scalarSynonymName = name,
+            scalarSynonymParameters = map (maybe "_" rdrText . hsLTyVarName) (hsQTvExplicit tyVars),
             scalarSynonymScalar = scalar,
             scalarSynonymSpan = sp,
             scalarSynonymScope = scopeOf ctx sp
           }
       | ldecl <- parsedModuleDecls parsed,
-        TyClD _ SynDecl {tcdLName = n, tcdRhs = rhs} <- [unLoc ldecl],
+        TyClD _ SynDecl {tcdLName = n, tcdTyVars = tyVars, tcdRhs = rhs} <- [unLoc ldecl],
         let name = rdrText (unLoc n),
         name `notElem` scalarNames,
         name `notElem` proseErrors,
