@@ -127,15 +127,7 @@ whereTheWhyIs rs report =
    in case [rid | rid <- findingRules, isJust (ruleFor rs rid)] of
         [] -> ""
         rid : _ ->
-          T.pack
-            ( unlines
-                [ unwords
-                    [ "Run explain with a rule's id to see why the rule exists, for example:",
-                      "explain",
-                      T.unpack (unRuleId rid)
-                    ]
-                ]
-            )
+          T.pack (unlines [unwords ["Why a rule exists:", "explain", T.unpack (unRuleId rid)]])
 
 -- | Coloured when a person is looking, plain when the output is being
 -- captured. Dropping the colour is not enough: the styled renderer still emits
@@ -234,11 +226,7 @@ repositoryFindingReport rs sources@(SourceMap srcs) f =
             then FindingPlaceDrawn (positionOf sources sp)
             else FindingPlaceAbsent (spanFile sp)
         )
-        ( unwords
-            [ "This is about a file of the repository, which no suppression reaches.",
-              "If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml."
-            ]
-        )
+        (unwords ["To opt out, list", T.unpack (unRuleId (repositoryFindingRule f)), "under disabled-rules in hopinion.yaml."])
 
 -- | Where a finding is drawn: against its code, or, about a file that is not
 -- there, nowhere.
@@ -270,11 +258,11 @@ ruleFindingReport rs rid message fix place wayOut =
       placeNotes = case place of
         FindingPlaceDrawn _ -> []
         FindingPlaceAbsent rp ->
-          D.Note (concat ["About ", T.unpack (relPathText rp), ", which is not there to show."])
+          D.Note (concat ["About ", T.unpack (relPathText rp), " (not shown)."])
             : [D.Note (T.unpack (ruleText r)) | Just r <- [rule]]
       afterwards :: [D.Note String]
       afterwards = case rule of
-        Nothing -> [D.Note (unwords ["This run has no rule called", concat [code, ", so the standard it comes from is missing here."]])]
+        Nothing -> [D.Note (unwords ["This run has no rule", concat [code, "."]])]
         Just r -> [D.Hint (T.unpack (maybe (ruleFix r) nonEmptyTextText fix)), D.Hint wayOut]
    in D.Err (Just code) (T.unpack message) markers (placeNotes ++ afterwards)
 
@@ -292,8 +280,7 @@ ruleFindingReport rs rid message fix place wayOut =
 suppressionHint :: SourceMap -> Finding -> String
 suppressionHint (SourceMap srcs) f =
   unwords
-    [ "To suppress, write this",
-      concat [place, ", and say why:"],
+    [ concat ["Suppress ", place, ":"],
       T.unpack (suppressionFor f "<reason>")
     ]
   where
@@ -301,13 +288,11 @@ suppressionHint (SourceMap srcs) f =
     place
       | suppressionIsFileScoped f = "anywhere in the file"
       | otherwise = case M.lookup (spanFile (findingSpan f)) srcs of
-          Nothing -> "on the line above the code it points at"
+          Nothing -> "above this code"
           Just src ->
             unwords
-              [ "directly above line",
-                show @Word (suppressionLineIn src (findingSpan f)),
-                "of",
-                T.unpack (relPathText (spanFile (findingSpan f)))
+              [ "above line",
+                show @Word (suppressionLineIn src (findingSpan f))
               ]
 
 -- | The line a site-scoped suppression has to be written above for it to attach
@@ -339,7 +324,7 @@ unusedReport sources u =
     (Just "UNUSED_SUPPRESSION")
     (concat ["[allow:", T.unpack (unRuleId (unusedRule u)), "] suppresses nothing."])
     [(positionOf sources (unusedSpan u), D.This "nothing here is reported")]
-    [D.Hint "Remove it. A suppression that has outlived its reason misleads the next reader."]
+    [D.Hint "Remove it."]
 
 overBroadReport :: SourceMap -> OverBroad -> D.Report String
 overBroadReport sources ob =
@@ -355,7 +340,7 @@ overBroadReport sources ob =
             ]
         )
         [(positionOf sources (annotationFactSpan a), D.This "this suppression")]
-        [D.Hint "Place it on the statement instead, or fix one of them."]
+        [D.Hint "Move it onto one statement, or fix one finding."]
 
 -- | GHC's end column is one past the last character, which is exactly what
 -- diagnose underlines up to.

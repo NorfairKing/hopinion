@@ -68,7 +68,7 @@ parseSettings = withoutConfig $ do
   settingsHopinionFile <-
     optional
       ( setting
-          [ help "The repository's hopinion.yaml, for a command that was given a package rather than a repository",
+          [ help "The repository's hopinion.yaml",
             reader (maybeReader parseSomeFile),
             option,
             long "hopinion-file",
@@ -81,11 +81,11 @@ parseDispatch :: Parser Dispatch
 parseDispatch =
   commands
     [ command "package" "Check one package and write its facts" parsePackage,
-      command "project" "Check a project from package facts alone" parseProject,
-      command "repository" "Check the repository's own files, such as its tools' configuration" parseRepository,
-      command "judge" "Fail if any of these reports has something to answer for" parseJudge,
-      command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
-      command "explain" "Print a rule's text and where it comes from" parseExplain
+      command "project" "Check a project from package facts" parseProject,
+      command "repository" "Check the repository's files" parseRepository,
+      command "judge" "Fail unless every report is clean" parseJudge,
+      command "list-rules" "List the rules" (pure DispatchListRules),
+      command "explain" "Explain a rule" parseExplain
     ]
 
 parsePackage :: Parser Dispatch
@@ -113,7 +113,7 @@ parseHieDirectories :: Parser (NonEmpty (SomeBase Dir))
 parseHieDirectories =
   someNonEmpty
     ( setting
-        [ help "A directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module",
+        [ help "A directory of .hie and .hi files from -fwrite-ide-info",
           reader (maybeReader parseSomeDir),
           option,
           long "hie-directory",
@@ -127,7 +127,7 @@ parseHieDirectories =
 parseReportOut :: Parser (SomeBase Dir)
 parseReportOut =
   setting
-    [ help "A directory to write this run's facts and report to",
+    [ help "The output directory",
       reader (maybeReader parseSomeDir),
       option,
       long "out",
@@ -142,7 +142,7 @@ parseJudge :: Parser Dispatch
 parseJudge = do
   first <-
     setting
-      [ help "A report directory, as written by --out",
+      [ help "A report directory from --out",
         reader (maybeReader parseSomeDir),
         argument,
         metavar "DIR"
@@ -168,7 +168,7 @@ parseProject = do
   packageDirs <-
     many
       ( setting
-          [ help "A package's output directory, as written by the package command",
+          [ help "A package command's --out directory",
             reader (maybeReader parseSomeDir),
             option,
             long "package",
@@ -177,7 +177,7 @@ parseProject = do
       )
   expected <-
     setting
-      [ help "The packages that must be present, comma separated. A missing one is an error, never an empty set",
+      [ help "The packages that must be present, comma separated",
         reader str,
         option,
         long "expect-packages",
@@ -190,7 +190,7 @@ parseProject = do
   sources <-
     many
       ( setting
-          [ help "Where a package's sources are, as PREFIX=DIR, so that findings can be shown against the code",
+          [ help "A package's sources, to show findings against",
             reader (maybeReader sourceRootOf),
             option,
             long "source",
@@ -232,7 +232,7 @@ parseSourceRoot :: Parser RawSourceRoot
 parseSourceRoot = do
   dir <-
     setting
-      [ help "The directory reported paths are computed against",
+      [ help "The directory reported paths are relative to",
         reader (maybeReader parseSomeDir),
         option,
         long "root",
@@ -241,7 +241,7 @@ parseSourceRoot = do
   prefix <-
     optional
       ( setting
-          [ help "Prepended to every reported path, for a build that sees one package's subtree in isolation",
+          [ help "A prefix for every reported path",
             reader (maybeReader parseRelDir),
             option,
             long "rel-prefix",

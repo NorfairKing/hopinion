@@ -245,8 +245,8 @@ spec = do
                      [ FailureArtifactsRefused
                          ( T.pack
                              ( unlines
-                                 ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
-                                     : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
+                                 ( "Unusable .hie or .hi files for Thing (thing/src/Thing.hs):"
+                                     : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is unreadable: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
                                        | tree <- NE.toList trees
                                        ]
                                  )
@@ -289,8 +289,8 @@ spec = do
           [ FailureArtifactsRefused
               ( T.pack
                   ( unlines
-                      ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
-                          : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
+                      ( "Unusable .hie or .hi files for Thing (thing/src/Thing.hs):"
+                          : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is unreadable: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
                             | tree <- NE.toList trees
                             ]
                       )
@@ -372,8 +372,8 @@ spec = do
           FailureArtifactsRefused
             ( T.pack
                 ( unlines
-                    ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
-                        : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
+                    ( "Unusable .hie or .hi files for Thing (thing/src/Thing.hs):"
+                        : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is unreadable: Data.Binary.getPrim: end of file"]
                           | tree <- NE.toList trees
                           ]
                     )
@@ -403,9 +403,9 @@ spec = do
           (map (unPackageName . packageModelName) packages)
           (tmp </> [reldir|project|])
       pure (report, trees)
-    let header = "The build's .hie and .hi files have to answer for every module this run read, and those for Foo from alpha/src/Foo.hs cannot be used:"
-    let unreadableHere = concat ["  ", toFilePath (NE.head trees </> [relfile|Foo.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
-    let fromBeta = concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " is there and was compiled from lib/Foo.hs rather than alpha/src/Foo.hs"]
+    let header = "Unusable .hie or .hi files for Foo (alpha/src/Foo.hs):"
+    let unreadableHere = concat ["  ", toFilePath (NE.head trees </> [relfile|Foo.hie|]), " is unreadable: Data.Binary.getPrim: end of file"]
+    let fromBeta = concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " was compiled from lib/Foo.hs, not alpha/src/Foo.hs"]
     report
       `shouldBe` failureComplaints
         [ FailureArtifactsRefused (T.pack (unlines [header, unreadableHere])),
@@ -442,8 +442,8 @@ spec = do
         [ FailureArtifactsRefused
             ( T.pack
                 ( unlines
-                    [ "The build's .hie and .hi files have to answer for every module this run read, and those for Foo from beta/src/Foo.hs cannot be used:",
-                      concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
+                    [ "Unusable .hie or .hi files for Foo (beta/src/Foo.hs):",
+                      concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " is unreadable: Data.Binary.getPrim: end of file"]
                     ]
                 )
             )

@@ -48,11 +48,9 @@ spec = describe "explainRule" $ do
         renderChunksText WithoutColours cs
           `shouldBe` "CommentBareTodo\n\
                      \A TODO names an issue or a URL.\n\
-                     \Why: A TODO on its own reads like a plan and goes stale in place.\n\
-                     \A reference says where the work is tracked, and a made-up one points nowhere.\n\
-                     \Instead: If the work is small and part of your task, do it and delete the TODO.\n\
-                     \Otherwise, add a URL, an issue number such as `#412`, or a ticket such as `FOO-412` to the same comment.\n\
-                     \Do not invent one: if no issue exists, ask whether to file one.\n\
+                     \Why: A bare TODO goes stale; a reference says where the work is tracked.\n\
+                     \Fix: Do the work, or add a reference: a URL, `#412` or `FOO-412`.\n\
+                     \Ask rather than invent one.\n\
                      \Level: module\n"
 
   it "asks for colour when the terminal has it" $
@@ -86,5 +84,4 @@ spec = describe "explainRule" $ do
       ExplanationGiven cs -> expectationFailure (unwords ["Explained a rule this build does not have:", show cs])
       ExplanationNoRuleCalled cs ->
         renderChunksText WithoutColours cs
-          `shouldBe` "There is no rule called NoSuchRule in this build of hopinion.\n\
-                     \Run list-rules to see the rules this build has.\n"
+          `shouldBe` "No rule called NoSuchRule. See list-rules.\n"

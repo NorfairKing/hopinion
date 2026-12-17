@@ -365,19 +365,16 @@ data RuleSetError
 renderRuleSetError :: RuleSetError -> [Chunk]
 renderRuleSetError = \case
   RuleSetErrorIdsAreNotIds rids ->
-    [ chunk "These rule ids are not ids: ",
-      fore red (chunk (listOf rids)),
-      chunk ". An id is PascalCase, alphanumeric, and holds no colon."
+    [ chunk "Rule ids must be alphanumeric PascalCase: ",
+      fore red (chunk (listOf rids))
     ]
   RuleSetErrorTwoRulesByOneId rids ->
-    [ chunk "Two rules are called ",
-      fore red (chunk (listOf rids)),
-      chunk ". An id is what a report prints and what explain is asked about, so it has to mean one rule."
+    [ chunk "Duplicate rule ids: ",
+      fore red (chunk (listOf rids))
     ]
   RuleSetErrorTurnedOffRulesDoNotExist rids ->
-    [ chunk "There is no rule called ",
-      fore red (chunk (listOf rids)),
-      chunk ". Check the spelling: the rule you meant is still running."
+    [ chunk "disabled-rules names unknown rules: ",
+      fore red (chunk (listOf rids))
     ]
   where
     listOf = T.intercalate ", " . map unRuleId . NE.toList

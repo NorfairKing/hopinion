@@ -169,7 +169,7 @@ data DiscoveryError
 renderDiscoveryError :: DiscoveryError -> Text
 renderDiscoveryError = \case
   DiscoveryErrorNoDirectoryAt dir ->
-    T.pack (unwords ["There is no directory at", toFilePath dir, "to read a package from."])
+    T.pack (unwords ["No directory at", toFilePath dir])
   DiscoveryErrorNoCabalFileIn dir ->
     T.pack (unwords ["No cabal file in", toFilePath dir])
   DiscoveryErrorCabalFileOutsideRoot cabalFile ->

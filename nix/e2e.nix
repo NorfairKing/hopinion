@@ -414,7 +414,7 @@ in
         cat ${report}/report.txt
         exit 1
       fi
-      if grep -q 'cannot be used' ${report}/report.txt; then
+      if grep -q 'Unusable .hie' ${report}/report.txt; then
         echo "A run given a complete artifact tree says a module's files cannot be used."
         cat ${report}/report.txt
         exit 1
@@ -465,6 +465,6 @@ in
       '';
     in
     expectOutputContains "e2e-wrong-source-mapping-is-a-complaint"
-      "so it cannot be shown against its code"
+      "No source for"
       "${misdirected}/report.txt";
 }

@@ -81,9 +81,7 @@ spec = do
     it "says which file and which setting" $
       renderChoicesFileError
         (ChoicesFileErrorRefused [absfile|/repo/hopinion.yaml|] (ChoicesErrorSettingsNobodyKnows ("disabled_rules" :| [])))
-        `shouldBe` "/repo/hopinion.yaml sets disabled_rules, which mean nothing here. A setting this \
-                   \file does not know is a decision nothing acts on, so it is refused rather \
-                   \than ignored. It knows: disabled-rules"
+        `shouldBe` "/repo/hopinion.yaml has unknown settings: disabled_rules. Known: disabled-rules"
 
     it "refuses something that is not a set of settings" $
       parseChoices (TE.encodeUtf8 "- CommentBareTodo\n") `shouldBe` Left ChoicesErrorNotASetOfSettings

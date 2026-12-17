@@ -222,12 +222,10 @@ mergeStore path = do
     missing ->
       pure
         [ T.concat
-            [ "The facts in ",
-              T.pack (toFilePath path),
-              " hold ",
+            [ T.pack (toFilePath path),
+              " has facts of unknown tables: ",
               T.intercalate ", " missing,
-              ", which this build of hopinion has no rule for and so no table for.",
-              " The package outputs and this run were made by different executables."
+              ". Use one hopinion executable for every run."
             ]
         ]
   where
@@ -327,9 +325,8 @@ columnsOf t = do
         ( throwIO
             ( userError
                 ( unwords
-                    [ "Could not read the columns of",
-                      T.unpack t,
-                      "in a store being merged, so its rows would have been dropped in silence."
+                    [ "Could not read the columns of the table",
+                      concat [T.unpack t, "."]
                     ]
                 )
             )

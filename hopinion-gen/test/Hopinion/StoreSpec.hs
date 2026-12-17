@@ -92,11 +92,9 @@ spec = do
         unmergeable <- withMemoryStore [] (mergeStore foreign')
         unmergeable
           `shouldBe` [ T.concat
-                         [ "The facts in ",
-                           T.pack (toFilePath foreign'),
-                           " hold a_rule_we_do_not_have, which this build of hopinion has no rule for",
-                           " and so no table for. The package outputs and this run were made by",
-                           " different executables."
+                         [ T.pack (toFilePath foreign'),
+                           " has facts of unknown tables: a_rule_we_do_not_have.",
+                           " Use one hopinion executable for every run."
                          ]
                      ]
 

@@ -88,7 +88,7 @@ spec = do
                                T.pack
                                  ( unwords
                                      [ toFilePath hie,
-                                       "is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC",
+                                       "is unreadable: GHC 9.10.1 wrote it, and this build reads what GHC",
                                        ours,
                                        "writes."
                                      ]
@@ -122,7 +122,7 @@ spec = do
                                T.pack
                                  ( unwords
                                      [ toFilePath (tmp </> [relfile|Fixture.hi|]),
-                                       "is there and this build of hopinion cannot read it: magic number mismatch: old/corrupt interface file? (wanted 33214052, got 1734439522)"
+                                       "is unreadable: magic number mismatch: old/corrupt interface file? (wanted 33214052, got 1734439522)"
                                      ]
                                  )
                                  :| []
@@ -158,7 +158,7 @@ spec = do
                                T.pack
                                  ( unwords
                                      [ toFilePath (tmp </> [relfile|Main.hie|]),
-                                       "is there and was compiled from testa/Main.hs rather than thing-gen/testb/Main.hs"
+                                       "was compiled from testa/Main.hs, not thing-gen/testb/Main.hs"
                                      ]
                                  )
                                  :| []
@@ -195,7 +195,7 @@ spec = do
                                T.pack
                                  ( unwords
                                      [ toFilePath (names </> [relfile|Fixture.hi|]),
-                                       "is not there, though the .hie beside it is about this module"
+                                       "is missing beside its .hie file"
                                      ]
                                  )
                                  :| []

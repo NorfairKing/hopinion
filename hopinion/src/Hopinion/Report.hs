@@ -175,25 +175,22 @@ instance HasCodec StoreProblem where
 renderStoreProblem :: StoreProblem -> Text
 renderStoreProblem = \case
   StoreProblemNoFactsForPackage p -> T.concat ["No facts for expected package ", unPackageName p]
-  StoreProblemFactsFromAnotherVersion ->
-    "The fact store was written in a different format than this build of the tool reads."
+  StoreProblemFactsFromAnotherVersion -> "The facts are from another version of hopinion."
   StoreProblemPackageDoesNotCover p ref ->
     T.concat
-      [ "Package ",
-        unPackageName p,
-        " declares module ",
+      [ "No facts for module ",
         unModuleKey (moduleRefModule ref),
-        " in ",
-        unComponentName (moduleRefComponent ref),
-        " but its facts do not cover it"
+        " of ",
+        unPackageName p,
+        ":",
+        unComponentName (moduleRefComponent ref)
       ]
   StoreProblemModuleDidNotParse mk -> T.concat ["Module ", unModuleKey mk, " failed to parse"]
   StoreProblemSuppressionNamesRuleNotRun rid ->
     T.concat
-      [ "A suppression in the facts names ",
+      [ "A suppression names ",
         unRuleId rid,
-        ", which this run does not run. ",
-        "The package outputs and this run were given different rule sets."
+        ", which this run does not have. Give every run the same rules."
       ]
 
 instance HasCodec Failure where
@@ -245,9 +242,9 @@ renderFailure = \case
       ]
   FailureNoSourceFor rp ->
     T.concat
-      [ "No source root accounts for ",
+      [ "No source for ",
         relPathText rp,
-        ", so it cannot be shown against its code. Pass --source PREFIX=DIR for the package it is in."
+        ". Pass --source PREFIX=DIR for its package."
       ]
   FailurePackageUnreadable t -> t
   FailurePackageOutputRefused t -> t
@@ -256,21 +253,14 @@ renderFailure = \case
       ( unwords
           [ T.unpack (renderMissingArtifacts missing),
             "for",
-            concat [T.unpack (relPathText rp), ","],
-            "which a build that was given must cover.",
-            "Test code is not compiled unless a package set is told to,",
-            "and two components whose modules are both called Main need a directory each."
+            concat [T.unpack (relPathText rp), "."],
+            "Build its component too, in a --hie-directory of its own if another component also has a Main."
           ]
       )
   FailureArtifactsRefused t -> t
-  FailureNoPackagesExpected -> "The project layer was given no packages to expect."
+  FailureNoPackagesExpected -> "No packages to expect."
   FailureFactsIncomplete p -> renderStoreProblem p
-  FailureRepositoryFileUnreadable rp ->
-    T.concat
-      [ relPathText rp,
-        " is in the repository and could not be read, so the rules about the repository's files could not tell what it says. ",
-        "Make it readable."
-      ]
+  FailureRepositoryFileUnreadable rp -> T.concat ["Cannot read ", relPathText rp, "."]
 
 -- | One thing a run has to complain about.
 --

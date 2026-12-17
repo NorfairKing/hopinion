@@ -182,26 +182,19 @@ data AnnotationError
 renderAnnotationError :: AnnotationError -> Text
 renderAnnotationError = \case
   AnnotationErrorNotASuppression -> "not a suppression"
-  AnnotationErrorInHaddock -> "A suppression has no business in generated documentation."
-  AnnotationErrorNoClosingBracket -> "A suppression needs a closing bracket."
-  AnnotationErrorNoRuleNamed -> "A bare [allow] would silently absorb rules added later. Name the rule."
-  AnnotationErrorTwoRulesAtOneSite -> "One rule per annotation: two rules at one site means two reasons."
+  AnnotationErrorInHaddock -> "Write it in a plain comment, not Haddock."
+  AnnotationErrorNoClosingBracket -> "Missing closing bracket."
+  AnnotationErrorNoRuleNamed -> "Name the rule: [allow:RuleId]."
+  AnnotationErrorTwoRulesAtOneSite -> "One rule per suppression."
   AnnotationErrorUnknownRuleId t -> T.concat ["Unknown rule id: ", t]
-  AnnotationErrorRuleIsTurnedOff rid ->
-    T.concat
-      [ "This suppresses ",
-        unRuleId rid,
-        ", which this repository has turned off, so it suppresses nothing. Remove it."
-      ]
+  AnnotationErrorRuleIsTurnedOff rid -> T.concat [unRuleId rid, " is turned off. Remove this."]
   AnnotationErrorRuleIsAboutTheRepository rid ->
     T.concat
-      [ "This suppresses ",
-        unRuleId rid,
-        ", which is about the files in the repository rather than about code, so it suppresses nothing. ",
-        "Remove it, and turn the rule off in hopinion.yaml if this repository has decided against it."
+      [ unRuleId rid,
+        " is about repository files, which no suppression reaches. Remove this, or list it under disabled-rules in hopinion.yaml."
       ]
-  AnnotationErrorNoReason -> "A suppression with no reason is a config exception with extra steps."
-  AnnotationErrorAttachedToNothing -> "This suppression sits on its own. Move it against the code it concerns."
+  AnnotationErrorNoReason -> "Say why after the rule id."
+  AnnotationErrorAttachedToNothing -> "Move it directly above the code it is about."
 
 parseAnnotation :: RuleSet -> ModuleRef -> CommentFact -> Either AnnotationError AnnotationFact
 parseAnnotation rs mk cf = do

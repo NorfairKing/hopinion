@@ -167,11 +167,9 @@ renderUnusableArtifacts u =
   T.pack
     ( unlines
         ( unwords
-            [ "The build's .hie and .hi files have to answer for every module this run read, and those for",
+            [ "Unusable .hie or .hi files for",
               T.unpack (unModuleKey (unusableArtifactsModule u)),
-              "from",
-              T.unpack (relPathText (unusableArtifactsPath u)),
-              "cannot be used:"
+              concat ["(", T.unpack (relPathText (unusableArtifactsPath u)), "):"]
             ]
             : [concat ["  ", T.unpack why] | why <- NE.toList (unusableArtifactsReasons u)]
         )
@@ -337,9 +335,8 @@ answerFor rp (CompiledModules byFile) ask =
           ( userError
               ( unlines
                   ( unwords
-                      [ "A rule asked what the build wrote down about",
-                        T.unpack (relPathText rp),
-                        "which cannot be used, and which the check before a phase's rules run should have reported:"
+                      [ "Bug: a rule read the unusable build output of",
+                        concat [T.unpack (relPathText rp), ":"]
                       ]
                       : [concat ["  ", T.unpack why] | why <- whys]
                   )
@@ -350,9 +347,9 @@ answerFor rp (CompiledModules byFile) ask =
           throwIO
             ( userError
                 ( unwords
-                    [ "A rule asked what the build wrote down about",
+                    [ "Bug: a rule asked about",
                       T.unpack (relPathText rp),
-                      "which is not a module this run read."
+                      "which this run did not read."
                     ]
                 )
             )
@@ -436,15 +433,15 @@ lookUp (HieDirectories dirs) mk rp = case artifactFileOf ".hie" mk of
               | otherwise -> pure (Answered (d, compiled))
 
     aboutAnother path name =
-      T.pack (unwords [path, "is there and is about", T.unpack name, "rather than", T.unpack (unModuleKey mk)])
+      T.pack (unwords [path, "is about", concat [T.unpack name, ","], "not", T.unpack (unModuleKey mk)])
 
     fromAnother path file =
       T.pack
         ( unwords
             [ path,
-              "is there and was compiled from",
-              maybe "a source file that is not one this tool could name" toFilePath file,
-              "rather than",
+              "was compiled from",
+              concat [maybe "an unknown file" toFilePath file, ","],
+              "not",
               T.unpack (relPathText rp)
             ]
         )
@@ -491,13 +488,13 @@ lookUpInterface (HieDirectories dirs) mk rp = go []
           -- one that does hold this module: saying nothing would report the
           -- module as nowhere, when its interface was not written beside its
           -- names.
-          Nothing -> AnswerUnusable [T.pack (unwords [toFilePath file, "is not there, though the .hie beside it is about this module"])]
+          Nothing -> AnswerUnusable [T.pack (unwords [toFilePath file, "is missing beside its .hie file"])]
           Just (Left err) -> AnswerUnusable [unreadable file (renderArtifactUnreadable err)]
           Just (Right interface) -> Answered interface
 
 unreadable :: Path Abs File -> Text -> Text
 unreadable file err =
-  T.pack (unwords [toFilePath file, "is there and this build of hopinion cannot read it:", T.unpack err])
+  T.pack (unwords [toFilePath file, "is unreadable:", T.unpack err])
 
 -- | Where a span of the source is, the way a compiled module is asked about it.
 sourceRangeOfSpan :: Span -> SourceRange

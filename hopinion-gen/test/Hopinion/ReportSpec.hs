@@ -122,7 +122,7 @@ spec = do
     root <- rootAt (resourceDir </> [reldir|repo|])
     complaints <- checkBuilt shippedRules root
     (sources, missing) <- sourcesForReport [root] complaints
-    T.count "to see why the rule exists" (renderReport shippedRules sources (complaints <> missing))
+    T.count "Why a rule exists:" (renderReport shippedRules sources (complaints <> missing))
       `shouldBe` 1
 
   -- A failure is what the tool could not do rather than what is wrong with the

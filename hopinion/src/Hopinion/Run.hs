@@ -123,13 +123,12 @@ unreadableFormats dirs = do
   pure
     [ T.pack
         ( unwords
-            [ "The facts in",
-              toFilePath dir,
-              "were written in format",
-              concat [maybe "no format at all" (show @Word) stamp, ","],
-              "and this build of hopinion reads format",
+            [ toFilePath dir,
+              "has facts in format",
+              concat [maybe "none" (show @Word) stamp, ","],
+              "not",
               concat [show @Word (unFormatVersion currentFormatVersion), "."],
-              "Build the package outputs and the project with one hopinion."
+              "Use one hopinion for every run."
             ]
         )
     | (dir, stamp) <- stamps,
@@ -147,8 +146,7 @@ repeatedDirs dirs =
       ( unwords
           [ "The package output",
             toFilePath dir,
-            "was given more than once, and its facts are rows rather than keyed entries,",
-            "so every finding in it would be reported once per copy."
+            "was given more than once."
           ]
       )
   | dir <- nub dirs,
@@ -234,10 +232,9 @@ explainRule :: RuleSet -> RuleId -> Explanation
 explainRule rs rid = case ruleNamed rs rid of
   Nothing ->
     ExplanationNoRuleCalled
-      [ chunk "There is no rule called ",
+      [ chunk "No rule called ",
         fore red (chunk (unRuleId rid)),
-        chunk " in this build of hopinion.\n",
-        chunk "Run list-rules to see the rules this build has.\n"
+        chunk ". See list-rules.\n"
       ]
   Just r ->
     ExplanationGiven
@@ -245,7 +242,7 @@ explainRule rs rid = case ruleNamed rs rid of
           [ [fore blue (chunk (unRuleId (ruleId r))), chunk "\n"],
             [chunk (ruleText r), chunk "\n"],
             [chunk (T.concat ["Why: ", ruleWhy r]), chunk "\n"],
-            [chunk (T.concat ["Instead: ", ruleFix r]), chunk "\n"],
+            [chunk (T.concat ["Fix: ", ruleFix r]), chunk "\n"],
             [ chunk (T.concat ["Level: ", levelText (ruleLevel r)]),
               chunk "\n"
             ],
@@ -255,7 +252,7 @@ explainRule rs rid = case ruleNamed rs rid of
     where
       turnedOff :: [Chunk]
       turnedOff =
-        [ fore red (chunk "This repository has turned it off in hopinion.yaml, so this run does not make it.\n")
+        [ fore red (chunk "Turned off in hopinion.yaml.\n")
         | useOf rs rid == Just RuleUseTurnedOff
         ]
 

@@ -125,24 +125,17 @@ data ChoicesFileError
 renderChoicesFileError :: ChoicesFileError -> Text
 renderChoicesFileError = \case
   ChoicesFileErrorAbsent path ->
-    T.pack
-      ( unwords
-          [ "There is no file at",
-            concat [toFilePath path, ", and it was named as this repository's"],
-            toFilePath choicesFile
-          ]
-      )
+    T.pack (unwords ["No", toFilePath choicesFile, "at", toFilePath path])
   ChoicesFileErrorRefused path err -> T.pack (unwords [toFilePath path, said err])
   where
     said = \case
       ChoicesErrorNotYaml t -> unwords ["is not YAML:", T.unpack t]
-      ChoicesErrorNotASetOfSettings -> "holds something that is not a set of settings."
+      ChoicesErrorNotASetOfSettings -> "is not a mapping of settings."
       ChoicesErrorSettingsNobodyKnows unknown ->
         unwords
-          [ "sets",
-            concat [T.unpack (T.intercalate ", " (NE.toList unknown)), ","],
-            "which mean nothing here. A setting this file does not know is a decision",
-            "nothing acts on, so it is refused rather than ignored. It knows:",
+          [ "has unknown settings:",
+            concat [T.unpack (T.intercalate ", " (NE.toList unknown)), "."],
+            "Known:",
             T.unpack (T.intercalate ", " knownKeys)
           ]
       ChoicesErrorSettingRefused t -> T.unpack t
