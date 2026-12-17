@@ -6,9 +6,12 @@ module Hopinion.Check.Hs.PrefixNaming.Fact
     UnprefixedName (..),
     nameIsRight,
     newtypeFieldName,
+    suggestedName,
+    fieldPrefix,
   )
 where
 
+import Data.Char (isLower, isUpper, toLower, toUpper)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Facts.Name
@@ -66,3 +69,43 @@ prefixedByType th written = T.isPrefixOf (T.toLower (unTypeHead th)) (T.toLower 
 -- held to exactly rather than to a prefix.
 newtypeFieldName :: TypeHead -> Text
 newtypeFieldName th = T.concat ["un", unTypeHead th]
+
+-- | A name this role may have, close to the one written: the type's prefix in
+-- front of what was written.
+--
+-- What was written may already open with an abbreviation of the type's name,
+-- such as @conf@ in @confPath@ for a @Configuration@, and then the prefix
+-- takes the abbreviation's place rather than standing in front of it.
+-- That is read off a word boundary, so @cfgPath@ keeps its @cfg@.
+suggestedName :: NameRole -> TypeHead -> Text -> Text
+suggestedName role th writtenText =
+  let typeName :: String
+      typeName = T.unpack (unTypeHead th)
+      written :: String
+      written = T.unpack writtenText
+      abbreviated :: Int
+      abbreviated = length (takeWhile id (zipWith (==) (map toLower written) (map toLower typeName)))
+      rest :: String
+      rest = case drop abbreviated written of
+        afterAbbreviation@(c : _) | abbreviated > 0, isUpper c -> afterAbbreviation
+        _ -> written
+   in case role of
+        NameRoleConstructor -> T.pack (concat [typeName, capitalised rest])
+        NameRoleField -> T.pack (concat [fieldPrefix typeName, capitalised rest])
+        NameRoleNewtypeField -> newtypeFieldName th
+
+-- | The prefix a field of a type of this name takes: the name with its first
+-- word lowered, so that @URL@ gives @url@ and @HTTPRequest@ gives
+-- @httpRequest@.
+fieldPrefix :: String -> String
+fieldPrefix typeName =
+  let (upper, rest) = span isUpper typeName
+   in case (reverse upper, rest) of
+        (lastUpper : earlier@(_ : _), next : _)
+          | isLower next -> concat [map toLower (reverse earlier), [lastUpper], rest]
+        _ -> concat [map toLower upper, rest]
+
+capitalised :: String -> String
+capitalised = \case
+  c : rest -> toUpper c : rest
+  [] -> []

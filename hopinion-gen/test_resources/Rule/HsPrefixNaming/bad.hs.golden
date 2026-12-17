@@ -5,12 +5,7 @@
      [0;90;1m•[0m     [0;91m┬[0m 
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Name constructors and fields after their type, such as:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         data Shape = ShapeCircle Double | ShapeSquare Double
-     [0;90;1m│[0;96m         data Point = Point {pointX :: !Int, pointY :: !Int}
-     [0;90;1m│[0;96m         data URL = URL {urlHost :: !Text}
-     [0;90;1m│[0;96m         newtype UserId = UserId {unUserId :: Text}[0m
+     [0;90;1m│[0m [0;96mHint: Rename the field `x` of `Point` to `pointX`, or to another name that starts with `point`, at its declaration and at every use.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 4 of test_resources/Rule/HsPrefixNaming/bad.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -21,12 +16,7 @@
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Name constructors and fields after their type, such as:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         data Shape = ShapeCircle Double | ShapeSquare Double
-     [0;90;1m│[0;96m         data Point = Point {pointX :: !Int, pointY :: !Int}
-     [0;90;1m│[0;96m         data URL = URL {urlHost :: !Text}
-     [0;90;1m│[0;96m         newtype UserId = UserId {unUserId :: Text}[0m
+     [0;90;1m│[0m [0;96mHint: Rename the field `confPath` of `Configuration` to `configurationPath`, or to another name that starts with `configuration`, at its declaration and at every use.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsPrefixNaming/bad.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -37,12 +27,7 @@
      [0;90;1m•[0m                            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                            [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Name constructors and fields after their type, such as:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         data Shape = ShapeCircle Double | ShapeSquare Double
-     [0;90;1m│[0;96m         data Point = Point {pointX :: !Int, pointY :: !Int}
-     [0;90;1m│[0;96m         data URL = URL {urlHost :: !Text}
-     [0;90;1m│[0;96m         newtype UserId = UserId {unUserId :: Text}[0m
+     [0;90;1m│[0m [0;96mHint: Rename the field `wrapperInner` of `Wrapper` to `unWrapper`, at its declaration and at every use.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of test_resources/Rule/HsPrefixNaming/bad.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -53,12 +38,7 @@
      [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Name constructors and fields after their type, such as:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         data Shape = ShapeCircle Double | ShapeSquare Double
-     [0;90;1m│[0;96m         data Point = Point {pointX :: !Int, pointY :: !Int}
-     [0;90;1m│[0;96m         data URL = URL {urlHost :: !Text}
-     [0;90;1m│[0;96m         newtype UserId = UserId {unUserId :: Text}[0m
+     [0;90;1m│[0m [0;96mHint: Rename the field `urlText` of `URL` to `unURL`, at its declaration and at every use.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsPrefixNaming/bad.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -69,12 +49,7 @@
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Name constructors and fields after their type, such as:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         data Shape = ShapeCircle Double | ShapeSquare Double
-     [0;90;1m│[0;96m         data Point = Point {pointX :: !Int, pointY :: !Int}
-     [0;90;1m│[0;96m         data URL = URL {urlHost :: !Text}
-     [0;90;1m│[0;96m         newtype UserId = UserId {unUserId :: Text}[0m
+     [0;90;1m│[0m [0;96mHint: Rename the constructor `Circle` of `Shape` to `ShapeCircle`, or to another name that starts with `Shape`, at its declaration and at every use.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsPrefixNaming/bad.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain HsPrefixNaming

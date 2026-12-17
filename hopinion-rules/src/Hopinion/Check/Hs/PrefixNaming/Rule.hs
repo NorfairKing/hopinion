@@ -30,7 +30,7 @@ check mf _ tyClDecls =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
-          findingFix = Nothing,
+          findingFix = fixLines (fixFor un),
           findingScope = unprefixedNameScope un,
           findingSpan = unprefixedNameSpan un,
           findingMessage =
@@ -41,6 +41,34 @@ check mf _ tyClDecls =
         }
     | un <- unprefixedNamesOf mf tyClDecls
     ]
+
+-- | A newtype's field is told the one name it may have, and the other two are
+-- offered one, because what follows the prefix is theirs to choose.
+fixFor :: UnprefixedName -> [String]
+fixFor un =
+  let th = unprefixedNameType un
+      role = unprefixedNameRole un
+      typeName = T.unpack (unTypeHead th)
+      rename :: String -> [String] -> String
+      rename what alternative =
+        unwords
+          ( [ "Rename the",
+              what,
+              concat ["`", T.unpack (unprefixedNameWritten un), "`"],
+              "of",
+              concat ["`", typeName, "`"],
+              "to",
+              concat ["`", T.unpack (suggestedName role th (unprefixedNameWritten un)), "`,"]
+            ]
+              ++ alternative
+              ++ ["at its declaration and at every use."]
+          )
+      orStartingWith :: String -> [String]
+      orStartingWith prefix = ["or to another name that starts with", concat ["`", prefix, "`,"]]
+   in case role of
+        NameRoleConstructor -> [rename "constructor" (orStartingWith typeName)]
+        NameRoleField -> [rename "field" (orStartingWith (fieldPrefix typeName))]
+        NameRoleNewtypeField -> [rename "field" []]
 
 -- | A newtype's field is told what to be called, because there is exactly one
 -- name it may have. The other two are told what they are, because what is
