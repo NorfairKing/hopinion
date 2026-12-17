@@ -12,6 +12,7 @@ module Hopinion.CompiledSpec (spec) where
 import qualified Data.ByteString as BS
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Hopinion.Compiled
 import Hopinion.Facts.Name
 import Hopinion.Hie (DeclaredInstance (..), compiledModuleName)
@@ -71,7 +72,7 @@ spec = do
         let (magic, afterMagic) = BS.splitAt 3 written
         let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
         let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
-        BS.writeFile (toFilePath hie) (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        BS.writeFile (toFilePath hie) (BS.concat [magic, TE.encodeUtf8 "9101\n9.10.1\n", afterCompiler])
         ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
         compiled <-
           compiledModulesFor

@@ -7,6 +7,7 @@ module Hopinion.ChoicesSpec (spec) where
 import Autodocodec.Yaml (renderPlainSchemaViaCodec)
 import Data.List (sort)
 import Data.List.NonEmpty (NonEmpty (..))
+import qualified Data.Text.Encoding as TE
 import qualified Data.Yaml as Yaml
 import Hopinion.Choices
 import Hopinion.Facts.Gen ()
@@ -52,27 +53,27 @@ spec = do
     -- What an empty file means is what the codec says an empty mapping means,
     -- rather than an answer written out beside it.
     it "reads a file holding nothing as the codec reads a file holding no settings" $
-      parseChoices "" `shouldBe` parseChoices "{}\n"
+      parseChoices mempty `shouldBe` parseChoices (TE.encodeUtf8 "{}\n")
 
     it "reads the rules a repository has decided against" $
-      parseChoices "disabled-rules:\n  - CommentBareTodo\n"
+      parseChoices (TE.encodeUtf8 "disabled-rules:\n  - CommentBareTodo\n")
         `shouldBe` Right (Choices {unChoices = [RuleId "CommentBareTodo"]})
 
     it "reads a file holding nothing as nothing decided" $
-      parseChoices "" `shouldBe` Right noChoices
+      parseChoices mempty `shouldBe` Right noChoices
 
     it "reads a file holding only comments as nothing decided" $
-      parseChoices "# nothing yet\n" `shouldBe` Right noChoices
+      parseChoices (TE.encodeUtf8 "# nothing yet\n") `shouldBe` Right noChoices
 
     it "reads an empty list as nothing decided" $
-      parseChoices "disabled-rules: []\n" `shouldBe` Right noChoices
+      parseChoices (TE.encodeUtf8 "disabled-rules: []\n") `shouldBe` Right noChoices
 
     -- A key nobody has heard of is a rule the writer believes is off and that
     -- every run still makes, which is what a name that is not a rule id would be,
     -- one line up. The keys it does know are the codec's, so this message names
     -- them without anybody writing them down twice.
     it "refuses a key it does not know, rather than ignoring it" $
-      parseChoices "disabled_rules:\n  - CommentBareTodo\n"
+      parseChoices (TE.encodeUtf8 "disabled_rules:\n  - CommentBareTodo\n")
         `shouldBe` Left (ChoicesErrorSettingsNobodyKnows ("disabled_rules" :| []))
 
     -- The sentence a reader is shown, which is the renderer's and names the file
@@ -85,8 +86,8 @@ spec = do
                    \than ignored. It knows: disabled-rules"
 
     it "refuses something that is not a set of settings" $
-      parseChoices "- CommentBareTodo\n" `shouldBe` Left ChoicesErrorNotASetOfSettings
+      parseChoices (TE.encodeUtf8 "- CommentBareTodo\n") `shouldBe` Left ChoicesErrorNotASetOfSettings
 
     it "refuses a name that is not a rule id" $
-      parseChoices "disabled-rules:\n  - not an id\n"
+      parseChoices (TE.encodeUtf8 "disabled-rules:\n  - not an id\n")
         `shouldSatisfy` either (const True) (const False)

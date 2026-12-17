@@ -9,6 +9,7 @@ import Data.List (sort)
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Hopinion.Compiled (MissingArtifacts (..))
 import Hopinion.Facts.Name (ComponentName (..), DeclName (..), ModuleKey (..), PackageName (..))
 import Hopinion.Facts.Place (ModuleRef (..))
@@ -216,7 +217,7 @@ spec = do
         let (magic, afterMagic) = BS.splitAt 3 written
         let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
         let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
-        BS.writeFile file (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        BS.writeFile file (BS.concat [magic, TE.encodeUtf8 "9101\n9.10.1\n", afterCompiler])
       reports <- forM packages $ \pm -> do
         out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
         runPackageCommand shippedRules hie root (packageModelDir pm) out
@@ -255,7 +256,7 @@ spec = do
         let (magic, afterMagic) = BS.splitAt 3 written
         let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
         let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
-        BS.writeFile file (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        BS.writeFile file (BS.concat [magic, TE.encodeUtf8 "9101\n9.10.1\n", afterCompiler])
       report <-
         runProjectCommand
           shippedRules

@@ -10,6 +10,7 @@ module Hopinion.RepositorySpec (spec) where
 
 import qualified Data.ByteString as BS
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Hopinion.Report (Failure (..), failureComplaints)
 import Hopinion.Repository
 import Hopinion.Rule (renderRuleSetError, ruleSet)
@@ -26,7 +27,7 @@ spec = describe "readRepositoryFile" $ do
   it "reads a file below the root" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
       ensureDir (tmp </> [reldir|nix|])
-      BS.writeFile (toFilePath (tmp </> [relfile|nix/hlint.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|nix/hlint.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       repo <- openRepository tmp
       readRepositoryFile repo [relfile|nix/hlint.yaml|] `shouldReturn` Just "- ignore: {}\n"
 
@@ -37,7 +38,7 @@ spec = describe "readRepositoryFile" $ do
 
   it "reads an empty file as there and empty" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
-      BS.writeFile (toFilePath (tmp </> [relfile|.hlint.yaml|])) ""
+      BS.writeFile (toFilePath (tmp </> [relfile|.hlint.yaml|])) mempty
       repo <- openRepository tmp
       readRepositoryFile repo [relfile|.hlint.yaml|] `shouldReturn` Just ""
 
@@ -46,7 +47,7 @@ spec = describe "readRepositoryFile" $ do
   it "follows a relative link to a file inside the repository" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
       ensureDir (tmp </> [reldir|nix|])
-      BS.writeFile (toFilePath (tmp </> [relfile|nix/hlint.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|nix/hlint.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       createFileLink [relfile|nix/hlint.yaml|] (tmp </> [relfile|.hlint.yaml|])
       repo <- openRepository tmp
       readRepositoryFile repo [relfile|.hlint.yaml|] `shouldReturn` Just "- ignore: {}\n"
@@ -61,7 +62,7 @@ spec = describe "readRepositoryFile" $ do
   it "says a link to a file outside the repository is not there" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
       ensureDir (tmp </> [reldir|repo|])
-      BS.writeFile (toFilePath (tmp </> [relfile|outside.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|outside.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       createFileLink (tmp </> [relfile|outside.yaml|]) (tmp </> [relfile|repo/.hlint.yaml|])
       repo <- openRepository (tmp </> [reldir|repo|])
       readRepositoryFile repo [relfile|.hlint.yaml|] `shouldReturn` Nothing
@@ -97,7 +98,7 @@ spec = describe "readRepositoryFile" $ do
 
   it "says a path through a file is not there" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
-      BS.writeFile (toFilePath (tmp </> [relfile|inside.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|inside.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       repo <- openRepository tmp
       readRepositoryFile repo [relfile|inside.yaml/x|] `shouldReturn` Nothing
 
@@ -105,7 +106,7 @@ spec = describe "readRepositoryFile" $ do
   -- names the original even when that is inside the repository.
   it "says an absolute link is not there, even to a file inside the repository" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
-      BS.writeFile (toFilePath (tmp </> [relfile|real.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|real.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       createFileLink (tmp </> [relfile|real.yaml|]) (tmp </> [relfile|.hlint.yaml|])
       repo <- openRepository tmp
       readRepositoryFile repo [relfile|.hlint.yaml|] `shouldReturn` Nothing
@@ -116,7 +117,7 @@ spec = describe "readRepositoryFile" $ do
     withSystemTempDir "hopinion-repository" $ \tmp -> do
       ensureDir (tmp </> [reldir|repo|])
       ensureDir (tmp </> [reldir|out|])
-      BS.writeFile (toFilePath (tmp </> [relfile|repo/real.yaml|])) "- ignore: {}\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|repo/real.yaml|])) (TE.encodeUtf8 "- ignore: {}\n")
       -- Written as text, because a path cannot hold a parent directory.
       createSymbolicLink "../out" (toFilePath (tmp </> [relfile|repo/sub|]))
       createSymbolicLink "../repo" (toFilePath (tmp </> [relfile|out/back|]))
@@ -127,7 +128,7 @@ spec = describe "readRepositoryFile" $ do
   -- cannot tell what it says, so the run says it could not tell.
   it "reports a file that is there and cannot be read as a failure naming it" $
     withSystemTempDir "hopinion-repository" $ \tmp -> do
-      BS.writeFile (toFilePath (tmp </> [relfile|README|])) "THIS README IS SHOUTING.\n"
+      BS.writeFile (toFilePath (tmp </> [relfile|README|])) (TE.encodeUtf8 "THIS README IS SHOUTING.\n")
       setFileMode (toFilePath (tmp </> [relfile|README|])) nullFileMode
       rs <-
         either

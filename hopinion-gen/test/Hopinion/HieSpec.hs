@@ -18,6 +18,7 @@ module Hopinion.HieSpec (spec) where
 import qualified Data.ByteString as BS
 import qualified Data.Set as S
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import Hopinion.Hie
 import Path (Abs, Dir, File, Path, relfile, toFilePath, (</>))
 import Path.IO (withSystemTempDir)
@@ -569,7 +570,7 @@ spec = do
         let (magic, afterMagic) = BS.splitAt 3 written
         let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
         let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
-        BS.writeFile path (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        BS.writeFile path (BS.concat [magic, TE.encodeUtf8 "9101\n9.10.1\n", afterCompiler])
         ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
         result <- readCompiledModule (tmp </> [relfile|Fixture.hie|])
         case result of
