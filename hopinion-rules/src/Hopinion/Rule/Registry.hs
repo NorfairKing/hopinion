@@ -26,6 +26,7 @@ import qualified Hopinion.Check.Hs.RecordFieldPerLine.Rule as RecordFieldPerLine
 import qualified Hopinion.Check.Hs.ShowTypeApplication.Rule as ShowTypeApplication
 import qualified Hopinion.Check.Hs.StrictFields.Rule as StrictFields
 import qualified Hopinion.Check.Hs.TestOneSpecPerFile.Rule as TestOneSpecPerFile
+import qualified Hopinion.Check.Hs.UndefinedOnlyForTrick.Rule as UndefinedOnlyForTrick
 import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
 import qualified Hopinion.Check.Package.GenValidInGenPackage.Rule as GenValidInGenPackage
 import qualified Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule as NoRestatedGenValidDefaults
@@ -86,5 +87,6 @@ builtinRules =
     StrictFields.rule,
     SydtestOnly.rule,
     TestOneSpecPerFile.rule,
+    UndefinedOnlyForTrick.rule,
     ValidateExtendsGeneric.rule
   ]

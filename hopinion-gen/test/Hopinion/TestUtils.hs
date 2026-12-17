@@ -52,6 +52,7 @@ import Path
     parseRelDir,
     parseRelFile,
     reldir,
+    relfile,
     stripProperPrefix,
     toFilePath,
     (</>),
@@ -203,11 +204,16 @@ moduleScenario rid file
                 ]
           after' `shouldBe` before'
 
--- | Resources whose layout is the thing under test, so ormolu would be
--- rewriting the case rather than reformatting it. Empty, and kept because the
--- comment rules that are coming are the ones that will need it.
+-- | Resources ormolu cannot round-trip: either their layout is the thing under
+-- test, so ormolu would be rewriting the case rather than reformatting it, or
+-- ormolu turns them into code that no longer parses.
+-- By file name alone, so a name here exempts every rule's resource of that
+-- name.
+--
+-- A single-guard pattern binding in a let is the second kind: ormolu 0.8.0.2
+-- moves the guard to where the parser no longer accepts it.
 formatSensitive :: [Path Rel File]
-formatSensitive = []
+formatSensitive = [[relfile|bad-one-guard.hs|]]
 
 -- | A rule above the module level needs a whole repository per case rather than
 -- a module, as does a module rule for a case about where a module sits, and

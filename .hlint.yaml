@@ -83,9 +83,6 @@
     - name: read
       message: "Partial. Use 'readMaybe' and handle the failure."
       within: []
-    - name: undefined
-      message: "Partial. The undefined trick belongs in a let binding that is never forced."
-      within: []
     - name: error
       message: "Partial. Return an Either or a Maybe, or throw an exception that says what happened."
       within: []

@@ -48,6 +48,8 @@ extra-source-files:
     src/Hopinion/Check/Hs/StrictFields/why.txt
     src/Hopinion/Check/Hs/TestOneSpecPerFile/fix.txt
     src/Hopinion/Check/Hs/TestOneSpecPerFile/why.txt
+    src/Hopinion/Check/Hs/UndefinedOnlyForTrick/fix.txt
+    src/Hopinion/Check/Hs/UndefinedOnlyForTrick/why.txt
     src/Hopinion/Check/Package/AppOnlyMain/fix.txt
     src/Hopinion/Check/Package/AppOnlyMain/why.txt
     src/Hopinion/Check/Package/GenValidInGenPackage/fix.txt
@@ -132,6 +134,9 @@ library
       Hopinion.Check.Hs.TestOneSpecPerFile.Extract
       Hopinion.Check.Hs.TestOneSpecPerFile.Fact
       Hopinion.Check.Hs.TestOneSpecPerFile.Rule
+      Hopinion.Check.Hs.UndefinedOnlyForTrick.Extract
+      Hopinion.Check.Hs.UndefinedOnlyForTrick.Fact
+      Hopinion.Check.Hs.UndefinedOnlyForTrick.Rule
       Hopinion.Check.Package.AppOnlyMain.Extract
       Hopinion.Check.Package.AppOnlyMain.Fact
       Hopinion.Check.Package.AppOnlyMain.Rule

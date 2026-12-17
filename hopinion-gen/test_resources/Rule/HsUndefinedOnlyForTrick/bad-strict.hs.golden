@@ -1,0 +1,114 @@
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@12:29-12:38[0m
+     [0;90;1m│[0m
+[0;90;1m  12 │[0m [0;97m [0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                             [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@18:29-18:38[0m
+     [0;90;1m│[0m
+[0;90;1m  18 │[0m [0;97m [0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                             [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@24:32-24:41[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;97m [0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97m~[0m[0;97m([0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97mx[0m[0;97m [0m[0;97m_[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                                [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@30:27-30:36[0m
+     [0;90;1m│[0m
+[0;90;1m  30 │[0m [0;97m [0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97m~[0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m{[0m[0;97m}[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                           [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@36:35-36:44[0m
+     [0;90;1m│[0m
+[0;90;1m  36 │[0m [0;97m [0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97m~[0m[0;97m([0m[0;97m![0m[0;97m([0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m)[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                                   [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs@42:33-42:42[0m
+     [0;90;1m│[0m
+[0;90;1m  42 │[0m [0;97m [0m[0;97m [0m[0;97mr[0m[0;97me[0m[0;97mc[0m[0;97m [0m[0;97ml[0m[0;97me[0m[0;97mt[0m[0;97m [0m[0;97mC[0m[0;97mo[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mg[0m[0;97mu[0m[0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mu[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1md[0m
+     [0;90;1m•[0m                                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                                 [0;91m╰╸[0m [0;91mUse undefined only in the undefined trick.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the undefined stands in for a value, write the value, or return a Maybe or an Either that says what is missing.
+     [0;90;1m│[0;96m       If it only stands in for a type, as in `sizeOf (undefined :: Word32)`, pass a real value of that type, use an alternative that takes a `Proxy`, or suppress the finding and say why.
+     [0;90;1m│[0;96m       If it is meant as the undefined trick, write it as a let binding whose left-hand side is the constructor applied to one wildcard per field and whose right-hand side is undefined alone: `let Configuration _ _ _ = undefined in ...`.
+     [0;90;1m│[0;96m       Use a let expression or a let statement in a do-block, not a where clause.
+     [0;90;1m│[0;96m       Do not write a record pattern such as `Configuration {}`, because it matches however many fields there are.
+     [0;90;1m│[0;96m       Write `_` for every field; do not name any field, not even with a leading underscore.
+     [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
+     [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
+     [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 42 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-strict.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsUndefinedOnlyForTrick
