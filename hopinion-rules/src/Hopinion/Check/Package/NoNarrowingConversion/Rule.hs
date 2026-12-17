@@ -249,27 +249,20 @@ judgementFor function source target =
             judgementFix = unwords fix
           }
       unprovable :: [String] -> Judgement
-      unprovable = judged ", which this rule cannot show keeps every value."
+      unprovable = judged " may lose values."
    in if keepsEveryValueByLaw function target
         then Nothing
         else case (source, target) of
-          (SideBase s, SideBase t) ->
-            let cannotHold :: String
-                cannotHold = concat [", which cannot hold every ", numericTypeName s, "."]
-             in case verdictOf s t of
-                  VerdictKeepsEveryValue -> Nothing
-                  VerdictDoesNotFit nearest -> Just (judged cannotHold (doesNotFitFix functionName s t nearest))
-                  VerdictRounds rounded -> Just (judged cannotHold (roundsFix functionName s t rounded))
-                  VerdictThroughRational floating destination ->
-                    Just
-                      ( judged
-                          ", which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number."
-                          (throughRationalFix floating destination)
-                      )
+          (SideBase s, SideBase t) -> case verdictOf s t of
+            VerdictKeepsEveryValue -> Nothing
+            VerdictDoesNotFit nearest -> Just (judged " loses values." (doesNotFitFix s t nearest))
+            VerdictRounds rounded -> Just (judged " loses precision." (roundsFix s t rounded))
+            VerdictThroughRational floating destination ->
+              Just (judged " mishandles NaN and the infinities." (throughRationalFix floating destination))
           (SideUnknown, _) -> Just (unprovable polymorphicFix)
           (_, SideUnknown) -> Just (unprovable polymorphicFix)
-          (SideOther _, _) -> Just (unprovable (otherFix functionName source target))
-          (SideBase _, SideOther _) -> Just (unprovable (otherFix functionName source target))
+          (SideOther _, _) -> Just (unprovable (otherFix target))
+          (SideBase _, SideOther _) -> Just (unprovable (otherFix target))
 
 -- | How a finding names one side of a conversion.
 sideName :: Side -> String
@@ -281,46 +274,33 @@ sideName = \case
 -- | What to do about a conversion to an integral type that cannot hold
 -- every value of its source: a monomorphic function named after the two
 -- types, which says what happens to a value that does not fit.
-doesNotFitFix :: String -> NumericType -> NumericType -> NearestBound -> [String]
-doesNotFitFix functionName s t nearest =
+doesNotFitFix :: NumericType -> NumericType -> NearestBound -> [String]
+doesNotFitFix s t nearest =
   let source = numericTypeName s
       target = numericTypeName t
       monomorphic = conversionName s t
-   in [ "Replace",
-        code functionName,
-        "with a monomorphic function",
+   in [ "Use",
         concat [code (unwords [monomorphic, "::", source, "->", "Maybe", target]), ","],
-        "defined once as",
-        code "toIntegralSized",
-        "from",
-        concat [code "Data.Bits", ","],
-        "and handle its",
-        code "Nothing",
-        "at each call;",
-        case nearest of
-          NearestBoundMinOrMax -> "where the nearest bound is the right answer for values out of range, define"
-          NearestBoundZero -> "where 0 is the right answer for negative values, define",
+        "defined as",
+        concat [code "toIntegralSized", ","],
+        "or",
         code (unwords [concat [monomorphic, "Clamped"], "::", source, "->", target]),
-        "instead; otherwise keep the",
-        concat [code source, "."]
+        case nearest of
+          NearestBoundMinOrMax -> "where the nearest bound is right."
+          NearestBoundZero -> "where 0 is right for negative values."
       ]
 
 -- | What to do about a conversion that loses precision: name it, once, as a
--- monomorphic function whose suppression says so, or keep the source.
-roundsFix :: String -> NumericType -> NumericType -> RoundedSource -> [String]
-roundsFix functionName s t rounded =
-  let source = numericTypeName s
-      reason = case rounded of
+-- monomorphic function whose suppression says so.
+roundsFix :: NumericType -> NumericType -> RoundedSource -> [String]
+roundsFix s t rounded =
+  let reason = case rounded of
         RoundedSourceIntegral -> "May lose precision for large values."
         RoundedSourceRational -> "May lose precision."
-   in [ "Where losing precision is wanted, define a monomorphic function",
-        code (unwords [conversionName s t, "::", source, "->", numericTypeName t]),
-        "once, as",
-        code functionName,
-        "with this finding suppressed there and",
-        concat ["\"", reason, "\""],
-        "as the reason, and call it here; otherwise keep the",
-        concat [code source, "."]
+   in [ "If that is fine, define",
+        code (unwords [conversionName s t, "::", numericTypeName s, "->", numericTypeName t]),
+        "once, suppressing this finding there with",
+        concat ["\"", reason, "\""]
       ]
 
 -- | The name of a monomorphic conversion between two types: @intToWord8@.
@@ -333,50 +313,38 @@ conversionName s t = case numericTypeName s of
 -- through Rational.
 throughRationalFix :: FloatingType -> Destination -> [String]
 throughRationalFix floating destination = case (floating, destination) of
-  (FloatingTypeFloat, DestinationFloating FloatingTypeFloat) -> ["Replace", code "realToFrac", "with", concat [code "id", "."]]
-  (FloatingTypeDouble, DestinationFloating FloatingTypeDouble) -> ["Replace", code "realToFrac", "with", concat [code "id", "."]]
-  (FloatingTypeFloat, DestinationFloating FloatingTypeDouble) -> ["Replace", code "realToFrac", "with", code "float2Double", "from", concat [code "GHC.Float", "."]]
-  (FloatingTypeDouble, DestinationFloating FloatingTypeFloat) -> ["Replace", code "realToFrac", "with", code "double2Float", "from", concat [code "GHC.Float", ","], "which rounds and keeps NaN and the infinities."]
+  (FloatingTypeFloat, DestinationFloating FloatingTypeFloat) -> ["Use", concat [code "id", "."]]
+  (FloatingTypeDouble, DestinationFloating FloatingTypeDouble) -> ["Use", concat [code "id", "."]]
+  (FloatingTypeFloat, DestinationFloating FloatingTypeDouble) -> ["Use", code "float2Double", "from", concat [code "GHC.Float", "."]]
+  (FloatingTypeDouble, DestinationFloating FloatingTypeFloat) -> ["Use", code "double2Float", "from", concat [code "GHC.Float", "."]]
   (FloatingTypeFloat, DestinationRational) -> toRationalFix
   (FloatingTypeDouble, DestinationRational) -> toRationalFix
   (FloatingTypeFloat, DestinationIntegral) -> roundingFix
   (FloatingTypeDouble, DestinationIntegral) -> roundingFix
 
 toRationalFix :: [String]
-toRationalFix = ["Replace", code "realToFrac", "with", concat [code "toRational", ","], "and handle NaN and the infinities before it, which have no", concat [code "Rational", "."]]
+toRationalFix = ["Handle NaN and the infinities, then use", concat [code "toRational", "."]]
 
 roundingFix :: [String]
 roundingFix =
-  [ "Replace",
-    code "realToFrac",
-    "with whichever of",
-    code "truncate",
+  [ "Handle NaN and the infinities, then use",
+    concat [code "truncate", ","],
     concat [code "round", ","],
     code "ceiling",
     "or",
-    code "floor",
-    "the code means, and handle NaN and the infinities before it."
+    concat [code "floor", "."]
   ]
 
 polymorphicFix :: [String]
-polymorphicFix =
-  [ "Move the conversion to where both types are known, or have the caller pass in the conversion it wants."
-  ]
+polymorphicFix = ["Convert where both types are known."]
 
 -- | What to do about a conversion at a type outside the table.
 --
 -- Nothing more specific, because a type outside the table may have none of
 -- the instances a ready-made conversion such as @toIntegralSized@ needs.
-otherFix :: String -> Side -> Side -> [String]
-otherFix functionName source target =
-  [ "Replace",
-    code functionName,
-    "with a conversion that handles the values of",
-    code (sideName source),
-    "that",
-    code (sideName target),
-    "cannot hold, or suppress this finding and say why losing them is wanted."
-  ]
+otherFix :: Side -> [String]
+otherFix target =
+  ["Use a conversion that handles the values", code (sideName target), "cannot hold."]
 
 -- | Code in an instruction, quoted the way the rule's fix quotes it.
 code :: String -> String

@@ -1,11 +1,5 @@
-When the target is an integral type, replace the conversion with a monomorphic function named after the two types, such as `intToWord8 :: Int -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call.
-Where the nearest bound is the right answer for a value out of range, define a function such as `intToWord8Clamped :: Int -> Word8` instead, and say so in its Haddock: "giving the nearest bound for values out of range instead of wrapping around".
-When no answer for a value out of range is correct, keep the wider type instead of converting.
-When the target is floating point and losing precision is wanted, define a monomorphic function such as `int64ToDouble :: Int64 -> Double` once, with this finding suppressed there and "May lose precision for large values." as the reason, and call it instead; otherwise keep the source type.
-When the source is Rational and the target is floating point, do the same with "May lose precision." as the reason; every conversion out of a Rational rounds the same way, so switching to another one does not avoid this finding.
-When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
-When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
-When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
-When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
-When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
-When a type the finding names is outside the rule's table, such as one of the project's own, write a monomorphic conversion for it that handles the values that do not fit, or suppress the finding and say why losing them is wanted.
+For an integral target, use a function such as `intToWord8 :: Int -> Maybe Word8`, defined as `toIntegralSized` from `Data.Bits`, or `intToWord8Clamped :: Int -> Word8` where the nearest bound is right.
+For a floating point target where losing precision is fine, define a function such as `int64ToDouble :: Int64 -> Double` once, with this finding suppressed there.
+For `realToFrac` between `Float` and `Double`, use `float2Double` or `double2Float` from `GHC.Float`.
+For a polymorphic type, convert where the type is known.
+Otherwise keep the wider type.

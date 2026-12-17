@@ -300,7 +300,11 @@ findingFor r division =
             T.pack
               ( unwords
                   [ T.unpack (divisionSiteRowFunction r),
-                    "by a divisor that is not an integer literal other than 0 and -1."
+                    case divisionDivisor division of
+                      DivisorUnwritten -> "by a divisor that is not a literal."
+                      DivisorExpression -> "by a divisor that is not a literal."
+                      DivisorZero -> "by 0."
+                      DivisorMinusOne -> "by -1."
                   ]
               )
         }
@@ -315,7 +319,7 @@ fixFor division =
         DivisorUnwritten -> case totalFix division of
           first : rest ->
             unwords
-              [ "If the divisor is an integer literal other than 0 and -1, write it as",
+              [ "If the divisor is a literal other than 0 and -1, make it",
                 case divisionForm division of
                   DivisionFormPrefix -> "the second argument of"
                   DivisionFormOperator -> "the right operand of",
@@ -324,7 +328,7 @@ fixFor division =
               : unwords ["Otherwise,", lowerFirst first]
               : rest
           [] -> []
-        DivisorZero -> [unwords ["Replace the divisor 0 with the divisor that was meant, because", name, "by 0 always throws."]]
+        DivisorZero -> ["Use the divisor that was meant."]
         DivisorMinusOne -> [minusOneFix function (divisionType division)]
 
 -- | The instructions for dividing through a total function instead.
@@ -332,20 +336,16 @@ totalFix :: Division -> [String]
 totalFix division =
   let function = divisionFunction division
       name = code (T.unpack (divisionFunctionName function))
-      suppress = "Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason."
+      suppress = "Suppress the finding only inside it."
+      wherever = unwords ["wherever", name, "throws"]
       replaceWith :: String -> String -> [String]
       replaceWith typeName returnsNothing =
         [ unwords
-            [ "Replace",
-              name,
-              "with a total function",
+            [ "Use",
               concat [code (totalSignature function typeName), ","],
-              "defined once, that returns",
+              "returning",
               code "Nothing",
-              concat [returnsNothing, ","],
-              "and handle its",
-              code "Nothing",
-              "at each call."
+              concat [returnsNothing, "."]
             ],
           suppress
         ]
@@ -354,40 +354,22 @@ totalFix division =
           replaceWith typeName $
             if overflowsAtMinusOne function
               then case kind of
-                IntegerKindBoundedSigned -> unwords ["when the divisor is 0 or when", code "minBound", "is divided by -1"]
-                IntegerKindUnboundedSigned -> "when the divisor is 0"
-                IntegerKindUnsigned -> "when the divisor is 0"
-              else "when the divisor is 0"
-        DivisionTypeOther typeName ->
-          replaceWith typeName (unwords ["for every divisor at which", name, "throws at", concat [code typeName, ","], "0 included"])
+                IntegerKindBoundedSigned -> unwords ["for 0 and for", code "minBound", "by -1"]
+                IntegerKindUnboundedSigned -> "for 0"
+                IntegerKindUnsigned -> "for 0"
+              else "for 0"
+        DivisionTypeOther typeName -> replaceWith typeName wherever
         DivisionTypePolymorphic ->
-          [ unwords
-              [ "Move this use of",
-                name,
-                "to code where its type is known, or have the caller pass in a total division function that returns",
-                concat [code "Maybe", "."]
-              ]
-          ]
+          ["Divide where the type is known, or take a total division function as an argument."]
         DivisionTypeUnnamed ->
-          [ unwords
-              [ "Replace",
-                name,
-                "with a total function of the project's own for this type, defined once, that returns",
-                code "Nothing",
-                "for every divisor at which",
-                name,
-                "throws, 0 included, and handle its",
-                code "Nothing",
-                "at each call."
-              ],
+          [ unwords ["Use a total function for this type, returning", code "Nothing", concat [wherever, "."]],
             suppress
           ]
 
 -- | The instruction for a division by the literal -1.
 minusOneFix :: DivisionFunction -> DivisionType -> String
 minusOneFix function atType =
-  let name = code (T.unpack (divisionFunctionName function))
-      replacement :: String
+  let replacement :: String
       replacement = case function of
         DivisionFunctionDiv -> code "negate"
         DivisionFunctionQuot -> code "negate"
@@ -396,21 +378,21 @@ minusOneFix function atType =
         DivisionFunctionMod -> code "0"
         DivisionFunctionRem -> code "0"
       replacedBy :: String -> String
-      replacedBy rest = unwords ["Replace this use of", name, "with", concat [replacement, ","], rest]
+      replacedBy rest = concat ["Use ", replacement, rest]
       exact :: String
-      exact = replacedBy "which is what it gives for a divisor of -1."
+      exact = replacedBy "."
       unknownBounds :: String
       unknownBounds =
         if overflowsAtMinusOne function
-          then replacedBy "and if the type is bounded, handle its least value before it, whose negation does not fit."
+          then replacedBy ", handling the least value first if the type is bounded."
           else exact
    in case atType of
         DivisionTypeBase typeName kind -> case kind of
           IntegerKindUnsigned ->
-            unwords ["Replace the divisor -1 with the divisor that was meant, because", code typeName, "has no -1."]
+            unwords ["Use the divisor that was meant:", code typeName, "has no -1."]
           IntegerKindBoundedSigned ->
             if overflowsAtMinusOne function
-              then replacedBy (unwords ["and handle", code "minBound", "before it, whose negation does not fit."])
+              then replacedBy (concat [", handling ", code "minBound", " first."])
               else exact
           IntegerKindUnboundedSigned -> exact
         DivisionTypeOther _ -> unknownBounds

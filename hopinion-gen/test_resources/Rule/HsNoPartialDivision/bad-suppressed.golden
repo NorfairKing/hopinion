@@ -1,12 +1,12 @@
-[0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not an integer literal other than 0 and -1.
+[0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not a literal.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@16:32-16:37[0m
      [0;90;1m│[0m
 [0;90;1m  16 │[0m [0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mP[0m[0;97me[0m[0;97mr[0m[0;97ms[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1m`[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m
      [0;90;1m•[0m                                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                                [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `div` with a total function `safeDivInt :: Int -> Int -> Maybe Int`, defined once, that returns `Nothing` when the divisor is 0 or when `minBound` is divided by -1, and handle its `Nothing` at each call.
-     [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDivInt :: Int -> Int -> Maybe Int`, returning `Nothing` for 0 and for `minBound` by -1.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsNoPartialDivision
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoPartialDivision

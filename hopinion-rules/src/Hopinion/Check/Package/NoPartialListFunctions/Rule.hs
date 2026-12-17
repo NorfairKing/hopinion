@@ -173,64 +173,24 @@ partialOn = \case
 -- | What to do instead of one partial function, one sentence per line.
 partialFix :: Partial -> [String]
 partialFix p =
-  let noError :: String
-      noError = "If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there."
-      byKey :: String
-      byKey = "Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`."
-      nonEmpty :: String -> String
-      nonEmpty f = unwords ["Where the list can never be empty, give it the type `NonEmpty` and use", code f, "from `Data.List.NonEmpty`."]
-      outOfRange :: String
-      outOfRange = "and handle the `Nothing` it gives for an index out of range."
+  let orNonEmpty :: String
+      orNonEmpty = "or make the list a `NonEmpty`."
    in case p of
-        PartialOnList ListFunctionHead ->
-          [ "Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.",
-            nonEmpty "head",
-            noError
-          ]
-        PartialOnList ListFunctionTail ->
-          [ "Replace `tail` with `drop 1` where an empty result for an empty list is fine, or with a `case` on the list that handles `[]`.",
-            nonEmpty "tail",
-            noError
-          ]
-        PartialOnList ListFunctionInit ->
-          [ "Replace `init` with a `case` on `unsnoc` from `Data.List` that handles `Nothing`.",
-            nonEmpty "init",
-            noError
-          ]
-        PartialOnList ListFunctionLast ->
-          [ "Replace `last` with a `case` on `unsnoc` from `Data.List` that handles `Nothing`.",
-            nonEmpty "last",
-            noError
-          ]
-        PartialOnList ListFunctionIndex ->
-          [ unwords ["Replace `xs !! i` with `xs !? i`, with `!?` from `Data.List`,", outOfRange],
-            byKey,
-            noError
-          ]
-        PartialOnList ListFunctionGenericIndex ->
-          [ unwords ["Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`,", outOfRange],
-            byKey,
-            noError
-          ]
+        PartialOnList ListFunctionHead -> [unwords ["Use a `case` or `listToMaybe`,", orNonEmpty]]
+        PartialOnList ListFunctionTail -> [unwords ["Use `drop 1` or a `case`,", orNonEmpty]]
+        PartialOnList ListFunctionInit -> [unwords ["Use a `case` on `unsnoc` from `Data.List`,", orNonEmpty]]
+        PartialOnList ListFunctionLast -> [unwords ["Use a `case` on `unsnoc` from `Data.List`,", orNonEmpty]]
+        PartialOnList ListFunctionIndex -> ["Use `xs !? i` from `Data.List`."]
+        PartialOnList ListFunctionGenericIndex -> ["Use `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`."]
         PartialOnText m f ->
-          let fromModule :: String -> String
-              fromModule g = unwords [code g, "from", code (textModuleName m)]
-              first :: String
-              first = case f of
-                TextFunctionHead ->
-                  unwords ["Replace `head` with a `case` on", fromModule "uncons", "that handles `Nothing`."]
-                TextFunctionTail ->
-                  unwords ["Replace `tail` with", fromModule "drop 1", "where an empty result for an empty Text is fine, or with a `case` on", fromModule "uncons", "that handles `Nothing`."]
-                TextFunctionInit ->
-                  unwords ["Replace `init` with", fromModule "dropEnd 1", "where an empty result for an empty Text is fine, or with a `case` on", fromModule "unsnoc", "that handles `Nothing`."]
-                TextFunctionLast ->
-                  unwords ["Replace `last` with a `case` on", fromModule "unsnoc", "that handles `Nothing`."]
-           in [first, noError]
-        PartialNonEmptyIndex ->
-          [ unwords ["Replace `xs !! i` with `toList xs !? i`, with `toList` from `Data.List.NonEmpty` and `!?` from `Data.List`,", outOfRange],
-            byKey,
-            noError
-          ]
+          let fromModule :: String
+              fromModule = unwords ["from", concat [code (textModuleName m), "."]]
+           in case f of
+                TextFunctionHead -> [unwords ["Use a `case` on `uncons`", fromModule]]
+                TextFunctionTail -> [unwords ["Use `drop 1` or a `case` on `uncons`", fromModule]]
+                TextFunctionInit -> [unwords ["Use `dropEnd 1` or a `case` on `unsnoc`", fromModule]]
+                TextFunctionLast -> [unwords ["Use a `case` on `unsnoc`", fromModule]]
+        PartialNonEmptyIndex -> ["Use `toList xs !? i`, with `!?` from `Data.List`."]
 
 -- | Code in an instruction, quoted the way the rule's fix quotes it.
 code :: String -> String
