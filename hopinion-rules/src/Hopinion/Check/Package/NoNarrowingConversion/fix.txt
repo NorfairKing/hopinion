@@ -1,12 +1,11 @@
-When the target is Integer, replace the conversion with `toInteger`.
-When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
-When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
-Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+When the target is an integral type, replace the conversion with a monomorphic function named after the two types, such as `intToWord8 :: Int -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call.
+Where the nearest bound is the right answer for a value out of range, define a function such as `intToWord8Clamped :: Int -> Word8` instead, and say so in its Haddock: "giving the nearest bound for values out of range instead of wrapping around".
+When no answer for a value out of range is correct, keep the wider type instead of converting.
+When the target is floating point and losing precision is wanted, define a monomorphic function such as `int64ToDouble :: Int64 -> Double` once, with this finding suppressed there and "May lose precision for large values." as the reason, and call it instead; otherwise keep the source type.
+When the source is Rational and the target is floating point, do the same with "May lose precision." as the reason; every conversion out of a Rational rounds the same way, so switching to another one does not avoid this finding.
 When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
 When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
 When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
 When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
-When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
 When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
-When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
-When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.
+When a type the finding names is outside the rule's table, such as one of the project's own, write a monomorphic conversion for it that handles the values that do not fit, or suppress the finding and say why losing them is wanted.

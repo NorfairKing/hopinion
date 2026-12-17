@@ -1,6 +1,6 @@
 module Thing where
 
-import Foreign.C.Types (CInt)
+import Foreign.C.Types (CDouble, CInt)
 
 newtype Count = Count Int
   deriving (Show, Eq)
@@ -21,3 +21,6 @@ own = fromIntegral
 
 foreign' :: CInt -> Int
 foreign' = fromIntegral
+
+floating :: CDouble -> Double
+floating = realToFrac

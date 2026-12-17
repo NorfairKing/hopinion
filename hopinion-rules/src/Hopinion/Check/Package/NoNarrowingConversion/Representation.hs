@@ -5,7 +5,11 @@ module Hopinion.Check.Package.NoNarrowingConversion.Representation
   ( NumericType (..),
     numericTypeName,
     numericTypeNamed,
+    FloatingType (..),
     Verdict (..),
+    NearestBound (..),
+    RoundedSource (..),
+    Destination (..),
     verdictOf,
   )
 where
@@ -55,43 +59,74 @@ numericTypeName = \case
 numericTypeNamed :: String -> Maybe NumericType
 numericTypeNamed name = find ((== name) . numericTypeName) [minBound .. maxBound]
 
--- | What converting a value of one type to another does to it.
+-- | One of base's floating point types.
+data FloatingType
+  = FloatingTypeFloat
+  | FloatingTypeDouble
+
+-- | What converting a value of one type to another does to it, in as much
+-- detail as what to do instead depends on.
 data Verdict
   = -- | Every value of the source arrives unchanged.
     VerdictKeepsEveryValue
-  | -- | Some value of the source does not fit the target, and arrives as
-    -- another value, or throws where the target is 'NumericTypeNatural'.
-    VerdictNarrows
+  | -- | The target is integral and some value of the source does not fit it:
+    -- it wraps, or throws where the target is 'NumericTypeNatural'.
+    VerdictDoesNotFit !NearestBound
+  | -- | The target is floating point, or the source 'Rational' and the target
+    -- integral, and some value of the source is rounded.
+    VerdictRounds !RoundedSource
   | -- | The source is floating point, so the conversion goes through
     -- 'Rational', which has no NaN and no infinities: a NaN arrives as
     -- -Infinity or as a large finite number, and an infinity can arrive as a
     -- finite number.
-    VerdictThroughRational
+    VerdictThroughRational !FloatingType !Destination
+
+-- | The nearest value of an integral type to one that does not fit it.
+data NearestBound
+  = -- | 'minBound' below the range and 'maxBound' above it.
+    NearestBoundMinOrMax
+  | -- | Zero, for a type with no upper bound, which only a negative value does
+    -- not fit.
+    NearestBoundZero
+
+-- | What kind of value is rounded.
+data RoundedSource
+  = RoundedSourceIntegral
+  | RoundedSourceRational
+
+-- | The target of a conversion out of floating point.
+data Destination
+  = DestinationFloating !FloatingType
+  | DestinationRational
+  | DestinationIntegral
 
 -- | What converting from the first type to the second does to a value.
 verdictOf :: NumericType -> NumericType -> Verdict
 verdictOf source target = case representationOf source of
-  RepresentationFloating _ -> VerdictThroughRational
+  RepresentationFloating from _ ->
+    VerdictThroughRational from $ case representationOf target of
+      RepresentationFloating to _ -> DestinationFloating to
+      RepresentationRational -> DestinationRational
+      RepresentationIntegral _ _ -> DestinationIntegral
   RepresentationIntegral _ possible
     | source == target -> VerdictKeepsEveryValue
-    | otherwise -> verdictBy $ case representationOf target of
-        RepresentationIntegral guaranteed _ -> possible `within` guaranteed
-        RepresentationFloating exact ->
-          possible
-            `within` Extent
-              { extentLow = Just (negate exact),
-                extentHigh = Just exact
-              }
-        RepresentationRational -> True
-  RepresentationRational -> verdictBy $ case representationOf target of
-    RepresentationRational -> True
-    RepresentationIntegral _ _ -> False
-    RepresentationFloating _ -> False
-
-verdictBy :: Bool -> Verdict
-verdictBy = \case
-  True -> VerdictKeepsEveryValue
-  False -> VerdictNarrows
+    | otherwise -> case representationOf target of
+        RepresentationIntegral guaranteed _
+          | possible `within` guaranteed -> VerdictKeepsEveryValue
+          | otherwise -> VerdictDoesNotFit (maybe NearestBoundZero (const NearestBoundMinOrMax) (extentHigh guaranteed))
+        RepresentationFloating _ exact
+          | possible
+              `within` Extent
+                { extentLow = Just (negate exact),
+                  extentHigh = Just exact
+                } ->
+              VerdictKeepsEveryValue
+          | otherwise -> VerdictRounds RoundedSourceIntegral
+        RepresentationRational -> VerdictKeepsEveryValue
+  RepresentationRational -> case representationOf target of
+    RepresentationRational -> VerdictKeepsEveryValue
+    RepresentationIntegral _ _ -> VerdictRounds RoundedSourceRational
+    RepresentationFloating _ _ -> VerdictRounds RoundedSourceRational
 
 -- | The values of a numeric type, as far as converting to and from it goes.
 data Representation
@@ -100,8 +135,9 @@ data Representation
     -- A conversion keeps every value when the most the source may hold is
     -- within the least the target is guaranteed to.
     RepresentationIntegral !Extent !Extent
-  | -- | Floating point, with the magnitude up to which it holds every integer.
-    RepresentationFloating !Integer
+  | -- | Floating point, which of the two, and the magnitude up to which it
+    -- holds every integer.
+    RepresentationFloating !FloatingType !Integer
   | RepresentationRational
 
 -- | A range of integers, unbounded on a side that is Nothing.
@@ -163,6 +199,6 @@ representationOf =
               { extentLow = Just 0,
                 extentHigh = Nothing
               }
-        NumericTypeFloat -> RepresentationFloating (2 ^ (24 :: Integer))
-        NumericTypeDouble -> RepresentationFloating (2 ^ (53 :: Integer))
+        NumericTypeFloat -> RepresentationFloating FloatingTypeFloat (2 ^ (24 :: Integer))
+        NumericTypeDouble -> RepresentationFloating FloatingTypeDouble (2 ^ (53 :: Integer))
         NumericTypeRational -> RepresentationRational

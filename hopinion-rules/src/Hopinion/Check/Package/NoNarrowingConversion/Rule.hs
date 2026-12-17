@@ -17,6 +17,7 @@
 module Hopinion.Check.Package.NoNarrowingConversion.Rule (rule) where
 
 import Control.Monad.IO.Class (liftIO)
+import Data.Char (toLower)
 import Data.List (nub, stripPrefix)
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
@@ -31,6 +32,7 @@ import Hopinion.Compiled (CompiledModules, compiledModuleOf, sourceRangeOfSpan)
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
+import Hopinion.Facts.Suppression (nonEmptyText)
 import Hopinion.Hie
   ( AppliedType (..),
     CompiledModule,
@@ -169,17 +171,17 @@ findingFor site c function =
         ConversionFunctionFromRational -> sideFor "Fractional"
       ref :: ModuleRef
       ref = conversionSiteModuleRef site
-      found :: String -> Finding
-      found message =
+      found :: Judgement -> Finding
+      found judgement =
         Finding
           { findingRule = ruleId rule,
-            findingFix = Nothing,
+            findingFix = nonEmptyText (T.pack (judgementFix judgement)),
             findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (conversionSiteDecl site),
             findingSpan = conversionSiteSpan site,
-            findingMessage = T.pack message
+            findingMessage = T.pack (judgementMessage judgement)
           }
    in if isBase
-        then found <$> messageFor function source target
+        then found <$> judgementFor function source target
         else Nothing
 
 -- | Which type an instance of a class was handed over for.
@@ -226,43 +228,159 @@ typeSide at =
               SideBase numeric
         _ -> SideOther (unwords (name : map (maybe "_" T.unpack) arguments))
 
+-- | What a finding says, and the one instruction for its case.
+data Judgement = Judgement
+  { judgementMessage :: !String,
+    judgementFix :: !String
+  }
+
 -- | What to say about a conversion between these types, or Nothing when it
 -- keeps every value.
-messageFor :: ConversionFunction -> Side -> Side -> Maybe String
-messageFor function source target =
-  let nameOf :: Side -> String
-      nameOf = \case
-        SideBase numeric -> numericTypeName numeric
-        SideOther name -> name
-        SideUnknown -> "a polymorphic type"
+judgementFor :: ConversionFunction -> Side -> Side -> Maybe Judgement
+judgementFor function source target =
+  let functionName :: String
+      functionName = T.unpack (conversionFunctionName function)
       conversion :: String
-      conversion =
-        unwords
-          [ T.unpack (conversionFunctionName function),
-            "from",
-            nameOf source,
-            "to",
-            nameOf target
-          ]
-      unprovable :: String
-      unprovable = concat [conversion, ", which this rule cannot show keeps every value."]
+      conversion = unwords [functionName, "from", sideName source, "to", sideName target]
+      judged :: String -> [String] -> Judgement
+      judged because fix =
+        Judgement
+          { judgementMessage = concat [conversion, because],
+            judgementFix = unwords fix
+          }
+      unprovable :: [String] -> Judgement
+      unprovable = judged ", which this rule cannot show keeps every value."
    in if keepsEveryValueByLaw function target
         then Nothing
         else case (source, target) of
-          (SideBase s, SideBase t) -> case verdictOf s t of
-            VerdictKeepsEveryValue -> Nothing
-            VerdictNarrows -> Just (concat [conversion, ", which cannot hold every ", numericTypeName s, "."])
-            VerdictThroughRational ->
-              Just
-                ( concat
-                    [ conversion,
-                      ", which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number."
-                    ]
-                )
-          (SideBase _, SideOther _) -> Just unprovable
-          (SideBase _, SideUnknown) -> Just unprovable
-          (SideOther _, _) -> Just unprovable
-          (SideUnknown, _) -> Just unprovable
+          (SideBase s, SideBase t) ->
+            let cannotHold :: String
+                cannotHold = concat [", which cannot hold every ", numericTypeName s, "."]
+             in case verdictOf s t of
+                  VerdictKeepsEveryValue -> Nothing
+                  VerdictDoesNotFit nearest -> Just (judged cannotHold (doesNotFitFix functionName s t nearest))
+                  VerdictRounds rounded -> Just (judged cannotHold (roundsFix functionName s t rounded))
+                  VerdictThroughRational floating destination ->
+                    Just
+                      ( judged
+                          ", which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number."
+                          (throughRationalFix floating destination)
+                      )
+          (SideUnknown, _) -> Just (unprovable polymorphicFix)
+          (_, SideUnknown) -> Just (unprovable polymorphicFix)
+          (SideOther _, _) -> Just (unprovable (otherFix functionName source target))
+          (SideBase _, SideOther _) -> Just (unprovable (otherFix functionName source target))
+
+-- | How a finding names one side of a conversion.
+sideName :: Side -> String
+sideName = \case
+  SideBase numeric -> numericTypeName numeric
+  SideOther name -> name
+  SideUnknown -> "a polymorphic type"
+
+-- | What to do about a conversion to an integral type that cannot hold
+-- every value of its source: a monomorphic function named after the two
+-- types, which says what happens to a value that does not fit.
+doesNotFitFix :: String -> NumericType -> NumericType -> NearestBound -> [String]
+doesNotFitFix functionName s t nearest =
+  let source = numericTypeName s
+      target = numericTypeName t
+      monomorphic = conversionName s t
+   in [ "Replace",
+        code functionName,
+        "with a monomorphic function",
+        concat [code (unwords [monomorphic, "::", source, "->", "Maybe", target]), ","],
+        "defined once as",
+        code "toIntegralSized",
+        "from",
+        concat [code "Data.Bits", ","],
+        "and handle its",
+        code "Nothing",
+        "at each call;",
+        case nearest of
+          NearestBoundMinOrMax -> "where the nearest bound is the right answer for values out of range, define"
+          NearestBoundZero -> "where 0 is the right answer for negative values, define",
+        code (unwords [concat [monomorphic, "Clamped"], "::", source, "->", target]),
+        "instead; otherwise keep the",
+        concat [code source, "."]
+      ]
+
+-- | What to do about a conversion that loses precision: name it, once, as a
+-- monomorphic function whose suppression says so, or keep the source.
+roundsFix :: String -> NumericType -> NumericType -> RoundedSource -> [String]
+roundsFix functionName s t rounded =
+  let source = numericTypeName s
+      reason = case rounded of
+        RoundedSourceIntegral -> "May lose precision for large values."
+        RoundedSourceRational -> "May lose precision."
+   in [ "Where losing precision is wanted, define a monomorphic function",
+        code (unwords [conversionName s t, "::", source, "->", numericTypeName t]),
+        "once, as",
+        code functionName,
+        "with this finding suppressed there and",
+        concat ["\"", reason, "\""],
+        "as the reason, and call it here; otherwise keep the",
+        concat [code source, "."]
+      ]
+
+-- | The name of a monomorphic conversion between two types: @intToWord8@.
+conversionName :: NumericType -> NumericType -> String
+conversionName s t = case numericTypeName s of
+  first : rest -> concat [toLower first : rest, "To", numericTypeName t]
+  [] -> concat ["to", numericTypeName t]
+
+-- | What to do about realToFrac from a floating point type, which goes
+-- through Rational.
+throughRationalFix :: FloatingType -> Destination -> [String]
+throughRationalFix floating destination = case (floating, destination) of
+  (FloatingTypeFloat, DestinationFloating FloatingTypeFloat) -> ["Replace", code "realToFrac", "with", concat [code "id", "."]]
+  (FloatingTypeDouble, DestinationFloating FloatingTypeDouble) -> ["Replace", code "realToFrac", "with", concat [code "id", "."]]
+  (FloatingTypeFloat, DestinationFloating FloatingTypeDouble) -> ["Replace", code "realToFrac", "with", code "float2Double", "from", concat [code "GHC.Float", "."]]
+  (FloatingTypeDouble, DestinationFloating FloatingTypeFloat) -> ["Replace", code "realToFrac", "with", code "double2Float", "from", concat [code "GHC.Float", ","], "which rounds and keeps NaN and the infinities."]
+  (FloatingTypeFloat, DestinationRational) -> toRationalFix
+  (FloatingTypeDouble, DestinationRational) -> toRationalFix
+  (FloatingTypeFloat, DestinationIntegral) -> roundingFix
+  (FloatingTypeDouble, DestinationIntegral) -> roundingFix
+
+toRationalFix :: [String]
+toRationalFix = ["Replace", code "realToFrac", "with", concat [code "toRational", ","], "and handle NaN and the infinities before it, which have no", concat [code "Rational", "."]]
+
+roundingFix :: [String]
+roundingFix =
+  [ "Replace",
+    code "realToFrac",
+    "with whichever of",
+    code "truncate",
+    concat [code "round", ","],
+    code "ceiling",
+    "or",
+    code "floor",
+    "the code means, and handle NaN and the infinities before it."
+  ]
+
+polymorphicFix :: [String]
+polymorphicFix =
+  [ "Move the conversion to where both types are known, or have the caller pass in the conversion it wants."
+  ]
+
+-- | What to do about a conversion at a type outside the table.
+--
+-- Nothing more specific, because a type outside the table may have none of
+-- the instances a ready-made conversion such as @toIntegralSized@ needs.
+otherFix :: String -> Side -> Side -> [String]
+otherFix functionName source target =
+  [ "Replace",
+    code functionName,
+    "with a conversion that handles the values of",
+    code (sideName source),
+    "that",
+    code (sideName target),
+    "cannot hold, or suppress this finding and say why losing them is wanted."
+  ]
+
+-- | Code in an instruction, quoted the way the rule's fix quotes it.
+code :: String -> String
+code s = concat ["`", s, "`"]
 
 -- | Whether a conversion keeps every value whatever its source is.
 --
