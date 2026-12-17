@@ -11,8 +11,10 @@ module Hopinion (hopinionWith) where
 import Control.Monad ((>=>))
 import Data.Bifunctor (first)
 import Data.List.NonEmpty (NonEmpty)
+import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
+import GHC.Clock (getMonotonicTime)
 import Hopinion.Choices (ChoicesFileError, noChoices, readChoicesFrom, renderChoicesFileError, unChoices)
 import Hopinion.OptParse
 import Hopinion.Project (SourceRoot (..))
@@ -21,6 +23,7 @@ import Hopinion.Report.Render
 import Hopinion.Rule (Rule, RuleSet, RuleSetError, renderRuleSetError, ruleSet, withoutRules)
 import Hopinion.Rule.Id (RuleId)
 import Hopinion.Run
+import Numeric (showFFloat)
 import Path (Abs, Dir, File, Path, SomeBase (..), (</>))
 import Path.IO (getCurrentDir)
 import System.Exit (ExitCode (..), exitWith)
@@ -40,6 +43,7 @@ import Text.Colour.Term (hPutChunksLocale, putChunksLocale)
 -- own.
 hopinionWith :: [Rule] -> IO ()
 hopinionWith rules = do
+  startedAt <- getMonotonicTime
   -- Reports are drawn with box-drawing characters, and a Nix build runs under
   -- the C locale, where the default handle encoding cannot write them at all:
   -- the first finding would kill the tool instead of being reported.
@@ -58,7 +62,7 @@ hopinionWith rules = do
     Left err -> do
       hPutChunksLocale stderr (fore red (chunk "hopinion: ") : renderStartupError err ++ [chunk "\n"])
       exitWith (ExitFailure 1)
-    Right rs -> run rs settings
+    Right rs -> run (sayElapsedSince startedAt) rs settings
 
 -- | What can stop a run before it has read any code.
 data StartupError
@@ -83,8 +87,19 @@ disabledFor settings = do
     Just named -> readChoicesFrom =<< absoluteFile named
   pure (unChoices <$> told)
 
-run :: RuleSet -> Settings -> IO ()
-run rs settings =
+-- | End a command's output with how long the run took, so that a check's build
+-- logs say which of its derivations the time went to.
+-- The log rather than the output directory, because a derivation's output has
+-- to be the same every time it is built, and a duration never is.
+sayElapsedSince :: Double -> Text -> IO ()
+sayElapsedSince startedAt command = do
+  now <- getMonotonicTime
+  let seconds = showFFloat (Just 2) (now - startedAt) "s"
+  TIO.hPutStrLn stderr (T.pack (unwords ["hopinion", T.unpack command, "took", seconds]))
+
+-- | Run the command, saying how long it took when it writes or judges a report.
+run :: (Text -> IO ()) -> RuleSet -> Settings -> IO ()
+run sayElapsed rs settings =
   case settingsDispatch settings of
     DispatchPackage root dir out hieDirs -> do
       absRoot <- absolutise root
@@ -93,6 +108,7 @@ run rs settings =
       absHie <- hieDirectoriesOf hieDirs
       report <- runPackageCommand rs absHie absRoot absDir absOut
       emit rs (sourcesForReport [absRoot]) absOut report
+      sayElapsed "package"
     DispatchProject packageDirs expected sources out hieDirs -> do
       roots <- traverse absolutise sources
       absPackageDirs <- traverse absoluteDir packageDirs
@@ -100,19 +116,23 @@ run rs settings =
       absHie <- hieDirectoriesOf hieDirs
       report <- runProjectCommand rs absHie absPackageDirs expected absOut
       emit rs (sourcesForReport roots) absOut report
+      sayElapsed "project"
     DispatchRepository dir out -> do
       absDir <- absoluteDir dir
       absOut <- absoluteDir out
       report <- runRepositoryCommand rs absDir
       emit rs (sourcesForRepositoryReport absDir) absOut report
+      sayElapsed "repository"
     DispatchJudge dirs -> do
       results <- traverse (absoluteDir >=> readReportFrom) dirs
       case sequence results of
         Left err -> do
           TIO.hPutStrLn stderr (T.concat ["hopinion: ", renderReportDirError err])
+          sayElapsed "judge"
           exitWith (ExitFailure 1)
         Right reports -> do
           mapM_ (TIO.hPutStr stderr . snd) reports
+          sayElapsed "judge"
           exitWith (verdict (foldMap fst reports))
     DispatchListRules -> putChunksLocale (listRules rs)
     DispatchExplain rid -> case explainRule rs rid of
