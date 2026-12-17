@@ -385,6 +385,30 @@ extra-source-files:
     test_resources/Rule/HsNoFilePath/good-imports.hs.golden
     test_resources/Rule/HsNoFilePath/good.hs
     test_resources/Rule/HsNoFilePath/good.hs.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-more.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-more/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad-more/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/bad-synonym.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-synonym/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad-synonym/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/bad-unknown.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-unknown/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad-unknown/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/bad.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/good-more.golden
+    test_resources/Rule/HsNoNarrowingConversion/good-more/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/good-more/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/good-synonym.golden
+    test_resources/Rule/HsNoNarrowingConversion/good-synonym/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/good-synonym/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/good.golden
+    test_resources/Rule/HsNoNarrowingConversion/good/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/good/thing/thing.cabal
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded.golden
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/src/Thing.hs
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/thing.cabal

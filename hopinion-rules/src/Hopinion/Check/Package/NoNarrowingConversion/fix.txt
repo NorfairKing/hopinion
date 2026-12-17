@@ -1,0 +1,12 @@
+When the target is Integer, replace the conversion with `toInteger`.
+When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.

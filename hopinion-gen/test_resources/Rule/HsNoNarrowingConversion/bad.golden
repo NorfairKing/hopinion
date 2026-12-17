@@ -1,0 +1,242 @@
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word8, which cannot hold every Int.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@9:15-9:27[0m
+     [0;90;1m│[0m
+[0;90;1m   9 │[0m [0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97mT[0m[0;97mo[0m[0;97mB[0m[0;97my[0m[0;97mt[0m[0;97me[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m[0;97m [0m[0;97mn[0m
+     [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Integer to Int, which cannot hold every Integer.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@12:16-12:28[0m
+     [0;90;1m│[0m
+[0;90;1m  12 │[0m [0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97me[0m[0;97mr[0m[0;97mT[0m[0;97mo[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word, which cannot hold every Int.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@15:13-15:25[0m
+     [0;90;1m│[0m
+[0;90;1m  15 │[0m [0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97mT[0m[0;97mo[0m[0;97mW[0m[0;97mo[0m[0;97mr[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m             [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int64 to Int, which cannot hold every Int64.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@18:14-18:26[0m
+     [0;90;1m│[0m
+[0;90;1m  18 │[0m [0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97m6[0m[0;97m4[0m[0;97mT[0m[0;97mo[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Double, which cannot hold every Int.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@21:15-21:27[0m
+     [0;90;1m│[0m
+[0;90;1m  21 │[0m [0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97mT[0m[0;97mo[0m[0;97mD[0m[0;97mo[0m[0;97mu[0m[0;97mb[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromInteger from Integer to Int, which cannot hold every Integer.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@24:11-24:22[0m
+     [0;90;1m│[0m
+[0;90;1m  24 │[0m [0;97ml[0m[0;97mi[0m[0;97mt[0m[0;97me[0m[0;97mr[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mr[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from Double to Float, which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@27:12-27:22[0m
+     [0;90;1m│[0m
+[0;90;1m  27 │[0m [0;97mn[0m[0;97ma[0m[0;97mr[0m[0;97mr[0m[0;97mo[0m[0;97mw[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mc[0m
+     [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from Float to Double, which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@30:11-30:21[0m
+     [0;90;1m│[0m
+[0;90;1m  30 │[0m [0;97mw[0m[0;97mi[0m[0;97md[0m[0;97me[0m[0;97mn[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mc[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from Rational to Double, which cannot hold every Rational.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@33:20-33:30[0m
+     [0;90;1m│[0m
+[0;90;1m  33 │[0m [0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97ma[0m[0;97ml[0m[0;97mT[0m[0;97mo[0m[0;97mD[0m[0;97mo[0m[0;97mu[0m[0;97mb[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mc[0m
+     [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word8, which cannot hold every Int.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@36:11-36:23[0m
+     [0;90;1m│[0m
+[0;90;1m  36 │[0m [0;97mw[0m[0;97mr[0m[0;97mi[0m[0;97mt[0m[0;97mt[0m[0;97me[0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m[0;97m [0m[0;97m@[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97m [0m[0;97m@[0m[0;97mW[0m[0;97mo[0m[0;97mr[0m[0;97md[0m[0;97m8[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word8, which cannot hold every Int.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@39:13-39:25[0m
+     [0;90;1m│[0m
+[0;90;1m  39 │[0m [0;97mb[0m[0;97my[0m[0;97mt[0m[0;97me[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m             [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: When the target is Integer, replace the conversion with `toInteger`.
+     [0;90;1m│[0;96m       When the target is Rational and the source is an integral type, replace the conversion with `toRational`.
+     [0;90;1m│[0;96m       When the target is another integral type, replace the conversion with `toIntegralSized` from `Data.Bits` and handle the `Nothing` it returns for a value that does not fit.
+     [0;90;1m│[0;96m       Make that handling correct for every value, such as saturating at `minBound` or `maxBound`, or reporting an error; when no fallback is correct, keep the wider type instead of converting.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Float` to `Double`, replace it with `float2Double` from `GHC.Float`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Float`, replace it with `double2Float` from `GHC.Float`, which rounds and keeps NaN and the infinities.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Double`, replace it with `id`.
+     [0;90;1m│[0;96m       When the conversion is `realToFrac` from `Double` to `Rational`, replace it with `toRational`, and handle NaN and the infinities before it, which have no Rational.
+     [0;90;1m│[0;96m       When the source is Rational and the target is `Double` or `Float`, keep the Rational if the exact value matters; any other conversion to floating point rounds the same way, so do not switch to another one to avoid this finding.
+     [0;90;1m│[0;96m       When the finding names a polymorphic type, move the conversion to where the type is known, or have the caller pass in the conversion it wants.
+     [0;90;1m│[0;96m       When a type the finding names is one of the project's own, write a conversion function for that type that handles the values that do not fit, and call that.
+     [0;90;1m│[0;96m       When losing values is what the code means to do, such as rounding a Rational to a Double for display, suppress the finding and say why.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 39 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoNarrowingConversion

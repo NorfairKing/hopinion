@@ -1,0 +1,12 @@
+fromIntegral and fromInteger wrap a value that does not fit the target without saying so: fromIntegral (300 :: Word) :: Word8 is 44, and fromIntegral (-1 :: Int) :: Word is the largest Word.
+At a Natural target they throw instead, so fromIntegral (-1 :: Int) :: Natural is an exception rather than a number.
+Converting an integer to floating point rounds it once it has more bits than the mantissa holds, so fromIntegral at Int to Double changes values above two to the fifty-third, and fromRational rounds every Rational a Double cannot hold.
+realToFrac goes through Rational, which has no NaN and no infinities: from Double to Float a NaN arrives as -Infinity, and from Float to Double a NaN arrives as a large negative number and an infinity as the largest Float.
+A rewrite rule makes realToFrac between Float and Double keep NaN and the infinities when the code is optimised, and nothing does when it is not, so the same call means two things depending on how it was built.
+hlint can only ban these names outright, which pushes a codebase into a module of monomorphic wrappers, each with an exception, just to get widening conversions back.
+The compiler records which instances each use was handed, such as Integral Int and Num Word8, so this rule passes the conversions that keep every value, such as Word8 to Int or Int to Integer, and reports only the others.
+The types are read off those instances rather than off the types the code wrote, because a .hie file can write a type as any synonym of it, and an instance has one name.
+fromIntegral to Integer or to Rational keeps every value whatever the source, because it goes through toInteger, which the laws of Integral make exact.
+Int and Word are taken to be anywhere from 32 to 64 bits wide, which is what GHC guarantees, so Int to Int64 passes and Int64 to Int does not.
+A type outside the rule's table, such as a type variable or a type of the project's own, is reported, because the rule cannot show that the conversion keeps every value.
+toEnum and fromEnum are not checked here: they throw or wrap depending on the instance, which is a question for another rule.

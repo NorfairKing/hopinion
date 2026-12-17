@@ -30,6 +30,7 @@ import qualified Hopinion.Check.Hs.UndefinedOnlyForTrick.Rule as UndefinedOnlyFo
 import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
 import qualified Hopinion.Check.Package.GenValidInGenPackage.Rule as GenValidInGenPackage
 import qualified Hopinion.Check.Package.NoByteStringLiteral.Rule as NoByteStringLiteral
+import qualified Hopinion.Check.Package.NoNarrowingConversion.Rule as NoNarrowingConversion
 import qualified Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule as NoRestatedGenValidDefaults
 import qualified Hopinion.Check.Package.ValidateExtendsGeneric.Rule as ValidateExtendsGeneric
 import qualified Hopinion.Check.Project.EqSpecPerWrittenOutEq.Rule as EqSpecPerWrittenOutEq
@@ -74,6 +75,7 @@ builtinRules =
     NoCustomOrd.rule,
     NoCustomShowRead.rule,
     NoFilePath.rule,
+    NoNarrowingConversion.rule,
     NoRestatedGenValidDefaults.rule,
     NoSemigroupOnText.rule,
     NoStringError.rule,
