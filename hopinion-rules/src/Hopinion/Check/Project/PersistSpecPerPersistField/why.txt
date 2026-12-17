@@ -1,3 +1,1 @@
-toPersistValue and fromPersistValue are a serialisation pair, and the compiler accepts a pair that disagrees.
-A value that does not survive the pair is a row that reads back as something else, or does not read back at all, long after it was written.
-persistSpec asserts that converting to a persist value and back gives the value back, over generated values.
+A value that does not roundtrip through the database reads back as something else, long after it was written.

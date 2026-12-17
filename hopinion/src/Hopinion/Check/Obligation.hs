@@ -230,27 +230,9 @@ anyGeneratesUseOf combinator th splicing compiled = case splicing of
     here <- couldGenerateUseOf combinator (unTypeHead th) file compiled
     if here then pure True else anyGeneratesUseOf combinator th rest compiled
 
--- | The home is in the message because the two cases want different things
--- done: one is a test to write, the other is a package to create first.
-obligationMessage :: Text -> TypeHead -> PackageName -> GenPackage -> Text
-obligationMessage combinator th pkg home =
-  T.pack
-    ( unwords
-        ( [ "No",
-            T.unpack combinator,
-            concat ["@", T.unpack (unTypeHead th)]
-          ]
-            ++ case home of
-              GenPackage gen -> ["in", concat [T.unpack (unPackageName gen), "'s test suite."]]
-              GenPackageNone gen ->
-                [ "in",
-                  concat [T.unpack (unPackageName pkg), "'s test suite,"],
-                  "and there is no",
-                  T.unpack (unPackageName gen),
-                  "package."
-                ]
-        )
-    )
+obligationMessage :: Text -> TypeHead -> Text
+obligationMessage combinator th =
+  T.pack (unwords ["No", concat [T.unpack combinator, " @", T.unpack (unTypeHead th), "."]])
 
 -- | Where the call that meets an obligation goes: the spec of the module the
 -- instance is in, in the test suite that meets the package's obligations.
@@ -261,39 +243,36 @@ obligationMessage combinator th pkg home =
 --
 -- The call is the combinator at the type, followed by whatever arguments the
 -- combinator takes after it.
-obligationFix :: Text -> TypeHead -> [String] -> String -> ModuleKey -> PackageName -> GenPackage -> String
-obligationFix combinator th arguments from m pkg home =
-  let moduleName = T.unpack (unModuleKey m)
-      call = unwords (T.unpack combinator : concat ["@", T.unpack (unTypeHead th)] : arguments)
+obligationFix :: Text -> TypeHead -> [String] -> ModuleKey -> PackageName -> GenPackage -> String
+obligationFix combinator th arguments m pkg home =
+  let call = unwords (T.unpack combinator : concat ["@", T.unpack (unTypeHead th)] : arguments)
    in unwords
         [ "Add",
           quoted call,
-          "from",
-          from,
           "to",
-          quoted (concat [moduleName, "Spec"]),
-          "in the test suite of",
-          concat [quoted (T.unpack (unPackageName (testedIn pkg home))), ","],
-          "the spec for",
-          concat [quoted moduleName, ","],
-          "creating that module if it does not exist."
+          quoted (concat [T.unpack (unModuleKey m), "Spec"]),
+          concat [homeOf pkg home, "."]
         ]
 
 -- | Where a type that has no GenValid instance gets one, for an obligation
 -- whose combinator needs one: beside the other generators of its module.
 genValidInstanceFix :: TypeHead -> ModuleKey -> PackageName -> GenPackage -> String
 genValidInstanceFix th m pkg home =
-  let genModule = quoted (concat [T.unpack (unModuleKey m), ".Gen"])
-   in unwords
-        ( [ "If",
-            quoted (T.unpack (unTypeHead th)),
-            "has no GenValid instance, write one in",
-            genModule
-          ]
-            ++ case home of
-              GenPackage gen -> ["in the library of", concat [quoted (T.unpack (unPackageName gen)), "."]]
-              GenPackageNone _ -> ["in the test suite of", concat [quoted (T.unpack (unPackageName pkg)), "."]]
-        )
+  unwords
+    [ "If",
+      quoted (T.unpack (unTypeHead th)),
+      "lacks GenValid, add the instance to",
+      quoted (concat [T.unpack (unModuleKey m), ".Gen"]),
+      concat [homeOf pkg home, "."]
+    ]
+
+-- | A gen package keeps its generators in its library and its specs in its
+-- test suite, so naming it is enough; a package without one keeps both in its
+-- own test suite, which has to be said.
+homeOf :: PackageName -> GenPackage -> String
+homeOf pkg = \case
+  GenPackage gen -> unwords ["in", quoted (T.unpack (unPackageName gen))]
+  GenPackageNone _ -> unwords ["in the test suite of", quoted (T.unpack (unPackageName pkg))]
 
 quoted :: String -> String
 quoted s = concat ["`", s, "`"]

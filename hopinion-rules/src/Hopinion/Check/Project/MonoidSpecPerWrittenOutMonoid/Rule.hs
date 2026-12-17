@@ -146,10 +146,10 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = fixLines [obligationFix combinator (monoidSpecMadeTypeHead m) [] "`Test.Syd.Validity`" (moduleRefModule (monoidSpecMadeModuleRef m)) pkg home, genValidInstanceFix (monoidSpecMadeTypeHead m) (moduleRefModule (monoidSpecMadeModuleRef m)) pkg home],
+              findingFix = fixLines [obligationFix combinator (monoidSpecMadeTypeHead m) [] (moduleRefModule (monoidSpecMadeModuleRef m)) pkg home, genValidInstanceFix (monoidSpecMadeTypeHead m) (moduleRefModule (monoidSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (monoidSpecMadeModuleRef m) (monoidSpecMadeDecl m),
               findingSpan = monoidSpecMadeSpan m,
-              findingMessage = obligationMessage combinator (monoidSpecMadeTypeHead m) pkg home
+              findingMessage = obligationMessage combinator (monoidSpecMadeTypeHead m)
             }
         | m <- reportable
         ]

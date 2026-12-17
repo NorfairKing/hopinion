@@ -174,10 +174,10 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = fixLines [obligationFix combinator (settingsLintSpecMadeTypeHead m) [] "`OptEnvConf.Test`" (moduleRefModule (settingsLintSpecMadeModuleRef m)) pkg home, "Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet."],
+              findingFix = fixLines [obligationFix combinator (settingsLintSpecMadeTypeHead m) [] (moduleRefModule (settingsLintSpecMadeModuleRef m)) pkg home, "Depend on `opt-env-conf-test`."],
               findingScope = ScopeKeyOfDecl (settingsLintSpecMadeModuleRef m) (settingsLintSpecMadeDecl m),
               findingSpan = settingsLintSpecMadeSpan m,
-              findingMessage = obligationMessage combinator (settingsLintSpecMadeTypeHead m) pkg home
+              findingMessage = obligationMessage combinator (settingsLintSpecMadeTypeHead m)
             }
         | m <- reportable
         ]

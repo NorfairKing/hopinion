@@ -1,3 +1,1 @@
-Every == assumes that equality is reflexive, symmetric and transitive, and the compiler accepts an instance that is none of them.
-A derived instance keeps those laws whenever the instances of its fields do, so only a written-out one makes a claim nothing has checked.
-eqSpec asserts the laws over generated values.
+The compiler does not check Eq's laws, and only a written-out instance can break them.

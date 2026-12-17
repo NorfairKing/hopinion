@@ -145,10 +145,10 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = fixLines [obligationFix combinator (hashableSpecMadeTypeHead m) [] "`Test.Syd.Validity.Hashable` in genvalidity-sydtest-hashable" (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home, genValidInstanceFix (hashableSpecMadeTypeHead m) (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home],
+              findingFix = fixLines [obligationFix combinator (hashableSpecMadeTypeHead m) [] (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home, "Depend on `genvalidity-sydtest-hashable`.", genValidInstanceFix (hashableSpecMadeTypeHead m) (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (hashableSpecMadeModuleRef m) (hashableSpecMadeDecl m),
               findingSpan = hashableSpecMadeSpan m,
-              findingMessage = obligationMessage combinator (hashableSpecMadeTypeHead m) pkg home
+              findingMessage = obligationMessage combinator (hashableSpecMadeTypeHead m)
             }
         | m <- reportable
         ]

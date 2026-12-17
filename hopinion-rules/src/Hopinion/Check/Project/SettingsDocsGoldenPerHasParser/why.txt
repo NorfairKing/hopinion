@@ -1,4 +1,1 @@
-A parser's settings are an interface: scripts pass its options, deployments set its environment variables, and configuration files carry its keys.
-Option parsing rarely breaks, but when it does it breaks for someone else, so it wants regression tests.
-A golden of the generated reference documentation is that regression test made mechanical: any change to an option, an environment variable or a configuration key shows up as a diff in review, where it can be judged.
-Only the types a program runs with runSettingsParser are obliged, because the documentation of the parser a program runs documents every parser it is built from.
+Options, environment variables and configuration keys are an interface, and a golden of their documentation shows every change to it in review.

@@ -1,4 +1,3 @@
-Add `goldenSettingsReferenceDocumentationSpec @T "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-Add `opt-env-conf-test` to that test suite's dependencies if it is not there yet.
-Run the test suite with `--golden-start` to write the golden file, and commit it.
+Add `goldenSettingsReferenceDocumentationSpec @T "test_resources/<name>.txt" "<program name>"` to the spec of `T`'s module in the -gen package, or else in the package's own tests.
+Depend on `opt-env-conf-test`.
+Run the tests with `--golden-start` and commit the golden file.
