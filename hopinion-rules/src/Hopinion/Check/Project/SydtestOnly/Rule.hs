@@ -220,6 +220,7 @@ otherFrameworkFinding :: ModuleImport -> Finding
 otherFrameworkFinding i =
   Finding
     { findingRule = ruleId rule,
+      findingFix = Nothing,
       findingScope = ScopeKeyOfImport (moduleImportModuleRef i) (moduleImportImported i),
       findingSpan = moduleImportSpan i,
       findingMessage =
@@ -235,6 +236,7 @@ noSydtestFinding m =
   let ref = testSuiteModuleModuleRef m
    in Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = ScopeKeyOfFile ref,
           findingSpan = testSuiteModuleSpan m,
           findingMessage =

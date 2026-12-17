@@ -27,6 +27,7 @@ check mf _ =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = instanceFactScope inst,
           findingSpan = instanceFactSpan inst,
           findingMessage =

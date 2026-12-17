@@ -148,6 +148,7 @@ findingFor c typeName =
   let ref = fromStringCandidateModuleRef c
    in Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (fromStringCandidateDecl c),
           findingSpan = fromStringCandidateSpan c,
           findingMessage =

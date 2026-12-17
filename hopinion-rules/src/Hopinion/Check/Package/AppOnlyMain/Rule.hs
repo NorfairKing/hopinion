@@ -143,6 +143,7 @@ moduleFindingFor s =
   let ref = strayAppModuleFactModuleRef s
    in Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = ScopeKeyOfFile ref,
           findingSpan = strayAppModuleFactSpan s,
           findingMessage =
@@ -163,6 +164,7 @@ declFindingFor s =
       entry = strayAppDeclFactEntry s
    in Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = ScopeKeyOfDecl ref decl,
           findingSpan = strayAppDeclFactSpan s,
           findingMessage =

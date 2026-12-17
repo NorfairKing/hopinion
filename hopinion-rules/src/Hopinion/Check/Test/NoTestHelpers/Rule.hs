@@ -37,6 +37,7 @@ check ctx _
       findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfDecl (moduleContextRef ctx) (declFactName d),
               findingSpan = declFactSpan d,
               findingMessage =

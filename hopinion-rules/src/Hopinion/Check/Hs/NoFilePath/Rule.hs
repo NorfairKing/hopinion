@@ -30,6 +30,7 @@ check ctx parsed =
   findingsResult
     ( [ Finding
           { findingRule = ruleId rule,
+            findingFix = Nothing,
             findingScope = nameFactScope nf,
             findingSpan = nameFactSpan nf,
             findingMessage = "The type FilePath."
@@ -39,6 +40,7 @@ check ctx parsed =
       ]
         ++ [ Finding
                { findingRule = ruleId rule,
+                 findingFix = Nothing,
                  findingScope = scopeOf ctx (importSiteSpan imp),
                  findingSpan = importSiteModuleSpan imp,
                  findingMessage = T.pack (unwords ["An import of", T.unpack (unModuleKey (importSiteModule imp)), "to work on paths as strings."])

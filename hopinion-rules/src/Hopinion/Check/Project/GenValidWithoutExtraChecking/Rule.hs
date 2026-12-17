@@ -213,6 +213,7 @@ findingFor d =
       th = unTypeHead (defaultingGenValidInstanceTypeHead d)
    in Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (defaultingGenValidInstanceDecl d),
           findingSpan = defaultingGenValidInstanceSpan d,
           findingMessage =

@@ -31,7 +31,11 @@ over directly, so they need no package.
 
 `fix.txt` is what a finding shows: strict instructions, one sentence per line,
 exact enough that an agent following them gets it right. Reasons and examples
-of why go in `why.txt`, which only `explain` shows.
+of why go in `why.txt`, which only `explain` shows. A rule that knows which
+of the cases in its `fix.txt` a finding is gives that finding the one
+instruction for it in `findingFix`, which is shown instead; `fix.txt` is still
+required, for `explain` and for findings without one. A `RepositoryFinding`
+does not carry a fix of its own yet.
 
 A rule that ships also has to hold here: `nix flake check` runs hopinion on
 hopinion, so a new rule means fixing everything it finds in this repository.

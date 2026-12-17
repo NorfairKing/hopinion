@@ -40,6 +40,7 @@ check ctx parsed
       findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfFile (moduleContextRef ctx),
               findingSpan = sp,
               findingMessage = message

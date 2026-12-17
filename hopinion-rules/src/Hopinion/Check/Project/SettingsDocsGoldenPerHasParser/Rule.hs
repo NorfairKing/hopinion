@@ -174,6 +174,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfDecl (settingsDocsGoldenMadeModuleRef m) (settingsDocsGoldenMadeDecl m),
               findingSpan = settingsDocsGoldenMadeSpan m,
               findingMessage = obligationMessage combinator (settingsDocsGoldenMadeTypeHead m) pkg home

@@ -173,6 +173,7 @@ findingFor site c function =
       found message =
         Finding
           { findingRule = ruleId rule,
+            findingFix = Nothing,
             findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (conversionSiteDecl site),
             findingSpan = conversionSiteSpan site,
             findingMessage = T.pack message

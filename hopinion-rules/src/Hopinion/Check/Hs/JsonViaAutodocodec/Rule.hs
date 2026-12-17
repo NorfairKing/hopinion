@@ -32,6 +32,7 @@ check ctx _ exprs =
   findingsResult
     ( [ Finding
           { findingRule = ruleId rule,
+            findingFix = Nothing,
             findingScope = instanceFactScope inst,
             findingSpan = instanceFactSpan inst,
             findingMessage =
@@ -49,6 +50,7 @@ check ctx _ exprs =
       ]
         ++ [ Finding
                { findingRule = ruleId rule,
+                 findingFix = Nothing,
                  findingScope = derivingSpliceScope ds,
                  findingSpan = derivingSpliceSpan ds,
                  findingMessage =

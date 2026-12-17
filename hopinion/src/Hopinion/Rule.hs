@@ -68,6 +68,7 @@ import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
+import Hopinion.Facts.Suppression (NonEmptyText)
 import Hopinion.Nodes (Nodes, nodesOf)
 import Hopinion.Parse (ParsedModule)
 import Hopinion.Repository (Repository)
@@ -85,9 +86,14 @@ data Finding = Finding
     -- | What was found here, and only that, named as precisely as the rule can
     -- name it: the instance's type, the binding's name, the package it is in.
     -- That precision is what tells two findings of one rule apart. What to do
-    -- about it is the rule's business rather than the finding's, and saying it
-    -- in both places says it twice.
-    findingMessage :: !Text
+    -- about it goes in 'findingFix', and saying it in both places says it
+    -- twice.
+    findingMessage :: !Text,
+    -- | What to do about this finding in particular, for a rule that knows
+    -- which of the cases its fix covers this one is, shown instead of the
+    -- rule's fix.
+    -- Nothing shows the rule's fix, which is also what @explain@ shows.
+    findingFix :: !(Maybe NonEmptyText)
   }
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec Finding)
@@ -102,6 +108,7 @@ instance HasCodec Finding where
         <*> requiredField "scope" "what it is about, portably" .= findingScope
         <*> requiredField "span" "where it is" .= findingSpan
         <*> requiredField "message" "what is wrong" .= findingMessage
+        <*> optionalField "fix" "what to do instead, where the rule says it for this finding in particular" .= findingFix
 
 -- | What a rule about the repository's files found, in one of them.
 --

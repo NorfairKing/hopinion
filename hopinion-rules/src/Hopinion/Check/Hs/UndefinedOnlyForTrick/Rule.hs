@@ -27,6 +27,7 @@ check ctx parsed exprs =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = strayUndefinedScope su,
           findingSpan = strayUndefinedSpan su,
           findingMessage = "An undefined that is not the right-hand side of the undefined trick."

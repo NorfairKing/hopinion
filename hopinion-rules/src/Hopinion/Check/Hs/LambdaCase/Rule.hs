@@ -29,6 +29,7 @@ check mf _ binds =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = casedArgumentScope ca,
           findingSpan = casedArgumentSpan ca,
           findingMessage = messageFor (casedArgumentShape ca)

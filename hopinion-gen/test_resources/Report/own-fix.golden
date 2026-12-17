@@ -1,0 +1,24 @@
+[error CommentBareTodo]: A TODO with no issue reference or URL.
+     ╭──▶ src/Thing.hs@1:1-1:7
+     │
+   1 │ -- TODO one
+     • ┬───── 
+     • ╰╸ A TODO names an issue or a URL.
+     •
+     │ Hint: Make this one say which issue it waits for.
+     │ Hint: To suppress, write this anywhere in the file, and say why: -- [allow:file:CommentBareTodo] <reason>
+─────╯
+
+[error CommentBareTodo]: A TODO with no issue reference or URL.
+     ╭──▶ src/Thing.hs@2:1-2:7
+     │
+   2 │ -- TODO two
+     • ┬───── 
+     • ╰╸ A TODO names an issue or a URL.
+     •
+     │ Hint: If the work is small and part of your task, do it and delete the TODO.
+     │       Otherwise, add a URL, an issue number such as `#412`, or a ticket such as `FOO-412` to the same comment.
+     │       Do not invent one: if no issue exists, ask whether to file one.
+     │ Hint: To suppress, write this anywhere in the file, and say why: -- [allow:file:CommentBareTodo] <reason>
+─────╯
+Run explain with a rule's id to see why the rule exists, for example: explain CommentBareTodo

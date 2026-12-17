@@ -35,6 +35,7 @@ slotFindings mf types =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = errorSlotScope es,
           findingSpan = errorSlotSpan es,
           findingMessage =
@@ -55,6 +56,7 @@ declFindings mf parsed =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = errorDeclScope ed,
           findingSpan = errorDeclSpan ed,
           findingMessage =

@@ -29,6 +29,7 @@ check mf _ =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = scopeOfComment (moduleContextRef mf) cf,
           findingSpan = commentFactSpan cf,
           findingMessage = "A TODO with no issue reference or URL."

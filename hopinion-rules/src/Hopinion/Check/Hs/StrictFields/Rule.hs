@@ -33,6 +33,7 @@ check mf parsed defns =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = lazyFieldScope lf,
           findingSpan = lazyFieldSpan lf,
           findingMessage = messageFor (lazyFieldName lf)

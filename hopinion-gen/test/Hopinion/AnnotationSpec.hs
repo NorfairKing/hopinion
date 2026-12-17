@@ -105,6 +105,7 @@ spec = do
       todoFinding =
         Finding
           { findingRule = RuleId "CommentBareTodo",
+            findingFix = Nothing,
             findingScope = ScopeKeyOfDecl exampleModule (DeclName "loose"),
             findingSpan = spanAt 3,
             findingMessage = "a bare marker"

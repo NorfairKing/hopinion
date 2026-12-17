@@ -209,6 +209,7 @@ findingReport rs sources f =
     rs
     (findingRule f)
     (findingMessage f)
+    (findingFix f)
     (FindingPlaceDrawn (positionOf sources (findingSpan f)))
     (suppressionHint sources f)
 
@@ -227,6 +228,7 @@ repositoryFindingReport rs sources@(SourceMap srcs) f =
         rs
         (repositoryFindingRule f)
         (repositoryFindingMessage f)
+        Nothing
         ( if M.member (spanFile sp) srcs
             then FindingPlaceDrawn (positionOf sources sp)
             else FindingPlaceAbsent (spanFile sp)
@@ -245,14 +247,15 @@ data FindingPlace
 
 -- | Both kinds of finding, drawn one way. The rule id is the code, the line
 -- from the standards goes under the marker, and then what to do and the way
--- out the finding has.
+-- out the finding has. What to do is the finding's own fix where it has one,
+-- and the rule's otherwise.
 --
 -- A finding whose rule this set does not have still says what it found and
 -- where, but offers nothing to do: that is a report from another rule set
 -- being drawn by this one, and a way out named after a rule this run does not
 -- have would be refused if it were taken.
-ruleFindingReport :: RuleSet -> RuleId -> Text -> FindingPlace -> String -> D.Report String
-ruleFindingReport rs rid message place wayOut =
+ruleFindingReport :: RuleSet -> RuleId -> Text -> Maybe NonEmptyText -> FindingPlace -> String -> D.Report String
+ruleFindingReport rs rid message fix place wayOut =
   let code :: String
       code = T.unpack (unRuleId rid)
       rule :: Maybe Rule
@@ -271,7 +274,7 @@ ruleFindingReport rs rid message place wayOut =
       afterwards :: [D.Note String]
       afterwards = case rule of
         Nothing -> [D.Note (unwords ["This run has no rule called", concat [code, ", so the standard it comes from is missing here."]])]
-        Just r -> [D.Hint (T.unpack (ruleFix r)), D.Hint wayOut]
+        Just r -> [D.Hint (T.unpack (maybe (ruleFix r) nonEmptyTextText fix)), D.Hint wayOut]
    in D.Err (Just code) (T.unpack message) markers (placeNotes ++ afterwards)
 
 -- | Where to write the suppression, named as a place rather than gestured at.

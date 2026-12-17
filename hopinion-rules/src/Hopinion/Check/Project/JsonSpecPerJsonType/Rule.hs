@@ -170,6 +170,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfDecl (jsonSpecMadeModuleRef m) (jsonSpecMadeDecl m),
               findingSpan = jsonSpecMadeSpan m,
               findingMessage = obligationMessage combinator (jsonSpecMadeTypeHead m) pkg home

@@ -157,6 +157,7 @@ extra-source-files:
     test_resources/Project/uncompiled-module-a-package-rule-reads/thing/thing.cabal
     test_resources/Report/every-kind.golden
     test_resources/Report/failure.golden
+    test_resources/Report/own-fix.golden
     test_resources/Report/repo/thing/src/Stray.hs
     test_resources/Report/repo/thing/src/Thing.hs
     test_resources/Report/repo/thing/thing.cabal

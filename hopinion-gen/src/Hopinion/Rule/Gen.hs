@@ -67,6 +67,7 @@ exampleRule =
       findingsResult
         [ Finding
             { findingRule = ruleId exampleRule,
+              findingFix = Nothing,
               findingScope = scopeOf mf sp,
               findingSpan = sp,
               findingMessage = "A comment in capitals."

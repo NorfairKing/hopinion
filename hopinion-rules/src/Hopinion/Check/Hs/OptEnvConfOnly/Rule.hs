@@ -54,6 +54,7 @@ findingsIn :: ModuleContext -> [LHsExpr GhcPs] -> [Finding]
 findingsIn ctx exprs =
   [ Finding
       { findingRule = ruleId rule,
+        findingFix = Nothing,
         findingScope = variableFactScope vf,
         findingSpan = variableFactSpan vf,
         findingMessage = T.pack (unwords [T.unpack source, "read by hand with", concat [T.unpack (variableFactName vf), "."]])
@@ -63,6 +64,7 @@ findingsIn ctx exprs =
   ]
     ++ [ Finding
            { findingRule = ruleId rule,
+             findingFix = Nothing,
              findingScope = scopeOf ctx (importSiteSpan imp),
              findingSpan = importSiteModuleSpan imp,
              findingMessage = T.pack (unwords ["An import of", T.unpack (unModuleKey (importSiteModule imp)), "to parse settings."])

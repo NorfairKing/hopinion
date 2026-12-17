@@ -27,6 +27,7 @@ check mf parsed =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = scalarSynonymScope ss,
           findingSpan = scalarSynonymSpan ss,
           findingMessage =

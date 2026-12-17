@@ -48,6 +48,7 @@ spec =
       [f | f <- complaintsFindings (runModuleLayer rs ctx), findingRule f == RuleId "HsShowTypeApplication"]
         `shouldBe` [ Finding
                        { findingRule = RuleId "HsShowTypeApplication",
+                         findingFix = Nothing,
                          findingScope = ScopeKeyOfDecl ref (DeclName "describe"),
                          findingSpan =
                            Span
@@ -86,6 +87,7 @@ spec =
       [f | f <- complaintsFindings (runModuleLayer rs ctx), findingRule f == RuleId "HsShowTypeApplication"]
         `shouldBe` [ Finding
                        { findingRule = RuleId "HsShowTypeApplication",
+                         findingFix = Nothing,
                          findingScope = ScopeKeyOfDecl ref (DeclName "describe"),
                          findingSpan =
                            Span

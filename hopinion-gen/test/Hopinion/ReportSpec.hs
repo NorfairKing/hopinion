@@ -16,12 +16,13 @@ import qualified Data.Text.IO as TIO
 import Hopinion.Annotation (OverBroad, Unused)
 import Hopinion.Compiled (MissingArtifacts)
 import Hopinion.Facts.Gen ()
-import Hopinion.Facts.Name (PackageName (..))
-import Hopinion.Facts.Place (wholeFileSpan)
+import Hopinion.Facts.Name (ComponentName (..), ModuleKey (..), PackageName (..))
+import Hopinion.Facts.Place (ModuleRef (..), Position (..), ScopeKey (..), Span (..), wholeFileSpan)
+import Hopinion.Facts.Suppression (nonEmptyText)
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
-import Hopinion.Rule (Finding, RepositoryCheck (..), RepositoryFinding (..), Rule (..), RuleImpl (..), renderRuleSetError, ruleSet)
+import Hopinion.Rule (Finding (..), RepositoryCheck (..), RepositoryFinding (..), Rule (..), RuleImpl (..), renderRuleSetError, ruleSet)
 import Hopinion.Rule.Gen (exampleRepositoryRule, shippedRules)
 import Hopinion.Rule.Id (RuleId (..))
 import Hopinion.Rule.Registry (builtinRules)
@@ -94,7 +95,7 @@ spec = do
   it "has the repository the goldens are of, and the goldens" $ do
     (dirs, files) <- listDirRel resourceDir
     sort dirs `shouldBe` [[reldir|repo|]]
-    sort files `shouldBe` [[relfile|every-kind.golden|], [relfile|failure.golden|], [relfile|repository-file.golden|], [relfile|repository-link-outside.golden|], [relfile|repository-unknown-rule.golden|]]
+    sort files `shouldBe` [[relfile|every-kind.golden|], [relfile|failure.golden|], [relfile|own-fix.golden|], [relfile|repository-file.golden|], [relfile|repository-link-outside.golden|], [relfile|repository-unknown-rule.golden|]]
 
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (toFilePath (resourceDir </> [relfile|every-kind.golden|])) $ do
@@ -201,6 +202,69 @@ spec = do
         report <- runRepositoryCommand rs (tmp </> [reldir|repo|])
         (sources, missing) <- sourcesForRepositoryReport (tmp </> [reldir|repo|]) report
         pure (renderReport rs sources (report <> missing))
+
+  -- A rule that knows which of its fix's cases a finding is says that case
+  -- alone, and one that does not says its whole fix.
+  it "shows a finding's own fix instead of its rule's, and its rule's when it has none" $
+    pureGoldenTextFile (toFilePath (resourceDir </> [relfile|own-fix.golden|])) $
+      renderReport
+        shippedRules
+        (SourceMap (M.singleton [relfile|src/Thing.hs|] "-- TODO one\n-- TODO two\n"))
+        ( complaintsOf
+            [ ComplaintFinding
+                Finding
+                  { findingRule = RuleId "CommentBareTodo",
+                    findingScope =
+                      ScopeKeyOfFile
+                        ModuleRef
+                          { moduleRefComponent = ComponentName "lib",
+                            moduleRefModule = ModuleKey "Thing"
+                          },
+                    findingSpan =
+                      Span
+                        { spanFile = [relfile|src/Thing.hs|],
+                          spanStart =
+                            Position
+                              { positionLine = 1,
+                                positionCol = 1
+                              },
+                          spanEnd =
+                            Position
+                              { positionLine = 1,
+                                positionCol = 7
+                              }
+                        },
+                    findingMessage = "A TODO with no issue reference or URL.",
+                    findingFix = nonEmptyText "Make this one say which issue it waits for."
+                  },
+              ComplaintFinding
+                Finding
+                  { findingRule = RuleId "CommentBareTodo",
+                    findingScope =
+                      ScopeKeyOfFile
+                        ModuleRef
+                          { moduleRefComponent = ComponentName "lib",
+                            moduleRefModule = ModuleKey "Thing"
+                          },
+                    findingSpan =
+                      Span
+                        { spanFile = [relfile|src/Thing.hs|],
+                          spanStart =
+                            Position
+                              { positionLine = 2,
+                                positionCol = 1
+                              },
+                          spanEnd =
+                            Position
+                              { positionLine = 2,
+                                positionCol = 7
+                              }
+                        },
+                    findingMessage = "A TODO with no issue reference or URL.",
+                    findingFix = Nothing
+                  }
+            ]
+        )
 
   -- A report from another rule set names a rule this one does not have, so
   -- turning that rule off here would refuse to run rather than help.

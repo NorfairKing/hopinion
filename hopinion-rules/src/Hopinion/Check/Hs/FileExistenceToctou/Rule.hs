@@ -27,6 +27,7 @@ check mf _ exprs =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = existenceCheckScope ec,
           findingSpan = existenceCheckSpan ec,
           findingMessage = "This asks whether a path exists, rather than acting on it and handling what is there."

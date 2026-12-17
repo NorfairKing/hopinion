@@ -47,6 +47,7 @@ check mf _ =
    in findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = commentScope cf,
               findingSpan = commentFactSpan cf,
               findingMessage =

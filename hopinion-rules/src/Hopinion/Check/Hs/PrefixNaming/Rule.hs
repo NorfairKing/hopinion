@@ -30,6 +30,7 @@ check mf _ tyClDecls =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = unprefixedNameScope un,
           findingSpan = unprefixedNameSpan un,
           findingMessage =

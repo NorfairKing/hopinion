@@ -115,6 +115,7 @@ findingFor :: GeneratorFact -> Finding
 findingFor g =
   Finding
     { findingRule = ruleId rule,
+      findingFix = Nothing,
       findingScope =
         ScopeKeyOfDecl (generatorFactModuleRef g) (generatorFactDecl g),
       findingSpan = generatorFactSpan g,

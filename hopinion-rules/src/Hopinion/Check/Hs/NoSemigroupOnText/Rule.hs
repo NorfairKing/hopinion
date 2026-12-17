@@ -27,6 +27,7 @@ check mf _ exprs =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = concatChainScope cc,
           findingSpan = concatChainSpan cc,
           findingMessage = "A string literal concatenated with <> or ++."

@@ -87,6 +87,7 @@ check functions ctx _ exprs =
     CodeLibrary ->
       [ Finding
           { findingRule = showTypeApplicationId,
+            findingFix = Nothing,
             findingScope = untypedShowScope us,
             findingSpan = untypedShowSpan us,
             findingMessage =

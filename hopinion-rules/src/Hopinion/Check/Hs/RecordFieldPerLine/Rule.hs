@@ -30,6 +30,7 @@ check mf _ exprs =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
+          findingFix = Nothing,
           findingScope = crowdedRecordScope cr,
           findingSpan = crowdedRecordSpan cr,
           findingMessage = messageFor (crowdedRecordUse cr) (crowdedRecordFields cr)

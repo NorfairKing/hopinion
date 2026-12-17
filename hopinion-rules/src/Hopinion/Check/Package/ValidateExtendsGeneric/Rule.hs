@@ -124,6 +124,7 @@ findingFor :: UnshapedValidateRow -> Finding
 findingFor r =
   Finding
     { findingRule = ruleId rule,
+      findingFix = Nothing,
       findingScope =
         ScopeKeyOfDecl
           (unshapedValidateRowModuleRef r)

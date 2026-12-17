@@ -146,6 +146,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfDecl (monoidSpecMadeModuleRef m) (monoidSpecMadeDecl m),
               findingSpan = monoidSpecMadeSpan m,
               findingMessage = obligationMessage combinator (monoidSpecMadeTypeHead m) pkg home

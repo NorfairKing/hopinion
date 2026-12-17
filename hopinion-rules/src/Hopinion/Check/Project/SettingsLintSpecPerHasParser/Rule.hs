@@ -174,6 +174,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
+              findingFix = Nothing,
               findingScope = ScopeKeyOfDecl (settingsLintSpecMadeModuleRef m) (settingsLintSpecMadeDecl m),
               findingSpan = settingsLintSpecMadeSpan m,
               findingMessage = obligationMessage combinator (settingsLintSpecMadeTypeHead m) pkg home
