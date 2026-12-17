@@ -1,7 +1,11 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
-module Hopinion.Check.Hs.TestOneSpecPerFile.Extract (exportListOf) where
+module Hopinion.Check.Hs.TestOneSpecPerFile.Extract
+  ( exportListOf,
+    headerNameOf,
+  )
+where
 
 import Data.Maybe (mapMaybe)
 import Data.Text (Text)
@@ -24,6 +28,11 @@ exportListOf ctx parsed = case hsmodExports (unLoc (parsedModuleAst parsed)) of
     ExportList
       (spanOfSrcSpan (moduleContextPath ctx) (getLocA lies))
       (mapMaybe (exportedText . unLoc) (unLoc lies))
+
+-- | The name the module's header gives it, which is the one a header with an
+-- export list has to repeat, or nothing when there is no header.
+headerNameOf :: ParsedModule -> Maybe Text
+headerNameOf parsed = T.pack . moduleNameString . unLoc <$> hsmodName (unLoc (parsedModuleAst parsed))
 
 exportedText :: IE GhcPs -> Maybe Text
 exportedText = \case
