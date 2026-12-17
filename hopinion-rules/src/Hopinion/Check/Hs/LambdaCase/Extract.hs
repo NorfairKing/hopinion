@@ -29,7 +29,8 @@ casedArgumentsOf :: ModuleContext -> [HsBind GhcPs] -> [CasedArgument]
 casedArgumentsOf ctx binds =
   let rp = moduleContextPath ctx
    in [ CasedArgument
-          { casedArgumentShape = shape,
+          { casedArgumentFunction = rdrText (unLoc name),
+            casedArgumentShape = shape,
             casedArgumentSpan = sp,
             casedArgumentScope = scopeOf ctx sp
           }
@@ -54,10 +55,12 @@ shapeOf = \case
     if not (all (isPrefixMatch . unLoc) ms)
       then Nothing
       else case ms of
-        (m :| []) ->
-          if namesThenCases (unLoc m) then Just (ArgumentShapeNamedThenCased, name) else Nothing
-        _ ->
-          if splitOverEquations (fmap unLoc ms) then Just (ArgumentShapeSplitOverEquations, name) else Nothing
+        (m :| []) -> do
+          argument <- namesThenCases (unLoc m)
+          pure (ArgumentShapeNamedThenCased argument, name)
+        _ -> do
+          leading <- splitOverEquations (fmap unLoc ms)
+          pure (ArgumentShapeSplitOverEquations leading, name)
   PatBind {} -> Nothing
   VarBind {} -> Nothing
   PatSynBind {} -> Nothing
@@ -67,15 +70,16 @@ isPrefixMatch m = case m_ctxt m of
   FunRhs {mc_fixity = Prefix} -> True
   _ -> False
 
--- | Whether these equations differ in their last argument alone.
+-- | The names of every argument but the last, when these equations differ in
+-- their last argument alone.
 --
 -- Every argument but the last has to be named, and named the same thing in each
 -- equation, because those are the arguments the lambda keeps. An equation that
 -- takes an earlier one apart is doing something a single @\\case@ cannot say.
-splitOverEquations :: NonEmpty (Match GhcPs (LHsExpr GhcPs)) -> Bool
-splitOverEquations ms = case traverse leadingNames ms of
-  Nothing -> False
-  Just (leading :| rest) -> all (== leading) rest
+splitOverEquations :: NonEmpty (Match GhcPs (LHsExpr GhcPs)) -> Maybe [Text]
+splitOverEquations ms = do
+  leading :| rest <- traverse leadingNames ms
+  if all (== leading) rest then Just leading else Nothing
 
 -- | The names of every argument but the last, or nothing when the function
 -- takes no arguments or takes an earlier one apart.
@@ -89,25 +93,26 @@ patName = \case
   VarPat _ n -> Just (rdrText (unLoc n))
   _ -> Nothing
 
--- | Whether this one equation names its last argument and then does nothing
--- with it but @case@ on it.
+-- | The name of the last argument, when this one equation names it and then
+-- does nothing with it but @case@ on it.
 --
 -- The name having no other occurrence is what makes it only a name: a guard, a
 -- where clause or an alternative that reads it is a use the lambda would have
 -- nowhere to put. Any occurrence at all counts, shadowing included, so this
 -- errs towards saying nothing.
-namesThenCases :: Match GhcPs (LHsExpr GhcPs) -> Bool
+namesThenCases :: Match GhcPs (LHsExpr GhcPs) -> Maybe Text
 namesThenCases m = case (reverse (unLoc (m_pats m)), m_grhss m) of
   (final : _, GRHSs {grhssGRHSs = [lgrhs], grhssLocalBinds = binds}) ->
     case (patName (unLoc final), unLoc lgrhs) of
       (Just name, GRHS _ [] body) -> case unLoc (peelExpr body) of
-        HsCase _ scrutinee alternatives ->
-          scrutinises name scrutinee
-            && not (mentions name alternatives)
-            && not (mentions name binds)
-        _ -> False
-      _ -> False
-  _ -> False
+        HsCase _ scrutinee alternatives
+          | scrutinises name scrutinee
+              && not (mentions name alternatives)
+              && not (mentions name binds) ->
+              Just name
+        _ -> Nothing
+      _ -> Nothing
+  _ -> Nothing
 
 scrutinises :: Text -> LHsExpr GhcPs -> Bool
 scrutinises name le = case unLoc (peelExpr le) of

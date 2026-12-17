@@ -7,7 +7,9 @@ module Hopinion.Check.Hs.LambdaCase.Fact
   )
 where
 
+import Data.Text (Text)
 import Data.Validity
+import Data.Validity.Text ()
 import GHC.Generics (Generic)
 import Hopinion.Facts.Place
 
@@ -17,8 +19,11 @@ import Hopinion.Facts.Place
 -- @case@ to delete along with the argument, and the other has equations to
 -- merge.
 data ArgumentShape
-  = ArgumentShapeNamedThenCased
-  | ArgumentShapeSplitOverEquations
+  = -- | The name of the argument that is cased on.
+    ArgumentShapeNamedThenCased !Text
+  | -- | The names of the arguments before the one taken apart, which every
+    -- equation names the same and the lambda keeps.
+    ArgumentShapeSplitOverEquations ![Text]
   deriving stock (Show, Generic)
 
 instance Validity ArgumentShape
@@ -28,7 +33,8 @@ instance Validity ArgumentShape
 -- The span covers every equation, because the whole binding is what changes and
 -- therefore what a suppression answers for.
 data CasedArgument = CasedArgument
-  { casedArgumentShape :: !ArgumentShape,
+  { casedArgumentFunction :: !Text,
+    casedArgumentShape :: !ArgumentShape,
     casedArgumentSpan :: !Span,
     casedArgumentScope :: !ScopeKey
   }
