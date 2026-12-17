@@ -17,6 +17,7 @@
 -- | [check:ref GenValidInGenPackage]
 module Hopinion.Check.Package.GenValidInGenPackage.Rule (rule, GeneratorFact (..)) where
 
+import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
@@ -109,13 +110,17 @@ findings pkg _ = do
           orderBy [asc (g ^. GeneratorFactModuleRef)]
           pure g
       )
-  pure (findingsResult (map (findingFor . entityVal) generators))
+  -- Only the name, which is the convention's: during the package phase the
+  -- store need not hold the gen package yet, so whether it exists is not
+  -- known here.
+  gen <- genPackageName <$> genPackageFor pkg
+  pure (findingsResult (map (findingFor gen . entityVal) generators))
 
-findingFor :: GeneratorFact -> Finding
-findingFor g =
+findingFor :: PackageName -> GeneratorFact -> Finding
+findingFor gen g =
   Finding
     { findingRule = ruleId rule,
-      findingFix = Nothing,
+      findingFix = fixLines (fixFor gen (generatorFactPackage g) (moduleRefModule (generatorFactModuleRef g))),
       findingScope =
         ScopeKeyOfDecl (generatorFactModuleRef g) (generatorFactDecl g),
       findingSpan = generatorFactSpan g,
@@ -126,3 +131,42 @@ findingFor g =
             "'s library."
           ]
     }
+
+fixFor :: PackageName -> PackageName -> ModuleKey -> [String]
+fixFor genPackage pkg m =
+  let quoted :: Text -> String
+      quoted t = concat ["`", T.unpack t, "`"]
+      source = unModuleKey m
+      genModule = T.pack (concat [T.unpack source, ".Gen"])
+   in [ unwords
+          [ "Move the GenValid instances of",
+            concat [quoted source, ","],
+            "and the generators they use, into",
+            quoted genModule,
+            "in the library of",
+            concat [quoted (unPackageName genPackage), "."]
+          ],
+        unwords
+          [ "Create",
+            quoted (unPackageName genPackage),
+            "beside",
+            quoted (unPackageName pkg),
+            "if it is missing, and expose",
+            quoted genModule,
+            "from its library."
+          ],
+        unwords ["Start", quoted genModule, "with `{-# OPTIONS_GHC -Wno-orphans #-}`."],
+        unwords ["Keep the Validity instances in", concat [quoted source, "."]],
+        unwords
+          [ "Import",
+            quoted genModule,
+            "in the tests that use the instances, and drop genvalidity and QuickCheck from the `build-depends` of the library of",
+            quoted (unPackageName pkg),
+            "if nothing else uses them."
+          ]
+      ]
+
+genPackageName :: GenPackage -> PackageName
+genPackageName = \case
+  GenPackage gen -> gen
+  GenPackageNone gen -> gen
