@@ -22,6 +22,7 @@ import Hopinion.Check.Package.AppOnlyMain.Fact
 import Hopinion.Check.ProseError.Fact
 import Hopinion.Choices (Choices)
 import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
+import Hopinion.Compiled (MissingArtifacts)
 import Hopinion.Facts.Component
 import Hopinion.Facts.Decl
 import Hopinion.Facts.Instance
@@ -150,6 +151,10 @@ instance GenValid ParseFailure where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid StoreProblem where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid MissingArtifacts where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 

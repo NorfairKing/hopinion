@@ -3,9 +3,13 @@
 
 module Hopinion.ProjectSpec (spec) where
 
-import Control.Monad (forM)
+import Control.Monad (forM, forM_)
+import qualified Data.ByteString as BS
 import Data.List (sort)
+import Data.List.NonEmpty (NonEmpty (..))
+import qualified Data.List.NonEmpty as NE
 import qualified Data.Text as T
+import Hopinion.Compiled (MissingArtifacts (..))
 import Hopinion.Facts.Name (ComponentName (..), DeclName (..), ModuleKey (..), PackageName (..))
 import Hopinion.Facts.Place (ModuleRef (..))
 import Hopinion.Project
@@ -81,6 +85,8 @@ spec = do
                    [reldir|detailed-suite|],
                    [reldir|extra-source-glob|],
                    [reldir|named-main|],
+                   [reldir|same-module-in-two-packages|],
+                   [reldir|same-path-in-two-packages|],
                    [reldir|uncompiled-module-a-package-rule-reads|]
                  ]
 
@@ -163,12 +169,118 @@ spec = do
                      )
                  ]
 
-  -- A package rule that asks about a module the build did not compile is
-  -- asking in the package phase, which writes the facts the project phase
-  -- then reads.
-  -- The answer has to be the missing file, as it is when only a project rule
-  -- asks, rather than facts that never got written.
-  it "names a module the build did not compile when a package rule asks about it" $ do
+  -- A package rule can ask what the build wrote down about any module of its
+  -- package, so the package phase checks every one of them before running any.
+  -- With a complete build a package rule finds something in this package, so a
+  -- report holding only the failure is no package rule having run.
+  it "runs no package rule and names a module the build did not compile" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    reports <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hie|]))) trees
+      forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        runPackageCommand shippedRules hie root (packageModelDir pm) out
+    reports
+      `shouldBe` [ failureComplaints
+                     [FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHie]
+                 ]
+
+  -- The two files have different fixes when only one is missing, so the
+  -- failure says which.
+  it "runs no package rule and names the interface the build did not write" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    reports <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hi|]))) trees
+      forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        runPackageCommand shippedRules hie root (packageModelDir pm) out
+    reports
+      `shouldBe` [ failureComplaints
+                     [FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHi]
+                 ]
+
+  -- The versions are the first things a .hie file says after its magic number,
+  -- so rewriting them is what a file from another compiler looks like to this
+  -- one.
+  it "runs no package rule and says why a .hie file another compiler wrote cannot be used" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    (reports, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      forM_ trees $ \tree -> do
+        let file = toFilePath (tree </> [relfile|Thing.hie|])
+        written <- BS.readFile file
+        let (magic, afterMagic) = BS.splitAt 3 written
+        let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
+        let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
+        BS.writeFile file (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+      reports <- forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        runPackageCommand shippedRules hie root (packageModelDir pm) out
+      pure (reports, trees)
+    reports
+      `shouldBe` [ failureComplaints
+                     [ FailureArtifactsRefused
+                         ( T.pack
+                             ( unlines
+                                 ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
+                                     : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"]
+                                       | tree <- NE.toList trees
+                                       ]
+                                 )
+                             )
+                         )
+                     ]
+                 ]
+
+  -- The project phase checks every module of every package before any project
+  -- rule runs, whatever the package phase made of the build it was given.
+  it "says why a .hie file another compiler wrote cannot be used before any project rule runs" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    (packageReports, report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      packageReports <- forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules hie root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure (out, packageReport)
+      forM_ trees $ \tree -> do
+        let file = toFilePath (tree </> [relfile|Thing.hie|])
+        written <- BS.readFile file
+        let (magic, afterMagic) = BS.splitAt 3 written
+        let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
+        let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
+        BS.writeFile file (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+      report <-
+        runProjectCommand
+          shippedRules
+          hie
+          (map fst packageReports)
+          (map (unPackageName . packageModelName) packages)
+          (tmp </> [reldir|project|])
+      pure (map snd packageReports, report, trees)
+    report
+      `shouldBe` mconcat packageReports
+        <> failureComplaints
+          [ FailureArtifactsRefused
+              ( T.pack
+                  ( unlines
+                      ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
+                          : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"]
+                            | tree <- NE.toList trees
+                            ]
+                      )
+                  )
+              )
+          ]
+
+  -- Both phases check the build and both report what they find, so a module
+  -- the build left out is said by each.
+  -- That the project phase gets that far is the package's facts having been
+  -- written though its rules were not run.
+  it "names a module the build did not compile in the package and the project report" $ do
     root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
     packages <- packagesIn root
     report <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
@@ -185,22 +297,17 @@ spec = do
         outputs
         (map (unPackageName . packageModelName) packages)
         (tmp </> [reldir|project|])
-    -- Every complaint, with only the package phase's words left unmatched,
-    -- since they name this run's temporary directories.
-    case unComplaints report of
-      [ ComplaintFailure (FailureArtifactsRefused _),
-        ComplaintFailure (FailureFactsIncomplete (StoreProblemNoArtifactFor missing))
+    report
+      `shouldBe` failureComplaints
+        [ FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHie,
+          FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHie
         ]
-          | missing == [relfile|thing/src/Thing.hs|] -> pure ()
-      complaints -> expectationFailure (show complaints)
 
-  -- The same question about a module whose .hie file is there and cannot be
-  -- read, which no coverage check can see ahead of the rule that asks.
-  it "says why a module's .hie file cannot be read when a package rule asks about it" $ do
+  it "names the interface the build did not write in the package and the project report" $ do
     root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
     packages <- packagesIn root
     report <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
-      mapM_ (\tree -> writeFile (toFilePath (tree </> [relfile|Thing.hie|])) "garbage") trees
+      mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hi|]))) trees
       outputs <- forM packages $ \pm -> do
         out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
         packageReport <- runPackageCommand shippedRules hie root (packageModelDir pm) out
@@ -213,6 +320,109 @@ spec = do
         outputs
         (map (unPackageName . packageModelName) packages)
         (tmp </> [reldir|project|])
-    case unComplaints report of
-      [ComplaintFailure (FailureArtifactsRefused _)] -> pure ()
-      complaints -> expectationFailure (show complaints)
+    report
+      `shouldBe` failureComplaints
+        [ FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHi,
+          FailureArtifactAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsHi
+        ]
+
+  -- The same for a module whose .hie file is there and cannot be read.
+  it "says why a module's .hie file cannot be read in the package and the project report" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    (report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> writeFile (toFilePath (tree </> [relfile|Thing.hie|])) "garbage") trees
+      outputs <- forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules hie root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure out
+      report <-
+        runProjectCommand
+          shippedRules
+          hie
+          outputs
+          (map (unPackageName . packageModelName) packages)
+          (tmp </> [reldir|project|])
+      pure (report, trees)
+    let refused =
+          FailureArtifactsRefused
+            ( T.pack
+                ( unlines
+                    ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
+                        : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
+                          | tree <- NE.toList trees
+                          ]
+                    )
+                )
+            )
+    report `shouldBe` failureComplaints [refused, refused]
+
+  -- A package command is given only its own package's build, and the project
+  -- command every package's, so the two can find different things wrong with
+  -- one module, and each says what it found.
+  it "names a module from each phase when the project looks in more directories than its package" $ do
+    root <- rootAt (resourceDir </> [reldir|same-module-in-two-packages|])
+    packages <- packagesIn root
+    (report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      writeFile (toFilePath (NE.head trees </> [relfile|Foo.hie|])) "garbage"
+      outputs <- forM (zip packages (NE.toList trees)) $ \(pm, tree) -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules (HieDirectories (tree :| [])) root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure out
+      report <-
+        runProjectCommand
+          shippedRules
+          hie
+          outputs
+          (map (unPackageName . packageModelName) packages)
+          (tmp </> [reldir|project|])
+      pure (report, trees)
+    let header = "The build's .hie and .hi files have to answer for every module this run read, and those for Foo from alpha/src/Foo.hs cannot be used:"
+    let unreadableHere = concat ["  ", toFilePath (NE.head trees </> [relfile|Foo.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
+    let fromBeta = concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " is there and was compiled from lib/Foo.hs rather than alpha/src/Foo.hs"]
+    report
+      `shouldBe` failureComplaints
+        [ FailureArtifactsRefused (T.pack (unlines [header, unreadableHere])),
+          FailureArtifactsRefused (T.pack (unlines [header, unreadableHere, fromBeta]))
+        ]
+
+  -- Two packages with a module at the same package-relative path, and the
+  -- project phase looking in both packages' directories, which can answer one
+  -- package's module with the other's file (issue #77).
+  -- The package phase sees only its own package's build, so it is the one that
+  -- can say this module's file cannot be used, and the run has to fail on it.
+  it "fails the run for a module the project phase can answer from another package's file" $ do
+    root <- rootAt (resourceDir </> [reldir|same-path-in-two-packages|])
+    packages <- packagesIn root
+    (report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      let beta = NE.last trees
+      writeFile (toFilePath (beta </> [relfile|Foo.hie|])) "garbage"
+      outputs <- forM (zip packages (NE.toList trees)) $ \(pm, tree) -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules (HieDirectories (tree :| [])) root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure out
+      report <-
+        runProjectCommand
+          shippedRules
+          hie
+          outputs
+          (map (unPackageName . packageModelName) packages)
+          (tmp </> [reldir|project|])
+      pure (report, trees)
+    report
+      `shouldBe` failureComplaints
+        [ FailureArtifactsRefused
+            ( T.pack
+                ( unlines
+                    [ "The build's .hie and .hi files have to answer for every module this run read, and those for Foo from beta/src/Foo.hs cannot be used:",
+                      concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " is there and this build of hopinion cannot read it: Data.Binary.getPrim: end of file"]
+                    ]
+                )
+            )
+        ]

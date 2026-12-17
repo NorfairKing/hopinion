@@ -52,6 +52,7 @@ import Data.Validity
 import Data.Validity.Containers ()
 import GHC.Generics (Generic)
 import Hopinion.Annotation (OverBroad (..), Unused (..))
+import Hopinion.Compiled (MissingArtifacts, renderMissingArtifacts)
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
@@ -103,6 +104,12 @@ data Failure
     -- a report is somewhere nobody reading it can navigate to, so there is
     -- nothing for a consumer to do with it but print the sentence.
     FailurePackageOutputRefused !Text
+  | -- | A module a build was given to cover and left out, with which of its
+    -- files are in none of the directories.
+    --
+    -- Typed rather than rendered, because what it is about is the module's
+    -- path in the repository, which is somewhere a reader can go.
+    FailureArtifactAbsent !(Path Rel File) !MissingArtifacts
   | -- | A build was given @.hie@ files and could not answer for a module it was
     -- held to covering. Rendered for the reason above: it names the directories
     -- it looked in.
@@ -123,16 +130,15 @@ instance Validity Failure
 --
 -- Every one of these would otherwise be an obligation quietly satisfied: a
 -- package whose facts never arrived, a module the cabal file declares and
--- nothing could read, a suppression naming a rule this run does not make, or a
--- module a build was supposed to have compiled and did not. All of them are
--- about names rather than about paths on the machine, so all of them are typed.
+-- nothing could read, or a suppression naming a rule this run does not make.
+-- All of them are about names rather than about paths on the machine, so all
+-- of them are typed.
 data StoreProblem
   = StoreProblemNoFactsForPackage !PackageName
   | StoreProblemFactsFromAnotherVersion
   | StoreProblemPackageDoesNotCover !PackageName !ModuleRef
   | StoreProblemModuleDidNotParse !ModuleKey
   | StoreProblemSuppressionNamesRuleNotRun !RuleId
-  | StoreProblemNoArtifactFor !(Path Rel File)
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec StoreProblem)
 
@@ -150,7 +156,6 @@ instance HasCodec StoreProblem where
         StoreProblemPackageDoesNotCover p ref -> ("module-not-covered", mapToEncoder (p, ref) notCovered)
         StoreProblemModuleDidNotParse mk -> ("did-not-parse", mapToEncoder mk (requiredField' "module"))
         StoreProblemSuppressionNamesRuleNotRun rid -> ("rule-not-run", mapToEncoder rid (requiredField' "rule"))
-        StoreProblemNoArtifactFor rp -> ("no-artifact", mapToEncoder rp (requiredFieldWith' "path" relPathCodec))
       dec =
         HM.fromList
           [ ("no-facts", ("a package whose facts never arrived", mapToDecoder StoreProblemNoFactsForPackage (requiredField' "package"))),
@@ -161,8 +166,7 @@ instance HasCodec StoreProblem where
               )
             ),
             ("did-not-parse", ("a module the tool could not read", mapToDecoder StoreProblemModuleDidNotParse (requiredField' "module"))),
-            ("rule-not-run", ("a suppression naming a rule this run does not make", mapToDecoder StoreProblemSuppressionNamesRuleNotRun (requiredField' "rule"))),
-            ("no-artifact", ("a module a build that was given did not cover", mapToDecoder StoreProblemNoArtifactFor (requiredFieldWith' "path" relPathCodec)))
+            ("rule-not-run", ("a suppression naming a rule this run does not make", mapToDecoder StoreProblemSuppressionNamesRuleNotRun (requiredField' "rule")))
           ]
 
       notCovered :: JSONObjectCodec (PackageName, ModuleRef)
@@ -191,14 +195,6 @@ renderStoreProblem = \case
         ", which this run does not run. ",
         "The package outputs and this run were given different rule sets."
       ]
-  StoreProblemNoArtifactFor rp ->
-    T.concat
-      [ "No .hie file for ",
-        relPathText rp,
-        ", which a build that was given must cover. ",
-        "Test code is not compiled unless a package set is told to, ",
-        "and two components whose modules are both called Main need a directory each."
-      ]
 
 instance HasCodec Failure where
   codec =
@@ -211,6 +207,7 @@ instance HasCodec Failure where
         FailureNoSourceFor rp -> ("no-source", mapToEncoder rp (requiredFieldWith' "no-source" relPathCodec))
         FailurePackageUnreadable t -> ("unreadable", mapToEncoder t (requiredField' "unreadable"))
         FailurePackageOutputRefused t -> ("output-refused", mapToEncoder t (requiredField' "output-refused"))
+        FailureArtifactAbsent rp missing -> ("artifact-absent", mapToEncoder (rp, missing) absent)
         FailureArtifactsRefused t -> ("artifacts-refused", mapToEncoder t (requiredField' "artifacts-refused"))
         FailureNoPackagesExpected -> ("no-packages", mapToEncoder () (pureCodec ()))
         FailureFactsIncomplete p -> ("facts-incomplete", mapToEncoder p (requiredField' "facts-incomplete"))
@@ -221,11 +218,18 @@ instance HasCodec Failure where
             ("no-source", ("a reported path no source root accounts for", mapToDecoder FailureNoSourceFor (requiredFieldWith' "no-source" relPathCodec))),
             ("unreadable", ("what stopped the package from being read", mapToDecoder FailurePackageUnreadable (requiredField' "unreadable"))),
             ("output-refused", ("a package output this run cannot use", mapToDecoder FailurePackageOutputRefused (requiredField' "output-refused"))),
+            ("artifact-absent", ("a module a build that was given left out", mapToDecoder (uncurry FailureArtifactAbsent) absent)),
             ("artifacts-refused", ("what a build did not answer for", mapToDecoder FailureArtifactsRefused (requiredField' "artifacts-refused"))),
             ("no-packages", ("the project layer was given nothing to expect", mapToDecoder (const FailureNoPackagesExpected) (pureCodec ()))),
             ("facts-incomplete", ("what the merged facts do not add up to", mapToDecoder FailureFactsIncomplete (requiredField' "facts-incomplete"))),
             ("repository-file-unreadable", ("a file of the repository that is there and could not be read", mapToDecoder FailureRepositoryFileUnreadable (requiredFieldWith' "repository-file-unreadable" relPathCodec)))
           ]
+
+      absent :: JSONObjectCodec (Path Rel File, MissingArtifacts)
+      absent =
+        (,)
+          <$> requiredFieldWith' "path" relPathCodec .= fst
+          <*> requiredField' "missing" .= snd
 
 renderFailure :: Failure -> Text
 renderFailure = \case
@@ -247,6 +251,17 @@ renderFailure = \case
       ]
   FailurePackageUnreadable t -> t
   FailurePackageOutputRefused t -> t
+  FailureArtifactAbsent rp missing ->
+    T.pack
+      ( unwords
+          [ T.unpack (renderMissingArtifacts missing),
+            "for",
+            concat [T.unpack (relPathText rp), ","],
+            "which a build that was given must cover.",
+            "Test code is not compiled unless a package set is told to,",
+            "and two components whose modules are both called Main need a directory each."
+          ]
+      )
   FailureArtifactsRefused t -> t
   FailureNoPackagesExpected -> "The project layer was given no packages to expect."
   FailureFactsIncomplete p -> renderStoreProblem p

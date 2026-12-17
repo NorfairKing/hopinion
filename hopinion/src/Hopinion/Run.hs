@@ -52,7 +52,6 @@ import Hopinion.Store
 import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
 import Path.IO (ensureDir, resolveFile')
 import Text.Colour (Chunk, blue, chunk, fore, red)
-import UnliftIO (withRunInIO)
 import UnliftIO.Async (pooledMapConcurrently)
 
 -- | Where a run's store lives, which is in its output directory.
@@ -69,7 +68,7 @@ storeMigrations :: RuleSet -> [Migration]
 storeMigrations rs = ruleMigrations (ruleSetRules rs ++ ruleSetTurnedOff rs)
 
 runPackageCommand :: RuleSet -> HieDirectories -> SourceRoot -> Path Abs Dir -> Path Abs Dir -> IO Complaints
-runPackageCommand rs hieDirs root dir out = reportingArtifactProblems $ do
+runPackageCommand rs hieDirs root dir out = do
   read' <- readPackageIn root dir
   case read' of
     Left err -> pure (failureComplaints [FailurePackageUnreadable (renderDiscoveryError err)])
@@ -78,19 +77,14 @@ runPackageCommand rs hieDirs root dir out = reportingArtifactProblems $ do
       withStore (storeMigrations rs) (storeAt out) $ do
         writeMeta
         (moduleReport, compiled) <- writePackage rs hieDirs root pm
-        -- Caught inside the store as well as around it, because a package rule
-        -- that cannot be answered would otherwise roll back every fact this
-        -- package wrote.
-        -- The project phase needs those facts to say which module the build
-        -- left out, and without them it can only say they were never written.
-        packageReport <- withRunInIO $ \run -> reportingArtifactProblems (run (runPackagePhase rs (packageModelName pm) compiled))
+        packageReport <- runPackagePhase rs (packageModelName pm) compiled
         pure (moduleReport <> packageReport)
 
 -- | The project phase takes what the package phase produced, both halves of it:
 -- the store to make more findings out of, and the findings already made, which
 -- it unions in rather than deriving again.
 runProjectCommand :: RuleSet -> HieDirectories -> [Path Abs Dir] -> [Text] -> Path Abs Dir -> IO Complaints
-runProjectCommand rs hieDirs packageDirs expectedNames out = reportingArtifactProblems $ do
+runProjectCommand rs hieDirs packageDirs expectedNames out = do
   earlier <- traverse readReportFrom packageDirs
   -- Before the merge, which copies column by column and would fail on a name
   -- rather than on the version that explains it.
@@ -121,17 +115,6 @@ runProjectCommand rs hieDirs packageDirs expectedNames out = reportingArtifactPr
                 )
             projectReport <- projectReportFor rs (map PackageName expectedNames) compiled
             pure (mconcat (map fst reports) <> projectReport)
-
--- | A build that could not answer for a module it was held to covering is
--- something the tool could not tell, so it belongs in the report. Let out as an
--- exception it would kill the run before a report had been written, and only
--- judging one is meant to fail.
-reportingArtifactProblems :: IO Complaints -> IO Complaints
-reportingArtifactProblems act = do
-  result <- try act
-  pure $ case result of
-    Left (ArtifactProblem t) -> failureComplaints [FailureArtifactsRefused t]
-    Right report -> report
 
 -- | Every package output whose facts this build of the tool cannot read.
 unreadableFormats :: [Path Abs Dir] -> IO [Text]
@@ -284,7 +267,8 @@ explainRule rs rid = case ruleNamed rs rid of
 writePackage :: RuleSet -> HieDirectories -> SourceRoot -> PackageModel -> Query (Complaints, CompiledModules)
 writePackage rs hieDirs root pm = do
   contexts <- liftIO (readModules rs pm)
-  -- One deferred read per module, shared by all three scopes.
+  -- One deferred read per module, which the package phase checks and its rules
+  -- then ask.
   compiled <-
     liftIO
       ( compiledModulesFor
@@ -418,11 +402,29 @@ runModuleLayer rs mf =
 
 -- | The package phase: every package rule, over what the modules wrote for it,
 -- and over what a build said about this package's modules.
+--
+-- None of them when the build cannot answer for one of those modules, and each
+-- such module reported: a rule told nothing about a module reads it exactly
+-- like a module with nothing to say.
+-- The facts are written all the same, since the project phase reads them.
+--
+-- Reported here and not left to the project phase, because the two do not look
+-- in the same directories: a package is given its own package's build, and the
+-- project every package's.
+-- So the project phase can answer for a module from another package's file
+-- (issue #77), and a package phase that stayed silent would let that run pass.
+-- The price is that a run's report can say one module twice, once from each
+-- phase, since the project command appends the packages' complaints to its own
+-- as they are.
 runPackagePhase :: RuleSet -> PackageName -> CompiledModules -> Query Complaints
 runPackagePhase rs pkg compiled = do
-  results <- traverse perRule (rulesAtLevel rs LevelPackage)
-  annotations <- annotationsOfPackage pkg
-  pure (layerComplaints rs LevelPackage (mconcat results) annotations)
+  unanswered <- liftIO (artifactProblems compiled)
+  if not (null unanswered)
+    then pure (failureComplaints (map artifactFailure unanswered))
+    else do
+      results <- traverse perRule (rulesAtLevel rs LevelPackage)
+      annotations <- annotationsOfPackage pkg
+      pure (layerComplaints rs LevelPackage (mconcat results) annotations)
   where
     perRule r = case ruleImpl r of
       RuleImplPackage c -> packageCheckFindings c pkg compiled
@@ -432,14 +434,17 @@ runPackagePhase rs pkg compiled = do
 
 -- | The project phase: every project rule, over what every module in every
 -- package wrote for it, and over what a build said about all of them.
+--
+-- None of them when the build cannot answer for one of those modules, and each
+-- such module reported.
 runProjectPhase :: RuleSet -> NonEmpty PackageName -> CompiledModules -> Query Complaints
 runProjectPhase rs expected compiled = do
-  uncovered <- liftIO (uncoveredModules compiled)
-  problems <- storeProblems rs expected uncovered
+  problems <- storeProblems rs expected
+  unanswered <- liftIO (artifactProblems compiled)
   -- Every problem, not the first: a build that missed a dozen modules names a
   -- dozen, which at a rebuild apiece is one fix rather than twelve.
-  if not (null problems)
-    then pure (failureComplaints (map FailureFactsIncomplete problems))
+  if not (null problems && null unanswered)
+    then pure (failureComplaints (map FailureFactsIncomplete problems ++ map artifactFailure unanswered))
     else do
       results <- traverse perRule (rulesAtLevel rs LevelProject)
       layerComplaints rs LevelProject (mconcat results) <$> storedAnnotations
@@ -473,12 +478,19 @@ runRepositoryCommand rs dir = do
   results <- traverse checked [c | r <- rulesAtLevel rs LevelRepository, RuleImplRepository c <- [ruleImpl r]]
   pure (complaintsOf (nub (concatMap unComplaints results)))
 
+-- | A build was given, so it answers for every module or it answers for none: a
+-- module it did not answer for is one every rule is told nothing about, which
+-- reads exactly like a module there is nothing to say about.
+artifactFailure :: ArtifactProblem -> Failure
+artifactFailure = \case
+  ArtifactProblemAbsent rp missing -> FailureArtifactAbsent rp missing
+  ArtifactProblemUnusable u -> FailureArtifactsRefused (renderUnusableArtifacts u)
+
 -- | Absent input is an error, never an empty set. Every failure mode here would
 -- otherwise turn into a silently satisfied obligation: a package whose facts
--- never arrived, a module the cabal file declares and nothing could read, or a
--- module a build was supposed to have compiled and did not.
-storeProblems :: RuleSet -> NonEmpty PackageName -> [Path Rel File] -> Query [StoreProblem]
-storeProblems rs expected uncovered = do
+-- never arrived, or a module the cabal file declares and nothing could read.
+storeProblems :: RuleSet -> NonEmpty PackageName -> Query [StoreProblem]
+storeProblems rs expected = do
   present <- packageNames
   otherVersion <- writtenByAnotherVersion
   modules <- storedModules
@@ -515,11 +527,7 @@ storeProblems rs expected uncovered = do
           [ StoreProblemSuppressionNamesRuleNotRun (annotationFactRule a)
           | a <- annotations,
             useOf rs (annotationFactRule a) /= Just RuleUseRuns
-          ],
-          -- A build was given, so it answers for every module or it answers for
-          -- none: a module it left out is one every rule is told nothing about,
-          -- which reads exactly like a module there is nothing to say about.
-          map StoreProblemNoArtifactFor uncovered
+          ]
         ]
     )
 

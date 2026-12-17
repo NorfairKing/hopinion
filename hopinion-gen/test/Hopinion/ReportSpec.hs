@@ -14,6 +14,7 @@ import qualified Data.Map.Strict as M
 import qualified Data.Text as T
 import qualified Data.Text.IO as TIO
 import Hopinion.Annotation (OverBroad, Unused)
+import Hopinion.Compiled (MissingArtifacts)
 import Hopinion.Facts.Gen ()
 import Hopinion.Facts.Name (PackageName (..))
 import Hopinion.Facts.Place (wholeFileSpan)
@@ -70,6 +71,9 @@ spec = do
   describe "StoreProblem" $ do
     genValidSpec @StoreProblem
     jsonSpec @StoreProblem
+  describe "MissingArtifacts" $ do
+    genValidSpec @MissingArtifacts
+    jsonSpec @MissingArtifacts
   describe "Failure" $ do
     genValidSpec @Failure
     jsonSpec @Failure

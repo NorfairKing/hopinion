@@ -145,6 +145,14 @@ extra-source-files:
     test_resources/Project/named-main/thing/app/Tool.hs
     test_resources/Project/named-main/thing/src/Thing.hs
     test_resources/Project/named-main/thing/thing.cabal
+    test_resources/Project/same-module-in-two-packages/alpha/alpha.cabal
+    test_resources/Project/same-module-in-two-packages/alpha/src/Foo.hs
+    test_resources/Project/same-module-in-two-packages/beta/beta.cabal
+    test_resources/Project/same-module-in-two-packages/beta/lib/Foo.hs
+    test_resources/Project/same-path-in-two-packages/alpha/alpha.cabal
+    test_resources/Project/same-path-in-two-packages/alpha/src/Foo.hs
+    test_resources/Project/same-path-in-two-packages/beta/beta.cabal
+    test_resources/Project/same-path-in-two-packages/beta/src/Foo.hs
     test_resources/Project/uncompiled-module-a-package-rule-reads/thing/src/Thing.hs
     test_resources/Project/uncompiled-module-a-package-rule-reads/thing/thing.cabal
     test_resources/Report/every-kind.golden

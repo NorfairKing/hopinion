@@ -9,6 +9,7 @@
 -- one test suite's compiled module be read as another's.
 module Hopinion.CompiledSpec (spec) where
 
+import qualified Data.ByteString as BS
 import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.Text as T
 import Hopinion.Compiled
@@ -21,6 +22,182 @@ import Test.Syd
 
 spec :: Spec
 spec = do
+  -- What a phase that reads build output checks before any of its rules run,
+  -- so that a rule asking about a module it was handed always gets an answer.
+  -- A file that is not there and a file that is there and cannot be used call
+  -- for different fixes, so the problem says which.
+  describe "artifactProblems" $ do
+    it "names a module no directory has the files for" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (tmp :| []))
+            [(ModuleKey "Thing", [relfile|thing/src/Thing.hs|])]
+        problems <- artifactProblems compiled
+        problems `shouldBe` [ArtifactProblemAbsent [relfile|thing/src/Thing.hs|] MissingArtifactsBoth]
+
+    it "says nothing about a module whose files a build wrote" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        ensureDir (tmp </> [reldir|src|])
+        writeFile (toFilePath (tmp </> [relfile|src/Fixture.hs|])) "module Fixture where\n"
+        _ <-
+          readCreateProcess
+            (proc "ghc" ["-v0", "-fno-code", "-fwrite-interface", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "src/Fixture.hs"])
+              { cwd = Just (toFilePath tmp)
+              }
+            ""
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (tmp :| []))
+            [(ModuleKey "Fixture", [relfile|thing/src/Fixture.hs|])]
+        problems <- artifactProblems compiled
+        problems `shouldBe` []
+
+    -- The versions are the first things a .hie file says after its magic number,
+    -- so rewriting them is what a file from another compiler looks like to this
+    -- one.
+    it "says why a .hie file another compiler wrote cannot be used" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        ensureDir (tmp </> [reldir|src|])
+        writeFile (toFilePath (tmp </> [relfile|src/Fixture.hs|])) "module Fixture where\n"
+        _ <-
+          readCreateProcess
+            (proc "ghc" ["-v0", "-fno-code", "-fwrite-interface", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "src/Fixture.hs"])
+              { cwd = Just (toFilePath tmp)
+              }
+            ""
+        let hie = tmp </> [relfile|Fixture.hie|]
+        written <- BS.readFile (toFilePath hie)
+        let (magic, afterMagic) = BS.splitAt 3 written
+        let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
+        let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
+        BS.writeFile (toFilePath hie) (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (tmp :| []))
+            [(ModuleKey "Fixture", [relfile|thing/src/Fixture.hs|])]
+        problems <- artifactProblems compiled
+        problems
+          `shouldBe` [ ArtifactProblemUnusable
+                         UnusableArtifacts
+                           { unusableArtifactsModule = ModuleKey "Fixture",
+                             unusableArtifactsPath = [relfile|thing/src/Fixture.hs|],
+                             unusableArtifactsReasons =
+                               T.pack
+                                 ( unwords
+                                     [ toFilePath hie,
+                                       "is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"
+                                     ]
+                                 )
+                                 :| []
+                           }
+                     ]
+
+    it "says why an interface that cannot be read cannot be used" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        ensureDir (tmp </> [reldir|src|])
+        writeFile (toFilePath (tmp </> [relfile|src/Fixture.hs|])) "module Fixture where\n"
+        _ <-
+          readCreateProcess
+            (proc "ghc" ["-v0", "-fno-code", "-fwrite-interface", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "src/Fixture.hs"])
+              { cwd = Just (toFilePath tmp)
+              }
+            ""
+        writeFile (toFilePath (tmp </> [relfile|Fixture.hi|])) "garbage"
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (tmp :| []))
+            [(ModuleKey "Fixture", [relfile|thing/src/Fixture.hs|])]
+        problems <- artifactProblems compiled
+        problems
+          `shouldBe` [ ArtifactProblemUnusable
+                         UnusableArtifacts
+                           { unusableArtifactsModule = ModuleKey "Fixture",
+                             unusableArtifactsPath = [relfile|thing/src/Fixture.hs|],
+                             unusableArtifactsReasons =
+                               T.pack
+                                 ( unwords
+                                     [ toFilePath (tmp </> [relfile|Fixture.hi|]),
+                                       "is there and this build of hopinion cannot read it: magic number mismatch: old/corrupt interface file? (wanted 33214052, got 1734439522)"
+                                     ]
+                                 )
+                                 :| []
+                           }
+                     ]
+
+    -- One tree for two components keeps one Main.hie, which is there for both
+    -- modules called Main and answers for only one of them.
+    -- Looking for the file cannot tell the two apart, and reading it can.
+    it "says a Main.hie file is another component's when only that one was written" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        ensureDir (tmp </> [reldir|testa|])
+        writeFile (toFilePath (tmp </> [relfile|testa/Main.hs|])) "main :: IO ()\nmain = pure ()\n"
+        _ <-
+          readCreateProcess
+            (proc "ghc" ["-v0", "-fno-code", "-fwrite-interface", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "testa/Main.hs"])
+              { cwd = Just (toFilePath tmp)
+              }
+            ""
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (tmp :| []))
+            [ (ModuleKey "Main", [relfile|thing-gen/testa/Main.hs|]),
+              (ModuleKey "Main", [relfile|thing-gen/testb/Main.hs|])
+            ]
+        problems <- artifactProblems compiled
+        problems
+          `shouldBe` [ ArtifactProblemUnusable
+                         UnusableArtifacts
+                           { unusableArtifactsModule = ModuleKey "Main",
+                             unusableArtifactsPath = [relfile|thing-gen/testb/Main.hs|],
+                             unusableArtifactsReasons =
+                               T.pack
+                                 ( unwords
+                                     [ toFilePath (tmp </> [relfile|Main.hie|]),
+                                       "is there and was compiled from testa/Main.hs rather than thing-gen/testb/Main.hs"
+                                     ]
+                                 )
+                                 :| []
+                           }
+                     ]
+
+    -- Both files are somewhere, which is all the coverage check asks, and the
+    -- interface is not in the directory whose .hie file answers for the module.
+    it "says the interface is not beside the .hie file that answers" $
+      withSystemTempDir "hopinion-hie" $ \tmp -> do
+        let names = tmp </> [reldir|names|]
+        let declarations = tmp </> [reldir|declarations|]
+        ensureDir names
+        ensureDir declarations
+        ensureDir (tmp </> [reldir|src|])
+        writeFile (toFilePath (tmp </> [relfile|src/Fixture.hs|])) "module Fixture where\n"
+        _ <-
+          readCreateProcess
+            (proc "ghc" ["-v0", "-fno-code", "-fwrite-interface", "-fwrite-ide-info", "-outputdir", "declarations", "-hiedir", "names", "src/Fixture.hs"])
+              { cwd = Just (toFilePath tmp)
+              }
+            ""
+        compiled <-
+          compiledModulesFor
+            (HieDirectories (names :| [declarations]))
+            [(ModuleKey "Fixture", [relfile|thing/src/Fixture.hs|])]
+        problems <- artifactProblems compiled
+        problems
+          `shouldBe` [ ArtifactProblemUnusable
+                         UnusableArtifacts
+                           { unusableArtifactsModule = ModuleKey "Fixture",
+                             unusableArtifactsPath = [relfile|thing/src/Fixture.hs|],
+                             unusableArtifactsReasons =
+                               T.pack
+                                 ( unwords
+                                     [ toFilePath (names </> [relfile|Fixture.hi|]),
+                                       "is not there, though the .hie beside it is about this module"
+                                     ]
+                                 )
+                                 :| []
+                           }
+                     ]
+
   describe "uncoveredModules" $ do
     -- The case the requirement exists for: a build does not account for a
     -- module that was read. At the point of use this would say nothing, which
@@ -36,7 +213,7 @@ spec = do
               (ModuleKey "Other", [relfile|thing/src/Other.hs|])
             ]
         uncovered <- uncoveredModules compiled
-        uncovered `shouldBe` [[relfile|thing/src/Other.hs|]]
+        uncovered `shouldBe` [([relfile|thing/src/Other.hs|], MissingArtifactsBoth)]
 
     -- Two files answer two questions, so a module with one of them is a module
     -- one question cannot be answered about, which is the thing this refuses to
@@ -49,7 +226,7 @@ spec = do
             (HieDirectories (dir :| []))
             [(ModuleKey "Thing", [relfile|thing/src/Thing.hs|])]
         uncovered <- uncoveredModules compiled
-        uncovered `shouldBe` [[relfile|thing/src/Thing.hs|]]
+        uncovered `shouldBe` [([relfile|thing/src/Thing.hs|], MissingArtifactsHi)]
 
     -- A.B.C is A/B/C.hie, which is the layout the collection has to produce and
     -- the reason it is rooted where a module's own path starts.
@@ -166,54 +343,6 @@ spec = do
         uncovered <- uncoveredModules compiled
         uncovered `shouldBe` []
         askInterface compiled
-
-  -- A file that is not there and a file that is there and unreadable call for
-  -- different fixes, so the problem a rule's question ends in says which.
-  describe "what a missing file is called" $ do
-    it "says nothing is there when no directory has the .hie file" $
-      withSystemTempDir "hopinion-hie" $ \tmp -> do
-        compiled <-
-          compiledModulesFor
-            (HieDirectories (tmp :| []))
-            [(ModuleKey "Thing", [relfile|thing/src/Thing.hs|])]
-        compiledModuleOf [relfile|thing/src/Thing.hs|] compiled
-          `shouldThrow` ( ==
-                            ArtifactProblem
-                              ( T.pack
-                                  ( unlines
-                                      [ "Every module has to be covered by the build's .hie files, but Thing from thing/src/Thing.hs is not. A rule asked what that module's code generates and would have been told nothing, which reads exactly like a module that generates nothing.",
-                                        concat ["  nothing at ", toFilePath tmp]
-                                      ]
-                                  )
-                              )
-                        )
-
-    it "says the interface is not there when only the .hie file was written" $
-      withSystemTempDir "hopinion-hie" $ \tmp -> do
-        ensureDir (tmp </> [reldir|src|])
-        writeFile (toFilePath (tmp </> [relfile|src/Fixture.hs|])) "module Fixture where\n"
-        _ <-
-          readCreateProcess
-            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "src/Fixture.hs"])
-              { cwd = Just (toFilePath tmp)
-              }
-            ""
-        removeFile (tmp </> [relfile|Fixture.hi|])
-        compiled <-
-          compiledModulesFor
-            (HieDirectories (tmp :| []))
-            [(ModuleKey "Fixture", [relfile|thing/src/Fixture.hs|])]
-        declaredInstancesOf [relfile|thing/src/Fixture.hs|] compiled
-          `shouldThrow` ( ==
-                            ArtifactProblem
-                              ( T.pack
-                                  ( unlines
-                                      [ "Every module has to be covered by the build's .hie files, but Fixture from thing/src/Fixture.hs is not. A rule asked what that module's code generates and would have been told nothing, which reads exactly like a module that generates nothing.",
-                                        concat ["  ", toFilePath (tmp </> [relfile|Fixture.hi|]), " is not there, though the .hie beside it is about this module"]
-                                      ]
-                                  )
-                              )
-                        )
 
   describe "sameSourceFile" $ do
     it "matches a path relative to the package against one relative to the repository" $

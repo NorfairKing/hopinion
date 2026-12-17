@@ -1,3 +1,5 @@
+{-# LANGUAGE DeriveGeneric #-}
+{-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 
@@ -10,8 +12,13 @@
 module Hopinion.Compiled
   ( HieDirectories (..),
     CompiledModules,
+    MissingArtifacts (..),
+    renderMissingArtifacts,
     ArtifactProblem (..),
+    UnusableArtifacts (..),
+    renderUnusableArtifacts,
     compiledModulesFor,
+    artifactProblems,
     uncoveredModules,
     compiledModuleOf,
     compiledInterfaceOf,
@@ -22,16 +29,19 @@ module Hopinion.Compiled
   )
 where
 
-import Control.Exception (Exception, throwIO)
-import Control.Monad (filterM)
-import Data.List.NonEmpty (NonEmpty)
+import Autodocodec (Autodocodec (..), HasCodec (..), stringConstCodec)
+import Control.Exception (throwIO)
+import Data.Aeson (FromJSON, ToJSON)
+import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Data.Map (Map)
 import qualified Data.Map as M
-import Data.Maybe (isJust)
+import Data.Maybe (catMaybes, isJust)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import Data.Validity (Validity)
+import GHC.Generics (Generic)
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place (Position (..), Span (..))
 import Hopinion.Hie
@@ -55,14 +65,17 @@ import UnliftIO.Memoize (Memoized, memoizeMVar, runMemoized)
 --
 -- Never empty, because hopinion only runs over code a build compiled.
 -- Giving them is a promise that they account for every module read, which
--- 'uncoveredModules' holds the run to.
+-- 'artifactProblems' holds the run to.
 newtype HieDirectories = HieDirectories (NonEmpty (Path Abs Dir))
 
--- | What a build has to say about the modules of one scope, none of it read.
+-- | What a build has to say about the modules of one scope, read the first time
+-- anything asks.
 --
--- Memoised rather than read, because reading a @.hie@ file costs more than
--- parsing the module did and only the rules know which are worth reading.
--- @unliftio@'s, which runs the read at most once however many rules ask.
+-- Memoised, with @unliftio@'s, so each file is read at most once however many
+-- ask, and the read 'artifactProblems' makes before a phase's rules run is the
+-- one every rule is then handed.
+-- So a phase keeps the decoded files of every module it checked until it ends,
+-- about half a megabyte a module.
 --
 -- Keyed by file, because a module name is not an identity: a package with four
 -- test suites has four modules called @Main@.
@@ -97,15 +110,71 @@ data Answer a
     -- different compiler, or about a different module.
     AnswerUnusable ![Text]
 
--- | A build was given and could not answer for a module it promised to cover.
+-- | Which of the two files a build writes for a module are in none of the
+-- directories.
 --
--- Its own type so the command layer can catch exactly this and make it a
--- complaint: a producing command that dies has written no report, which is what
--- the producing-and-judging split exists to prevent.
-newtype ArtifactProblem = ArtifactProblem Text
-  deriving (Show, Eq)
+-- Three constructors rather than a list of files, so that "neither" is said
+-- one way and no file is said twice.
+data MissingArtifacts
+  = -- | The @.hie@ file, which says what the module names.
+    MissingArtifactsHie
+  | -- | The @.hi@ interface, which says what the module declares.
+    MissingArtifactsHi
+  | MissingArtifactsBoth
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec MissingArtifacts)
 
-instance Exception ArtifactProblem
+instance Validity MissingArtifacts
+
+instance HasCodec MissingArtifacts where
+  codec =
+    stringConstCodec
+      ( (MissingArtifactsHie, ".hie")
+          :| [(MissingArtifactsHi, ".hi"), (MissingArtifactsBoth, "both")]
+      )
+
+renderMissingArtifacts :: MissingArtifacts -> Text
+renderMissingArtifacts = \case
+  MissingArtifactsHie -> "No .hie file"
+  MissingArtifactsHi -> "No .hi file"
+  MissingArtifactsBoth -> "No .hie file and no .hi file"
+
+-- | Why a build that was given cannot answer for a module it promised to
+-- cover.
+--
+-- Two, for the reason 'Answer' has three: a module the build left out and a
+-- module whose files are there and cannot be used have different fixes.
+data ArtifactProblem
+  = -- | Its @.hie@ file or its interface is in none of the directories.
+    ArtifactProblemAbsent !(Path Rel File) !MissingArtifacts
+  | ArtifactProblemUnusable !UnusableArtifacts
+  deriving stock (Show, Eq)
+
+-- | A module whose files are where a build writes them and do not answer for
+-- it, with what was wrong with each one found.
+data UnusableArtifacts = UnusableArtifacts
+  { unusableArtifactsModule :: !ModuleKey,
+    unusableArtifactsPath :: !(Path Rel File),
+    unusableArtifactsReasons :: !(NonEmpty Text)
+  }
+  deriving stock (Show, Eq)
+
+-- | Said as a run's failure, which names the directories looked in and so is
+-- rendered rather than typed.
+renderUnusableArtifacts :: UnusableArtifacts -> Text
+renderUnusableArtifacts u =
+  T.pack
+    ( unlines
+        ( unwords
+            [ "The build's .hie and .hi files have to answer for every module this run read, and those for",
+              T.unpack (unModuleKey (unusableArtifactsModule u)),
+              "from",
+              T.unpack (relPathText (unusableArtifactsPath u)),
+              "cannot be used:"
+            ]
+            : [concat ["  ", T.unpack why] | why <- NE.toList (unusableArtifactsReasons u)]
+        )
+    )
 
 -- | Every one of these modules, ready to be asked about and not yet looked for.
 --
@@ -132,26 +201,83 @@ compiledModulesFor dirs mks = do
             }
         )
 
--- | Every module the build promised to account for and did not.
+-- | Every module the build cannot answer for, found before any rule asks, so
+-- that a phase that reads build output can say so and run none of its rules.
+--
+-- Every module rather than the ones some rule turns out to ask about: a rule
+-- told nothing about a module reads it exactly like a module with nothing to
+-- say, and a rule has no third answer to give.
+--
+-- Read rather than looked for, because a file can be there and still not
+-- answer: another compiler wrote it, or it is another component's @Main@.
+-- The reads are the memoised ones, so what this costs over leaving them to
+-- the rules is the modules no rule asks about.
+artifactProblems :: CompiledModules -> IO [ArtifactProblem]
+artifactProblems compiled@(CompiledModules byFile) = do
+  uncovered <- uncoveredModules compiled
+  let absent = S.fromList (map fst uncovered)
+  unusable <-
+    traverse
+      (uncurry unusableArtifactsOf)
+      [(rp, artifacts) | (rp, artifacts) <- M.toList byFile, not (S.member rp absent)]
+  pure (map (uncurry ArtifactProblemAbsent) uncovered ++ map ArtifactProblemUnusable (catMaybes unusable))
+
+-- | Why a module whose files are both somewhere does not answer, if it does
+-- not.
+--
+-- The interface only once the @.hie@ file answers, because finding the
+-- interface means reading that, and would give its reasons again.
+unusableArtifactsOf :: Path Rel File -> ModuleArtifacts -> IO (Maybe UnusableArtifacts)
+unusableArtifactsOf rp artifacts = do
+  let dirs = moduleArtifactsDirs artifacts
+  names <- runMemoized (moduleArtifactsCompiled artifacts)
+  reasons <- case names of
+    Answered _ -> whyUnanswered dirs <$> runMemoized (moduleArtifactsInterface artifacts)
+    AnswerNothingThere -> pure (whyUnanswered dirs names)
+    AnswerUnusable _ -> pure (whyUnanswered dirs names)
+  pure $ do
+    neReasons <- NE.nonEmpty reasons
+    pure
+      UnusableArtifacts
+        { unusableArtifactsModule = moduleArtifactsKey artifacts,
+          unusableArtifactsPath = rp,
+          unusableArtifactsReasons = neReasons
+        }
+
+-- | What was found at each place a module's file should have been, or nothing
+-- when it answered.
+whyUnanswered :: HieDirectories -> Answer a -> [Text]
+whyUnanswered (HieDirectories dirs) = \case
+  Answered _ -> []
+  AnswerNothingThere -> [T.pack (unwords ["nothing at", toFilePath d]) | d <- NE.toList dirs]
+  AnswerUnusable whys -> whys
+
+-- | Every module the build promised to account for and did not, with which of
+-- its files are in none of the directories.
 --
 -- An artifact tree missing a module is indistinguishable at the point of use
 -- from no artifacts at all, so a build that covers less than it was read from
 -- is a failure rather than a quieter check.
 --
 -- Both files, since a module missing either is a module some question cannot be
--- answered about. Asked of the file system rather than of the files, so this
--- stays a stat per module and the reading stays deferred.
-uncoveredModules :: CompiledModules -> IO [Path Rel File]
-uncoveredModules (CompiledModules byFile) =
-  map fst
-    <$> filterM
-      (\(_, artifacts) -> not <$> covered (moduleArtifactsDirs artifacts) (moduleArtifactsKey artifacts))
-      (M.toList byFile)
-  where
-    covered dirs mk = do
-      names <- anyDirectoryHolds dirs (artifactFileOf ".hie" mk)
-      declarations <- anyDirectoryHolds dirs (artifactFileOf ".hi" mk)
-      pure (names && declarations)
+-- answered about. Asked of the file system rather than of the files, which is
+-- what tells a module the build left out from one whose files are there and
+-- cannot be used.
+uncoveredModules :: CompiledModules -> IO [(Path Rel File, MissingArtifacts)]
+uncoveredModules (CompiledModules byFile) = do
+  let missingFrom :: (Path Rel File, ModuleArtifacts) -> IO (Maybe (Path Rel File, MissingArtifacts))
+      missingFrom (rp, artifacts) = do
+        let dirs = moduleArtifactsDirs artifacts
+        let mk = moduleArtifactsKey artifacts
+        names <- anyDirectoryHolds dirs (artifactFileOf ".hie" mk)
+        declarations <- anyDirectoryHolds dirs (artifactFileOf ".hi" mk)
+        pure $
+          (,) rp <$> case (names, declarations) of
+            (True, True) -> Nothing
+            (False, True) -> Just MissingArtifactsHie
+            (True, False) -> Just MissingArtifactsHi
+            (False, False) -> Just MissingArtifactsBoth
+  catMaybes <$> traverse missingFrom (M.toList byFile)
 
 -- | Whether a build wrote this file anywhere it was told to look.
 --
@@ -194,61 +320,47 @@ answerMap f = \case
 
 -- | Asking, which is what reads the file, the first time anything asks.
 --
--- Thrown rather than returned whenever there is no answer: the caller is a
--- rule, and a rule has no third answer to give. The command layer catches it
--- and makes it a complaint.
+-- Thrown rather than returned whenever there is no answer, because neither way
+-- of getting here is something a report can be made of.
+-- A phase runs 'artifactProblems' before any rule, and the answers are
+-- memoised, so a module it was handed that does not answer was let through by
+-- a phase that skipped the check.
+-- A module it was not handed can only be asked about by a rule that found the
+-- file somewhere other than in the modules it was run over.
+-- Both are mistakes in the code, which is what an exception is for.
 answerFor :: Path Rel File -> CompiledModules -> (ModuleArtifacts -> IO (Answer a)) -> IO a
-answerFor rp (CompiledModules byFile) ask = case M.lookup rp byFile of
-  Nothing -> notInScope rp
-  Just artifacts -> do
-    found <- ask artifacts
-    let HieDirectories dirs = moduleArtifactsDirs artifacts
-    case found of
-      Answered answer -> pure answer
-      AnswerNothingThere ->
-        promisedButAbsent (moduleArtifactsKey artifacts) rp [concat ["nothing at ", toFilePath d] | d <- NE.toList dirs]
-      AnswerUnusable whys ->
-        promisedButAbsent (moduleArtifactsKey artifacts) rp (map T.unpack whys)
-
--- | The build promised this module and did not answer for it, said with what
--- was found at each place it should have been.
--- | A rule asked about a module this scope was not handed.
---
--- Only a rule can do that, by asking about a file it found somewhere other than
--- in the modules it was run over, so it is a mistake in the rule.
-notInScope :: Path Rel File -> IO a
-notInScope rp =
-  throwIO
-    ( ArtifactProblem
-        ( T.pack
-            ( unwords
-                [ "A rule asked what the build wrote down about",
-                  T.unpack (relPathText rp),
-                  "which is not a module this run read."
-                ]
-            )
-        )
-    )
-
-promisedButAbsent :: ModuleKey -> Path Rel File -> [String] -> IO a
-promisedButAbsent mk rp whys =
-  throwIO
-    ( ArtifactProblem
-        ( T.pack
-            ( unlines
+answerFor rp (CompiledModules byFile) ask =
+  let unchecked :: [Text] -> IO a
+      unchecked whys =
+        throwIO
+          ( userError
+              ( unlines
+                  ( unwords
+                      [ "A rule asked what the build wrote down about",
+                        T.unpack (relPathText rp),
+                        "which cannot be used, and which the check before a phase's rules run should have reported:"
+                      ]
+                      : [concat ["  ", T.unpack why] | why <- whys]
+                  )
+              )
+          )
+   in case M.lookup rp byFile of
+        Nothing ->
+          throwIO
+            ( userError
                 ( unwords
-                    [ "Every module has to be covered by the build's .hie files, but",
-                      T.unpack (unModuleKey mk),
-                      "from",
+                    [ "A rule asked what the build wrote down about",
                       T.unpack (relPathText rp),
-                      "is not. A rule asked what that module's code generates and would have been",
-                      "told nothing, which reads exactly like a module that generates nothing."
+                      "which is not a module this run read."
                     ]
-                    : map ("  " ++) whys
                 )
             )
-        )
-    )
+        Just artifacts -> do
+          found <- ask artifacts
+          case found of
+            Answered answer -> pure answer
+            AnswerNothingThere -> unchecked (whyUnanswered (moduleArtifactsDirs artifacts) found)
+            AnswerUnusable whys -> unchecked whys
 
 -- | Whether code this module generates could be a use of one name at another,
 -- which is what a call with a type application is.

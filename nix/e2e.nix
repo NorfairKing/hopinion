@@ -392,6 +392,8 @@ in
   # and failed for some other reason, and the first half alone would pass for a
   # run that never looked. That the files are also parsed rather than only
   # counted is 'Hopinion.HieSpec', which reads what a compiler really wrote.
+  # Every module's files are read before any rule runs, so a complete tree is
+  # also one none of whose files is refused.
   e2e-artifacts-are-read =
     let
       name = generatingPackage.pname;
@@ -407,8 +409,13 @@ in
       '';
     in
     runCommand "e2e-artifacts-are-read" { } ''
-      if grep -q 'No .hie file for' ${report}/report.txt; then
+      if grep -q 'No .hi' ${report}/report.txt; then
         echo "A run given a complete artifact tree says a module is missing from it."
+        cat ${report}/report.txt
+        exit 1
+      fi
+      if grep -q 'cannot be used' ${report}/report.txt; then
+        echo "A run given a complete artifact tree says a module's files cannot be used."
         cat ${report}/report.txt
         exit 1
       fi
