@@ -8,6 +8,9 @@ module Hopinion.Check.Package.NoPartialDivision.Fact
     DivisionForm (..),
     DivisorLiteral (..),
     DivisionFunction (..),
+    IntegerDivision (..),
+    NonzeroDivision (..),
+    divisionFunctions,
     divisionFunctionName,
     divisionFunctionNamed,
   )
@@ -67,18 +70,19 @@ divisionFormText = \case
   DivisionFormPrefix -> "prefix"
   DivisionFormOperator -> "operator"
 
--- | What an integer literal would do as a divisor.
+-- | What a numeric literal would do as a divisor or an exponent.
 --
--- Only the three answers, rather than the value, because the value of a
--- literal has no bound and only these tell what to do about a division by it.
+-- Only these answers, rather than the value, because the value of a literal
+-- has no bound and only these tell whether a function accepts it.
 data DivisorLiteral
-  = -- | Neither zero nor minus one, which is safe at base's integer types.
-    DivisorLiteralSafe
-  | -- | Zero, which throws.
-    DivisorLiteralZero
-  | -- | Minus one, which overflows at the least value of a bounded signed
-    -- type.
+  = DivisorLiteralZero
+  | -- | An integer literal of -1, which overflows integer division at the
+    -- least value of a bounded signed type.
     DivisorLiteralMinusOne
+  | -- | Any other negative literal, a fractional one of -1 included, since a
+    -- fractional literal is never the divisor of integer division.
+    DivisorLiteralNegative
+  | DivisorLiteralPositive
   deriving stock (Show, Eq, Enum, Bounded, Generic)
 
 instance Validity DivisorLiteral
@@ -98,29 +102,65 @@ instance PersistFieldSql DivisorLiteral where
 
 divisorLiteralText :: DivisorLiteral -> Text
 divisorLiteralText = \case
-  DivisorLiteralSafe -> "safe"
   DivisorLiteralZero -> "zero"
   DivisorLiteralMinusOne -> "minus-one"
+  DivisorLiteralNegative -> "negative"
+  DivisorLiteralPositive -> "positive"
 
--- | One of base's partial division functions.
+-- | One of base's functions that throw on some divisor, or, for @^@, on some
+-- exponent.
 data DivisionFunction
-  = DivisionFunctionDiv
-  | DivisionFunctionMod
-  | DivisionFunctionQuot
-  | DivisionFunctionRem
-  | DivisionFunctionDivMod
-  | DivisionFunctionQuotRem
+  = DivisionFunctionInteger !IntegerDivision
+  | DivisionFunctionNonzero !NonzeroDivision
+  | DivisionFunctionPower
+
+-- | One of base's integer divisions, which throw on 0 and overflow at the
+-- least value of a bounded signed type divided by -1.
+data IntegerDivision
+  = IntegerDivisionDiv
+  | IntegerDivisionMod
+  | IntegerDivisionQuot
+  | IntegerDivisionRem
+  | IntegerDivisionDivMod
+  | IntegerDivisionQuotRem
   deriving stock (Enum, Bounded)
+
+-- | One of base's divisions that throw on 0 alone.
+data NonzeroDivision
+  = NonzeroDivisionRatio
+  | NonzeroDivisionDivide
+  | NonzeroDivisionRecip
+  | NonzeroDivisionFixedDiv
+  | NonzeroDivisionFixedMod
+  | NonzeroDivisionFixedDivMod
+  deriving stock (Enum, Bounded)
+
+divisionFunctions :: [DivisionFunction]
+divisionFunctions =
+  concat
+    [ map DivisionFunctionInteger [minBound .. maxBound],
+      map DivisionFunctionNonzero [minBound .. maxBound],
+      [DivisionFunctionPower]
+    ]
 
 -- | The name base gives the function, which is also how a use is spelled.
 divisionFunctionName :: DivisionFunction -> Text
 divisionFunctionName = \case
-  DivisionFunctionDiv -> "div"
-  DivisionFunctionMod -> "mod"
-  DivisionFunctionQuot -> "quot"
-  DivisionFunctionRem -> "rem"
-  DivisionFunctionDivMod -> "divMod"
-  DivisionFunctionQuotRem -> "quotRem"
+  DivisionFunctionInteger division -> case division of
+    IntegerDivisionDiv -> "div"
+    IntegerDivisionMod -> "mod"
+    IntegerDivisionQuot -> "quot"
+    IntegerDivisionRem -> "rem"
+    IntegerDivisionDivMod -> "divMod"
+    IntegerDivisionQuotRem -> "quotRem"
+  DivisionFunctionNonzero division -> case division of
+    NonzeroDivisionRatio -> "%"
+    NonzeroDivisionDivide -> "/"
+    NonzeroDivisionRecip -> "recip"
+    NonzeroDivisionFixedDiv -> "div'"
+    NonzeroDivisionFixedMod -> "mod'"
+    NonzeroDivisionFixedDivMod -> "divMod'"
+  DivisionFunctionPower -> "^"
 
 divisionFunctionNamed :: Text -> Maybe DivisionFunction
-divisionFunctionNamed name = lookup name [(divisionFunctionName f, f) | f <- [minBound .. maxBound]]
+divisionFunctionNamed name = lookup name [(divisionFunctionName f, f) | f <- divisionFunctions]

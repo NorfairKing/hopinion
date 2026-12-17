@@ -378,6 +378,9 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/good.golden
     test_resources/Rule/HsNoNarrowingConversion/good/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-numeric.golden
+    test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/bad-suppressed.golden
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/thing.cabal
@@ -390,6 +393,9 @@ extra-source-files:
     test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Literals.hs
     test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Negation.hs
     test_resources/Rule/HsNoPartialDivision/bad/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/good-numeric.golden
+    test_resources/Rule/HsNoPartialDivision/good-numeric/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/good-numeric/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/good-other-div.golden
     test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Html.hs
     test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Thing.hs

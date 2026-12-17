@@ -4,6 +4,7 @@ module Thing where
 
 import Data.Bits ((.&.))
 import Data.Function ((&))
+import Numeric.Natural (Natural)
 
 -- Prefix, with the divisor as the second argument.
 minutes :: Int -> Int
@@ -34,7 +35,7 @@ pairs :: Int -> (Int, Int)
 pairs n = quotRem @Int n 2
 
 -- The divisor of the parenthesised use is its own.
-power :: Int -> Int -> Int
+power :: Int -> Natural -> Int
 power n e = (n `div` 2) ^ e
 
 -- The function in parentheses, applied prefix.
@@ -49,7 +50,7 @@ quartered n = n `div` 2 `div` 3
 infixr 8 ^^^
 
 (^^^) :: (Int, Int) -> Int -> (Int, Int)
-(q, r) ^^^ e = (q ^ e, r)
+(q, r) ^^^ e = (q * e, r)
 
 -- divMod has no fixity declaration, so it binds tighter than ^^^, and its divisor is 2.
 powered :: Int -> Int -> (Int, Int)

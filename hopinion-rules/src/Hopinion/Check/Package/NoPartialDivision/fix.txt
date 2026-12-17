@@ -1,2 +1,3 @@
-Divide by an integer literal other than 0 and -1, or use a total function such as `safeDivInt :: Int -> Int -> Maybe Int`.
-Suppress the finding only inside that function.
+Divide by a literal the division accepts, or use a total function such as `safeDivInt :: Int -> Int -> Maybe Int`.
+Take the power of `^` as a `Natural`.
+Suppress the finding only inside the total function.

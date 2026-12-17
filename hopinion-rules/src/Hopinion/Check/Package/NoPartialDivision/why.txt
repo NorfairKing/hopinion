@@ -1,1 +1,2 @@
-These throw on a divisor of 0, and div, quot, divMod and quotRem overflow on minBound divided by -1, which the type does not show.
+Division throws on a divisor of 0, ^ throws on a negative power, and div, quot, divMod and quotRem overflow on minBound divided by -1, none of which the type shows.
+/ and recip only count at Ratio, because at Double and Float they give Infinity instead of throwing.

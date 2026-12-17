@@ -1,0 +1,211 @@
+[0;91;1m[error HsNoPartialDivision][0m: % by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@7:15-7:16[0m
+     [0;90;1m│[0m
+[0;90;1m   7 │[0m [0;97ms[0m[0;97mh[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;91;1m%[0m[0;97m [0m[0;97md[0m
+     [0;90;1m•[0m               [0;91m┬[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeRatioInteger :: Integer -> Integer -> Maybe Rational`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: % by 0.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@10:19-10:20[0m
+     [0;90;1m│[0m
+[0;90;1m  10 │[0m [0;97mr[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mB[0m[0;97my[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;91;1m%[0m[0;97m [0m[0;97m0[0m
+     [0;90;1m•[0m                   [0;91m┬[0m 
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use the divisor that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 10: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: / by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@13:32-13:33[0m
+     [0;90;1m│[0m
+[0;90;1m  13 │[0m [0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mP[0m[0;97me[0m[0;97mr[0m[0;97ms[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;91;1m/[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m
+     [0;90;1m•[0m                                [0;91m┬[0m 
+     [0;90;1m•[0m                                [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDivideRational :: Rational -> Rational -> Maybe Rational`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: / by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@16:29-16:32[0m
+     [0;90;1m│[0m
+[0;90;1m  16 │[0m [0;97mp[0m[0;97mr[0m[0;97me[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97mD[0m[0;97mi[0m[0;97mv[0m[0;97mi[0m[0;97md[0m[0;97me[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1m/[0m[0;91;1m)[0m[0;97m [0m[0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mo[0m[0;97mp[0m[0;97ml[0m[0;97me[0m
+     [0;90;1m•[0m                             [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                             [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDivideRational :: Rational -> Rational -> Maybe Rational`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: / by 0.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@19:18-19:19[0m
+     [0;90;1m│[0m
+[0;90;1m  19 │[0m [0;97mb[0m[0;97my[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97mS[0m[0;97me[0m[0;97mc[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1m/[0m[0;97m [0m[0;97m0[0m[0;97m)[0m
+     [0;90;1m•[0m                  [0;91m┬[0m 
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use the divisor that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: / by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@22:20-22:21[0m
+     [0;90;1m│[0m
+[0;90;1m  22 │[0m [0;97ms[0m[0;97mm[0m[0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97mR[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97m [0m[0;97ma[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97ma[0m[0;97m [0m[0;91;1m/[0m[0;97m [0m[0;97mb[0m
+     [0;90;1m•[0m                    [0;91m┬[0m 
+     [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDivideRatioInt :: Ratio Int -> Ratio Int -> Maybe (Ratio Int)`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: / by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@25:18-25:19[0m
+     [0;90;1m│[0m
+[0;90;1m  25 │[0m [0;97ma[0m[0;97mn[0m[0;97my[0m[0;97mR[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mo[0m[0;97m [0m[0;97ma[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97ma[0m[0;97m [0m[0;91;1m/[0m[0;97m [0m[0;97mb[0m
+     [0;90;1m•[0m                  [0;91m┬[0m 
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use a total function for this type, returning `Nothing` wherever `/` throws.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: recip of a value that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@28:11-28:16[0m
+     [0;90;1m│[0m
+[0;90;1m  28 │[0m [0;97mi[0m[0;97mn[0m[0;97mv[0m[0;97me[0m[0;97mr[0m[0;97ms[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mp[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: If the value is a literal other than 0, make it the argument of `recip`.
+     [0;90;1m│[0;96m       Otherwise, use `safeRecipRational :: Rational -> Maybe Rational`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 28: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: recip of a value that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@31:15-31:20[0m
+     [0;90;1m│[0m
+[0;90;1m  31 │[0m [0;97mi[0m[0;97mn[0m[0;97mv[0m[0;97me[0m[0;97mr[0m[0;97ms[0m[0;97me[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mp[0m[0;97m [0m[0;97mr[0m
+     [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeRecipRational :: Rational -> Maybe Rational`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: recip of 0.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@34:17-34:22[0m
+     [0;90;1m│[0m
+[0;90;1m  34 │[0m [0;97mi[0m[0;97mn[0m[0;97mv[0m[0;97me[0m[0;97mr[0m[0;97ms[0m[0;97me[0m[0;97mO[0m[0;97mf[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mi[0m[0;91;1mp[0m[0;97m [0m[0;97m0[0m
+     [0;90;1m•[0m                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use the value that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: ^ to a power that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@37:15-37:16[0m
+     [0;90;1m│[0m
+[0;90;1m  37 │[0m [0;97mp[0m[0;97mo[0m[0;97mw[0m[0;97me[0m[0;97mr[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;91;1m^[0m[0;97m [0m[0;97me[0m
+     [0;90;1m•[0m               [0;91m┬[0m 
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Take the power as a `Natural`.
+     [0;90;1m│[0;96m       Or clamp it in one function, as in `intPow b e = b ^ max 0 e`, and suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 37: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: ^ to a power that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@40:16-40:19[0m
+     [0;90;1m│[0m
+[0;90;1m  40 │[0m [0;97mb[0m[0;97mi[0m[0;97mg[0m[0;97mP[0m[0;97mo[0m[0;97mw[0m[0;97me[0m[0;97mr[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1m^[0m[0;91;1m)[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97me[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Take the power as a `Natural`.
+     [0;90;1m│[0;96m       Or clamp it in one function, as in `intPow b e = b ^ max 0 e`, and suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: ^ to -1.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@43:16-43:17[0m
+     [0;90;1m│[0m
+[0;90;1m  43 │[0m [0;97mi[0m[0;97mn[0m[0;97mv[0m[0;97me[0m[0;97mr[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;91;1m^[0m[0;97m [0m[0;97m([0m[0;97m-[0m[0;97m1[0m[0;97m)[0m
+     [0;90;1m•[0m                [0;91m┬[0m 
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `^^` at a `Fractional` base, or the power that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: ^ to a negative power.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@46:21-46:22[0m
+     [0;90;1m│[0m
+[0;90;1m  46 │[0m [0;97mn[0m[0;97me[0m[0;97mg[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mv[0m[0;97me[0m[0;97mP[0m[0;97mo[0m[0;97mw[0m[0;97me[0m[0;97mr[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mb[0m[0;97m [0m[0;91;1m^[0m[0;97m [0m[0;97m([0m[0;97m-[0m[0;97m2[0m[0;97m)[0m
+     [0;90;1m•[0m                     [0;91m┬[0m 
+     [0;90;1m•[0m                     [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `^^` at a `Fractional` base, or the power that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 46: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: div' by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@49:28-49:34[0m
+     [0;90;1m│[0m
+[0;90;1m  49 │[0m [0;97mt[0m[0;97mu[0m[0;97mr[0m[0;97mn[0m[0;97ms[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1m'[0m[0;91;1m`[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m
+     [0;90;1m•[0m                            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                            [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDiv'Double :: Double -> Double -> Maybe Integer`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: mod' by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@52:24-52:28[0m
+     [0;90;1m│[0m
+[0;90;1m  52 │[0m [0;97mw[0m[0;97mr[0m[0;97ma[0m[0;97mp[0m[0;97mp[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1m'[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m
+     [0;90;1m•[0m                        [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                        [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeMod'Double :: Double -> Double -> Maybe Double`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 52: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: divMod' by a divisor that is not a literal.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@55:28-55:37[0m
+     [0;90;1m│[0m
+[0;90;1m  55 │[0m [0;97ms[0m[0;97mp[0m[0;97ml[0m[0;97mi[0m[0;97mt[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97ma[0m[0;97mn[0m[0;97mg[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mM[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1m'[0m[0;91;1m`[0m[0;97m [0m[0;97mp[0m[0;97me[0m[0;97mr[0m[0;97mi[0m[0;97mo[0m[0;97md[0m
+     [0;90;1m•[0m                            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                            [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use `safeDivMod'Double :: Double -> Double -> Maybe (Integer, Double)`, returning `Nothing` for 0.
+     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 55: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialDivision][0m: mod' by 0.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@58:19-58:25[0m
+     [0;90;1m│[0m
+[0;90;1m  58 │[0m [0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97me[0m[0;97md[0m[0;97mB[0m[0;97my[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97m [0m[0;97mx[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97m [0m[0;91;1m`[0m[0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1m'[0m[0;91;1m`[0m[0;97m [0m[0;97m0[0m
+     [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Use the divisor that was meant.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 58: -- [allow:HsNoPartialDivision] <reason>[0m
+[0;90;1m─────╯[0m
+Why a rule exists: explain HsNoPartialDivision
