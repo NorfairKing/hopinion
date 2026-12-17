@@ -6,7 +6,7 @@
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of Pair is lazy.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: nameFirst, nameLast are lazy.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of ExprLit is lazy.
@@ -39,7 +39,7 @@
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of KeyedInt is lazy.
@@ -50,6 +50,6 @@
      [0;90;1m•[0m                                    [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields
+Why a rule exists: explain HsStrictFields

@@ -6,6 +6,6 @@
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mUse \case rather than naming an argument to take it apart.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `number = \case` with one alternative per equation.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/HsLambdaCase/bad-in-a-where-clause.hs, and say why: -- [allow:HsLambdaCase] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsLambdaCase] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsLambdaCase
+Why a rule exists: explain HsLambdaCase

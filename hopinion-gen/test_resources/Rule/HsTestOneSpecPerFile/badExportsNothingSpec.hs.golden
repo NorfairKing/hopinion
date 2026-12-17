@@ -7,6 +7,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: If it defines no `spec`, rename it so that its name does not end in `Spec`; otherwise write `module BadExportsNothingSpec (spec) where`.
      [0;90;1m│[0;96m       Move whatever other modules import from it to a `.Gen` module if it is a generator, and otherwise to a module whose name does not end in `Spec`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsTestOneSpecPerFile] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress anywhere in the file: -- [allow:file:HsTestOneSpecPerFile] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsTestOneSpecPerFile
+Why a rule exists: explain HsTestOneSpecPerFile

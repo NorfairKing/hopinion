@@ -30,7 +30,7 @@ check mf _ exprs =
           findingFix = Nothing,
           findingScope = existenceCheckScope ec,
           findingSpan = existenceCheckSpan ec,
-          findingMessage = "This asks whether a path exists, rather than acting on it and handling what is there."
+          findingMessage = "Checks whether a path exists."
         }
     | ec <- existenceChecksOf mf exprs
     ]

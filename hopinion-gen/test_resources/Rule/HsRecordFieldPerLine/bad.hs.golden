@@ -5,7 +5,7 @@
      [0;90;1m•[0m          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m          [0;91m╰╸[0m [0;91mWrite a record value with more than one field a field per line.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Put the constructor, or the value being updated, on its own line, and each field on its own line under it:
+     [0;90;1m│[0m [0;96mHint: Put each field on its own line:
      [0;90;1m│[0;96m       
      [0;90;1m│[0;96m         Point
      [0;90;1m│[0;96m           { pointX = 0,
@@ -21,7 +21,7 @@
      [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m           [0;91m╰╸[0m [0;91mWrite a record value with more than one field a field per line.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Put the constructor, or the value being updated, on its own line, and each field on its own line under it:
+     [0;90;1m│[0m [0;96mHint: Put each field on its own line:
      [0;90;1m│[0;96m       
      [0;90;1m│[0;96m         Point
      [0;90;1m│[0;96m           { pointX = 0,
@@ -37,7 +37,7 @@
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mWrite a record value with more than one field a field per line.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Put the constructor, or the value being updated, on its own line, and each field on its own line under it:
+     [0;90;1m│[0m [0;96mHint: Put each field on its own line:
      [0;90;1m│[0;96m       
      [0;90;1m│[0;96m         Point
      [0;90;1m│[0;96m           { pointX = 0,

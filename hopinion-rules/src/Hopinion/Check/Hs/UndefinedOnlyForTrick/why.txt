@@ -1,5 +1,2 @@
-undefined throws whenever it is evaluated, so anywhere it can be evaluated it is a crash waiting for the input that reaches it.
-The undefined trick is the one place it is never evaluated: a let binding is lazy, nothing reads the wildcards, and the binding is only there so that adding a field to the constructor makes the pattern, and with it the build, fail.
-Under the Strict extension a let binding is evaluated unless its pattern is marked with ~, so there the trick is only safe with the ~.
-hlint can only ban the name or allow it, so it either lets every undefined through or bans the trick along with them.
-The two differ in shape alone, so this rule allows exactly that shape.
+undefined crashes wherever it is evaluated.
+The trick's binding is never evaluated, and fails the build when the constructor gains a field.

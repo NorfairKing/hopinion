@@ -1,22 +1,4 @@
-Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-
-  readKeyFile af = do
-    mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-    pure $ case mContents of
-      Nothing -> Left KeyErrorMissing
-      Just contents -> parseKeyContents contents
-
-When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-`forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-
-  copySource dir = do
-    listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-    case listed of
-      Left () -> unpackTarball
-      Right (_, files) -> copyFiles files
-
-When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.
+Act on the path and handle what the action throws instead.
+For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+If existence is itself the point, as in a test, suppress the finding.

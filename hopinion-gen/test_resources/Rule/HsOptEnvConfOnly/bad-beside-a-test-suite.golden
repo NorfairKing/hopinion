@@ -6,6 +6,6 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of thing/src/Thing.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsOptEnvConfOnly
+Why a rule exists: explain HsOptEnvConfOnly

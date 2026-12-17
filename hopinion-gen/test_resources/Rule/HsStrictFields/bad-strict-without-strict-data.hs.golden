@@ -6,6 +6,6 @@
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsStrictFields/bad-strict-without-strict-data.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields
+Why a rule exists: explain HsStrictFields

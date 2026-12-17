@@ -7,6 +7,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: If it compares every field, replace it with `deriving stock (Eq)`.
      [0;90;1m│[0;96m       Otherwise, move it into `sameColourName :: Colour -> Colour -> Bool`, use that where the instance was relied on, and derive Eq if every field has one.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoCustomEq/bad-empty.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomEq
+Why a rule exists: explain HsNoCustomEq

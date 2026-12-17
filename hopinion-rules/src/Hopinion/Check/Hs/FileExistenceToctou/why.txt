@@ -1,5 +1,1 @@
-The path can appear, disappear or change kind between the check and the action that follows it, so the action can still throw the very exception the check was there to prevent.
-Checking first also costs a second system call for an answer the action gives anyway.
-forgivingAbsence and ignoringAbsence handle absence where it happens: in the action itself.
-doesDirExist answers no both where nothing is there and where a file is, so a branch on it is a branch on the kind of path as well, and the kind can change in between too; the action tells them apart where it runs, by throwing InappropriateType for the other kind.
-Every check is reported, wherever its answer goes, because the answer can reach the action through a branch, a filter, a guard or a helper, and the action is where it is handled.
+The path can change between the check and the action, so the action can still throw what the check was meant to prevent.

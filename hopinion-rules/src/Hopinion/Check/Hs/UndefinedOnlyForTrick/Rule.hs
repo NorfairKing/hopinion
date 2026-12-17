@@ -30,7 +30,7 @@ check ctx parsed exprs =
           findingFix = Nothing,
           findingScope = strayUndefinedScope su,
           findingSpan = strayUndefinedSpan su,
-          findingMessage = "An undefined that is not the right-hand side of the undefined trick."
+          findingMessage = "An undefined outside the undefined trick."
         }
     | su <- strayUndefinedsOf ctx parsed exprs
     ]

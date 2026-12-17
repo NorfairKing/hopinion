@@ -1,4 +1,4 @@
-Put the constructor, or the value being updated, on its own line, and each field on its own line under it:
+Put each field on its own line:
 
   Point
     { pointX = 0,

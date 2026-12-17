@@ -6,7 +6,7 @@
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [option, long "name", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: An import of Options.Applicative.Types.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [option, long "name", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: An import of System.Console.GetOpt.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [option, long "name", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: Arguments read by hand with getArgs.
@@ -39,7 +39,7 @@
      [0;90;1m•[0m           [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [option, long "name", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: The environment read by hand with lookupEnv.
@@ -50,7 +50,7 @@
      [0;90;1m•[0m            [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: The environment read by hand with getEnv.
@@ -61,7 +61,7 @@
      [0;90;1m•[0m           [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: The environment read by hand with getEnv.
@@ -72,7 +72,7 @@
      [0;90;1m•[0m           [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 19 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: The environment read by hand with getEnvironment.
@@ -83,7 +83,7 @@
      [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: The environment read by hand with getEnvDefault.
@@ -94,7 +94,7 @@
      [0;90;1m•[0m            [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [env "NAME", reader str, help "..."]` in the opt-env-conf `Parser` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: A configuration file read by hand with decodeFileThrow.
@@ -105,7 +105,7 @@
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [conf "name", help "..."]` in the opt-env-conf `Parser` instead, with `withYamlConfig` to read the file.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: A configuration file read by hand with decodeFileEither.
@@ -116,7 +116,7 @@
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [conf "name", help "..."]` in the opt-env-conf `Parser` instead, with `withYamlConfig` to read the file.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 23 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: A configuration file read by hand with decodeFileWithWarnings.
@@ -127,7 +127,7 @@
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [conf "name", help "..."]` in the opt-env-conf `Parser` instead, with `withYamlConfig` to read the file.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: A configuration file read by hand with loadYamlSettings.
@@ -138,7 +138,7 @@
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [conf "name", help "..."]` in the opt-env-conf `Parser` instead, with `withYamlConfig` to read the file.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 25 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOptEnvConfOnly][0m: A configuration file read by hand with loadYamlSettingsArgs.
@@ -149,6 +149,6 @@
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mSettings are parsed with opt-env-conf.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `setting [conf "name", help "..."]` in the opt-env-conf `Parser` instead, with `withYamlConfig` to read the file.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsOptEnvConfOnly/bad.hs, and say why: -- [allow:HsOptEnvConfOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsOptEnvConfOnly] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsOptEnvConfOnly
+Why a rule exists: explain HsOptEnvConfOnly

@@ -1,288 +1,126 @@
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@13:17-13:30[0m
      [0;90;1m│[0m
 [0;90;1m  13 │[0m [0;97m [0m[0;97m [0m[0;97mf[0m[0;97mi[0m[0;97ml[0m[0;97me[0m[0;97mE[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@21:22-21:35[0m
      [0;90;1m│[0m
 [0;90;1m  21 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;97ml[0m[0;97mi[0m[0;97mf[0m[0;97mt[0m[0;97mI[0m[0;97mO[0m[0;97m [0m[0;97m$[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m                      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@27:13-27:25[0m
      [0;90;1m│[0m
 [0;90;1m  27 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97md[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@35:13-35:26[0m
      [0;90;1m│[0m
 [0;90;1m  35 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 35: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@44:13-44:26[0m
      [0;90;1m│[0m
 [0;90;1m  44 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@50:30-50:42[0m
      [0;90;1m│[0m
 [0;90;1m  50 │[0m [0;97mr[0m[0;97me[0m[0;97mm[0m[0;97mo[0m[0;97mv[0m[0;97me[0m[0;97mD[0m[0;97mi[0m[0;97mr[0m[0;97mI[0m[0;97mf[0m[0;97mT[0m[0;97mh[0m[0;97me[0m[0;97mr[0m[0;97me[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mw[0m[0;97mh[0m[0;97me[0m[0;97mn[0m[0;97mM[0m[0;97m [0m[0;97m([0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m)[0m[0;97m [0m[0;97m([0m[0;97mr[0m[0;97me[0m[0;97mm[0m[0;97mo[0m[0;97mv[0m[0;97me[0m[0;97mD[0m[0;97mi[0m[0;97mr[0m[0;97mR[0m[0;97me[0m[0;97mc[0m[0;97mu[0m[0;97mr[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m)[0m
      [0;90;1m•[0m                              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                              [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@53:23-53:36[0m
      [0;90;1m│[0m
 [0;90;1m  53 │[0m [0;97mr[0m[0;97me[0m[0;97ma[0m[0;97md[0m[0;97mO[0m[0;97mr[0m[0;97mE[0m[0;97mm[0m[0;97mp[0m[0;97mt[0m[0;97my[0m[0;97m [0m[0;97ma[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mi[0m[0;97mf[0m[0;97mM[0m[0;97m [0m[0;97m([0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m[0;97m)[0m[0;97m [0m[0;97m([0m[0;97mS[0m[0;97mB[0m[0;97m.[0m[0;97mr[0m[0;97me[0m[0;97ma[0m[0;97md[0m[0;97mF[0m[0;97mi[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m([0m[0;97mf[0m[0;97mr[0m[0;97mo[0m[0;97mm[0m[0;97mA[0m[0;97mb[0m[0;97ms[0m[0;97mF[0m[0;97mi[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97ma[0m[0;97mf[0m[0;97m)[0m[0;97m)[0m[0;97m [0m[0;97m([0m[0;97mp[0m[0;97mu[0m[0;97mr[0m[0;97me[0m[0;97m [0m[0;97mS[0m[0;97mB[0m[0;97m.[0m[0;97me[0m[0;97mm[0m[0;97mp[0m[0;97mt[0m[0;97my[0m[0;97m)[0m
      [0;90;1m•[0m                       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                       [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 53: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@58:13-58:26[0m
      [0;90;1m│[0m
 [0;90;1m  58 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 58: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+[0;91;1m[error HsFileExistenceToctou][0m: Checks whether a path exists.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad.hs@64:13-64:26[0m
      [0;90;1m│[0m
 [0;90;1m  64 │[0m [0;97m [0m[0;97m [0m[0;97me[0m[0;97mx[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97m<[0m[0;97m-[0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97mf[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
-     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
-     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         readKeyFile af = do
-     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
-     [0;90;1m│[0;96m           pure $ case mContents of
-     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
-     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
-     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m         copySource dir = do
-     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
-     [0;90;1m│[0;96m           case listed of
-     [0;90;1m│[0;96m             Left () -> unpackTarball
-     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
-     [0;90;1m│[0;96m       
-     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
-     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
-     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: Act on the path and handle what the action throws instead.
+     [0;90;1m│[0;96m       For a missing path, use `forgivingAbsence` or `ignoringAbsence` from `Path.IO`.
+     [0;90;1m│[0;96m       For the kind of path, act as one kind and catch `InappropriateType` with `tryJust` and `ioeGetErrorType`.
+     [0;90;1m│[0;96m       If existence is itself the point, as in a test, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 64: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsFileExistenceToctou

@@ -8,7 +8,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: If it compares every field, replace it with `deriving newtype (Eq)`.
      [0;90;1m│[0;96m       Otherwise, move it into `sameMetersName :: Meters -> Meters -> Bool`, use that where the instance was relied on, and derive Eq if every field has one.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoCustomEq][0m: Eq Remote is written out.
@@ -21,6 +21,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: If it compares every field, replace it with `deriving stock instance Eq Remote`.
      [0;90;1m│[0;96m       Otherwise, move it into `sameRemoteName :: Remote -> Remote -> Bool`, use that where the instance was relied on, and derive Eq if every field has one.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomEq
+Why a rule exists: explain HsNoCustomEq

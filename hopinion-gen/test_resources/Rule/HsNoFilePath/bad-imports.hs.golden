@@ -6,7 +6,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use the same functions from `Path.IO` in path-io instead, such as `ensureDir` for `createDirectoryIfMissing True` and `listDir` for `listDirectory`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 3 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 3: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.Directory.Internal.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use the same functions from `Path.IO` in path-io instead, such as `ensureDir` for `createDirectoryIfMissing True` and `listDir` for `listDirectory`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 4 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 4: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.FilePath.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `</>`, `parent`, `filename` and `fileExtension` from `Path` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.FilePath.Posix.
@@ -39,6 +39,6 @@
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `</>`, `parent`, `filename` and `fileExtension` from `Path` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoFilePath
+Why a rule exists: explain HsNoFilePath

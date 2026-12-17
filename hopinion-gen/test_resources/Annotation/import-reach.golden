@@ -6,7 +6,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mA path is a Path, not a FilePath.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `</>`, `parent`, `filename` and `fileExtension` from `Path` instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of thing/src/Imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error OVER_BROAD_SUPPRESSION][0m: [allow:HsNoFilePath] suppresses 2 findings at once.
@@ -17,6 +17,6 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ this suppression[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Place it on the statement instead, or fix one of them.[0m
+     [0;90;1m│[0m [0;96mHint: Move it onto one statement, or fix one finding.[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoFilePath
+Why a rule exists: explain HsNoFilePath

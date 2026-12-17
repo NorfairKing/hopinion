@@ -9,6 +9,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: If it is a secret, ignore the value: `show _ = "<Token>"`.
      [0;90;1m│[0;96m       Otherwise, move the text into `renderToken :: Token -> Text` and use `deriving stock (Show)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsNoCustomShowRead/bad-partly-hidden.hs, and say why: -- [allow:HsNoCustomShowRead] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoCustomShowRead] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomShowRead
+Why a rule exists: explain HsNoCustomShowRead

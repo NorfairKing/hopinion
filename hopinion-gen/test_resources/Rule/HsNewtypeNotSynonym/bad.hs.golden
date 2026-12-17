@@ -6,7 +6,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype UserId = UserId {unUserId :: Text}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: UserName is a synonym for String.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype UserName = UserName {unUserName :: String}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: RetryCount is a synonym for Int.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype RetryCount = RetryCount {unRetryCount :: Int}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Body is a synonym for ByteString.
@@ -39,7 +39,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Body = Body {unBody :: ByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 29 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 29: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Comment is a synonym for Text.
@@ -50,7 +50,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Comment = Comment {unComment :: Text}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Path is a synonym for String.
@@ -61,7 +61,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Path = Path {unPath :: String}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 34 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Price is a synonym for Double.
@@ -72,7 +72,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Price = Price {unPrice :: Double}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 37 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 37: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Weight is a synonym for Double.
@@ -83,7 +83,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Weight = Weight {unWeight :: Double}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Label is a synonym for Text.
@@ -94,7 +94,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Label = Label {unLabel :: Text}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 43 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Key is a synonym for Int64.
@@ -105,7 +105,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Key record = Key {unKey :: Int64}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 47 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 47: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Tagged is a synonym for Int.
@@ -116,7 +116,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Tagged tag = Tagged {unTagged :: Int}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 49 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: OrderId is a synonym for UUID.
@@ -127,7 +127,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype OrderId = OrderId {unOrderId :: UUID}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 52 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 52: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Handle is a synonym for ShortText.
@@ -138,7 +138,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Handle = Handle {unHandle :: ShortText}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 54 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 54: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Amount is a synonym for Centi.
@@ -149,7 +149,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Amount = Amount {unAmount :: Centi}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 57 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 57: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Discount is a synonym for Deci.
@@ -160,7 +160,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Discount = Discount {unDiscount :: Deci}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 59 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 59: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Count is a synonym for Uni.
@@ -171,7 +171,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Count = Count {unCount :: Uni}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 61 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 61: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Dose is a synonym for Milli.
@@ -182,7 +182,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Dose = Dose {unDose :: Milli}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Delay is a synonym for Micro.
@@ -193,7 +193,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Delay = Delay {unDelay :: Micro}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 65 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 65: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Duration is a synonym for Nano.
@@ -204,7 +204,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Duration = Duration {unDuration :: Nano}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 67 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 67: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Distance is a synonym for Pico.
@@ -215,7 +215,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Distance = Distance {unDistance :: Pico}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 69 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 69: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Initial is a synonym for Char.
@@ -226,7 +226,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Initial = Initial {unInitial :: Char}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 72 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 72: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Digest is a synonym for ByteString.
@@ -237,7 +237,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Digest = Digest {unDigest :: ByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 74 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 74: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Frame is a synonym for ByteString.
@@ -248,7 +248,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Frame = Frame {unFrame :: ByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 76 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 76: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Fingerprint is a synonym for StrictByteString.
@@ -259,7 +259,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Fingerprint = Fingerprint {unFingerprint :: StrictByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 78 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 78: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Payload is a synonym for LazyByteString.
@@ -270,7 +270,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Payload = Payload {unPayload :: LazyByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 80 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 80: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Token is a synonym for ShortByteString.
@@ -281,7 +281,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Token = Token {unToken :: ShortByteString}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 82 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 82: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Summary is a synonym for LText.
@@ -292,7 +292,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Summary = Summary {unSummary :: LText}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 84 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 84: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Note is a synonym for LazyText.
@@ -303,7 +303,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Note = Note {unNote :: LazyText}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 86 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 86: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Title is a synonym for StrictText.
@@ -314,7 +314,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Title = Title {unTitle :: StrictText}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 88 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 88: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Rank is a synonym for Int8.
@@ -325,7 +325,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Rank = Rank {unRank :: Int8}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 90 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 90: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Port is a synonym for Int16.
@@ -336,7 +336,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Port = Port {unPort :: Int16}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 92 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 92: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Quantity is a synonym for Int32.
@@ -347,7 +347,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Quantity = Quantity {unQuantity :: Int32}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 94 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 94: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Offset is a synonym for Int64.
@@ -358,7 +358,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Offset = Offset {unOffset :: Int64}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 96 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 96: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Total is a synonym for Integer.
@@ -369,7 +369,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Total = Total {unTotal :: Integer}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 98 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 98: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Size is a synonym for Natural.
@@ -380,7 +380,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Size = Size {unSize :: Natural}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 100 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 100: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Byte is a synonym for Word.
@@ -391,7 +391,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Byte = Byte {unByte :: Word}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 102 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 102: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Octet is a synonym for Word8.
@@ -402,7 +402,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Octet = Octet {unOctet :: Word8}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 104 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 104: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Code is a synonym for Word16.
@@ -413,7 +413,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Code = Code {unCode :: Word16}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 106 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 106: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Checksum is a synonym for Word32.
@@ -424,7 +424,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Checksum = Checksum {unChecksum :: Word32}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 108 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 108: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Nonce is a synonym for Word64.
@@ -435,7 +435,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Nonce = Nonce {unNonce :: Word64}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 110 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 110: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Temperature is a synonym for Float.
@@ -446,7 +446,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Temperature = Temperature {unTemperature :: Float}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 112 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 112: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Share is a synonym for Rational.
@@ -457,7 +457,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Share = Share {unShare :: Rational}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 114 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 114: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Measurement is a synonym for Scientific.
@@ -468,7 +468,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Measurement = Measurement {unMeasurement :: Scientific}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 116 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 116: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: ExitError is a synonym for Int.
@@ -479,7 +479,7 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype ExitError = ExitError {unExitError :: Int}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 119 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 119: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: Slug is a synonym for Text.
@@ -490,6 +490,6 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA domain scalar is a newtype, not a type synonym.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `newtype Slug = Slug {unSlug :: Text}`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 122 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 122: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNewtypeNotSynonym
+Why a rule exists: explain HsNewtypeNotSynonym

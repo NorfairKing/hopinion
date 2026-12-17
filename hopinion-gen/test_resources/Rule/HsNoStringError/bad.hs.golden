@@ -7,7 +7,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of ExceptT is Text.
@@ -19,7 +19,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Either is String.
@@ -31,7 +31,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 23 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Either is Text.
@@ -43,7 +43,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Either is String.
@@ -55,7 +55,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 32 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 32: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of MonadError is String.
@@ -67,7 +67,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Either is String.
@@ -79,7 +79,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of ExceptT is String.
@@ -91,7 +91,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 45 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 45: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Either is String.
@@ -103,7 +103,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 49 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Except is Text.
@@ -115,7 +115,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 49 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of ExceptT is Text.
@@ -127,7 +127,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 54 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 54: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Validation is Text.
@@ -139,7 +139,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 58 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 58: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type of Validation is String.
@@ -151,7 +151,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a sum type with a constructor per way to fail: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 62 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 62: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type ParseError is Text.
@@ -163,7 +163,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `ParseError` a sum type with a constructor per way to fail, such as `ParseErrorUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 66 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 66: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type LookupError wraps nothing but String.
@@ -175,7 +175,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `LookupError` a sum type with a constructor per way to fail, such as `LookupErrorUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 69 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 69: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type RenderError wraps nothing but Text.
@@ -187,7 +187,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `RenderError` a sum type with a constructor per way to fail, such as `RenderErrorUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 72 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 72: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type ValidationErrors is Text.
@@ -199,7 +199,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `ValidationErrors` a sum type with a constructor per way to fail, such as `ValidationErrorsUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 75 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 75: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type StoreError wraps nothing but Text.
@@ -211,7 +211,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `StoreError` a sum type with a constructor per way to fail, such as `StoreErrorUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 78 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 78: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type DecodeError is Text.
@@ -223,7 +223,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `DecodeError` a sum type with a constructor per way to fail, such as `DecodeErrorUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 82 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 82: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoStringError][0m: The error type RenderErrors is Text.
@@ -235,6 +235,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Make `RenderErrors` a sum type with a constructor per way to fail, such as `RenderErrorsUnparseable Text`.
      [0;90;1m│[0;96m       Render it to Text only where a person reads it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 84 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 84: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoStringError
+Why a rule exists: explain HsNoStringError

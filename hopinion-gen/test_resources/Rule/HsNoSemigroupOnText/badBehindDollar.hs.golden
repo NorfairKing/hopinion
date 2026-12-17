@@ -5,8 +5,7 @@
      [0;90;1m•[0m                            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                            [0;91m╰╸[0m [0;91mConcatenate strings and text with a list, not with <> or ++.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
-     [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
+     [0;90;1m│[0m [0;96mHint: Use `concat ["at ", path]`, or `T.pack (concat ["at ", T.unpack path])` for Text, or `mconcat`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -17,8 +16,7 @@
      [0;90;1m•[0m                          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                          [0;91m╰╸[0m [0;91mConcatenate strings and text with a list, not with <> or ++.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
-     [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
+     [0;90;1m│[0m [0;96mHint: Use `concat ["at ", path]`, or `T.pack (concat ["at ", T.unpack path])` for Text, or `mconcat`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsNoSemigroupOnText

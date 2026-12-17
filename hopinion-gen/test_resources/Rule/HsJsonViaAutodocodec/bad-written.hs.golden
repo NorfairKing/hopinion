@@ -6,16 +6,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -27,16 +19,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -47,16 +31,8 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mJSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -67,16 +43,8 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mJSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -88,16 +56,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -109,16 +69,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ JSON and YAML instances are derived via Autodocodec from a HasCodec instance.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance from `Autodocodec` where the instances it replaces are, and delete every written or derived ToJSON and FromJSON instance and every deriveJSON, deriveToJSON or deriveFromJSON splice for `T`.
-     [0;90;1m│[0;96m       For a record, write `instance HasCodec T where codec = object "T" $ T <$> requiredField "x" "what x is" .= tX <*> optionalField "y" "what y is" .= tY`, with one field per record field and the keys the format already uses.
-     [0;90;1m│[0;96m       For a newtype, write `instance HasCodec T where codec = dimapCodec T unT codec`.
-     [0;90;1m│[0;96m       For an enumeration, write `instance HasCodec T where codec = stringConstCodec ((A, "a") :| [(B, "b")])`, with the strings the format already uses and `NonEmpty (..)` imported from `Data.List.NonEmpty`.
-     [0;90;1m│[0;96m       For a sum type with fields, build the codec with `discriminatedUnionCodec` or `disjointEitherCodec`.
-     [0;90;1m│[0;96m       Turn on OverloadedStrings in the module, because keys, names and documentation are `Text`.
-     [0;90;1m│[0;96m       Derive the JSON instances from the codec with `deriving (FromJSON, ToJSON) via (Autodocodec T)` on the type's declaration, and turn on DerivingVia.
-     [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
-     [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
-     [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
+     [0;90;1m│[0m [0;96mHint: Write a `HasCodec T` instance that keeps the format's keys, and derive from it: `deriving (FromJSON, ToJSON) via (Autodocodec T)`, and `ToYaml` via `AutodocodecYaml T`.
+     [0;90;1m│[0;96m       Use `object` with `requiredField` and `optionalField` for a record, `dimapCodec` for a newtype, `stringConstCodec` for an enumeration, and `discriminatedUnionCodec` for a sum type.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsJsonViaAutodocodec

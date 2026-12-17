@@ -5,14 +5,9 @@
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mA function that renders any type names the type it renders.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write the type of the value being rendered as a visible type application directly after the function: `show @Int n`, `print @Config config`, `traceShow @[Int] ns x`.
-     [0;90;1m│[0;96m       Do this wherever the function is used without an argument too, as in `map (show @Int) ns`, `show @Int <$> mn` and `show @Int . length`.
-     [0;90;1m│[0;96m       Name the whole type, with no `_` anywhere in it.
-     [0;90;1m│[0;96m       Add `{-# LANGUAGE TypeApplications #-}` to the module if it does not have it already.
-     [0;90;1m│[0;96m       When the type is a type variable of the enclosing signature, add `{-# LANGUAGE ScopedTypeVariables #-}`, write an explicit `forall a.` at the start of that signature, and write `show @a`.
-     [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
-     [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
-     [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
+     [0;90;1m│[0m [0;96mHint: Name the whole type, with no `_`: `show @Int n`, `map (show @Int) ns`, `shows @Int n ""`.
+     [0;90;1m│[0;96m       For a type variable, write `forall a.` in the signature and use `show @a`.
+     [0;90;1m│[0;96m       If the name is not a rendering function, suppress the finding.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsShowTypeApplication
