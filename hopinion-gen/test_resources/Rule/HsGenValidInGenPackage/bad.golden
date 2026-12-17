@@ -5,11 +5,8 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance lives in the matching -gen package.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Move the GenValid instances of `Thing`, and the generators they use, into `Thing.Gen` in the library of `thing-gen`.
-     [0;90;1m│[0;96m       Create `thing-gen` beside `thing` if it is missing, and expose `Thing.Gen` from its library.
-     [0;90;1m│[0;96m       Start `Thing.Gen` with `{-# OPTIONS_GHC -Wno-orphans #-}`.
-     [0;90;1m│[0;96m       Keep the Validity instances in `Thing`.
-     [0;90;1m│[0;96m       Import `Thing.Gen` in the tests that use the instances, and drop genvalidity and QuickCheck from the `build-depends` of the library of `thing` if nothing else uses them.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsGenValidInGenPackage] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Move the GenValid instances and their generators to `Thing.Gen` in `thing-gen`, starting it with `{-# OPTIONS_GHC -Wno-orphans #-}`.
+     [0;90;1m│[0;96m       Leave the Validity instances.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidInGenPackage] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsGenValidInGenPackage
+Run explain with a rule's id to see why the rule exists, for example: explain HsGenValidInGenPackage

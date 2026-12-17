@@ -1,2 +1,2 @@
-Delete each method this points at, and keep every other method of the instance.
-If that leaves no methods, keep the instance with no `where`: `instance GenValid Foo`.
+Delete the method.
+If no methods remain, keep the instance without `where`.

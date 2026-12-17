@@ -5,57 +5,58 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance lives in the matching -gen package.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Move the GenValid instances of `Lonely`, and the generators they use, into `Lonely.Gen` in the library of `lonely-gen`.
-     [0;90;1m│[0;96m       Create `lonely-gen` beside `lonely` if it is missing, and expose `Lonely.Gen` from its library.
-     [0;90;1m│[0;96m       Start `Lonely.Gen` with `{-# OPTIONS_GHC -Wno-orphans #-}`.
-     [0;90;1m│[0;96m       Keep the Validity instances in `Lonely`.
-     [0;90;1m│[0;96m       Import `Lonely.Gen` in the tests that use the instances, and drop genvalidity and QuickCheck from the `build-depends` of the library of `lonely` if nothing else uses them.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsGenValidInGenPackage] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Move the GenValid instances and their generators to `Lonely.Gen` in `lonely-gen`, starting it with `{-# OPTIONS_GHC -Wno-orphans #-}`.
+     [0;90;1m│[0;96m       Leave the Validity instances.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of lonely/src/Lonely.hs, and say why: -- [allow:HsGenValidInGenPackage] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Orphan.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Orphan in lonely's test suite, and there is no lonely-gen package.
      [0;90;1m╭──▶[0m [0;32;1mlonely/src/Lonely.hs@17:1-17:25[0m
      [0;90;1m│[0m
 [0;90;1m  17 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mO[0m[0;91;1mr[0m[0;91;1mp[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mn[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Orphan` to `LonelySpec` in the test suite of `lonely`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Orphan` from `Test.Syd.Validity` to `LonelySpec` in the test suite of `lonely`, the spec for `Lonely`, creating that module if it does not exist.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of lonely/src/Lonely.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsGenValidWithoutExtraChecking][0m: Redundant validity check in Orphan's default genValid and shrinkValid.
+[0;91;1m[error HsGenValidWithoutExtraChecking][0m: GenValid Orphan checks validity again in the default genValid and shrinkValid, but Validity Orphan checks only the fields. Define genValid = genValidStructurallyWithoutExtraChecking and shrinkValid = shrinkValidStructurallyWithoutExtraFiltering.
      [0;90;1m╭──▶[0m [0;32;1mlonely/src/Lonely.hs@17:1-17:25[0m
      [0;90;1m│[0m
 [0;90;1m  17 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mO[0m[0;91;1mr[0m[0;91;1mp[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mn[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mGenValid skips the validity check when Validity checks nothing but the fields.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Define `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: In `instance GenValid Orphan`, define `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`.
+     [0;90;1m│[0;96m       Keep every method the instance already defines.
+     [0;90;1m│[0;96m       If `Validity Orphan` is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of lonely/src/Lonely.hs, and say why: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestSydtestOnly][0m: No sydtest in thing-test.
+[0;91;1m[error TestSydtestOnly][0m: A test suite that never reaches Test.Syd: thing-test.
      [0;90;1m╭──▶[0m [0;32;1mthing-gen/test/Main.hs@1:1-1:25[0m
      [0;90;1m│[0m
 [0;90;1m   1 │[0m [0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1mu[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mm[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1m)[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mTests are written with sydtest.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Depend on sydtest, and make the main module only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress anywhere in the file: -- [allow:file:TestSydtestOnly] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Write every test of `thing-test` with sydtest: `import Test.Syd`, and add sydtest to the dependencies of `thing-test`, in package.yaml if the package uses hpack.
+     [0;90;1m│[0;96m       Make the main module of `thing-test` hold only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`, instead of hspec-discover or a hand-written list of test modules.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:TestSydtestOnly] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error CommentBareTodo][0m: A TODO with no reference.
+[0;91;1m[error CommentBareTodo][0m: A TODO with no issue reference or URL.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@9:1-9:58[0m
      [0;90;1m│[0m
 [0;90;1m   9 │[0m [0;91;1m-[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mO[0m[0;91;1mD[0m[0;91;1mO[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mb[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mm[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1mk[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mh[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1mu[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m-[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1mv[0m[0;91;1me[0m[0;91;1ml[0m[0;91;1m [0m[0;91;1mf[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m.[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA TODO names an issue or a URL.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Do the work, or add a reference: a URL, `#412` or `FOO-412`.
-     [0;90;1m│[0;96m       Ask rather than invent one.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 10: -- [allow:CommentBareTodo] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: If the work is small and part of your task, do it and delete the TODO.
+     [0;90;1m│[0;96m       Otherwise, add a URL, an issue number such as `#412`, or a ticket such as `FOO-412` to the same comment.
+     [0;90;1m│[0;96m       Do not invent one: if no issue exists, ask whether to file one.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of thing/src/Thing.hs, and say why: -- [allow:CommentBareTodo] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsGenValidInGenPackage][0m: A GenValid instance in thing's library.
@@ -65,33 +66,32 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance lives in the matching -gen package.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Move the GenValid instances of `Thing`, and the generators they use, into `Thing.Gen` in the library of `thing-gen`.
-     [0;90;1m│[0;96m       Create `thing-gen` beside `thing` if it is missing, and expose `Thing.Gen` from its library.
-     [0;90;1m│[0;96m       Start `Thing.Gen` with `{-# OPTIONS_GHC -Wno-orphans #-}`.
-     [0;90;1m│[0;96m       Keep the Validity instances in `Thing`.
-     [0;90;1m│[0;96m       Import `Thing.Gen` in the tests that use the instances, and drop genvalidity and QuickCheck from the `build-depends` of the library of `thing` if nothing else uses them.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsGenValidInGenPackage] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Move the GenValid instances and their generators to `Thing.Gen` in `thing-gen`, starting it with `{-# OPTIONS_GHC -Wno-orphans #-}`.
+     [0;90;1m│[0;96m       Leave the Validity instances.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidInGenPackage] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Widget.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Widget in thing-gen's test suite.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@18:1-18:25[0m
      [0;90;1m│[0m
 [0;90;1m  18 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mt[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Widget` to `ThingSpec` in `thing-gen`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Widget` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsGenValidWithoutExtraChecking][0m: Redundant validity check in Widget's default genValid and shrinkValid.
+[0;91;1m[error HsGenValidWithoutExtraChecking][0m: GenValid Widget checks validity again in the default genValid and shrinkValid, but Validity Widget checks only the fields. Define genValid = genValidStructurallyWithoutExtraChecking and shrinkValid = shrinkValidStructurallyWithoutExtraFiltering.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@18:1-18:25[0m
      [0;90;1m│[0m
 [0;90;1m  18 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mt[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mGenValid skips the validity check when Validity checks nothing but the fields.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Define `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: In `instance GenValid Widget`, define `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`.
+     [0;90;1m│[0;96m       Keep every method the instance already defines.
+     [0;90;1m│[0;96m       If `Validity Widget` is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsGenValidInGenPackage
+Run explain with a rule's id to see why the rule exists, for example: explain HsGenValidInGenPackage

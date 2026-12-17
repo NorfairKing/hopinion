@@ -120,7 +120,7 @@ findingFor :: PackageName -> GeneratorFact -> Finding
 findingFor gen g =
   Finding
     { findingRule = ruleId rule,
-      findingFix = fixLines (fixFor gen (generatorFactPackage g) (moduleRefModule (generatorFactModuleRef g))),
+      findingFix = fixLines (fixFor gen (moduleRefModule (generatorFactModuleRef g))),
       findingScope =
         ScopeKeyOfDecl (generatorFactModuleRef g) (generatorFactDecl g),
       findingSpan = generatorFactSpan g,
@@ -132,38 +132,19 @@ findingFor gen g =
           ]
     }
 
-fixFor :: PackageName -> PackageName -> ModuleKey -> [String]
-fixFor genPackage pkg m =
+fixFor :: PackageName -> ModuleKey -> [String]
+fixFor genPackage m =
   let quoted :: Text -> String
       quoted t = concat ["`", T.unpack t, "`"]
-      source = unModuleKey m
-      genModule = T.pack (concat [T.unpack source, ".Gen"])
+      genModule = T.pack (concat [T.unpack (unModuleKey m), ".Gen"])
    in [ unwords
-          [ "Move the GenValid instances of",
-            concat [quoted source, ","],
-            "and the generators they use, into",
+          [ "Move the GenValid instances and their generators to",
             quoted genModule,
-            "in the library of",
-            concat [quoted (unPackageName genPackage), "."]
+            "in",
+            concat [quoted (unPackageName genPackage), ","],
+            "starting it with `{-# OPTIONS_GHC -Wno-orphans #-}`."
           ],
-        unwords
-          [ "Create",
-            quoted (unPackageName genPackage),
-            "beside",
-            quoted (unPackageName pkg),
-            "if it is missing, and expose",
-            quoted genModule,
-            "from its library."
-          ],
-        unwords ["Start", quoted genModule, "with `{-# OPTIONS_GHC -Wno-orphans #-}`."],
-        unwords ["Keep the Validity instances in", concat [quoted source, "."]],
-        unwords
-          [ "Import",
-            quoted genModule,
-            "in the tests that use the instances, and drop genvalidity and QuickCheck from the `build-depends` of the library of",
-            quoted (unPackageName pkg),
-            "if nothing else uses them."
-          ]
+        "Leave the Validity instances."
       ]
 
 genPackageName :: GenPackage -> PackageName

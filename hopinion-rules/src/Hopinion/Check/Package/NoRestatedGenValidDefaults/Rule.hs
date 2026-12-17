@@ -131,10 +131,6 @@ findingFor r =
       findingMessage =
         T.concat
           [ restatedDefaultMethod r,
-            " in ",
-            restatedDefaultClassName r,
-            " ",
-            unTypeHead (restatedDefaultTypeHead r),
             " restates its default."
           ]
     }
@@ -142,12 +138,6 @@ findingFor r =
 fixFor :: RestatedDefault -> [String]
 fixFor r =
   let instanceHead = unwords ["instance", T.unpack (restatedDefaultClassName r), T.unpack (unTypeHead (restatedDefaultTypeHead r))]
-   in [ unwords
-          [ "Delete",
-            concat ["`", T.unpack (restatedDefaultMethod r), "`"],
-            "from",
-            concat ["`", instanceHead, "`,"],
-            "and keep every other method of the instance."
-          ],
-        unwords ["If that leaves no methods, keep the instance with no `where`:", concat ["`", instanceHead, "`."]]
+   in [ "Delete it.",
+        unwords ["If no methods remain, keep", concat ["`", instanceHead, "`"], "without `where`."]
       ]

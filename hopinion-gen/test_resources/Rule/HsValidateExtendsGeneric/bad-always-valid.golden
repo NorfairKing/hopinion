@@ -1,42 +1,39 @@
-[0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Percentage calls every value valid without looking at it.
+[0;91;1m[error HsValidateExtendsGeneric][0m: validate calls every value valid.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@12:3-12:21[0m
      [0;90;1m│[0m
 [0;90;1m  12 │[0m [0;97m [0m[0;97m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m_[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m
      [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mA written-out validate is mconcat [genericValidate x, ...] with more checks.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Percentage`.
-     [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Percentage`.
-     [0;90;1m│[0;96m       Derive Generic for `Percentage` if it has no Generic instance.
-     [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Percentage` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Delete `validate`.
+     [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Percentage` without `where`.
+     [0;90;1m│[0;96m       Derive Generic for `Percentage` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Score calls every value valid without looking at it.
+[0;91;1m[error HsValidateExtendsGeneric][0m: validate calls every value valid.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@18:3-18:21[0m
      [0;90;1m│[0m
 [0;90;1m  18 │[0m [0;97m [0m[0;97m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m
      [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mA written-out validate is mconcat [genericValidate x, ...] with more checks.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Score`.
-     [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Score`.
-     [0;90;1m│[0;96m       Derive Generic for `Score` if it has no Generic instance.
-     [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Score` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Delete `validate`.
+     [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Score` without `where`.
+     [0;90;1m│[0;96m       Derive Generic for `Score` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Weight calls every value valid without looking at it.
+[0;91;1m[error HsValidateExtendsGeneric][0m: validate calls every value valid.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@24:3-24:25[0m
      [0;90;1m│[0m
 [0;90;1m  24 │[0m [0;97m [0m[0;97m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mc[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1mv[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m
      [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mA written-out validate is mconcat [genericValidate x, ...] with more checks.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Weight`.
-     [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Weight`.
-     [0;90;1m│[0;96m       Derive Generic for `Weight` if it has no Generic instance.
-     [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Weight` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Delete `validate`.
+     [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Weight` without `where`.
+     [0;90;1m│[0;96m       Derive Generic for `Weight` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsValidateExtendsGeneric
+Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric

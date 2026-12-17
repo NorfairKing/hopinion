@@ -141,14 +141,8 @@ findingFor r =
       findingMessage =
         T.concat
           [ case unshapedValidateRowBinding r of
-              Nothing -> "validate in "
-              Just binding -> T.concat [binding, ", which validate in "],
-            unshapedValidateRowClassName r,
-            " ",
-            unTypeHead (unshapedValidateRowTypeHead r),
-            case unshapedValidateRowBinding r of
-              Nothing -> " "
-              Just _ -> " is, ",
+              Nothing -> "validate "
+              Just binding -> T.concat ["validate is ", binding, ", which "],
             unshapedValidateRowComplaint r
           ]
     }
@@ -156,9 +150,9 @@ findingFor r =
 complaintOf :: ValidateShape -> Text
 complaintOf = \case
   ValidateShapeRestatesDefault -> "restates its default."
-  ValidateShapeAlwaysValid -> "calls every value valid without looking at it."
-  ValidateShapeBindingApart _ -> "names a binding that is not next to the instance."
-  ValidateShapeOther -> "is not mconcat of genericValidate of its argument followed by more checks."
+  ValidateShapeAlwaysValid -> "calls every value valid."
+  ValidateShapeBindingApart _ -> "names a binding away from the instance."
+  ValidateShapeOther -> "is not mconcat [genericValidate x, ...]."
 
 -- | The one case of the rule's fix that this @validate@ is, with the instance
 -- and the binding named.
@@ -170,52 +164,28 @@ fixFor uv =
       quoted :: String -> String
       quoted s = concat ["`", s, "`"]
       deleteMethod :: String
-      deleteMethod =
-        unwords
-          [ "Delete `validate` from",
-            concat
-              [ quoted instanceHead,
-                case unshapedValidateSite uv of
-                  ValidateSiteMethod -> "."
-                  ValidateSiteBinding binding -> concat [", and delete ", quoted (T.unpack binding), " if nothing else uses it."]
-              ]
-          ]
+      deleteMethod = case unshapedValidateSite uv of
+        ValidateSiteMethod -> "Delete `validate`."
+        ValidateSiteBinding binding -> unwords ["Delete `validate`, and", quoted (T.unpack binding), "if unused."]
       noMethodsLeft :: String
-      noMethodsLeft = unwords ["If that leaves no methods, keep the instance with no `where`:", concat [quoted instanceHead, "."]]
+      noMethodsLeft = unwords ["If no methods remain, keep", quoted instanceHead, "without `where`."]
    in case unshapedValidateShape uv of
         ValidateShapeRestatesDefault -> [deleteMethod, noMethodsLeft]
         ValidateShapeAlwaysValid ->
           [ deleteMethod,
             noMethodsLeft,
-            unwords ["Derive Generic for", quoted typeName, "if it has no Generic instance."],
-            unwords ["Write `validate = trivialValidation` instead only when", quoted typeName, "cannot have a Generic instance."]
+            unwords ["Derive Generic for", quoted typeName, "if it lacks it; if it cannot have it, write `validate = trivialValidation`."]
           ]
         ValidateShapeBindingApart binding ->
-          [ unwords
-              [ "Move",
-                concat [quoted (T.unpack binding), ","],
-                "with its signature and pragmas, to directly above or directly below",
-                concat [quoted instanceHead, "."]
-              ]
-          ]
+          [unwords ["Move", quoted (T.unpack binding), "and its signature next to the instance."]]
         ValidateShapeOther ->
-          let (rewritten, writeIt) = case unshapedValidateSite uv of
-                ValidateSiteMethod ->
-                  ("validate", unwords ["Write `validate` in", quoted instanceHead])
-                ValidateSiteBinding binding ->
-                  ( T.unpack binding,
-                    unwords ["Leave `validate` in", quoted instanceHead, "as it is, and write", quoted (T.unpack binding)]
-                  )
+          let rewritten = case unshapedValidateSite uv of
+                ValidateSiteMethod -> "validate"
+                ValidateSiteBinding binding -> T.unpack binding
            in [ unwords
-                  [ writeIt,
-                    "as one equation with no guards, no `where` and no `let`, of this shape:",
-                    concat [quoted (unwords [rewritten, "x = mconcat [genericValidate x, declare \"...\" (...), ...]"]), "."]
+                  [ "Write",
+                    quoted (unwords [rewritten, "x = mconcat [genericValidate x, declare \"...\" (...), ...]"]),
+                    "with no guards, `where` or `let`."
                   ],
-                "Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.",
-                "Make `genericValidate` of that same argument the first element of the list.",
-                unwords
-                  [ "Put every check",
-                    quoted rewritten,
-                    "made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression."
-                  ]
+                "Put each check in its own element; bind fields with `x@(Foo a b)`."
               ]
