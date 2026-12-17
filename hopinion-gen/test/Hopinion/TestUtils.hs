@@ -149,6 +149,7 @@ ruleSpec r =
             projectScenarios rid dir
           LevelPackage -> projectScenarios rid dir
           LevelProject -> projectScenarios rid dir
+          LevelRepository -> repositoryScenarios rid dir
 
 -- | A rule's own directory name, which is its id.
 ruleDirName :: RuleId -> IO (Path Rel Dir)
@@ -244,6 +245,45 @@ projectScenario rid project =
         it
           "is named for what it is a case of"
           (expectationFailure (unwords ["Neither a good nor a bad case:", toFilePath project]) :: IO ())
+
+-- | A rule about the repository's files is given a directory per case too,
+-- and is run over it directly: nothing in it has to build, since such a rule
+-- reads files rather than code.
+repositoryScenarios :: RuleId -> Path Rel Dir -> Spec
+repositoryScenarios rid dir = do
+  entries <- runIO (subdirectoriesOf dir)
+  mapM_ (repositoryScenario rid . (dir </>)) entries
+
+repositoryScenario :: RuleId -> Path Rel Dir -> Spec
+repositoryScenario rid repo =
+  describe (toFilePath (dirname repo)) $ do
+    golden <- runIO (goldenBeside repo)
+
+    it "reports what the golden says" $
+      goldenTextFile (toFilePath golden) $ do
+        fs <- findingsInRepository rid repo
+        let report = complaintsOf (map ComplaintRepositoryFinding (sortOn repositoryFindingSpan fs))
+        (sources, missing) <- flip sourcesForRepositoryReport report =<< makeAbsolute repo
+        pure (renderReportColoured shippedRules sources (report <> missing))
+
+    case caseOf (dirname repo) of
+      Just ResourceCaseClean ->
+        it "reports nothing" $ do
+          fs <- findingsInRepository rid repo
+          fs `shouldBe` []
+      Just ResourceCaseDirty ->
+        it "reports something" $ do
+          fs <- findingsInRepository rid repo
+          fs `shouldNotBe` []
+      Nothing ->
+        it
+          "is named for what it is a case of"
+          (expectationFailure (unwords ["Neither a good nor a bad case:", toFilePath repo]) :: IO ())
+
+findingsInRepository :: RuleId -> Path Rel Dir -> IO [RepositoryFinding]
+findingsInRepository rid dir = do
+  report <- runRepositoryCommand shippedRules =<< makeAbsolute dir
+  pure [f | f <- complaintsRepositoryFindings report, repositoryFindingRule f == rid]
 
 -- | The scenarios, which are the directories: a rule above the module level is
 -- given a repository per case, and the goldens beside them are files.

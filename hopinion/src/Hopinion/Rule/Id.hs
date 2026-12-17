@@ -82,6 +82,8 @@ data Level
   = LevelModule
   | LevelPackage
   | LevelProject
+  | -- | The repository's own files rather than its code.
+    LevelRepository
   deriving stock (Show, Eq, Ord, Generic)
 
 instance Validity Level
@@ -91,3 +93,4 @@ levelText = \case
   LevelModule -> "module"
   LevelPackage -> "package"
   LevelProject -> "project"
+  LevelRepository -> "repository"

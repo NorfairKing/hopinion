@@ -61,8 +61,9 @@ let
   #
   # A package, so a repository with rules of its own passes an executable that
   # runs a library function calling `hopinionWith`. A bare path works too. What
-  # matters is that all three derivations of a check run the same one, since
-  # they are three processes over one set of facts.
+  # matters is that every derivation of a check runs the same one, since the
+  # package and project derivations are processes over one set of facts and the
+  # judge reads back what all of them wrote.
   exeOf = p: if builtins.isString p then p else lib.getExe p;
 
   # Where the repository says which rules it has decided against.
@@ -143,25 +144,59 @@ let
   # executable of its own should not have its reports read back by a different
   # one.
   judge = { name, outputs, exe ? hopinion }: runCommand name { } ''
-    ${exeOf exe} judge ${lib.concatStringsSep " " outputs}
+    ${judgeCommand { inherit outputs exe; }}
     touch $out
   '';
 
-  # One derivation over packages already reduced to a name, a source and
-  # whatever artifacts there are.
+  # The judging itself, as the line a derivation runs, so that a test can run
+  # the very line a check runs and watch it fail.
+  judgeCommand = { outputs, exe ? hopinion }:
+    "${exeOf exe} judge ${lib.concatStringsSep " " outputs}";
+
+  # The rules about the repository's own files, over the whole tree.
   #
-  # It produces the project report and depends on the judge that reads it, so
-  # building it both fails on a finding and leaves the report where a person can
-  # read it. The per-package outputs sit underneath, which is why changing a
-  # single package rebuilds three derivations rather than all of them.
-  checkOver = { name, subjects, exe ? hopinion, choices ? null }:
-    let report = projectOutputFor { inherit subjects exe choices; };
+  # A derivation of its own, so that the package and project derivations go on
+  # depending on the code alone: editing a README or a lock file reruns this
+  # and nothing else. It reads no code, so rerunning it is cheap.
+  #
+  # The tree as given, links and all, so that a rule reads what a local run
+  # reads. What a flake hands over is what git tracks, so a generated file git
+  # ignores is not in it.
+  repositoryOutputFor = { src, exe ? hopinion, choices ? null }:
+    runCommand "hopinion-repository" { } ''
+      ${toolCall { inherit exe choices; }} repository \
+        --repository ${src} \
+        --out $out
+    '';
+
+  # One derivation over packages already reduced to a name, a source and
+  # whatever artifacts there are, and over the repository they are in.
+  #
+  # It produces the project report and the repository report and depends on the
+  # judge that reads them, so building it both fails on a finding and leaves the
+  # reports where a person can read them. The per-package outputs sit
+  # underneath, which is why changing a single package rebuilds a handful of
+  # derivations rather than all of them.
+  #
+  # The judge reads the reports through the links this leaves, so what is judged
+  # is what a person reading the output finds. The line it runs is passed
+  # through as `judgement`, so the end to end checks can run it and watch it
+  # fail without this derivation failing with it.
+  checkOver = { name, subjects, repository, exe ? hopinion, choices ? null }:
+    let
+      reports = runCommand "${name}-reports" { } ''
+        mkdir $out
+        ln -s ${projectOutputFor { inherit subjects exe choices; }} $out/project
+        ln -s ${repositoryOutputFor { src = repository; inherit exe choices; }} $out/repository
+      '';
+      outputs = [ "${reports}/project" "${reports}/repository" ];
     in
     runCommand name
       {
-        buildInputs = [ (judge { name = "${name}-judge"; outputs = [ report ]; inherit exe; }) ];
+        buildInputs = [ (judge { name = "${name}-judge"; inherit outputs exe; }) ];
+        passthru.judgement = judgeCommand { inherit outputs exe; };
       } ''
-      ln -s ${report} $out
+      ln -s ${reports} $out
     '';
   # Everything a name in `packages` has to be, said before anything is built.
   #
@@ -224,7 +259,7 @@ in
   # two are built and how the end to end tests drive them into their failing
   # cases, which is not a promise to anybody.
   internals = {
-    inherit sourceOf sourceDirOf packageOutputFor projectOutputFor subjectsFor judge hieArguments exeOf choicesIn;
+    inherit sourceOf sourceDirOf packageOutputFor projectOutputFor subjectsFor judge hieArguments exeOf choicesIn repositoryOutputFor;
     inherit (hie) addHieOutput;
   };
 
@@ -270,6 +305,7 @@ in
     lib.seq resolves (checkOver {
       inherit name exe;
       choices = choicesIn src;
+      repository = src;
       subjects = subjectsFor { inherit src packages haskellPackages; };
     });
 }

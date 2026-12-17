@@ -32,7 +32,7 @@ import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
 import Hopinion.Report (Complaint, Complaints, Failure, ParseFailure, StoreProblem)
-import Hopinion.Rule (CheckResult, Finding)
+import Hopinion.Rule (CheckResult, Finding, RepositoryFinding)
 import Hopinion.Rule.Id
 import Hopinion.Store (StoredPath)
 import Test.QuickCheck (elements)
@@ -134,6 +134,10 @@ instance GenValid InstanceFact where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid Finding where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid RepositoryFinding where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 

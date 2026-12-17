@@ -12,12 +12,14 @@
 -- encoding.
 module Hopinion.Rule
   ( Finding (..),
+    RepositoryFinding (..),
     CheckResult (..),
     ModuleCheck (..),
     moduleCheckFindings,
     ModuleCarry (..),
     PackageCheck (..),
     ProjectCheck (..),
+    RepositoryCheck (..),
     Carry,
     Query,
     ruleLevel,
@@ -37,6 +39,7 @@ module Hopinion.Rule
     ruleSetTurnedOff,
     ruleSetNodeTypes,
     useOf,
+    ruleAndUse,
     ruleFor,
     ruleNamed,
     rulesAtLevel,
@@ -67,6 +70,7 @@ import Hopinion.Facts.Name
 import Hopinion.Facts.Place
 import Hopinion.Nodes (Nodes, nodesOf)
 import Hopinion.Parse (ParsedModule)
+import Hopinion.Repository (Repository)
 import Hopinion.Rule.Id
 import Hopinion.Store (Carry, Query)
 import Text.Colour (Chunk, chunk, fore, red)
@@ -98,6 +102,31 @@ instance HasCodec Finding where
         <*> requiredField "scope" "what it is about, portably" .= findingScope
         <*> requiredField "span" "where it is" .= findingSpan
         <*> requiredField "message" "what is wrong" .= findingMessage
+
+-- | What a rule about the repository's files found, in one of them.
+--
+-- A type of its own rather than a 'Finding', because it is in no module: there
+-- is no scope for a suppression to name, and nothing that could hold one.
+-- A repository that decides against such a rule turns it off instead.
+data RepositoryFinding = RepositoryFinding
+  { repositoryFindingRule :: !RuleId,
+    -- | Repository-relative, and the file a finding about one that is missing
+    -- points at all the same.
+    repositoryFindingSpan :: !Span,
+    repositoryFindingMessage :: !Text
+  }
+  deriving stock (Show, Eq, Generic)
+  deriving (FromJSON, ToJSON) via (Autodocodec RepositoryFinding)
+
+instance Validity RepositoryFinding
+
+instance HasCodec RepositoryFinding where
+  codec =
+    object "RepositoryFinding" $
+      RepositoryFinding
+        <$> requiredField "rule" "the rule that produced it" .= repositoryFindingRule
+        <*> requiredField "span" "where it is" .= repositoryFindingSpan
+        <*> requiredField "message" "what is wrong" .= repositoryFindingMessage
 
 -- | What a rule has to say, which is what it found and nothing else.
 --
@@ -140,6 +169,7 @@ data RuleImpl
   = RuleImplModule !ModuleCheck
   | RuleImplPackage !PackageCheck
   | RuleImplProject !ProjectCheck
+  | RuleImplRepository !RepositoryCheck
 
 -- | A rule that can only see one module at a time. It carries nothing, because
 -- everything it reads has become a finding by the time the module phase
@@ -189,11 +219,22 @@ data ProjectCheck = ProjectCheck
     projectCheckFindings :: !(CompiledModules -> Query CheckResult)
   }
 
+-- | A rule about the repository's files rather than its code, such as the
+-- configuration of the tools the repository is checked with.
+--
+-- It is handed the repository to read files out of by path, and it writes and
+-- reads no facts, because nothing it reads is in a module.
+-- What it finds is a 'RepositoryFinding', which no suppression can reach.
+newtype RepositoryCheck = RepositoryCheck
+  { unRepositoryCheck :: Repository -> IO [RepositoryFinding]
+  }
+
 ruleLevel :: Rule -> Level
 ruleLevel r = case ruleImpl r of
   RuleImplModule _ -> LevelModule
   RuleImplPackage _ -> LevelPackage
   RuleImplProject _ -> LevelProject
+  RuleImplRepository _ -> LevelRepository
 
 -- | Every table a rule brought, so that a store is created with room for all of
 -- them whether or not anything writes one.
@@ -205,6 +246,7 @@ ruleMigrations rules =
       RuleImplModule _ -> []
       RuleImplPackage c -> [packageCheckMigration c]
       RuleImplProject c -> [projectCheckMigration c]
+      RuleImplRepository _ -> []
   ]
 
 -- | What this rule writes out of one module, or nothing when it writes nothing.
@@ -221,6 +263,7 @@ carryOf r pkg ctx =
         RuleImplModule _ -> pure ()
         RuleImplPackage c -> moduleCarryOf (packageCheckCarry c)
         RuleImplProject c -> moduleCarryOf (projectCheckCarry c)
+        RuleImplRepository _ -> pure ()
 
 -- | The type of node a rule asks to be handed, if it asks for any, whatever
 -- level it is at.
@@ -238,6 +281,7 @@ ruleNodeType r =
             Just (someTypeRep (Proxy :: Proxy node))
         RuleImplPackage c -> moduleCarryNodeType (packageCheckCarry c)
         RuleImplProject c -> moduleCarryNodeType (projectCheckCarry c)
+        RuleImplRepository _ -> Nothing
 
 -- | Every rule owns its own metadata, so there is no central table of levels,
 -- classes or guide references to edit when a rule is added.
@@ -393,6 +437,11 @@ ruleSetNodeTypes rs = S.fromList (mapMaybe ruleNodeType (ruleSetRules rs))
 -- still running.
 useOf :: RuleSet -> RuleId -> Maybe RuleUse
 useOf rs rid = ruleEntryUse <$> entryFor rs rid
+
+-- | The rule an id names and whether this run makes it, together, so that a
+-- caller asking both cannot get an answer to one and not the other.
+ruleAndUse :: RuleSet -> RuleId -> Maybe (Rule, RuleUse)
+ruleAndUse rs rid = (\e -> (ruleEntryRule e, ruleEntryUse e)) <$> entryFor rs rid
 
 entryFor :: RuleSet -> RuleId -> Maybe RuleEntry
 entryFor rs rid = case [e | e <- unRuleSet rs, ruleId (ruleEntryRule e) == rid] of

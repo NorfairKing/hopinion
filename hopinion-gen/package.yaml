@@ -34,6 +34,7 @@ library:
   - hopinion
   - ghc-lib-parser
   - hopinion-rules
+  - path
   - text
 
 executables:
@@ -83,5 +84,7 @@ tests:
     - sydtest
     - sydtest-aeson
     - syb
+    - bytestring
     - text
+    - unix
     - yaml

@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE QuasiQuotes #-}
 
 -- | The rule sets the specs and the example executable run with.
 --
@@ -9,19 +10,24 @@
 module Hopinion.Rule.Gen
   ( shippedRules,
     exampleRule,
+    exampleRepositoryRule,
     exampleMain,
   )
 where
 
 import Data.Either (fromRight)
+import Data.Text (Text)
 import qualified Data.Text as T
 import GHC.Parser.Lexer (Token (..))
 import Hopinion (hopinionWith)
 import Hopinion.Facts.Module
+import Hopinion.Facts.Place
 import Hopinion.Parse (ParsedModule (..), SourceToken (..))
+import Hopinion.Repository (Repository, readRepositoryFile)
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRules)
+import Path (File, Path, Rel, relfile)
 
 -- | The shipped rules as a set, for the specs that run the tool.
 --
@@ -76,11 +82,45 @@ exampleRule =
       ITblockComment s _ -> Just s
       _ -> Nothing
 
-    isShouting t =
-      let letters = T.filter (\c -> c `elem` ['a' .. 'z'] || c `elem` ['A' .. 'Z']) t
-       in not (T.null letters) && T.all (`elem` ['A' .. 'Z']) letters
+-- | A repository rule the repository writes for itself, for the same reason as
+-- 'exampleRule': so that a rule about the repository's files can be watched
+-- reaching them through the check builders.
+--
+-- About what a file says rather than whether it is there, so that a finding
+-- can only come from a file that was handed over and read.
+exampleRepositoryRule :: Rule
+exampleRepositoryRule =
+  let readme :: Path Rel File
+      readme = [relfile|README|]
+      check :: Repository -> IO [RepositoryFinding]
+      check repo = do
+        contents <- readRepositoryFile repo readme
+        pure $ case contents of
+          Just t
+            | isShouting t ->
+                [ RepositoryFinding
+                    { repositoryFindingRule = ruleId exampleRepositoryRule,
+                      repositoryFindingSpan = wholeFileSpan readme,
+                      repositoryFindingMessage = "A README in capitals."
+                    }
+                ]
+          _ -> []
+   in Rule
+        { ruleId = RuleId "ExampleNoShoutingReadme",
+          ruleText = "The README at the repository root uses ordinary capitalisation.",
+          ruleWhy =
+            "This rule belongs to the repository, so that a rule about the\
+            \ repository's files can be watched being run. Its standard is invented.",
+          ruleFix = "Write the README in ordinary capitalisation.",
+          ruleImpl = RuleImplRepository (RepositoryCheck check)
+        }
 
--- | What the example executable runs: everything hopinion ships, plus the one
+isShouting :: Text -> Bool
+isShouting t =
+  let letters = T.filter (\c -> c `elem` ['a' .. 'z'] || c `elem` ['A' .. 'Z']) t
+   in not (T.null letters) && T.all (`elem` ['A' .. 'Z']) letters
+
+-- | What the example executable runs: everything hopinion ships, plus the two
 -- the example repository wrote.
 exampleMain :: IO ()
-exampleMain = hopinionWith (builtinRules ++ [exampleRule])
+exampleMain = hopinionWith (builtinRules ++ [exampleRule, exampleRepositoryRule])

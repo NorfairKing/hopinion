@@ -5,7 +5,7 @@
 , path, path-io, path-pieces, persistent, persistent-sqlite
 , prettyprinter, prettyprinter-ansi-terminal, resourcet
 , safe-coloured-text, safe-coloured-text-terminfo, template-haskell
-, text, unliftio, unordered-containers, validity
+, text, unix, unliftio, unordered-containers, validity
 , validity-containers, validity-path, validity-text, yaml
 }:
 mkDerivation {
@@ -19,7 +19,7 @@ mkDerivation {
     monad-logger mtl opt-env-conf path path-io path-pieces persistent
     persistent-sqlite prettyprinter prettyprinter-ansi-terminal
     resourcet safe-coloured-text safe-coloured-text-terminfo
-    template-haskell text unliftio unordered-containers validity
+    template-haskell text unix unliftio unordered-containers validity
     validity-containers validity-path validity-text yaml
   ];
   license = lib.licenses.mit;

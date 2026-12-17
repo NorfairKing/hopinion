@@ -173,6 +173,7 @@ data AnnotationError
   | AnnotationErrorTwoRulesAtOneSite
   | AnnotationErrorUnknownRuleId !Text
   | AnnotationErrorRuleIsTurnedOff !RuleId
+  | AnnotationErrorRuleIsAboutTheRepository !RuleId
   | AnnotationErrorNoReason
   | AnnotationErrorAttachedToNothing
   deriving (Show, Eq)
@@ -190,6 +191,13 @@ renderAnnotationError = \case
       [ "This suppresses ",
         unRuleId rid,
         ", which this repository has turned off, so it suppresses nothing. Remove it."
+      ]
+  AnnotationErrorRuleIsAboutTheRepository rid ->
+    T.concat
+      [ "This suppresses ",
+        unRuleId rid,
+        ", which is about the files in the repository rather than about code, so it suppresses nothing. ",
+        "Remove it, and turn the rule off in hopinion.yaml if this repository has decided against it."
       ]
   AnnotationErrorNoReason -> "A suppression with no reason is a config exception with extra steps."
   AnnotationErrorAttachedToNothing -> "This suppression sits on its own. Move it against the code it concerns."
@@ -236,13 +244,20 @@ parseAnnotation rs mk cf = do
 -- still running. A name this run knows and does not run is a suppression left
 -- behind by turning that rule off, reported for the same reason one that has
 -- outlived its finding is: it answers for nothing.
+--
+-- A rule about the repository's files is refused as well, because what it
+-- finds is in no module, so no suppression could ever answer for it.
 namedRule :: RuleSet -> Text -> Either AnnotationError RuleId
 namedRule rs t = do
   rid <- maybe (Left (AnnotationErrorUnknownRuleId t)) Right (parseRuleId t)
-  case useOf rs rid of
-    Just RuleUseRuns -> Right rid
+  case ruleAndUse rs rid of
     Nothing -> Left (AnnotationErrorUnknownRuleId t)
-    Just RuleUseTurnedOff -> Left (AnnotationErrorRuleIsTurnedOff rid)
+    Just (_, RuleUseTurnedOff) -> Left (AnnotationErrorRuleIsTurnedOff rid)
+    Just (r, RuleUseRuns) -> case ruleLevel r of
+      LevelRepository -> Left (AnnotationErrorRuleIsAboutTheRepository rid)
+      LevelModule -> Right rid
+      LevelPackage -> Right rid
+      LevelProject -> Right rid
 
 data AnnotationReach
   = AnnotationReachFile

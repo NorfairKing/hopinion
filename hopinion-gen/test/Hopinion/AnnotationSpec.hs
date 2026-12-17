@@ -17,7 +17,7 @@ import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
-import Hopinion.Rule.Gen (shippedRules)
+import Hopinion.Rule.Gen (exampleRepositoryRule, shippedRules)
 import Hopinion.Rule.Id
 import Hopinion.Rule.Registry (builtinRules)
 import Hopinion.Run
@@ -174,6 +174,25 @@ spec = do
     it "rejects an unknown rule" $
       parsed "[allow:NoSuchRule] because"
         `shouldBe` Left (AnnotationErrorUnknownRuleId "NoSuchRule")
+    -- What such a rule finds is in no module, so no suppression could answer
+    -- for it, and one that tries would otherwise sit there unjudged by every
+    -- layer.
+    it "rejects a rule about the repository's files" $ do
+      rs <-
+        either
+          (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+          pure
+          (ruleSet [exampleRepositoryRule] [])
+      parseAnnotation
+        rs
+        exampleModule
+        CommentFact
+          { commentFactSpan = spanAt 1,
+            commentFactStyle = CommentStyleLine,
+            commentFactText = "[allow:ExampleNoShoutingReadme] because",
+            commentFactAttachment = AttachmentToDecl (DeclName "loose")
+          }
+        `shouldBe` Left (AnnotationErrorRuleIsAboutTheRepository (RuleId "ExampleNoShoutingReadme"))
     it "rejects a suppression with no reason" $
       parsed "[allow:CommentBareTodo]"
         `shouldBe` Left AnnotationErrorNoReason

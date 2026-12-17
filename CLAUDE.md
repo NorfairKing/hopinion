@@ -23,6 +23,12 @@ the compiler wrote down comes from `compiledModuleOf` and
 missing extension point, and it is fixed in the core for every rule before the
 rule is written.
 
+A rule about the repository's own files rather than its code, such as a tool's
+configuration, is a `RuleImplRepository` under `Check/Repository/`. It reads
+files with `readRepositoryFile` and returns `RepositoryFinding`s, which no
+suppression reaches. Its good and bad resources are plain directories, run
+over directly, so they need no package.
+
 `fix.txt` is what a finding shows: strict instructions, one sentence per line,
 exact enough that an agent following them gets it right. Reasons and examples
 of why go in `why.txt`, which only `explain` shows.

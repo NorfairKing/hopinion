@@ -57,6 +57,13 @@ The rules hopinion ships are written against the same API, so a rule never
 needs a change to hopinion itself. A module rule is handed each module's parse
 tree, and a package or project rule can ask for each module's `.hie` and `.hi`
 contents. Each of those is read once, however many rules ask.
+A repository rule reads the repository's files by path, such as the
+configuration of the tools it is checked with, and runs in a derivation of its
+own over the whole tree.
+What it finds is in no module, so no suppression reaches it: a repository that
+decides against such a rule turns it off in `hopinion.yaml`.
+A file git does not track is not in a flake's source, so such a rule does not
+see it under Nix.
 A module rule that wants every node of one type, such as every expression, is a
 `ModuleCheckOverNodes` and is handed them from one walk of the module shared by
 every rule, rather than walking the tree itself.

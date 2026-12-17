@@ -19,7 +19,8 @@ and `HsGenValidInGenPackage` at the package level,
 
 Under them: extension resolution and two parser passes, comment attachment,
 declaration, instance and expression extraction, a fact store per package in
-SQLite, a project layer that answers from those stores alone, suppression
+SQLite, a project layer that answers from those stores alone, a repository
+phase over the repository's own files, suppression
 parsing and matching, a report that draws findings against the source they point
 at, and Nix builders that turn all of it into one derivation per package plus
 one for the repository.

@@ -1,0 +1,5 @@
+[error NoSuchRule]: Something about the README.
+     •
+     │ Note: About README, which is not there to show.
+     │ Note: This run has no rule called NoSuchRule, so the standard it comes from is missing here.
+─────╯

@@ -23,6 +23,7 @@ module Hopinion.Report
     Complaints (..),
     complaintsOf,
     complaintsFindings,
+    complaintsRepositoryFindings,
     failureComplaints,
     isClean,
     encodeReport,
@@ -110,6 +111,9 @@ data Failure
     -- it could answer "clean" without having read anything.
     FailureNoPackagesExpected
   | FailureFactsIncomplete !StoreProblem
+  | -- | A file of the repository that is there and could not be read, so the
+    -- rules about the repository's files could not tell what it says.
+    FailureRepositoryFileUnreadable !(Path Rel File)
   deriving stock (Show, Eq, Generic)
   deriving (FromJSON, ToJSON) via (Autodocodec Failure)
 
@@ -210,6 +214,7 @@ instance HasCodec Failure where
         FailureArtifactsRefused t -> ("artifacts-refused", mapToEncoder t (requiredField' "artifacts-refused"))
         FailureNoPackagesExpected -> ("no-packages", mapToEncoder () (pureCodec ()))
         FailureFactsIncomplete p -> ("facts-incomplete", mapToEncoder p (requiredField' "facts-incomplete"))
+        FailureRepositoryFileUnreadable rp -> ("repository-file-unreadable", mapToEncoder rp (requiredFieldWith' "repository-file-unreadable" relPathCodec))
       dec =
         HM.fromList
           [ ("did-not-parse", ("a module the tool could not read", mapToDecoder FailureModuleDidNotParse (requiredField' "did-not-parse"))),
@@ -218,7 +223,8 @@ instance HasCodec Failure where
             ("output-refused", ("a package output this run cannot use", mapToDecoder FailurePackageOutputRefused (requiredField' "output-refused"))),
             ("artifacts-refused", ("what a build did not answer for", mapToDecoder FailureArtifactsRefused (requiredField' "artifacts-refused"))),
             ("no-packages", ("the project layer was given nothing to expect", mapToDecoder (const FailureNoPackagesExpected) (pureCodec ()))),
-            ("facts-incomplete", ("what the merged facts do not add up to", mapToDecoder FailureFactsIncomplete (requiredField' "facts-incomplete")))
+            ("facts-incomplete", ("what the merged facts do not add up to", mapToDecoder FailureFactsIncomplete (requiredField' "facts-incomplete"))),
+            ("repository-file-unreadable", ("a file of the repository that is there and could not be read", mapToDecoder FailureRepositoryFileUnreadable (requiredFieldWith' "repository-file-unreadable" relPathCodec)))
           ]
 
 renderFailure :: Failure -> Text
@@ -244,6 +250,12 @@ renderFailure = \case
   FailureArtifactsRefused t -> t
   FailureNoPackagesExpected -> "The project layer was given no packages to expect."
   FailureFactsIncomplete p -> renderStoreProblem p
+  FailureRepositoryFileUnreadable rp ->
+    T.concat
+      [ relPathText rp,
+        " is in the repository and could not be read, so the rules about the repository's files could not tell what it says. ",
+        "Make it readable."
+      ]
 
 -- | One thing a run has to complain about.
 --
@@ -257,6 +269,7 @@ renderFailure = \case
 -- because there is no code to point at.
 data Complaint
   = ComplaintFinding !Finding
+  | ComplaintRepositoryFinding !RepositoryFinding
   | ComplaintUnused !Unused
   | ComplaintOverBroad !OverBroad
   | ComplaintProblem !AnnotationProblem
@@ -274,6 +287,7 @@ instance HasCodec Complaint where
     where
       enc = \case
         ComplaintFinding f -> ("finding", mapToEncoder f (requiredField' "finding"))
+        ComplaintRepositoryFinding f -> ("repository-finding", mapToEncoder f (requiredField' "repository-finding"))
         ComplaintUnused a -> ("unused", mapToEncoder a (requiredField' "unused"))
         ComplaintOverBroad o -> ("over-broad", mapToEncoder o (requiredField' "over-broad"))
         ComplaintProblem p -> ("problem", mapToEncoder p (requiredField' "problem"))
@@ -281,6 +295,7 @@ instance HasCodec Complaint where
       dec =
         HM.fromList
           [ ("finding", ("code a rule reported on", mapToDecoder ComplaintFinding (requiredField' "finding"))),
+            ("repository-finding", ("a file of the repository a rule reported on", mapToDecoder ComplaintRepositoryFinding (requiredField' "repository-finding"))),
             ("unused", ("a suppression that answers for nothing", mapToDecoder ComplaintUnused (requiredField' "unused"))),
             ("over-broad", ("a suppression answering for more than one finding", mapToDecoder ComplaintOverBroad (requiredField' "over-broad"))),
             ("problem", ("a comment that meant to be a suppression", mapToDecoder ComplaintProblem (requiredField' "problem"))),
@@ -301,6 +316,9 @@ instance HasCodec Complaints where
 
 complaintsFindings :: Complaints -> [Finding]
 complaintsFindings cs = [f | ComplaintFinding f <- unComplaints cs]
+
+complaintsRepositoryFindings :: Complaints -> [RepositoryFinding]
+complaintsRepositoryFindings cs = [f | ComplaintRepositoryFinding f <- unComplaints cs]
 
 -- | The failures alone, which is what a caller asking "could the tool tell at
 -- all" wants, and what a test asserting the answer to that asks.

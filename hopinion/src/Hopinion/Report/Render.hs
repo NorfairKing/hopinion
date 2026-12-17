@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TupleSections #-}
 {-# LANGUAGE TypeApplications #-}
 
 -- | What a person reads: a report drawn against the code it points at.
@@ -16,9 +17,11 @@ module Hopinion.Report.Render
     printReport,
     writeReportTo,
     sourcesForReport,
+    sourcesForRepositoryReport,
   )
 where
 
+import qualified Control.Exception as Exception
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Lazy as LB
 import Data.Either (lefts, rights)
@@ -37,6 +40,7 @@ import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
+import Hopinion.Repository (RepositoryFileUnreadable (..), openRepository, readRepositoryFile)
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
@@ -60,6 +64,7 @@ reportFiles report =
 complaintSpan :: Complaint -> Maybe Span
 complaintSpan = \case
   ComplaintFinding f -> Just (findingSpan f)
+  ComplaintRepositoryFinding f -> Just (repositoryFindingSpan f)
   ComplaintUnused u -> Just (unusedSpan u)
   ComplaintOverBroad o -> Just (annotationFactSpan (overBroadAnnotation o))
   ComplaintProblem p -> Just (annotationProblemSpan p)
@@ -112,18 +117,24 @@ renderedWith render restyle rs sources report
 -- under a name of its own.
 whereTheWhyIs :: RuleSet -> Complaints -> Text
 whereTheWhyIs rs report =
-  case [rid | ComplaintFinding f <- unComplaints report, let rid = findingRule f, isJust (ruleFor rs rid)] of
-    [] -> ""
-    rid : _ ->
-      T.pack
-        ( unlines
-            [ unwords
-                [ "Run explain with a rule's id to see why the rule exists, for example:",
-                  "explain",
-                  T.unpack (unRuleId rid)
+  let findingRules :: [RuleId]
+      findingRules =
+        concat
+          [ map findingRule (complaintsFindings report),
+            map repositoryFindingRule (complaintsRepositoryFindings report)
+          ]
+   in case [rid | rid <- findingRules, isJust (ruleFor rs rid)] of
+        [] -> ""
+        rid : _ ->
+          T.pack
+            ( unlines
+                [ unwords
+                    [ "Run explain with a rule's id to see why the rule exists, for example:",
+                      "explain",
+                      T.unpack (unRuleId rid)
+                    ]
                 ]
-            ]
-        )
+            )
 
 -- | Coloured when a person is looking, plain when the output is being
 -- captured. Dropping the colour is not enough: the styled renderer still emits
@@ -159,6 +170,7 @@ reportsIn rs sources report = map (complaintReport rs sources) (sortOn ordering 
       ComplaintFailure _ -> (0, Nothing)
       ComplaintProblem _ -> (1, complaintSpan c)
       ComplaintFinding _ -> (2, complaintSpan c)
+      ComplaintRepositoryFinding _ -> (2, complaintSpan c)
       ComplaintUnused _ -> (3, complaintSpan c)
       ComplaintOverBroad _ -> (4, complaintSpan c)
 
@@ -167,6 +179,7 @@ complaintReport rs sources = \case
   ComplaintFailure f -> failureReport (renderFailure f)
   ComplaintProblem p -> problemReport sources p
   ComplaintFinding f -> findingReport rs sources f
+  ComplaintRepositoryFinding f -> repositoryFindingReport rs sources f
   ComplaintUnused u -> unusedReport sources u
   ComplaintOverBroad o -> overBroadReport sources o
 
@@ -192,22 +205,74 @@ problemReport sources p =
 -- only what the standards say about it is missing.
 findingReport :: RuleSet -> SourceMap -> Finding -> D.Report String
 findingReport rs sources f =
-  let rid = T.unpack (unRuleId (findingRule f))
-   in case ruleFor rs (findingRule f) of
-        Nothing ->
-          D.Err
-            (Just rid)
-            (T.unpack (findingMessage f))
-            [(positionOf sources (findingSpan f), D.This "reported here")]
-            [D.Note (unwords ["This run has no rule called", concat [rid, ", so the standard it comes from is missing here."]])]
-        Just rule ->
-          D.Err
-            (Just rid)
-            (T.unpack (findingMessage f))
-            [(positionOf sources (findingSpan f), D.This (T.unpack (ruleText rule)))]
-            [ D.Hint (T.unpack (ruleFix rule)),
-              D.Hint (suppressionHint sources f)
+  ruleFindingReport
+    rs
+    (findingRule f)
+    (findingMessage f)
+    (FindingPlaceDrawn (positionOf sources (findingSpan f)))
+    (suppressionHint sources f)
+
+-- | A finding about one of the repository's files, which has no suppression,
+-- so the way out it is offered is the one a repository has: deciding against
+-- the rule.
+--
+-- Drawn against the file when the file is there. When it is not, which is
+-- what a rule asking for a file can be reporting, there is nothing to draw it
+-- against.
+repositoryFindingReport :: RuleSet -> SourceMap -> RepositoryFinding -> D.Report String
+repositoryFindingReport rs sources@(SourceMap srcs) f =
+  let sp :: Span
+      sp = repositoryFindingSpan f
+   in ruleFindingReport
+        rs
+        (repositoryFindingRule f)
+        (repositoryFindingMessage f)
+        ( if M.member (spanFile sp) srcs
+            then FindingPlaceDrawn (positionOf sources sp)
+            else FindingPlaceAbsent (spanFile sp)
+        )
+        ( unwords
+            [ "This is about a file of the repository, which no suppression reaches.",
+              "If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml."
             ]
+        )
+
+-- | Where a finding is drawn: against its code, or, about a file that is not
+-- there, nowhere.
+data FindingPlace
+  = FindingPlaceDrawn !D.Position
+  | FindingPlaceAbsent !(Path Rel File)
+
+-- | Both kinds of finding, drawn one way. The rule id is the code, the line
+-- from the standards goes under the marker, and then what to do and the way
+-- out the finding has.
+--
+-- A finding whose rule this set does not have still says what it found and
+-- where, but offers nothing to do: that is a report from another rule set
+-- being drawn by this one, and a way out named after a rule this run does not
+-- have would be refused if it were taken.
+ruleFindingReport :: RuleSet -> RuleId -> Text -> FindingPlace -> String -> D.Report String
+ruleFindingReport rs rid message place wayOut =
+  let code :: String
+      code = T.unpack (unRuleId rid)
+      rule :: Maybe Rule
+      rule = ruleFor rs rid
+      markers :: [(D.Position, D.Marker String)]
+      markers = case place of
+        FindingPlaceDrawn pos -> [(pos, D.This (maybe "reported here" (T.unpack . ruleText) rule))]
+        FindingPlaceAbsent _ -> []
+      -- With no marker to put it under, the line from the standards is a note.
+      placeNotes :: [D.Note String]
+      placeNotes = case place of
+        FindingPlaceDrawn _ -> []
+        FindingPlaceAbsent rp ->
+          D.Note (concat ["About ", T.unpack (relPathText rp), ", which is not there to show."])
+            : [D.Note (T.unpack (ruleText r)) | Just r <- [rule]]
+      afterwards :: [D.Note String]
+      afterwards = case rule of
+        Nothing -> [D.Note (unwords ["This run has no rule called", concat [code, ", so the standard it comes from is missing here."]])]
+        Just r -> [D.Hint (T.unpack (ruleFix r)), D.Hint wayOut]
+   in D.Err (Just code) (T.unpack message) markers (placeNotes ++ afterwards)
 
 -- | Where to write the suppression, named as a place rather than gestured at.
 --
@@ -358,3 +423,20 @@ sourcesForReport roots report = do
       pure $ case catMaybes read' of
         [] -> Left (FailureNoSourceFor rp)
         (contents : _) -> Right (rp, contents)
+
+-- | The source of every file a report of the repository command points into,
+-- read the way a rule reads it, so that the report shows a file exactly when
+-- the rule could see it.
+--
+-- A file that is not there is no complaint: a rule about the repository's
+-- files can be reporting exactly that it is not there.
+sourcesForRepositoryReport :: Path Abs Dir -> Complaints -> IO (SourceMap, Complaints)
+sourcesForRepositoryReport dir report = do
+  repo <- openRepository dir
+  let files :: [Path Rel File]
+      files = nub (map (spanFile . repositoryFindingSpan) (complaintsRepositoryFindings report))
+  -- A file it cannot read is not shown; the run already says it could not.
+  let shown :: Path Rel File -> IO (Maybe (Path Rel File, Text))
+      shown rp = Exception.handle (\(RepositoryFileUnreadable _) -> pure Nothing) (fmap (rp,) <$> readRepositoryFile repo rp)
+  found <- traverse shown files
+  pure (SourceMap (M.fromList (catMaybes found)), mempty)

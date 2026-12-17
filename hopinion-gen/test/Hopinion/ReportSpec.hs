@@ -12,20 +12,27 @@ module Hopinion.ReportSpec (spec) where
 import Data.List (sort)
 import qualified Data.Map.Strict as M
 import qualified Data.Text as T
+import qualified Data.Text.IO as TIO
 import Hopinion.Annotation (OverBroad, Unused)
 import Hopinion.Facts.Gen ()
 import Hopinion.Facts.Name (PackageName (..))
+import Hopinion.Facts.Place (wholeFileSpan)
 import Hopinion.Project (SourceRoot (..))
 import Hopinion.Report
 import Hopinion.Report.Render
-import Hopinion.Rule (Finding)
-import Hopinion.Rule.Gen (shippedRules)
+import Hopinion.Rule (Finding, RepositoryCheck (..), RepositoryFinding (..), Rule (..), RuleImpl (..), renderRuleSetError, ruleSet)
+import Hopinion.Rule.Gen (exampleRepositoryRule, shippedRules)
+import Hopinion.Rule.Id (RuleId (..))
+import Hopinion.Rule.Registry (builtinRules)
+import Hopinion.Run (runRepositoryCommand)
 import Hopinion.TestUtils (checkBuilt)
 import Path (Dir, Path, Rel, reldir, relfile, toFilePath, (</>))
-import Path.IO (listDirRel, makeAbsolute)
+import Path.IO (ensureDir, listDirRel, makeAbsolute, withSystemTempDir)
+import System.Posix.Files (createSymbolicLink)
 import Test.Syd
 import Test.Syd.Validity
 import Test.Syd.Validity.Aeson
+import Text.Colour (TerminalCapabilities (..), renderChunksText)
 
 spec :: Spec
 spec = do
@@ -48,6 +55,9 @@ spec = do
   describe "Finding" $ do
     genValidSpec @Finding
     jsonSpec @Finding
+  describe "RepositoryFinding" $ do
+    genValidSpec @RepositoryFinding
+    jsonSpec @RepositoryFinding
   describe "Unused" $ do
     genValidSpec @Unused
     jsonSpec @Unused
@@ -80,7 +90,7 @@ spec = do
   it "has the repository the goldens are of, and the goldens" $ do
     (dirs, files) <- listDirRel resourceDir
     sort dirs `shouldBe` [[reldir|repo|]]
-    sort files `shouldBe` [[relfile|every-kind.golden|], [relfile|failure.golden|]]
+    sort files `shouldBe` [[relfile|every-kind.golden|], [relfile|failure.golden|], [relfile|repository-file.golden|], [relfile|repository-link-outside.golden|], [relfile|repository-unknown-rule.golden|]]
 
   it "shows a finding, a broken suppression, an unused one and an over-broad one" $
     goldenTextFile (toFilePath (resourceDir </> [relfile|every-kind.golden|])) $ do
@@ -118,3 +128,89 @@ spec = do
         shippedRules
         (SourceMap M.empty)
         (failureComplaints [FailureFactsIncomplete (StoreProblemNoFactsForPackage (PackageName "lonely"))])
+
+  -- A finding about one of the repository's files is shown against that file
+  -- when it is there, and with no code under it when it is not, which is what
+  -- a rule asking for a file can be reporting. Either way it is offered the way
+  -- out a repository has, since no suppression reaches it.
+  it "shows a finding about a file of the repository, there or not, without a suppression to write" $
+    goldenTextFile (toFilePath (resourceDir </> [relfile|repository-file.golden|])) $ do
+      rs <-
+        either
+          (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+          pure
+          (ruleSet (builtinRules ++ [exampleRepositoryRule]) [])
+      pure $
+        renderReportColoured
+          rs
+          (SourceMap (M.singleton [relfile|README|] "THIS README IS SHOUTING.\n"))
+          ( complaintsOf
+              [ ComplaintRepositoryFinding
+                  RepositoryFinding
+                    { repositoryFindingRule = RuleId "ExampleNoShoutingReadme",
+                      repositoryFindingSpan = wholeFileSpan [relfile|README|],
+                      repositoryFindingMessage = "A README in capitals."
+                    },
+                ComplaintRepositoryFinding
+                  RepositoryFinding
+                    { repositoryFindingRule = RuleId "ExampleNoShoutingReadme",
+                      repositoryFindingSpan = wholeFileSpan [relfile|docs/README|],
+                      repositoryFindingMessage = "A README that is not there."
+                    }
+              ]
+          )
+
+  -- The report reads a file the way the rule does, so a README that is a link
+  -- out of the repository is not there to show, whatever is at the other end.
+  it "shows nothing of a file a link outside the repository points at" $
+    goldenTextFile (toFilePath (resourceDir </> [relfile|repository-link-outside.golden|])) $
+      withSystemTempDir "hopinion-report" $ \tmp -> do
+        ensureDir (tmp </> [reldir|repo|])
+        TIO.writeFile (toFilePath (tmp </> [relfile|outside|])) "OUTSIDE CONTENT\n"
+        -- Written as text, because a path cannot hold a parent directory.
+        createSymbolicLink "../outside" (toFilePath (tmp </> [relfile|repo/README|]))
+        let reportsReadme =
+              Rule
+                { ruleId = RuleId "ReportsReadme",
+                  ruleText = "Reports the README.",
+                  ruleWhy = "So that a report about it can be drawn.",
+                  ruleFix = "Nothing to do.",
+                  ruleImpl =
+                    RuleImplRepository
+                      ( RepositoryCheck
+                          ( \_ ->
+                              pure
+                                [ RepositoryFinding
+                                    { repositoryFindingRule = RuleId "ReportsReadme",
+                                      repositoryFindingSpan = wholeFileSpan [relfile|README|],
+                                      repositoryFindingMessage = "The README."
+                                    }
+                                ]
+                          )
+                      )
+                }
+        rs <-
+          either
+            (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+            pure
+            (ruleSet [reportsReadme] [])
+        report <- runRepositoryCommand rs (tmp </> [reldir|repo|])
+        (sources, missing) <- sourcesForRepositoryReport (tmp </> [reldir|repo|]) report
+        pure (renderReport rs sources (report <> missing))
+
+  -- A report from another rule set names a rule this one does not have, so
+  -- turning that rule off here would refuse to run rather than help.
+  it "offers no way to turn off a rule about the repository's files that this run does not have" $
+    pureGoldenTextFile (toFilePath (resourceDir </> [relfile|repository-unknown-rule.golden|])) $
+      renderReport
+        shippedRules
+        (SourceMap M.empty)
+        ( complaintsOf
+            [ ComplaintRepositoryFinding
+                RepositoryFinding
+                  { repositoryFindingRule = RuleId "NoSuchRule",
+                    repositoryFindingSpan = wholeFileSpan [relfile|README|],
+                    repositoryFindingMessage = "Something about the README."
+                  }
+            ]
+        )

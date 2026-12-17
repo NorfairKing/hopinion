@@ -106,6 +106,13 @@ let
     exe = exampleTool;
   };
 
+  # The same executable over the dirty example's files, which is where its rule
+  # about the repository runs.
+  withExtraRepositoryRule = hopinion.internals.repositoryOutputFor {
+    src = examples.dirty;
+    exe = exampleTool;
+  };
+
   # The one line that connects what a repository decided to what its check runs,
   # asked in both directions. The Haskell suite reads the file by name, so this
   # lookup is the part of its path into a build that nothing else covers.
@@ -116,7 +123,44 @@ let
     "${hopinion}/bin/hopinion judge ${lib.concatStringsSep " " reports}";
 in
 {
-  e2e-clean = cleanCheck;
+  # Passing is half of it: the reports it was judged on are where its output
+  # says, the repository's among them.
+  e2e-clean = runCommand "e2e-clean" { } ''
+    for report in project repository
+    do
+      if [ ! -f ${cleanCheck}/$report/report.json ]; then
+        echo "A passing check left no $report report to read:"
+        ls -la ${cleanCheck}/
+        exit 1
+      fi
+    done
+    touch $out
+  '';
+
+  # A finding about the repository's files fails a check, in a repository whose
+  # code has nothing to answer for. The line run is the check's own judgement,
+  # so it is the check that is watched failing.
+  e2e-repository-finding-fails-judgement =
+    let
+      shouting = runCommand "clean-with-a-shouting-readme" { } ''
+        cp -r ${examples.clean} $out
+        chmod -R u+w $out
+        echo "THIS README IS SHOUTING." > $out/README
+      '';
+      check = hopinion.checkOver {
+        name = "e2e-shouting-readme";
+        subjects = hopinion.internals.subjectsFor {
+          src = examples.clean;
+          packages = cleanPackages;
+          haskellPackages = exampleSet examples.clean cleanPackages;
+        };
+        repository = shouting;
+        exe = exampleTool;
+      };
+    in
+    expectOutputContains "e2e-repository-finding-fails-judgement"
+      "[error ExampleNoShoutingReadme]"
+      (expectFailure "e2e-repository-finding-fails-judgement-run" check.judgement);
 
   # The package list is written down rather than discovered, so what can go
   # wrong is that it stops matching the repository it names: a package added to
@@ -197,13 +241,68 @@ in
       echo "hopinion itself reports a rule it does not ship, so this proves nothing."
       exit 1
     fi
-    if ! grep -q 'ExampleNoShouting' ${withExtraRule}/report.txt; then
+    if ! grep -qF '[error ExampleNoShouting]' ${withExtraRule}/report.txt; then
       echo "An executable registering a rule of its own did not report it:"
       cat ${withExtraRule}/report.txt
       exit 1
     fi
+    if ! grep -qF '[error ExampleNoShoutingReadme]' ${withExtraRepositoryRule}/report.txt; then
+      echo "An executable registering a rule about the repository's files did not report it:"
+      cat ${withExtraRepositoryRule}/report.txt
+      exit 1
+    fi
+    # A failure names the rules it could not make, so the finding is asserted on
+    # its marker above, and no failure is asserted here.
+    if grep -qF 'HOPINION_FAILED' ${withExtraRule}/report.txt ${withExtraRepositoryRule}/report.txt; then
+      echo "A run with rules of its own failed to make some of them:"
+      cat ${withExtraRule}/report.txt ${withExtraRepositoryRule}/report.txt
+      exit 1
+    fi
     touch $out
   '';
+
+  # A repository handed over already filtered, as a flake that cleans its source
+  # first would hand it, still has its files read.
+  e2e-repository-rules-read-a-cleaned-source =
+    let
+      report = hopinion.internals.repositoryOutputFor {
+        src = lib.cleanSource examples.dirty;
+        exe = exampleTool;
+      };
+    in
+    runCommand "e2e-repository-rules-read-a-cleaned-source" { } ''
+      if ! grep -qF '[error ExampleNoShoutingReadme]' ${report}/report.txt; then
+        echo "A repository rule did not read the README of a cleaned source:"
+        cat ${report}/report.txt
+        exit 1
+      fi
+      touch $out
+    '';
+
+  # A link checked in to the repository reads under Nix as it does locally, so a
+  # README that is a link to the real one is the file a rule reads. The
+  # repository is made here because a link in the examples would be a link in
+  # every test that reads them.
+  e2e-repository-rules-follow-links-inside-the-repository =
+    let
+      linked = runCommand "hopinion-linked-repository" { } ''
+        mkdir -p $out/docs
+        echo "THIS README IS SHOUTING." > $out/docs/README
+        ln -s docs/README $out/README
+      '';
+      report = hopinion.internals.repositoryOutputFor {
+        src = linked;
+        exe = exampleTool;
+      };
+    in
+    runCommand "e2e-repository-rules-follow-links-inside-the-repository" { } ''
+      if ! grep -qF '[error ExampleNoShoutingReadme]' ${report}/report.txt; then
+        echo "A repository rule did not read a README that is a link inside the repository:"
+        cat ${report}/report.txt
+        exit 1
+      fi
+      touch $out
+    '';
 
   e2e-dirty-package-is-judged-failing =
     expectFailure "e2e-dirty-package-is-judged-failing" (judgeOf [ dirtyPackageReport ]);

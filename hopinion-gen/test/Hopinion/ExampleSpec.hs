@@ -17,12 +17,15 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Hopinion.Choices (choicesFile, readChoicesFrom, renderChoicesFileError, unChoices)
 import Hopinion.Facts.Name
+import Hopinion.Facts.Place (wholeFileSpan)
 import Hopinion.Project
 import Hopinion.Report
 import Hopinion.Report.Render
 import Hopinion.Rule
-import Hopinion.Rule.Gen (shippedRules)
+import Hopinion.Rule.Gen (exampleRepositoryRule, shippedRules)
 import Hopinion.Rule.Id
+import Hopinion.Rule.Registry (builtinRules)
+import Hopinion.Run (runRepositoryCommand)
 import Hopinion.TestUtils (checkBuilt, packagesIn)
 import Path (Dir, Path, Rel, reldir, relfile, toFilePath, (</>))
 import Path.IO (listDirRel, makeAbsolute)
@@ -83,10 +86,27 @@ spec = do
       map findingRule (complaintsFindings report)
         `shouldBe` [RuleId "CommentBareTodo"]
 
-  describe "clean" $
+  describe "clean" $ do
     it "passes every check, which is what the Nix builders assert of it" $ do
       report <- checkBuilt shippedRules =<< rootAt (resourceDir </> [reldir|clean|])
       report `shouldBe` mempty
+
+    -- The builders run the rules about the repository's files over it too.
+    it "passes the rules about the repository's files" $ do
+      report <- runRepositoryCommand shippedRules =<< makeAbsolute (resourceDir </> [reldir|clean|])
+      report `shouldBe` mempty
+
+    it "has nothing for the example repository rule to report" $ do
+      -- The example executable's rule beside the rules that ship, which is the
+      -- set the end to end checks run it with.
+      rs <-
+        either
+          (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+          pure
+          (ruleSet (builtinRules ++ [exampleRepositoryRule]) [])
+      report <- runRepositoryCommand rs =<< makeAbsolute (resourceDir </> [reldir|clean|])
+      [f | f <- complaintsRepositoryFindings report, repositoryFindingRule f == ruleId exampleRepositoryRule]
+        `shouldBe` []
 
   describe "dirty" $ do
     -- The Nix check compares eval-time discovery against this same list, so it
@@ -104,6 +124,25 @@ spec = do
       [t | ComplaintFailure t <- unComplaints report] `shouldBe` []
       sort (nub (map ruleLevel (mapMaybe (ruleFor shippedRules . findingRule) (complaintsFindings report))))
         `shouldBe` [LevelModule, LevelPackage, LevelProject]
+
+    -- What the end to end check of a rule added about the repository's files
+    -- rests on: the README is what that rule reports, and nothing else is.
+    it "has a README for the example repository rule to report" $ do
+      -- The example executable's rule beside the rules that ship, which is the
+      -- set the end to end checks run it with.
+      rs <-
+        either
+          (expectationFailure . T.unpack . renderChunksText WithoutColours . renderRuleSetError)
+          pure
+          (ruleSet (builtinRules ++ [exampleRepositoryRule]) [])
+      report <- runRepositoryCommand rs =<< makeAbsolute (resourceDir </> [reldir|dirty|])
+      [f | f <- complaintsRepositoryFindings report, repositoryFindingRule f == ruleId exampleRepositoryRule]
+        `shouldBe` [ RepositoryFinding
+                       { repositoryFindingRule = RuleId "ExampleNoShoutingReadme",
+                         repositoryFindingSpan = wholeFileSpan [relfile|README|],
+                         repositoryFindingMessage = "A README in capitals."
+                       }
+                   ]
 
     -- The golden is where the file name the Nix path check greps for is
     -- visible, so a rename of it here shows up as a change to this file.

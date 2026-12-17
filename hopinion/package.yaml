@@ -53,6 +53,7 @@ library:
   - safe-coloured-text-terminfo
   - template-haskell
   - text
+  - unix
   - unliftio
   - unordered-containers
   - validity

@@ -10,6 +10,7 @@ module Hopinion.Run
   ( HieDirectories (..),
     runPackageCommand,
     runProjectCommand,
+    runRepositoryCommand,
     factsForFile,
     factsForSource,
     runModuleLayer,
@@ -44,6 +45,7 @@ import Hopinion.Facts.Version
 import Hopinion.Parse
 import Hopinion.Project
 import Hopinion.Report
+import Hopinion.Repository (RepositoryFileUnreadable (..), openRepository)
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Store
@@ -426,6 +428,7 @@ runPackagePhase rs pkg compiled = do
       RuleImplPackage c -> packageCheckFindings c pkg compiled
       RuleImplModule _ -> pure noResult
       RuleImplProject _ -> pure noResult
+      RuleImplRepository _ -> pure noResult
 
 -- | The project phase: every project rule, over what every module in every
 -- package wrote for it, and over what a build said about all of them.
@@ -445,6 +448,30 @@ runProjectPhase rs expected compiled = do
       RuleImplProject c -> projectCheckFindings c compiled
       RuleImplModule _ -> pure noResult
       RuleImplPackage _ -> pure noResult
+      RuleImplRepository _ -> pure noResult
+
+-- | The repository command: every rule about the repository's files, over the
+-- repository at this directory.
+--
+-- A command of its own, run once per repository over its whole tree, so that
+-- the commands over the code do not depend on files only these rules read.
+--
+-- No suppressions are judged here, because none can name these rules: what
+-- they find is in no module, and the suppression parser refuses one that tries.
+runRepositoryCommand :: RuleSet -> Path Abs Dir -> IO Complaints
+runRepositoryCommand rs dir = do
+  repo <- openRepository dir
+  -- One rule at a time, so that a file one rule could not read costs that
+  -- rule's findings and no other's.
+  let checked :: RepositoryCheck -> IO Complaints
+      checked c = do
+        result <- try (unRepositoryCheck c repo)
+        pure $ case result of
+          Left unreadable -> failureComplaints [FailureRepositoryFileUnreadable (unRepositoryFileUnreadable unreadable)]
+          Right found -> complaintsOf (map ComplaintRepositoryFinding found)
+  -- Two rules that could not read one file are one failure to read it.
+  results <- traverse checked [c | r <- rulesAtLevel rs LevelRepository, RuleImplRepository c <- [ruleImpl r]]
+  pure (complaintsOf (nub (concatMap unComplaints results)))
 
 -- | Absent input is an error, never an empty set. Every failure mode here would
 -- otherwise turn into a silently satisfied obligation: a package whose facts

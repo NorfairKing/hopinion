@@ -92,14 +92,19 @@ run rs settings =
       absOut <- absoluteDir out
       absHie <- hieDirectoriesOf hieDirs
       report <- runPackageCommand rs absHie absRoot absDir absOut
-      emit rs [absRoot] absOut report
+      emit rs (sourcesForReport [absRoot]) absOut report
     DispatchProject packageDirs expected sources out hieDirs -> do
       roots <- traverse absolutise sources
       absPackageDirs <- traverse absoluteDir packageDirs
       absOut <- absoluteDir out
       absHie <- hieDirectoriesOf hieDirs
       report <- runProjectCommand rs absHie absPackageDirs expected absOut
-      emit rs roots absOut report
+      emit rs (sourcesForReport roots) absOut report
+    DispatchRepository dir out -> do
+      absDir <- absoluteDir dir
+      absOut <- absoluteDir out
+      report <- runRepositoryCommand rs absDir
+      emit rs (sourcesForRepositoryReport absDir) absOut report
     DispatchJudge dirs -> do
       results <- traverse (absoluteDir >=> readReportFrom) dirs
       case sequence results of
@@ -156,9 +161,9 @@ absoluteFile = \case
 --
 -- Findings go to stderr, as a compiler's do, so that a caller capturing the
 -- tool's ordinary output gets none of the diagnostics.
-emit :: RuleSet -> [SourceRoot] -> Path Abs Dir -> Complaints -> IO ()
-emit rs roots out incoming = do
-  (sources, missing) <- sourcesForReport roots incoming
+emit :: RuleSet -> (Complaints -> IO (SourceMap, Complaints)) -> Path Abs Dir -> Complaints -> IO ()
+emit rs sourcesFor out incoming = do
+  (sources, missing) <- sourcesFor incoming
   let report = incoming <> missing
   printReport rs stderr sources report
   writeReportTo rs out sources report

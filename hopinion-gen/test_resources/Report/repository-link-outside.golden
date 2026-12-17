@@ -1,0 +1,8 @@
+[error ReportsReadme]: The README.
+     •
+     │ Note: About README, which is not there to show.
+     │ Note: Reports the README.
+     │ Hint: Nothing to do.
+     │ Hint: This is about a file of the repository, which no suppression reaches. If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml.
+─────╯
+Run explain with a rule's id to see why the rule exists, for example: explain ReportsReadme

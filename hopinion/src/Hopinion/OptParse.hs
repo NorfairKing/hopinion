@@ -44,6 +44,7 @@ data RawSourceRoot = RawSourceRoot
 data Dispatch
   = DispatchPackage !RawSourceRoot !(SomeBase Dir) !(SomeBase Dir) !(NonEmpty (SomeBase Dir))
   | DispatchProject ![SomeBase Dir] ![Text] ![RawSourceRoot] !(SomeBase Dir) !(NonEmpty (SomeBase Dir))
+  | DispatchRepository !(SomeBase Dir) !(SomeBase Dir)
   | DispatchJudge !(NonEmpty (SomeBase Dir))
   | DispatchListRules
   | DispatchExplain !RuleId
@@ -60,9 +61,10 @@ parseSettings = withoutConfig $ do
   -- Where the file is, never what is in it: nothing about a run is configured on
   -- a command line.
   --
-  -- Named rather than found, because no command is handed the repository: a
-  -- package derivation is handed one package's subtree, and the project
-  -- command is handed fact files and no source at all.
+  -- Named rather than found, because the commands over the code are not handed
+  -- the repository: a package derivation is handed one package's subtree, and
+  -- the project command is handed fact files and no source at all. The
+  -- repository command is named it too, so that one way works for all of them.
   settingsHopinionFile <-
     optional
       ( setting
@@ -80,6 +82,7 @@ parseDispatch =
   commands
     [ command "package" "Check one package and write its facts" parsePackage,
       command "project" "Check a project from package facts alone" parseProject,
+      command "repository" "Check the repository's own files, such as its tools' configuration" parseRepository,
       command "judge" "Fail if any of these reports has something to answer for" parseJudge,
       command "list-rules" "Print every rule with its level and class" (pure DispatchListRules),
       command "explain" "Print a rule's text and where it comes from" parseExplain
@@ -195,6 +198,21 @@ parseProject = do
           ]
       )
   pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut hieDirs)
+
+-- | The whole tree rather than a package's, since a rule about the repository
+-- can ask for any file in it.
+parseRepository :: Parser Dispatch
+parseRepository = do
+  out <- parseReportOut
+  dir <-
+    setting
+      [ help "The repository's root directory",
+        reader (maybeReader parseSomeDir),
+        option,
+        long "repository",
+        metavar "DIR"
+      ]
+  pure (DispatchRepository dir out)
 
 -- | A half that is not a path is refused here, rather than carried as text to
 -- wherever would otherwise have to decide what it meant.
