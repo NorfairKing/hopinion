@@ -31,7 +31,10 @@ over directly, so they need no package.
 
 `fix.txt` is what a finding shows: strict instructions, one sentence per line,
 exact enough that an agent following them gets it right. Reasons and examples
-of why go in `why.txt`, which only `explain` shows. A rule that knows which
+of why go in `why.txt`, which only `explain` shows.
+Keep both terse: the instruction itself, such as "Rename to `pointX`.", with
+no hedges, no restating the finding, and no reasons in the fix; `why.txt` is
+one or two sentences. A rule that knows which
 of the cases in its `fix.txt` a finding is gives that finding the one
 instruction for it in `findingFix`, which is shown instead; `fix.txt` is still
 required, for `explain` and for findings without one. A `RepositoryFinding`
