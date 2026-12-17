@@ -17,6 +17,7 @@ module Hopinion.Check.Project.GenValidWithoutExtraChecking.Rule (rule) where
 
 import Control.Monad (filterM)
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (catMaybes)
 import qualified Data.Set as S
@@ -31,6 +32,7 @@ import Hopinion.Facts.Instance
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
+import Hopinion.Facts.Suppression (nonEmptyText)
 import Hopinion.Hie (TypeConstructor (..), compiledModuleConstructorNamedAt)
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -63,6 +65,7 @@ DefaultingGenValidInstance
     typeHead TypeHead
     methods [Text]
     definitions [Text]
+    fix Text
     deriving Show Eq
 |]
 
@@ -113,7 +116,8 @@ carry _ ctx = case moduleContextSyntax ctx of
             defaultingGenValidInstanceDefinitions =
               [ T.unwords [genValidMethodName m, "=", genValidMethodReplacement m]
               | m <- methods
-              ]
+              ],
+            defaultingGenValidInstanceFix = T.pack (intercalate "\n" (fixFor inst methods))
           }
       | defaulting <- defaultingGenValidsOf ctx parsed,
         let w = defaultingGenValidInstance defaulting,
@@ -213,7 +217,7 @@ findingFor d =
       th = unTypeHead (defaultingGenValidInstanceTypeHead d)
    in Finding
         { findingRule = ruleId rule,
-          findingFix = Nothing,
+          findingFix = nonEmptyText (defaultingGenValidInstanceFix d),
           findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (defaultingGenValidInstanceDecl d),
           findingSpan = defaultingGenValidInstanceSpan d,
           findingMessage =
@@ -229,3 +233,49 @@ findingFor d =
                 "."
               ]
         }
+
+-- | Where the definitions go depends on how the instance was written: into
+-- its body, or into a body written out in place of the deriving.
+fixFor :: InstanceFact -> [GenValidMethod] -> [String]
+fixFor inst methods =
+  let typeName = T.unpack (unTypeHead (instanceFactType inst))
+      quoted :: String -> String
+      quoted s = concat ["`", s, "`"]
+      definitions :: String
+      definitions =
+        intercalate
+          " and "
+          [ quoted (unwords [T.unpack (genValidMethodName m), "=", T.unpack (genValidMethodReplacement m)])
+          | m <- methods
+          ]
+      instanceHead = unwords ["instance", "GenValid", typeName]
+      writeOut :: String -> String
+      writeOut replaced =
+        unwords
+          [ replaced,
+            "and write",
+            quoted (unwords [instanceHead, "where"]),
+            "defining",
+            definitions,
+            "instead."
+          ]
+      clause = writeOut (unwords ["Remove GenValid from the deriving clause of", concat [quoted typeName, ","]])
+      written =
+        [ unwords ["In", concat [quoted instanceHead, ","], "define", concat [definitions, "."]],
+          "Keep every method the instance already defines."
+        ]
+   in ( case instanceFactOrigin inst of
+          InstanceOriginInstanceDecl _ -> written
+          InstanceOriginStandaloneDeriving -> [writeOut (unwords ["Delete the standalone deriving of", concat [quoted (unwords ["GenValid", typeName]), ","]])]
+          InstanceOriginDerivingStock -> [clause]
+          InstanceOriginDerivingNewtype -> [clause]
+          InstanceOriginDerivingAnyclass -> [clause]
+          InstanceOriginDerivingVia _ -> [clause]
+          InstanceOriginDerivingUnspecified -> [clause]
+      )
+        ++ [ unwords
+               [ "If",
+                 quoted (unwords ["Validity", typeName]),
+                 "is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance."
+               ]
+           ]

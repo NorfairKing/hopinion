@@ -10,10 +10,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ GenValid skips the validity check when Validity checks nothing but the fields.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: In the GenValid instance this points at, define each method the message names as the message says: `genValid = genValidStructurallyWithoutExtraChecking`, `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`, or both.
-     [0;90;1m│[0;96m       Keep every method the instance already defines.
-     [0;90;1m│[0;96m       If the instance is derived, remove GenValid from the deriving clause and write `instance GenValid Foo where` with both methods instead.
-     [0;90;1m│[0;96m       If the Validity instance is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance.[0m
+     [0;90;1m│[0m [0;96mHint: Remove GenValid from the deriving clause of `User`, and write `instance GenValid User where` defining `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering` instead.
+     [0;90;1m│[0;96m       If `Validity User` is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain HsGenValidWithoutExtraChecking
