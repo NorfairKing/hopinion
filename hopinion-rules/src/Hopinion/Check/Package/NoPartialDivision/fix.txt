@@ -1,0 +1,7 @@
+Where the divisor is an integer literal other than 0 and -1, write it as the call's own second argument or right operand.
+Otherwise, replace the division with a total function defined once per type, such as `safeDivInt :: Int -> Int -> Maybe Int`, and handle its `Nothing` at each call.
+Make it return `Nothing` for a divisor of 0, and, for `div`, `quot`, `divMod` and `quotRem` at a bounded signed type, when `minBound` is divided by -1.
+Suppress the finding only inside that function, with the divisors it rules out as the reason.
+Where the divisor is 0, write the divisor that was meant.
+Where the divisor is -1, use `negate` instead of `div` or `quot`, and `0` instead of `mod` or `rem`, and handle `minBound` first at a bounded signed type.
+In code that is polymorphic in the type, move the division to where the type is known, or have the caller pass in a total division function.

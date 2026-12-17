@@ -15,6 +15,7 @@ import Hopinion.Check.Hs.NoStringError.Fact
 import Hopinion.Check.Hs.TestOneSpecPerFile.Fact
 import Hopinion.Check.Obligation.Fact
 import Hopinion.Check.Package.AppOnlyMain.Fact
+import Hopinion.Check.Package.NoPartialDivision.Fact
 import Hopinion.Check.ProseError.Fact
 import Hopinion.Comment
 import Hopinion.Facts.Component
@@ -193,6 +194,12 @@ spec = do
     genValidSpec @NameFact
   describe "ExistenceCheck" $ do
     genValidSpec @ExistenceCheck
+  describe "DivisionForm" $ do
+    genValidSpec @DivisionForm
+    persistSpec @DivisionForm
+  describe "DivisorLiteral" $ do
+    genValidSpec @DivisorLiteral
+    persistSpec @DivisorLiteral
   describe "ConcatOperand" $ do
     genValidSpec @ConcatOperand
   describe "ConcatChain" $ do

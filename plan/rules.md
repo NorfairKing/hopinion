@@ -3,12 +3,13 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The forty-one that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The forty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsFileExistenceToctou`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoByteStringLiteral`,
 `HsNoCatchAllOwnSum`, `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`,
-`HsNoFilePath`, `HsNoNarrowingConversion`, `HsNoPartialListFunctions`,
+`HsNoFilePath`, `HsNoNarrowingConversion`, `HsNoPartialDivision`,
+`HsNoPartialListFunctions`,
 `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
 `HsOptEnvConfOnly`, `HsPrefixNaming`, `HsRecordFieldPerLine`,
 `HsShowTypeApplication`, `HsStrictFields`, `HsTestOneSpecPerFile`,

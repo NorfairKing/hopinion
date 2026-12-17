@@ -412,6 +412,26 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/good.golden
     test_resources/Rule/HsNoNarrowingConversion/good/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-suppressed.golden
+    test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-types.golden
+    test_resources/Rule/HsNoPartialDivision/bad-types/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-types/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad.golden
+    test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Fixity.hs
+    test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Literals.hs
+    test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Negation.hs
+    test_resources/Rule/HsNoPartialDivision/bad/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/good-other-div.golden
+    test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Html.hs
+    test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/good-other-div/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/good.golden
+    test_resources/Rule/HsNoPartialDivision/good/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/good/thing/src/Thing/Negative.hs
+    test_resources/Rule/HsNoPartialDivision/good/thing/thing.cabal
     test_resources/Rule/HsNoPartialListFunctions/bad.golden
     test_resources/Rule/HsNoPartialListFunctions/bad/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialListFunctions/bad/thing/thing.cabal

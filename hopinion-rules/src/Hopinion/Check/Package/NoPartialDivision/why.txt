@@ -1,0 +1,8 @@
+div, mod, quot, rem, divMod and quotRem are partial: all six throw on a zero divisor, and div, quot, divMod and quotRem overflow when the least value of a bounded signed type is divided by -1.
+Neither failure shows in the type, so the caller who passes the bad divisor is never told, and the program fails at run time instead.
+A divisor of -1 is reported for mod and rem too, although they return 0 there: a remainder by -1 is always 0, so it is never what was meant.
+At base's integer types, a divisor written as an integer literal other than 0 and -1 can do neither, so those uses pass and need no exception.
+That holds only as far as the literal means the number written: a literal that does not fit its type wraps, so that (256 :: Word8) is 0, and this rule relies on GHC's -Woverflowed-literals to catch that.
+A type of the project's own whose fromInteger wraps can make a literal such as 7 into 0 as well, which no warning catches.
+hlint can only ban the names, so it cannot let a literal divisor through, and it also bans every other function called div, such as an HTML combinator.
+This rule asks the compiler which function each use is, and which code is its divisor once the operators are grouped by their fixities, so only base's division by something other than a safe literal is reported.

@@ -19,6 +19,7 @@ import Hopinion.Check.Hs.NoStringError.Fact
 import Hopinion.Check.Hs.TestOneSpecPerFile.Fact
 import Hopinion.Check.Obligation.Fact
 import Hopinion.Check.Package.AppOnlyMain.Fact
+import Hopinion.Check.Package.NoPartialDivision.Fact
 import Hopinion.Check.ProseError.Fact
 import Hopinion.Choices (Choices)
 import Hopinion.Comment (Attachment, CommentFact, CommentStyle, RawComment)
@@ -219,6 +220,14 @@ instance GenValid NameFact where
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
 instance GenValid ExistenceCheck where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid DivisionForm where
+  genValid = genValidStructurallyWithoutExtraChecking
+  shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
+
+instance GenValid DivisorLiteral where
   genValid = genValidStructurallyWithoutExtraChecking
   shrinkValid = shrinkValidStructurallyWithoutExtraFiltering
 
