@@ -64,6 +64,8 @@ extra-source-files:
     src/Hopinion/Check/Package/NoPartialListFunctions/why.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/fix.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/why.txt
+    src/Hopinion/Check/Package/StrictAccumulator/fix.txt
+    src/Hopinion/Check/Package/StrictAccumulator/why.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/fix.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/why.txt
     src/Hopinion/Check/Project/EqSpecPerWrittenOutEq/fix.txt
@@ -167,6 +169,9 @@ library
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Extract
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Fact
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule
+      Hopinion.Check.Package.StrictAccumulator.Extract
+      Hopinion.Check.Package.StrictAccumulator.Fact
+      Hopinion.Check.Package.StrictAccumulator.Rule
       Hopinion.Check.Package.ValidateExtendsGeneric.Extract
       Hopinion.Check.Package.ValidateExtendsGeneric.Fact
       Hopinion.Check.Package.ValidateExtendsGeneric.Rule

@@ -34,6 +34,7 @@ import qualified Hopinion.Check.Package.NoNarrowingConversion.Rule as NoNarrowin
 import qualified Hopinion.Check.Package.NoPartialDivision.Rule as NoPartialDivision
 import qualified Hopinion.Check.Package.NoPartialListFunctions.Rule as NoPartialListFunctions
 import qualified Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule as NoRestatedGenValidDefaults
+import qualified Hopinion.Check.Package.StrictAccumulator.Rule as StrictAccumulator
 import qualified Hopinion.Check.Package.ValidateExtendsGeneric.Rule as ValidateExtendsGeneric
 import qualified Hopinion.Check.Project.EqSpecPerWrittenOutEq.Rule as EqSpecPerWrittenOutEq
 import qualified Hopinion.Check.Project.GenValidSpecPerGenValid.Rule as GenValidSpecPerGenValid
@@ -93,6 +94,7 @@ builtinRules =
     SettingsDocsGoldenPerHasParser.rule,
     SettingsLintSpecPerHasParser.rule,
     ShowTypeApplication.rule,
+    StrictAccumulator.rule,
     StrictFields.rule,
     SydtestOnly.rule,
     TestOneSpecPerFile.rule,

@@ -530,6 +530,17 @@ extra-source-files:
     test_resources/Rule/HsShowTypeApplication/good-type-variables.hs.golden
     test_resources/Rule/HsShowTypeApplication/good.hs
     test_resources/Rule/HsShowTypeApplication/good.hs.golden
+    test_resources/Rule/HsStrictAccumulator/bad.golden
+    test_resources/Rule/HsStrictAccumulator/bad/thing/src/Imports.hs
+    test_resources/Rule/HsStrictAccumulator/bad/thing/src/LeftFolds.hs
+    test_resources/Rule/HsStrictAccumulator/bad/thing/src/Thing.hs
+    test_resources/Rule/HsStrictAccumulator/bad/thing/thing.cabal
+    test_resources/Rule/HsStrictAccumulator/good.golden
+    test_resources/Rule/HsStrictAccumulator/good/thing/src/Data/Map/Extra.hs
+    test_resources/Rule/HsStrictAccumulator/good/thing/src/OwnFoldMap.hs
+    test_resources/Rule/HsStrictAccumulator/good/thing/src/OwnMonoid.hs
+    test_resources/Rule/HsStrictAccumulator/good/thing/src/Thing.hs
+    test_resources/Rule/HsStrictAccumulator/good/thing/thing.cabal
     test_resources/Rule/HsStrictFields/bad-commented.hs
     test_resources/Rule/HsStrictFields/bad-commented.hs.golden
     test_resources/Rule/HsStrictFields/bad-infix.hs

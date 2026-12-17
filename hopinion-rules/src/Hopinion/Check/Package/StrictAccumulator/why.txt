@@ -1,0 +1,13 @@
+A lazy accumulator is a chain of unevaluated additions or comparisons that only gets evaluated at the end, so a left fold over n elements, of a list or of a tree such as a Map, can hold on to n thunks and need as much stack to evaluate them.
+The optimiser's strictness analysis often saves a lazy fold from that, but not always, and not at all without optimisation.
+foldl, foldl1 and foldlWithKey from base, containers, unordered-containers, text, bytestring or vector are lazy in their accumulator at every type, so every use of one is a finding, and which function a name is is read from the compiler's .hie file.
+A strict left fold of the same name, such as conduit's, a project's own, and a local variable called foldl are not findings.
+foldl' evaluates each intermediate accumulator to its outermost constructor as it goes, which changes the result only when one of them is undefined.
+That is all of a number, but only the outside of a tuple or a record, whose fields stay lazy unless they are forced too.
+The foldl1' of a list, text, bytes or a vector is as partial as foldl1, so the fix for those is a strict fold from the first element after handling the empty case, and only Data.Foldable1's foldl1', which takes a structure that cannot be empty, is a drop-in replacement.
+foldMap is lazy in its accumulator, which is what makes it right for a monoid that grows, such as a list, where foldMap' would be quadratic.
+Into Sum, Product, Min or Max the accumulator is only ever a number, so only those are findings, and which monoid a foldMap folds into is read from the .hie file too.
+Only base's and vector's foldMap are findings, because a project's own need not have a foldMap' to replace it with.
+A foldMap into a tuple of those is not a finding, because foldMap' only evaluates the tuple and not the numbers in it, so it does not fix the leak.
+Other ways to write the same fold are not caught: mconcat (map Sum xs), fold . map Sum, a foldMap into a project's own newtype around a number, and left folds by other names such as Seq.foldlWithIndex and V.ifoldl.
+sum and product are not checked: they have been strict since GHC 9.0, and hopinion only checks code built by a compiler newer than that.

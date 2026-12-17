@@ -3,7 +3,7 @@
 Every rule this tool could enforce that it does not enforce yet, sorted by how
 it can be enforced. A rule that ships leaves this file: what is here is work.
 
-The forty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
+The forty-three that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsFileExistenceToctou`,
 `HsJsonViaAutodocodec`, `HsLambdaCase`, `HsNewtypeNotSynonym`,
 `HsNoByteStringLiteral`,
@@ -12,8 +12,8 @@ The forty-two that ship are `CommentBareTodo`, `CommentCouplingConnection`,
 `HsNoPartialListFunctions`,
 `HsNoSemigroupOnText`, `HsNoStringError`, `HsOneLetPerBinding`,
 `HsOptEnvConfOnly`, `HsPrefixNaming`, `HsRecordFieldPerLine`,
-`HsShowTypeApplication`, `HsStrictFields`, `HsTestOneSpecPerFile`,
-`HsUndefinedOnlyForTrick`,
+`HsShowTypeApplication`, `HsStrictAccumulator`, `HsStrictFields`,
+`HsTestOneSpecPerFile`, `HsUndefinedOnlyForTrick`,
 `HsAppOnlyMain`, `HsGenValidInGenPackage`, `HsGenValidWithoutExtraChecking`,
 `HsNoRestatedGenValidDefaults`, `HsValidateExtendsGeneric`,
 `TestEqSpecPerWrittenOutEq`, `TestGenValidSpecPerGenValid`,
