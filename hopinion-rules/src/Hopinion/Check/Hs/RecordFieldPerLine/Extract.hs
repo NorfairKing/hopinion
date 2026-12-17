@@ -27,7 +27,7 @@ crowdedRecordsOf ctx exprs =
   let rp = moduleContextPath ctx
    in [ CrowdedRecord
           { crowdedRecordUse = use,
-            crowdedRecordFields = fromIntegral (length fieldLines),
+            crowdedRecordFields = saturatingWord (length fieldLines),
             crowdedRecordSpan = sp,
             crowdedRecordScope = scopeOf ctx sp
           }

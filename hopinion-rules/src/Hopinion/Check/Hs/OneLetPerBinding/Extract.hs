@@ -10,6 +10,7 @@ import GHC.Types.SrcLoc (unLoc)
 import Hopinion.Check.Hs.OneLetPerBinding.Fact
 import Hopinion.Extract.Ghc
 import Hopinion.Facts.Module
+import Hopinion.Facts.Place (saturatingWord)
 
 -- | Every @let@ statement of a do-block in the module that holds more than one
 -- binding, wherever the do-block is written.
@@ -54,5 +55,5 @@ doStatementsOf = \case
 -- implicit parameters are never recursive, so they are not counted either.
 bindingsIn :: ExprStmt GhcPs -> Word
 bindingsIn = \case
-  LetStmt _ (HsValBinds _ (ValBinds _ binds _)) -> fromIntegral (length binds)
+  LetStmt _ (HsValBinds _ (ValBinds _ binds _)) -> saturatingWord (length binds)
   _ -> 0

@@ -80,7 +80,7 @@ annotationsOf rs mk = foldr step ([], [])
 unreadSuppressionsIn :: RuleSet -> Path Rel File -> Text -> ([Unused], [AnnotationProblem])
 unreadSuppressionsIn rs rp t =
   partitionEithers
-    [ verdict (spanOfLine line col l) (T.drop (fromIntegral col - 1) l)
+    [ verdict (spanOfLine line col l) (T.drop (saturatingInt col - 1) l)
     | (line, l) <- zip [1 ..] (T.lines t),
       Just col <- [markerColumn 0 l]
     ]
@@ -117,7 +117,7 @@ unreadSuppressionsIn rs rp t =
           spanEnd =
             Position
               { positionLine = line,
-                positionCol = fromIntegral (T.length l) + 1
+                positionCol = saturatingWord (T.length l) + 1
               }
         }
 
@@ -133,10 +133,10 @@ unreadSuppressionsIn rs rp t =
     markerColumn offset l = case T.breakOn marker l of
       (_, rest) | T.null rest -> Nothing
       (before, rest) ->
-        let at = offset + fromIntegral (T.length before)
+        let at = offset + saturatingWord (T.length before)
          in if meansToBeOne rest
               then Just (at + 1)
-              else markerColumn (at + fromIntegral (T.length marker)) (T.drop (T.length marker) rest)
+              else markerColumn (at + saturatingWord (T.length marker)) (T.drop (T.length marker) rest)
 
 -- | Whether a comment means to be a suppression, which is what decides between
 -- reporting it as a broken one and leaving it alone.

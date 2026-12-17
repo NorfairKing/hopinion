@@ -43,7 +43,7 @@ import qualified Data.Text as T
 import Data.Validity (Validity)
 import GHC.Generics (Generic)
 import Hopinion.Facts.Name
-import Hopinion.Facts.Place (Position (..), Span (..))
+import Hopinion.Facts.Place (Position (..), Span (..), saturatingInt)
 import Hopinion.Hie
   ( CompiledInterface,
     CompiledModule,
@@ -502,8 +502,8 @@ unreadable file err =
 sourceRangeOfSpan :: Span -> SourceRange
 sourceRangeOfSpan sp =
   SourceRange
-    { sourceRangeStartLine = fromIntegral (positionLine (spanStart sp)),
-      sourceRangeStartColumn = fromIntegral (positionCol (spanStart sp)),
-      sourceRangeEndLine = fromIntegral (positionLine (spanEnd sp)),
-      sourceRangeEndColumn = fromIntegral (positionCol (spanEnd sp))
+    { sourceRangeStartLine = saturatingInt (positionLine (spanStart sp)),
+      sourceRangeStartColumn = saturatingInt (positionCol (spanStart sp)),
+      sourceRangeEndLine = saturatingInt (positionLine (spanEnd sp)),
+      sourceRangeEndColumn = saturatingInt (positionCol (spanEnd sp))
     }
