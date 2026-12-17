@@ -1,3 +1,4 @@
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
 
@@ -54,47 +55,102 @@ findingsIn :: ModuleContext -> [LHsExpr GhcPs] -> [Finding]
 findingsIn ctx exprs =
   [ Finding
       { findingRule = ruleId rule,
-        findingFix = Nothing,
+        findingFix = fixLines (readerFix (variableFactName vf) source),
         findingScope = variableFactScope vf,
         findingSpan = variableFactSpan vf,
-        findingMessage = T.pack (unwords [T.unpack source, "read by hand with", concat [T.unpack (variableFactName vf), "."]])
+        findingMessage = T.pack (unwords [sourceSaying source, "read by hand with", concat [T.unpack (variableFactName vf), "."]])
       }
   | vf <- variablesNamedOf (map fst handReaders) ctx exprs,
     Just source <- [lookup (variableFactName vf) handReaders]
   ]
     ++ [ Finding
            { findingRule = ruleId rule,
-             findingFix = Nothing,
+             findingFix = fixLines (importFix parser (importSiteModule imp)),
              findingScope = scopeOf ctx (importSiteSpan imp),
              findingSpan = importSiteModuleSpan imp,
              findingMessage = T.pack (unwords ["An import of", T.unpack (unModuleKey (importSiteModule imp)), "to parse settings."])
            }
        | imp <- moduleContextImports ctx,
-         any (`moduleIsWithin` importSiteModule imp) otherParsers
+         parser <- take 1 [p | p <- otherParsers, otherParserRoot p `moduleIsWithin` importSiteModule imp]
        ]
+
+-- | Where a setting read by hand comes from, told apart because opt-env-conf
+-- describes each with a builder of its own.
+data Source
+  = SourceArguments
+  | SourceEnvironment
+  | SourceConfigurationFile
+
+sourceSaying :: Source -> String
+sourceSaying = \case
+  SourceArguments -> "Arguments"
+  SourceEnvironment -> "The environment"
+  SourceConfigurationFile -> "A configuration file"
 
 -- | The functions that read a source of settings without opt-env-conf, and
 -- which source each one reads.
 --
 -- Only those that read, so that @withArgs@ and @setEnv@, which a test uses to
 -- run a program under some settings, stay allowed.
-handReaders :: [(Text, Text)]
+handReaders :: [(Text, Source)]
 handReaders =
-  [ ("getArgs", "Arguments"),
-    ("getEnv", "The environment"),
-    ("lookupEnv", "The environment"),
-    ("getEnvironment", "The environment"),
-    ("getEnvDefault", "The environment"),
-    ("decodeFileThrow", "A configuration file"),
-    ("decodeFileEither", "A configuration file"),
-    ("decodeFileWithWarnings", "A configuration file"),
-    ("loadYamlSettings", "A configuration file"),
-    ("loadYamlSettingsArgs", "A configuration file")
+  [ ("getArgs", SourceArguments),
+    ("getEnv", SourceEnvironment),
+    ("lookupEnv", SourceEnvironment),
+    ("getEnvironment", SourceEnvironment),
+    ("getEnvDefault", SourceEnvironment),
+    ("decodeFileThrow", SourceConfigurationFile),
+    ("decodeFileEither", SourceConfigurationFile),
+    ("decodeFileWithWarnings", SourceConfigurationFile),
+    ("loadYamlSettings", SourceConfigurationFile),
+    ("loadYamlSettingsArgs", SourceConfigurationFile)
   ]
 
--- | The roots of the module hierarchies of other settings parsers.
-otherParsers :: [Text]
-otherParsers =
-  [ "Options.Applicative",
-    "System.Console.GetOpt"
+-- | The other settings parsers, told apart because only one of them is a
+-- dependency to remove: GetOpt is part of base.
+data OtherParser
+  = OtherParserOptparseApplicative
+  | OtherParserGetOpt
+
+otherParsers :: [OtherParser]
+otherParsers = [OtherParserOptparseApplicative, OtherParserGetOpt]
+
+-- | The root of the module hierarchy of another settings parser.
+otherParserRoot :: OtherParser -> Text
+otherParserRoot = \case
+  OtherParserOptparseApplicative -> "Options.Applicative"
+  OtherParserGetOpt -> "System.Console.GetOpt"
+
+readerFix :: Text -> Source -> [String]
+readerFix function source =
+  [ unwords
+      [ "Describe the setting in the program's opt-env-conf `Parser` instead of reading it with",
+        concat ["`", T.unpack function, "`,"],
+        "and add opt-env-conf to the component's dependencies, in package.yaml if the package uses hpack."
+      ],
+    case source of
+      SourceArguments -> describeArgument
+      SourceEnvironment -> "Add `env \"NAME\"` to the setting's builders, with the name of the variable that was read."
+      SourceConfigurationFile -> "Add `conf \"name\"` to the setting's builders, with the key the file holds the value under, and read the file with `withYamlConfig` or `withConfigurableYamlConfig`.",
+    runOnce
   ]
+
+importFix :: OtherParser -> ModuleKey -> [String]
+importFix parser imported =
+  [ unwords
+      [ "Remove this import of",
+        concat ["`", T.unpack (unModuleKey imported), "`,"],
+        "and describe each setting it parsed in the program's opt-env-conf `Parser` instead."
+      ],
+    describeArgument,
+    case parser of
+      OtherParserOptparseApplicative -> "Add opt-env-conf to the component's dependencies, in package.yaml if the package uses hpack, and remove optparse-applicative from them once nothing else uses it."
+      OtherParserGetOpt -> "Add opt-env-conf to the component's dependencies, in package.yaml if the package uses hpack.",
+    runOnce
+  ]
+
+describeArgument :: String
+describeArgument = "For an argument, use `setting [argument, reader str, metavar \"NAME\", help \"...\"]` or `setting [option, long \"name\", reader str, help \"...\"]`."
+
+runOnce :: String
+runOnce = "Run the parser once, in the executable's entry point, with `runSettingsParser` or `runParser`, and pass the result down as a value."
