@@ -6,7 +6,7 @@
      [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `integerToInt :: Integer -> Maybe Int`, defined as `toIntegralSized`, or `integerToIntClamped :: Integer -> Int` where the nearest bound is right.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from a polymorphic type to Int may lose values.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Convert where both types are known.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Count may lose values.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Count` cannot hold.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from CInt to Int may lose values.
@@ -39,7 +39,7 @@
      [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Int` cannot hold.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 23 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from CDouble to Double may lose values.
@@ -50,6 +50,6 @@
      [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Double` cannot hold.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoNarrowingConversion
+Why a rule exists: explain HsNoNarrowingConversion

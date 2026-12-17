@@ -1,577 +1,577 @@
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@14:15-14:22[0m
      [0;90;1m│[0m
 [0;90;1m  14 │[0m [0;97ml[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mM[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `M.foldl` with `M.foldl'` from `Data.Map`.
-     [0;90;1m│[0;96m       Add `foldl'` to the import list of `Data.Map`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `M.foldl'`.
+     [0;90;1m│[0;96m       Add `foldl'` to the `Data.Map` import.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldlWithKey builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldlWithKey.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@17:15-17:27[0m
      [0;90;1m│[0m
 [0;90;1m  17 │[0m [0;97ml[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97mK[0m[0;97me[0m[0;97my[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mK[0m[0;91;1me[0m[0;91;1my[0m[0;97m [0m[0;97m([0m[0;97m\[0m[0;97ma[0m[0;97mc[0m[0;97mc[0m[0;97m [0m[0;97mk[0m[0;97m [0m[0;97mv[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97ma[0m[0;97mc[0m[0;97mc[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97mk[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97mv[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldlWithKey` with `foldlWithKey'` from `Data.Map.Strict`.
-     [0;90;1m│[0;96m       Add `foldlWithKey'` to the import list of `Data.Map.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `foldlWithKey'`.
+     [0;90;1m│[0;96m       Add `foldlWithKey'` to the `Data.Map.Strict` import.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@20:27-20:34[0m
      [0;90;1m│[0m
 [0;90;1m  20 │[0m [0;97ml[0m[0;97mi[0m[0;97ms[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97mF[0m[0;97mo[0m[0;97ml[0m[0;97md[0m[0;97ma[0m[0;97mb[0m[0;97ml[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                           [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `foldMap'` from `Data.Foldable`.
-     [0;90;1m│[0;96m       Add `foldMap'` to the import list of `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `foldMap'`.
+     [0;90;1m│[0;96m       Add `foldMap'` to the `Data.Foldable` import.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@23:23-23:32[0m
      [0;90;1m│[0m
 [0;90;1m  23 │[0m [0;97mv[0m[0;97mi[0m[0;97ma[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97ml[0m[0;97mu[0m[0;97md[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mP[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `P.foldMap` with `foldMap'` from `Data.Foldable`.
-     [0;90;1m│[0;96m       Add `foldMap'` to the import list of `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `foldMap'`.
+     [0;90;1m│[0;96m       Add `foldMap'` to the `Data.Foldable` import.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@26:14-26:20[0m
      [0;90;1m│[0m
 [0;90;1m  26 │[0m [0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97mL[0m[0;97ma[0m[0;97mr[0m[0;97mg[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mx[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldl1 f xs` with a `case` on `toList xs` that handles `[]` and gives `foldl' f x rest` for `x : rest`, with `toList` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `Data.Foldable.toList xs`, with `foldl' f x rest` for `x : rest`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Imports.hs@29:15-29:23[0m
      [0;90;1m│[0m
 [0;90;1m  29 │[0m [0;97mt[0m[0;97me[0m[0;97mx[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97mr[0m[0;97mg[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mx[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `T.foldl1 f xs` with a `case` on `T.uncons xs` that handles `Nothing` and gives `T.foldl' f x rest` for `Just (x, rest)`, with `uncons` and `foldl'` from `Data.Text`.
-     [0;90;1m│[0;96m       Add `uncons` and `foldl'` to the import list of `Data.Text`.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `T.uncons xs`, with `T.foldl' f x rest` for `Just (x, rest)`.
+     [0;90;1m│[0;96m       Add `uncons` and `foldl'` to the `Data.Text` import.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 29: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@24:6-24:14[0m
      [0;90;1m│[0m
 [0;90;1m  24 │[0m [0;97ma[0m[0;97m1[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mB[0m[0;91;1mC[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `BC.foldl` with `BC.foldl'` from `Data.ByteString.Char8`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `BC.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@25:6-25:14[0m
      [0;90;1m│[0m
 [0;90;1m  25 │[0m [0;97ma[0m[0;97m2[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mB[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `BL.foldl` with `BL.foldl'` from `Data.ByteString.Lazy`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `BL.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@26:6-26:15[0m
      [0;90;1m│[0m
 [0;90;1m  26 │[0m [0;97ma[0m[0;97m3[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mB[0m[0;91;1mL[0m[0;91;1mC[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `BLC.foldl` with `BLC.foldl'` from `Data.ByteString.Lazy.Char8`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `BLC.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@27:6-27:15[0m
      [0;90;1m│[0m
 [0;90;1m  27 │[0m [0;97ma[0m[0;97m4[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mB[0m[0;91;1mS[0m[0;91;1mh[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `BSh.foldl` with `BSh.foldl'` from `Data.ByteString.Short`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `BSh.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@28:6-28:14[0m
      [0;90;1m│[0m
 [0;90;1m  28 │[0m [0;97ma[0m[0;97m5[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mI[0m[0;91;1mM[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `IM.foldl` with `IM.foldl'` from `Data.IntMap`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `IM.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 28: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@29:6-29:15[0m
      [0;90;1m│[0m
 [0;90;1m  29 │[0m [0;97ma[0m[0;97m6[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mI[0m[0;91;1mM[0m[0;91;1mS[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `IMS.foldl` with `IMS.foldl'` from `Data.IntMap.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `IMS.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 29: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@30:6-30:14[0m
      [0;90;1m│[0m
 [0;90;1m  30 │[0m [0;97ma[0m[0;97m7[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mI[0m[0;91;1mS[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `IS.foldl` with `IS.foldl'` from `Data.IntSet`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `IS.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 30: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@31:6-31:13[0m
      [0;90;1m│[0m
 [0;90;1m  31 │[0m [0;97ma[0m[0;97m8[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `L.foldl` with `L.foldl'` from `Data.List`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `L.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@32:6-32:15[0m
      [0;90;1m│[0m
 [0;90;1m  32 │[0m [0;97ma[0m[0;97m9[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mS[0m[0;91;1me[0m[0;91;1mt[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m      [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `Set.foldl` with `Set.foldl'` from `Data.Set`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `Set.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 32: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@33:7-33:15[0m
      [0;90;1m│[0m
 [0;90;1m  33 │[0m [0;97ma[0m[0;97m1[0m[0;97m0[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `TL.foldl` with `TL.foldl'` from `Data.Text.Lazy`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `TL.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 33: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@34:7-34:15[0m
      [0;90;1m│[0m
 [0;90;1m  34 │[0m [0;97ma[0m[0;97m1[0m[0;97m1[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mG[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VG.foldl` with `VG.foldl'` from `Data.Vector.Generic`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `VG.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@35:7-35:15[0m
      [0;90;1m│[0m
 [0;90;1m  35 │[0m [0;97ma[0m[0;97m1[0m[0;97m2[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mP[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VP.foldl` with `VP.foldl'` from `Data.Vector.Primitive`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `VP.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 35: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@36:7-36:15[0m
      [0;90;1m│[0m
 [0;90;1m  36 │[0m [0;97ma[0m[0;97m1[0m[0;97m3[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mS[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VS.foldl` with `VS.foldl'` from `Data.Vector.Storable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `VS.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@37:7-37:16[0m
      [0;90;1m│[0m
 [0;90;1m  37 │[0m [0;97ma[0m[0;97m1[0m[0;97m4[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VSt.foldl` with `VSt.foldl'` from `Data.Vector.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `VSt.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 37: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@38:7-38:15[0m
      [0;90;1m│[0m
 [0;90;1m  38 │[0m [0;97ma[0m[0;97m1[0m[0;97m5[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mU[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VU.foldl` with `VU.foldl'` from `Data.Vector.Unboxed`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `VU.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 38: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@39:7-39:15[0m
      [0;90;1m│[0m
 [0;90;1m  39 │[0m [0;97ma[0m[0;97m1[0m[0;97m6[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mG[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `GL.foldl` with `GL.foldl'` from `GHC.List`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `GL.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 39: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@40:7-40:16[0m
      [0;90;1m│[0m
 [0;90;1m  40 │[0m [0;97ma[0m[0;97m1[0m[0;97m7[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mH[0m[0;91;1mM[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `HML.foldl` with `HML.foldl'` from `Data.HashMap.Lazy`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `HML.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldlWithKey builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldlWithKey.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@41:7-41:22[0m
      [0;90;1m│[0m
 [0;90;1m  41 │[0m [0;97ma[0m[0;97m1[0m[0;97m9[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mI[0m[0;91;1mM[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mK[0m[0;91;1me[0m[0;91;1my[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `IM.foldlWithKey` with `IM.foldlWithKey'` from `Data.IntMap`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `IM.foldlWithKey'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 41: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldlWithKey builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldlWithKey.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@42:7-42:23[0m
      [0;90;1m│[0m
 [0;90;1m  42 │[0m [0;97ma[0m[0;97m2[0m[0;97m0[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mI[0m[0;91;1mM[0m[0;91;1mS[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mK[0m[0;91;1me[0m[0;91;1my[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `IMS.foldlWithKey` with `IMS.foldlWithKey'` from `Data.IntMap.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `IMS.foldlWithKey'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 42: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@43:7-43:16[0m
      [0;90;1m│[0m
 [0;90;1m  43 │[0m [0;97ma[0m[0;97m2[0m[0;97m1[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mG[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `GL.foldl1 f xs` with a `case` on `xs` that handles `[]` and gives `foldl' f x rest` for `x : rest`, with `foldl'` from the Prelude.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `xs`, with `foldl' f x rest` for `x : rest`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@44:7-44:15[0m
      [0;90;1m│[0m
 [0;90;1m  44 │[0m [0;97ma[0m[0;97m2[0m[0;97m2[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `L.foldl1 f xs` with a `case` on `toList xs` that handles `[]` and gives `foldl' f x rest` for `x : rest`, with `toList` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `Data.Foldable.toList xs`, with `foldl' f x rest` for `x : rest`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@45:7-45:16[0m
      [0;90;1m│[0m
 [0;90;1m  45 │[0m [0;97ma[0m[0;97m2[0m[0;97m3[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1mU[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `VU.foldl1 f xs` with a `case` on `VU.uncons xs` that handles `Nothing` and gives `VU.foldl' f x rest` for `Just (x, rest)`, with `uncons` and `foldl'` from `Data.Vector.Unboxed`.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `VU.uncons xs`, with `VU.foldl' f x rest` for `Just (x, rest)`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 45: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldlWithKey builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldlWithKey.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/LeftFolds.hs@46:7-46:23[0m
      [0;90;1m│[0m
 [0;90;1m  46 │[0m [0;97ma[0m[0;97m2[0m[0;97m4[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mH[0m[0;91;1mM[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mK[0m[0;91;1me[0m[0;91;1my[0m
      [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `HML.foldlWithKey` with `HML.foldlWithKey'` from `Data.HashMap.Lazy`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `HML.foldlWithKey'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 46: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@20:9-20:14[0m
      [0;90;1m│[0m
 [0;90;1m  20 │[0m [0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m         [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m         [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldl` with `foldl'`, which the Prelude exports.[0m
+     [0;90;1m│[0m [0;96mHint: Use `foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@23:14-23:23[0m
      [0;90;1m│[0m
 [0;90;1m  23 │[0m [0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97mO[0m[0;97mf[0m[0;97mM[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `Map.foldl` with `Map.foldl'` from `Data.Map`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `Map.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@26:26-26:33[0m
      [0;90;1m│[0m
 [0;90;1m  26 │[0m [0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97mO[0m[0;97mf[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97ms[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m([0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                          [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@29:27-29:34[0m
      [0;90;1m│[0m
 [0;90;1m  29 │[0m [0;97mt[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97mP[0m[0;97mo[0m[0;97mi[0m[0;97mn[0m[0;97mt[0m[0;97mF[0m[0;97mr[0m[0;97me[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                           [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 29: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Product builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Product.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@32:33-32:40[0m
      [0;90;1m│[0m
 [0;90;1m  32 │[0m [0;97mp[0m[0;97mr[0m[0;97mo[0m[0;97md[0m[0;97mu[0m[0;97mc[0m[0;97mt[0m[0;97mA[0m[0;97mp[0m[0;97mp[0m[0;97ml[0m[0;97mi[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mP[0m[0;97mr[0m[0;97mo[0m[0;97md[0m[0;97mu[0m[0;97mc[0m[0;97mt[0m[0;97m [0m[0;97m([0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97m@[0m[0;97m[[0m[0;97m][0m[0;97m [0m[0;97mP[0m[0;97mr[0m[0;97mo[0m[0;97md[0m[0;97mu[0m[0;97mc[0m[0;97mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                                 [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 32: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Max builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Max.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@35:20-35:27[0m
      [0;90;1m│[0m
 [0;90;1m  35 │[0m [0;97ml[0m[0;97ma[0m[0;97mr[0m[0;97mg[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mM[0m[0;97ma[0m[0;97mx[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mM[0m[0;97ma[0m[0;97mx[0m
      [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 35: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Min builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Min.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@38:24-38:31[0m
      [0;90;1m│[0m
 [0;90;1m  38 │[0m [0;97ms[0m[0;97mm[0m[0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mM[0m[0;97mi[0m[0;97mn[0m[0;97m [0m[0;97m$[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mM[0m[0;97mi[0m[0;97mn[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m                        [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                        [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 38: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@41:31-41:40[0m
      [0;90;1m│[0m
 [0;90;1m  41 │[0m [0;97mq[0m[0;97mu[0m[0;97ma[0m[0;97ml[0m[0;97mi[0m[0;97mf[0m[0;97mi[0m[0;97me[0m[0;97md[0m[0;97mF[0m[0;97mo[0m[0;97ml[0m[0;97md[0m[0;97mM[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m([0m[0;91;1mF[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `F.foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 41: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@44:30-44:37[0m
      [0;90;1m│[0m
 [0;90;1m  44 │[0m [0;97mf[0m[0;97mr[0m[0;97mo[0m[0;97mm[0m[0;97mS[0m[0;97me[0m[0;97mm[0m[0;97mi[0m[0;97mg[0m[0;97mr[0m[0;97mo[0m[0;97mu[0m[0;97mp[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mS[0m[0;97m.[0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m([0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97m.[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@47:31-47:40[0m
      [0;90;1m│[0m
 [0;90;1m  47 │[0m [0;97mi[0m[0;97mn[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97mF[0m[0;97mo[0m[0;97ml[0m[0;97md[0m[0;97mM[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m([0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;91;1m`[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1m`[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 47: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@50:29-50:36[0m
      [0;90;1m│[0m
 [0;90;1m  50 │[0m [0;97mp[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m([0m[0;97m([0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m)[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m
      [0;90;1m•[0m                             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                             [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@55:18-55:25[0m
      [0;90;1m│[0m
 [0;90;1m  55 │[0m [0;97mt[0m[0;97mh[0m[0;97mr[0m[0;97mo[0m[0;97mu[0m[0;97mg[0m[0;97mh[0m[0;97mS[0m[0;97my[0m[0;97mn[0m[0;97mo[0m[0;97mn[0m[0;97my[0m[0;97mm[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 55: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@58:16-58:21[0m
      [0;90;1m│[0m
 [0;90;1m  58 │[0m [0;97mp[0m[0;97ma[0m[0;97mi[0m[0;97mr[0m[0;97mO[0m[0;97mf[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m\[0m[0;97m([0m[0;97ms[0m[0;97m,[0m[0;97m [0m[0;97mn[0m[0;97m)[0m[0;97m [0m[0;97mx[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97m([0m[0;97ms[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97mx[0m[0;97m,[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97m1[0m[0;97m)[0m[0;97m)[0m[0;97m [0m[0;97m([0m[0;97m0[0m[0;97m,[0m[0;97m [0m[0;97m0[0m[0;97m)[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldl` with `foldl'`, which the Prelude exports.[0m
+     [0;90;1m│[0m [0;96mHint: Use `foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 58: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@61:16-61:22[0m
      [0;90;1m│[0m
 [0;90;1m  61 │[0m [0;97ml[0m[0;97ma[0m[0;97mr[0m[0;97mg[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mF[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mx[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldl1 f xs` with a `case` on `xs` that handles `[]` and gives `foldl' f x rest` for `x : rest`, with `foldl'` from the Prelude.[0m
+     [0;90;1m│[0m [0;96mHint: Use a `case` on `xs`, with `foldl' f x rest` for `x : rest`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 61: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldlWithKey builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldlWithKey.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@64:14-64:30[0m
      [0;90;1m│[0m
 [0;90;1m  64 │[0m [0;97mk[0m[0;97me[0m[0;97my[0m[0;97me[0m[0;97md[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1mW[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1mK[0m[0;91;1me[0m[0;91;1my[0m[0;97m [0m[0;97m([0m[0;97m\[0m[0;97ma[0m[0;97mc[0m[0;97mc[0m[0;97m [0m[0;97mk[0m[0;97m [0m[0;97mv[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97ma[0m[0;97mc[0m[0;97mc[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97mk[0m[0;97m [0m[0;97m*[0m[0;97m [0m[0;97mv[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `Map.foldlWithKey` with `Map.foldlWithKey'` from `Data.Map`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `Map.foldlWithKey'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 64: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@67:18-67:33[0m
      [0;90;1m│[0m
 [0;90;1m  67 │[0m [0;97ms[0m[0;97mt[0m[0;97mr[0m[0;97mi[0m[0;97mc[0m[0;97mt[0m[0;97mM[0m[0;97ma[0m[0;97mp[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mt[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `MapStrict.foldl` with `MapStrict.foldl'` from `Data.Map.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `MapStrict.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 67: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@70:14-70:24[0m
      [0;90;1m│[0m
 [0;90;1m  70 │[0m [0;97mt[0m[0;97me[0m[0;97mx[0m[0;97mt[0m[0;97mL[0m[0;97me[0m[0;97mn[0m[0;97mg[0m[0;97mt[0m[0;97mh[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mt[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m\[0m[0;97mn[0m[0;97m [0m[0;97m_[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97m1[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `Text.foldl` with `Text.foldl'` from `Data.Text`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `Text.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 70: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@73:14-73:22[0m
      [0;90;1m│[0m
 [0;90;1m  73 │[0m [0;97mb[0m[0;97my[0m[0;97mt[0m[0;97me[0m[0;97ms[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mB[0m[0;91;1mS[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m\[0m[0;97mn[0m[0;97m [0m[0;97mw[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m+[0m[0;97m [0m[0;97mf[0m[0;97mr[0m[0;97mo[0m[0;97mm[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97mr[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97mw[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `BS.foldl` with `BS.foldl'` from `Data.ByteString`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `BS.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 73: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@76:15-76:22[0m
      [0;90;1m│[0m
 [0;90;1m  76 │[0m [0;97mv[0m[0;97me[0m[0;97mc[0m[0;97mt[0m[0;97mo[0m[0;97mr[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mV[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `V.foldl` with `V.foldl'` from `Data.Vector`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `V.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 76: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@79:23-79:32[0m
      [0;90;1m│[0m
 [0;90;1m  79 │[0m [0;97mv[0m[0;97me[0m[0;97mc[0m[0;97mt[0m[0;97mo[0m[0;97mr[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mV[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                       [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `V.foldMap` with `V.foldMap'` from `Data.Vector`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `V.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 79: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldMap into Sum builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldMap into Sum.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@82:29-82:36[0m
      [0;90;1m│[0m
 [0;90;1m  82 │[0m [0;97mp[0m[0;97mo[0m[0;97ml[0m[0;97my[0m[0;97mm[0m[0;97mo[0m[0;97mr[0m[0;97mp[0m[0;97mh[0m[0;97mi[0m[0;97mc[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mg[0m[0;97me[0m[0;97mt[0m[0;97mS[0m[0;97mu[0m[0;97mm[0m[0;97m [0m[0;97m.[0m[0;97m [0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1mM[0m[0;91;1ma[0m[0;91;1mp[0m[0;97m [0m[0;97mS[0m[0;97mu[0m[0;97mm[0m
      [0;90;1m•[0m                             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                             [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `foldMap` with `F.foldMap'` from `Data.Foldable`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F.foldMap'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 82: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@85:16-85:24[0m
      [0;90;1m│[0m
 [0;90;1m  85 │[0m [0;97mh[0m[0;97ma[0m[0;97ms[0m[0;97mh[0m[0;97mM[0m[0;97ma[0m[0;97mp[0m[0;97mT[0m[0;97mo[0m[0;97mt[0m[0;97ma[0m[0;97ml[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mH[0m[0;91;1mM[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;97m [0m[0;97m([0m[0;97m+[0m[0;97m)[0m[0;97m [0m[0;97m0[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `HM.foldl` with `HM.foldl'` from `Data.HashMap.Strict`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `HM.foldl'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 85: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictAccumulator][0m: foldl1 builds up a lazy accumulator.
+[0;91;1m[error HsStrictAccumulator][0m: Lazy foldl1.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@88:19-88:28[0m
      [0;90;1m│[0m
 [0;90;1m  88 │[0m [0;97mn[0m[0;97mo[0m[0;97mn[0m[0;97mE[0m[0;97mm[0m[0;97mp[0m[0;97mt[0m[0;97my[0m[0;97mL[0m[0;97ma[0m[0;97mr[0m[0;97mg[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mF[0m[0;91;1m1[0m[0;91;1m.[0m[0;91;1mf[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1md[0m[0;91;1ml[0m[0;91;1m1[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mx[0m
      [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mFold strictly: foldl' for foldl, and foldMap' into Sum, Product, Min or Max.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace `F1.foldl1` with `F1.foldl1'` from `Data.Foldable1`.[0m
+     [0;90;1m│[0m [0;96mHint: Use `F1.foldl1'`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 88: -- [allow:HsStrictAccumulator] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsStrictAccumulator

@@ -1,13 +1,5 @@
-First decide whether the string is bytes or text, because encoding bytes as text changes them.
-If the string contains an escape for a character from `\x80` to `\xFF`, such as `\xFF`, `\255` or `\o377`, it is bytes: write it as a list of Word8, such as `Data.ByteString.pack [0xFF, 0xD8]`, with `Data.ByteString.Lazy.pack` for a lazy ByteString and `Data.ByteString.Short.pack` for a ShortByteString.
-Otherwise it is text, including when it contains a character such as `é` written as itself: write it as Text and encode it as UTF-8, as follows.
-For a strict ByteString, write `Data.Text.Encoding.encodeUtf8 "..."`.
-For a lazy ByteString, write `Data.Text.Lazy.Encoding.encodeUtf8 "..."`.
-For a ShortByteString, write `Data.ByteString.Short.toShort (Data.Text.Encoding.encodeUtf8 "...")`.
-For a `CI ByteString`, write `Data.CaseInsensitive.mk (Data.Text.Encoding.encodeUtf8 "...")`.
-If the package does not depend on `text`, add it to the library's `dependencies` in `package.yaml` when the package has one, and to its `build-depends` in the `.cabal` file otherwise.
-For an explicit `fromString s`, write `Data.Text.Encoding.encodeUtf8 (Data.Text.pack s)`, with the encoding above for that type.
-For a literal in a `case` or `\case` alternative, replace it with a variable and compare in a guard, such as `b | b == Data.Text.Encoding.encodeUtf8 "..." ->`, with the encoding above for that type.
-For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
-For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
-For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.
+For bytes from `\x80` to `\xFF`, write `Data.ByteString.pack [0xFF, ...]`.
+For text, write `Data.Text.Encoding.encodeUtf8 "..."`, with `Data.Text.Lazy.Encoding` for a lazy ByteString, `toShort` for a short one, and `mk` for `CI`.
+For `fromString s`, encode `Data.Text.pack s`.
+In a pattern, bind a variable and compare it in a guard.
+For a quasi-quote, encode its result, or make the quasi-quoter encode.

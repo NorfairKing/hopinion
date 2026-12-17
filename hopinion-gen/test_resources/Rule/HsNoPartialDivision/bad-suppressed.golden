@@ -7,6 +7,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `safeDivInt :: Int -> Int -> Maybe Int`, returning `Nothing` for 0 and for `minBound` by -1.
      [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoPartialDivision
+Why a rule exists: explain HsNoPartialDivision

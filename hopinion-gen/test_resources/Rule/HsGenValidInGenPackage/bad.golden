@@ -7,6 +7,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Move the GenValid instances and their generators to `Thing.Gen` in `thing-gen`, starting it with `{-# OPTIONS_GHC -Wno-orphans #-}`.
      [0;90;1m│[0;96m       Leave the Validity instances.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidInGenPackage] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsGenValidInGenPackage] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsGenValidInGenPackage
+Why a rule exists: explain HsGenValidInGenPackage

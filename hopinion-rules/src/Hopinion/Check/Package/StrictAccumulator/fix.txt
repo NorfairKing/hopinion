@@ -1,5 +1,3 @@
-Replace foldl with foldl', and foldlWithKey with foldlWithKey', from the same module and with the same arguments.
-Replace foldl1 from Data.Foldable1 with foldl1' from the same module.
-Replace any other foldl1 with a `case` that handles the empty case and folds the rest with foldl', starting from the first element.
-Replace foldMap with foldMap', from the same module for vector and from `Data.Foldable` for base, since the Prelude does not export it.
-If the accumulator is a tuple or a record, also make each of its fields strict, with bang patterns on the accumulator or a data type whose fields are strict.
+Use foldl' for foldl, foldlWithKey' for foldlWithKey, and foldMap' for foldMap.
+Replace foldl1 with a `case` that handles the empty case and folds the rest with foldl'.
+Make the fields of a tuple or record accumulator strict too.

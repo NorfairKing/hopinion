@@ -154,9 +154,9 @@ findingFor c typeName =
           findingMessage =
             T.pack
               ( unwords
-                  [ "This fromString is that of",
-                    concat [typeName, ","],
-                    "which keeps only the low 8 bits of each character."
+                  [ "fromString at",
+                    typeName,
+                    "truncates each character to 8 bits."
                   ]
               )
         }

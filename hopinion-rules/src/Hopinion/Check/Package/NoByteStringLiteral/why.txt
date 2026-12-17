@@ -1,8 +1,2 @@
-At a ByteString type, a string literal under OverloadedStrings, a quasi-quote that expands to one, and an explicit call of fromString are all built by that type's fromString.
-The fromString of a strict or lazy ByteString and of a ShortByteString keeps only the low 8 bits of each character, so "é" and "ő" become bytes nobody wrote, and nothing warns.
-A case-insensitive CI ByteString is built by the fromString of the ByteString it wraps, so it truncates the same way.
-A ByteString Builder is not reported, because its fromString encodes as UTF-8.
-The bug stays hidden while every string is ASCII, and shows only once someone adds a character outside it, far from where the type was chosen.
-A literal that is ASCII-only today is reported too: encoding a Text literal explicitly costs one function call, and it says which encoding the bytes are in.
-A literal in a pattern is compared through fromString as well, so it is reported the same way.
-hlint cannot say this, because which IsString instance is used is only known after type checking, so it comes from the instance the module's .hie file records.
+A ByteString's fromString keeps only the low 8 bits of each character, so "é" silently becomes another byte.
+Encoding Text says which encoding the bytes are in.

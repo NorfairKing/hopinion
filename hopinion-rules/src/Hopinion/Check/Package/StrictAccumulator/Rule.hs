@@ -200,7 +200,7 @@ judgementFor use names evidence =
         resolved <- find (isLazyLeftFold name) names
         pure
           Judgement
-            { judgementMessage = unwords [T.unpack name, "builds up a lazy accumulator."],
+            { judgementMessage = concat ["Lazy ", T.unpack name, "."],
               judgementFix = leftFoldFix use resolved evidence
             }
       foldMapInto :: Maybe Judgement
@@ -209,7 +209,7 @@ judgementFor use names evidence =
         monoid <- numericMonoidOf evidence
         pure
           Judgement
-            { judgementMessage = unwords ["foldMap into", T.unpack monoid, "builds up a lazy accumulator."],
+            { judgementMessage = unwords ["Lazy foldMap into", concat [T.unpack monoid, "."]],
               judgementFix = foldMapFix use resolved
             }
    in case useFold use of
@@ -228,40 +228,17 @@ leftFoldFix use resolved evidence =
       m = resolvedNameModule resolved
       onList :: Bool
       onList = m == "GHC.Internal.List" || (m == foldableModule && any isListFoldable evidence)
-      applied :: String
-      applied = code (unwords [written use, "f xs"])
-      fromFirst :: String
-      fromFirst = concat ["that handles `[]` and gives ", code "foldl' f x rest", " for ", code "x : rest"]
+      caseOn :: String -> String
+      caseOn xs = concat ["Use a `case` on ", code xs, ", with ", code "foldl' f x rest", " for ", code "x : rest", "."]
    in case useFold use of
         LazyFoldl1
-          | m == "Data.Foldable1" -> sameModuleFix use resolved
-          | onList ->
-              [ concat
-                  [ "Replace ",
-                    applied,
-                    " with a `case` on `xs` ",
-                    fromFirst,
-                    ", with ",
-                    code "foldl'",
-                    " from the Prelude."
-                  ]
-              ]
-          | m == foldableModule ->
-              [ concat
-                  [ "Replace ",
-                    applied,
-                    " with a `case` on `toList xs` ",
-                    fromFirst,
-                    ", with ",
-                    code "toList",
-                    " from ",
-                    concat [code "Data.Foldable", "."]
-                  ]
-              ]
+          | m == "Data.Foldable1" -> sameModuleFix use
+          | onList -> [caseOn "xs"]
+          | m == foldableModule -> [caseOn "Data.Foldable.toList xs"]
           | otherwise -> unconsFix use
-        LazyFoldl -> sameModuleFix use resolved
-        LazyFoldlWithKey -> sameModuleFix use resolved
-        LazyFoldMap -> sameModuleFix use resolved
+        LazyFoldl -> sameModuleFix use
+        LazyFoldlWithKey -> sameModuleFix use
+        LazyFoldMap -> sameModuleFix use
 
 -- | Replace a @foldl1@ of text, bytes or a vector with a strict fold from the
 -- first element, after a @case@ on the @uncons@ of the same module.
@@ -269,27 +246,16 @@ unconsFix :: Use -> [String]
 unconsFix use =
   let qualifier :: Maybe Text
       qualifier = maybe (useQualifier use) importOfQualifier (useOrigin use)
-      functions :: String
-      functions = unwords [code "uncons", "and", code "foldl'"]
-      source :: String
-      source = case useOrigin use of
-        Just origin -> unwords ["from", concat [code (T.unpack (importOfModule origin)), "."]]
-        Nothing -> unwords ["from the same module as", concat [code (written use), "."]]
    in concat
-        [ "Replace ",
-          code (unwords [written use, "f xs"]),
-          " with a `case` on ",
+        [ "Use a `case` on ",
           code (unwords [writtenAs qualifier "uncons", "xs"]),
-          " that handles `Nothing` and gives ",
+          ", with ",
           code (unwords [writtenAs qualifier "foldl'", "f x rest"]),
           " for ",
           code "Just (x, rest)",
-          ", with ",
-          functions,
-          " ",
-          source
+          "."
         ]
-        : maybe [] (addedTo functions) (useOrigin use)
+        : maybe [] (addedTo (unwords [code "uncons", "and", code "foldl'"])) (useOrigin use)
 
 -- | What to write instead of a @foldMap@ into a number: base's is replaced
 -- by @foldMap'@ from @Data.Foldable@, which the Prelude does not export, and
@@ -297,67 +263,37 @@ unconsFix use =
 foldMapFix :: Use -> ResolvedName -> [String]
 foldMapFix use resolved =
   if resolvedNameModule resolved == foldableModule
-    then replaceWith use "foldMap'" "Data.Foldable" (useAlternative use)
-    else sameModuleFix use resolved
+    then replaceWith "foldMap'" "Data.Foldable" (useAlternative use)
+    else sameModuleFix use
 
--- | Replace a fold with the same name with a prime, from the module it comes
--- from.
+-- | Replace a fold with the same name with a prime, through the same import.
 --
 -- Where the imports do not tell which module that is, an unqualified
 -- @foldl@ of base comes from the Prelude or from a module that exports the
 -- same @foldl'@ as the Prelude does.
-sameModuleFix :: Use -> ResolvedName -> [String]
-sameModuleFix use resolved =
+sameModuleFix :: Use -> [String]
+sameModuleFix use =
   let primed :: Text
       primed = T.pack (concat [T.unpack (lazyFoldName (useFold use)), "'"])
-      unknownSource :: String
-      unknownSource = case useQualifier use of
-        Nothing | resolvedNameModule resolved == foldableModule -> ", which the Prelude exports."
-        _ -> concat [" from the same module as ", code (written use), "."]
    in case useOrigin use of
-        Just origin -> replaceWith use primed (importOfModule origin) (Just origin)
-        Nothing ->
-          [ concat
-              [ "Replace ",
-                code (written use),
-                " with ",
-                code (writtenAs (useQualifier use) primed),
-                unknownSource
-              ]
-          ]
+        Just origin -> replaceWith primed (importOfModule origin) (Just origin)
+        Nothing -> [concat ["Use ", code (writtenAs (useQualifier use) primed), "."]]
 
 -- | Replace a fold with a function from a module, written through the given
 -- import of that module, or through a new one when there is none.
-replaceWith :: Use -> Text -> Text -> Maybe ImportOf -> [String]
-replaceWith use replacement m = \case
+replaceWith :: Text -> Text -> Maybe ImportOf -> [String]
+replaceWith replacement m = \case
   Just i ->
-    concat
-      [ "Replace ",
-        code (written use),
-        " with ",
-        code (writtenAs (importOfQualifier i) replacement),
-        " from ",
-        concat [code (T.unpack m), "."]
-      ]
+    concat ["Use ", code (writtenAs (importOfQualifier i) replacement), "."]
       : addedTo (code (T.unpack replacement)) i
   Nothing ->
     [ concat
-        [ "Replace ",
-          code (written use),
-          " with ",
+        [ "Use ",
           code (T.unpack replacement),
-          " from ",
-          concat [code (T.unpack m), "."]
-        ],
-      concat
-        [ "Import it with ",
+          ", adding ",
           concat [code (unwords ["import", T.unpack m, concat ["(", T.unpack replacement, ")"]]), "."]
         ]
     ]
-
--- | The fold as the source wrote it.
-written :: Use -> String
-written use = writtenAs (useQualifier use) (lazyFoldName (useFold use))
 
 writtenAs :: Maybe Text -> Text -> String
 writtenAs qualifier name = case qualifier of
@@ -503,7 +439,8 @@ addedTo names i = case importOfList i of
     [ concat
         [ "Add ",
           names,
-          " to the import list of ",
-          concat [code (T.unpack (importOfModule i)), "."]
+          " to the ",
+          code (T.unpack (importOfModule i)),
+          " import."
         ]
     ]

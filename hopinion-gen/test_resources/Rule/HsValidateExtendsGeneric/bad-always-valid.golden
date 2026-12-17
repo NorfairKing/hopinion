@@ -8,7 +8,7 @@
      [0;90;1m│[0m [0;96mHint: Delete `validate`.
      [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Percentage` without `where`.
      [0;90;1m│[0;96m       Derive Generic for `Percentage` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate calls every value valid.
@@ -21,7 +21,7 @@
      [0;90;1m│[0m [0;96mHint: Delete `validate`.
      [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Score` without `where`.
      [0;90;1m│[0;96m       Derive Generic for `Score` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate calls every value valid.
@@ -34,6 +34,6 @@
      [0;90;1m│[0m [0;96mHint: Delete `validate`.
      [0;90;1m│[0;96m       If no methods remain, keep `instance Validity Weight` without `where`.
      [0;90;1m│[0;96m       Derive Generic for `Weight` if it lacks it; if it cannot have it, write `validate = trivialValidation`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

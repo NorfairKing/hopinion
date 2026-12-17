@@ -7,7 +7,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -23,7 +23,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -36,7 +36,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -52,7 +52,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 39 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 39: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -70,7 +70,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 50 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -86,7 +86,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate is not mconcat [genericValidate x, ...].
@@ -100,6 +100,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write `validate x = mconcat [genericValidate x, declare "..." (...), ...]` with no guards, `where` or `let`.
      [0;90;1m│[0;96m       Put each check in its own element; bind fields with `x@(Foo a b)`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 74 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 74: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric
