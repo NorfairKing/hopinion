@@ -101,6 +101,7 @@ library
   exposed-modules:
       Hopinion.Check.Comment.BareTodo.Rule
       Hopinion.Check.Comment.CouplingConnection.Rule
+      Hopinion.Check.Derive
       Hopinion.Check.Hs.FileExistenceToctou.Extract
       Hopinion.Check.Hs.FileExistenceToctou.Fact
       Hopinion.Check.Hs.FileExistenceToctou.Rule

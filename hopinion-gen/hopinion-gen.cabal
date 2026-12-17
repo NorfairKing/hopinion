@@ -358,6 +358,8 @@ extra-source-files:
     test_resources/Rule/HsNoCustomEq/bad-empty.hs.golden
     test_resources/Rule/HsNoCustomEq/bad-ignoring-arguments.hs
     test_resources/Rule/HsNoCustomEq/bad-ignoring-arguments.hs.golden
+    test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs
+    test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs.golden
     test_resources/Rule/HsNoCustomEq/bad.hs
     test_resources/Rule/HsNoCustomEq/bad.hs.golden
     test_resources/Rule/HsNoCustomEq/good.hs

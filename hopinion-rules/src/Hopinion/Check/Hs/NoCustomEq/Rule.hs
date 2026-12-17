@@ -4,6 +4,7 @@
 module Hopinion.Check.Hs.NoCustomEq.Rule (rule) where
 
 import qualified Data.Text as T
+import Hopinion.Check.Derive
 import Hopinion.Facts.Instance
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
@@ -27,7 +28,7 @@ check mf _ =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
-          findingFix = Nothing,
+          findingFix = fixLines (fixFor mf (instanceFactType inst)),
           findingScope = instanceFactScope inst,
           findingSpan = instanceFactSpan inst,
           findingMessage =
@@ -37,3 +38,25 @@ check mf _ =
       originIsWrittenOut (instanceFactOrigin inst),
       instanceFactClass inst == "Eq"
     ]
+
+fixFor :: ModuleContext -> TypeHead -> [String]
+fixFor mf th =
+  let typeName = T.unpack (unTypeHead th)
+      comparison = concat ["same", typeName, "Name"]
+   in [ unwords
+          [ concat ["If `Eq ", typeName, "` compares every field, delete it and write"],
+            derivingOf StrategyNewtypeThroughField mf "Eq" th
+          ],
+        unwords
+          [ "Otherwise, also write its comparison as a function named for what it compares, such as",
+            concat ["`", comparison, " :: ", typeName, " -> ", typeName, " -> Bool`,"],
+            "and use it wherever the old meaning is needed:",
+            "`==` becomes a call to it,",
+            concat ["`elem x` becomes `any (", comparison, " x)`,"],
+            "and `nub`, `group` and `delete` become `nubBy`, `groupBy` and `deleteBy`."
+          ],
+        unwords
+          [ concat ["If a field of `", typeName, "` has no Eq instance,"],
+            "use only the named function and derive nothing."
+          ]
+      ]
