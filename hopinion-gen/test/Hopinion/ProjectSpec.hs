@@ -3,16 +3,19 @@
 
 module Hopinion.ProjectSpec (spec) where
 
+import Control.Monad (forM)
 import Data.List (sort)
+import qualified Data.Text as T
 import Hopinion.Facts.Name (ComponentName (..), DeclName (..), ModuleKey (..), PackageName (..))
 import Hopinion.Facts.Place (ModuleRef (..))
 import Hopinion.Project
 import Hopinion.Report
+import Hopinion.Report.Render (sourcesForReport, writeReportTo)
 import Hopinion.Rule.Gen (shippedRules)
-import Hopinion.Run (HieDirectories (..), runPackageCommand)
-import Hopinion.TestUtils (checkBuilt)
-import Path (Dir, Path, Rel, reldir, relfile, (</>))
-import Path.IO (listDirRel, makeAbsolute, withSystemTempDir)
+import Hopinion.Run (HieDirectories (..), runPackageCommand, runProjectCommand)
+import Hopinion.TestUtils (checkBuilt, packagesIn, withArtifacts)
+import Path (Dir, Path, Rel, parseRelDir, reldir, relfile, toFilePath, (</>))
+import Path.IO (ignoringAbsence, listDirRel, makeAbsolute, removeFile, withSystemTempDir)
 import Test.Syd
 
 spec :: Spec
@@ -69,7 +72,7 @@ spec = do
             entryPointFunction = DeclName "main"
           }
 
-  it "has a project for each way a package can be given something it cannot read, and one for what it declares as data" $ do
+  it "has a project for each way a package can be given something it cannot read or a build can leave out, and one for what it declares as data" $ do
     (dirs, files) <- listDirRel resourceDir
     files `shouldBe` []
     sort dirs
@@ -77,7 +80,8 @@ spec = do
                    [reldir|absent-source-dir|],
                    [reldir|detailed-suite|],
                    [reldir|extra-source-glob|],
-                   [reldir|named-main|]
+                   [reldir|named-main|],
+                   [reldir|uncompiled-module-a-package-rule-reads|]
                  ]
 
   -- A detailed suite names its entry point in test-module and nowhere else, so
@@ -158,3 +162,57 @@ spec = do
                            }
                      )
                  ]
+
+  -- A package rule that asks about a module the build did not compile is
+  -- asking in the package phase, which writes the facts the project phase
+  -- then reads.
+  -- The answer has to be the missing file, as it is when only a project rule
+  -- asks, rather than facts that never got written.
+  it "names a module the build did not compile when a package rule asks about it" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    report <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> ignoringAbsence (removeFile (tree </> [relfile|Thing.hie|]))) trees
+      outputs <- forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules hie root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure out
+      runProjectCommand
+        shippedRules
+        hie
+        outputs
+        (map (unPackageName . packageModelName) packages)
+        (tmp </> [reldir|project|])
+    -- Every complaint, with only the package phase's words left unmatched,
+    -- since they name this run's temporary directories.
+    case unComplaints report of
+      [ ComplaintFailure (FailureArtifactsRefused _),
+        ComplaintFailure (FailureFactsIncomplete (StoreProblemNoArtifactFor missing))
+        ]
+          | missing == [relfile|thing/src/Thing.hs|] -> pure ()
+      complaints -> expectationFailure (show complaints)
+
+  -- The same question about a module whose .hie file is there and cannot be
+  -- read, which no coverage check can see ahead of the rule that asks.
+  it "says why a module's .hie file cannot be read when a package rule asks about it" $ do
+    root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
+    packages <- packagesIn root
+    report <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+      mapM_ (\tree -> writeFile (toFilePath (tree </> [relfile|Thing.hie|])) "garbage") trees
+      outputs <- forM packages $ \pm -> do
+        out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
+        packageReport <- runPackageCommand shippedRules hie root (packageModelDir pm) out
+        (sources, _) <- sourcesForReport [root] packageReport
+        writeReportTo shippedRules out sources packageReport
+        pure out
+      runProjectCommand
+        shippedRules
+        hie
+        outputs
+        (map (unPackageName . packageModelName) packages)
+        (tmp </> [reldir|project|])
+    case unComplaints report of
+      [ComplaintFailure (FailureArtifactsRefused _)] -> pure ()
+      complaints -> expectationFailure (show complaints)

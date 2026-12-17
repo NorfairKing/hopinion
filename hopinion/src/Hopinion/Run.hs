@@ -50,6 +50,7 @@ import Hopinion.Store
 import Path (Abs, Dir, File, Path, Rel, toFilePath, (</>))
 import Path.IO (ensureDir, resolveFile')
 import Text.Colour (Chunk, blue, chunk, fore, red)
+import UnliftIO (withRunInIO)
 import UnliftIO.Async (pooledMapConcurrently)
 
 -- | Where a run's store lives, which is in its output directory.
@@ -75,7 +76,12 @@ runPackageCommand rs hieDirs root dir out = reportingArtifactProblems $ do
       withStore (storeMigrations rs) (storeAt out) $ do
         writeMeta
         (moduleReport, compiled) <- writePackage rs hieDirs root pm
-        packageReport <- runPackagePhase rs (packageModelName pm) compiled
+        -- Caught inside the store as well as around it, because a package rule
+        -- that cannot be answered would otherwise roll back every fact this
+        -- package wrote.
+        -- The project phase needs those facts to say which module the build
+        -- left out, and without them it can only say they were never written.
+        packageReport <- withRunInIO $ \run -> reportingArtifactProblems (run (runPackagePhase rs (packageModelName pm) compiled))
         pure (moduleReport <> packageReport)
 
 -- | The project phase takes what the package phase produced, both halves of it:
