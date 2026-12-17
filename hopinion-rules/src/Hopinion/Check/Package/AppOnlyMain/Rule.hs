@@ -164,7 +164,7 @@ declFindingFor s =
       entry = strayAppDeclFactEntry s
    in Finding
         { findingRule = ruleId rule,
-          findingFix = fixLines (declFix (strayAppDeclFactPackage s) (moduleRefModule ref) decl entry),
+          findingFix = fixLines (declFix (strayAppDeclFactPackage s) decl entry),
           findingScope = ScopeKeyOfDecl ref decl,
           findingSpan = strayAppDeclFactSpan s,
           findingMessage =
@@ -185,60 +185,38 @@ moduleFix pkg m =
   [ unwords
       [ "Move",
         quoted (T.unpack (unModuleKey m)),
-        "from the executable's `other-modules` to the `exposed-modules` of the library of",
+        "into the library of",
         concat [quoted (T.unpack (unPackageName pkg)), ","],
-        "in package.yaml if the package uses hpack, adding a library if there is none."
-      ],
-    dependOnLibrary
+        "and make the executable depend on it."
+      ]
   ]
 
 -- | The function the program starts in is told how to become one line, and
 -- any other declaration is told to leave.
-declFix :: PackageName -> ModuleKey -> DeclName -> DeclName -> [String]
-declFix pkg m decl entry =
+declFix :: PackageName -> DeclName -> DeclName -> [String]
+declFix pkg decl entry =
   let library :: String
-      library = unwords ["the library of", concat [quoted (T.unpack (unPackageName pkg)), ","], "adding a library if there is none"]
+      library = unwords ["the library of", quoted (T.unpack (unPackageName pkg))]
       entryName = T.unpack (unDeclName entry)
    in if decl == entry
         then
           [ unwords
               [ "Move what",
                 quoted entryName,
-                "does into an `IO ()` function, such as `runServer`, exposed from a module of",
+                "does into a function in",
                 concat [library, ","],
-                "and define",
-                quoted entryName,
-                "as that function alone:",
+                "such as `runServer`, and define",
                 concat [quoted (unwords [entryName, "=", "runServer"]), "."]
               ],
-            unwords ["Leave", quoted (T.unpack (unModuleKey m)), "with only its header, an import of that function, and", concat [quoted entryName, "."]],
             dependOnLibrary
           ]
         else
-          [ unwords
-              [ "Move",
-                quoted (T.unpack (unDeclName decl)),
-                "out of",
-                quoted (T.unpack (unModuleKey m)),
-                "into a module of",
-                concat [library, ","],
-                "together with what it uses from",
-                concat [quoted (T.unpack (unModuleKey m)), "."]
-              ],
-            unwords
-              [ "Leave",
-                quoted (T.unpack (unModuleKey m)),
-                "with only its header, an import of the library function",
-                quoted entryName,
-                "is defined as, and",
-                quoted entryName,
-                "defined as that function alone."
-              ],
+          [ unwords ["Move", quoted (T.unpack (unDeclName decl)), "into", concat [library, "."]],
             dependOnLibrary
           ]
 
 dependOnLibrary :: String
-dependOnLibrary = "Make the executable depend on the library if it does not already."
+dependOnLibrary = "Make the executable depend on the library."
 
 quoted :: String -> String
 quoted s = concat ["`", s, "`"]

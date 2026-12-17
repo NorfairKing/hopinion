@@ -5,9 +5,8 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mAn executable's own source is one main module holding only main = theRealMain.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Move `twice` out of `Main` into a module of the library of `thing`, adding a library if there is none, together with what it uses from `Main`.
-     [0;90;1m│[0;96m       Leave `Main` with only its header, an import of the library function `main` is defined as, and `main` defined as that function alone.
-     [0;90;1m│[0;96m       Make the executable depend on the library if it does not already.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsAppOnlyMain] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Move `twice` into the library of `thing`.
+     [0;90;1m│[0;96m       Make the executable depend on the library.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of thing/app/Main.hs, and say why: -- [allow:HsAppOnlyMain] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsAppOnlyMain
+Run explain with a rule's id to see why the rule exists, for example: explain HsAppOnlyMain

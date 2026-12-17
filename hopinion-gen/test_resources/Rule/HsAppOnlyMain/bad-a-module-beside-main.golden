@@ -5,8 +5,7 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mAn executable's own source is one main module holding only main = theRealMain.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Move `Helper` from the executable's `other-modules` to the `exposed-modules` of the library of `thing`, in package.yaml if the package uses hpack, adding a library if there is none.
-     [0;90;1m│[0;96m       Make the executable depend on the library if it does not already.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress anywhere in the file: -- [allow:file:HsAppOnlyMain] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Move `Helper` into the library of `thing`, and make the executable depend on it.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsAppOnlyMain] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsAppOnlyMain
+Run explain with a rule's id to see why the rule exists, for example: explain HsAppOnlyMain
