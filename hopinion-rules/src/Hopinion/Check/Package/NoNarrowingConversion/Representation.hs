@@ -15,6 +15,7 @@ module Hopinion.Check.Package.NoNarrowingConversion.Representation
 where
 
 import Data.List (find)
+import Numeric.Natural (Natural)
 
 -- | The numeric types of base whose values this rule knows.
 data NumericType
@@ -162,13 +163,15 @@ within inner outer =
 -- has, which is at least 32 bits, and may be 64.
 representationOf :: NumericType -> Representation
 representationOf =
-  let signed :: Integer -> Extent
+  let signed :: Natural -> Extent
       signed bits =
-        Extent
-          { extentLow = Just (negate (2 ^ (bits - 1))),
-            extentHigh = Just (2 ^ (bits - 1) - 1)
-          }
-      unsigned :: Integer -> Extent
+        let half :: Integer
+            half = (2 ^ bits) `div` 2
+         in Extent
+              { extentLow = Just (negate half),
+                extentHigh = Just (half - 1)
+              }
+      unsigned :: Natural -> Extent
       unsigned bits =
         Extent
           { extentLow = Just 0,
