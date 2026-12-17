@@ -54,6 +54,8 @@ extra-source-files:
     src/Hopinion/Check/Package/AppOnlyMain/why.txt
     src/Hopinion/Check/Package/GenValidInGenPackage/fix.txt
     src/Hopinion/Check/Package/GenValidInGenPackage/why.txt
+    src/Hopinion/Check/Package/NoByteStringLiteral/fix.txt
+    src/Hopinion/Check/Package/NoByteStringLiteral/why.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/fix.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/why.txt
     src/Hopinion/Check/Package/ValidateExtendsGeneric/fix.txt
@@ -143,6 +145,9 @@ library
       Hopinion.Check.Package.AppOnlyMain.Fact
       Hopinion.Check.Package.AppOnlyMain.Rule
       Hopinion.Check.Package.GenValidInGenPackage.Rule
+      Hopinion.Check.Package.NoByteStringLiteral.Extract
+      Hopinion.Check.Package.NoByteStringLiteral.Fact
+      Hopinion.Check.Package.NoByteStringLiteral.Rule
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Extract
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Fact
       Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule

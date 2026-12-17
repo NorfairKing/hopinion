@@ -1,0 +1,23 @@
+[0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a strict ByteString, which keeps only the low 8 bits of each character.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@12:12-12:22[0m
+     [0;90;1m│[0m
+[0;90;1m  12 │[0m [0;97mr[0m[0;97me[0m[0;97mp[0m[0;97mo[0m[0;97mr[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m"[0m[0;91;1mr[0m[0;91;1me[0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m"[0m
+     [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mEncode Text as UTF-8 rather than use fromString at a ByteString type.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: First decide whether the string is bytes or text, because encoding bytes as text changes them.
+     [0;90;1m│[0;96m       If the string contains an escape for a character from `\x80` to `\xFF`, such as `\xFF`, `\255` or `\o377`, it is bytes: write it as a list of Word8, such as `Data.ByteString.pack [0xFF, 0xD8]`, with `Data.ByteString.Lazy.pack` for a lazy ByteString and `Data.ByteString.Short.pack` for a ShortByteString.
+     [0;90;1m│[0;96m       Otherwise it is text, including when it contains a character such as `é` written as itself: write it as Text and encode it as UTF-8, as follows.
+     [0;90;1m│[0;96m       For a strict ByteString, write `Data.Text.Encoding.encodeUtf8 "..."`.
+     [0;90;1m│[0;96m       For a lazy ByteString, write `Data.Text.Lazy.Encoding.encodeUtf8 "..."`.
+     [0;90;1m│[0;96m       For a ShortByteString, write `Data.ByteString.Short.toShort (Data.Text.Encoding.encodeUtf8 "...")`.
+     [0;90;1m│[0;96m       For a `CI ByteString`, write `Data.CaseInsensitive.mk (Data.Text.Encoding.encodeUtf8 "...")`.
+     [0;90;1m│[0;96m       If the package does not depend on `text`, add it to the library's `dependencies` in `package.yaml` when the package has one, and to its `build-depends` in the `.cabal` file otherwise.
+     [0;90;1m│[0;96m       For an explicit `fromString s`, write `Data.Text.Encoding.encodeUtf8 (Data.Text.pack s)`, with the encoding above for that type.
+     [0;90;1m│[0;96m       For a literal in a `case` or `\case` alternative, replace it with a variable and compare in a guard, such as `b | b == Data.Text.Encoding.encodeUtf8 "..." ->`, with the encoding above for that type.
+     [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
+     [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
+     [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoByteStringLiteral
