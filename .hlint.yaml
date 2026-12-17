@@ -90,17 +90,202 @@
     - name: Data.Map.Strict.!
       message: "Partial. Use 'Map.lookup' or 'Map.findWithDefault'."
       within: []
-    - name: maximum
-      message: "Partial. Use 'maximumMay' or NonEmpty."
+
+# The folds that need an element, by the module they come from, because the
+# same names from Data.Foldable1 are total and are what the message asks for.
+# A bare name would match those too, since it matches a function of that name
+# whatever module it came from.
+#
+# The Foldable ones are partial or not depending on the container, which a
+# linter cannot see, so every use is stopped and a container that always has an
+# element says so in its type, as a NonEmpty or another Foldable1.
+- functions:
+    - name:
+        - Prelude.maximum
+        - Prelude.minimum
+        - Prelude.foldr1
+        - Prelude.foldl1
+        - Data.Foldable.maximum
+        - Data.Foldable.minimum
+        - Data.Foldable.maximumBy
+        - Data.Foldable.minimumBy
+        - Data.Foldable.foldr1
+        - Data.Foldable.foldl1
+        - Data.List.maximum
+        - Data.List.minimum
+        - Data.List.maximumBy
+        - Data.List.minimumBy
+        - Data.List.foldr1
+        - Data.List.foldl1
+        - Data.List.foldl1'
+        - GHC.List.maximum
+        - GHC.List.minimum
+        - GHC.List.foldr1
+        - GHC.List.foldl1
+        - GHC.List.foldl1'
+        - GHC.OldList.maximum
+        - GHC.OldList.minimum
+        - GHC.OldList.maximumBy
+        - GHC.OldList.minimumBy
+        - GHC.OldList.foldr1
+        - GHC.OldList.foldl1
+        - GHC.OldList.foldl1'
+      message: "Partial on an empty container. On a NonEmpty or another Foldable1, use the total function of the same name from Data.Foldable1, imported qualified: 'import qualified Data.Foldable1 as F1' and 'F1.maximum'. Otherwise handle the empty case, such as with 'nonEmpty', or fold with a starting value."
       within: []
-    - name: minimum
-      message: "Partial. Use 'minimumMay' or NonEmpty."
+    - name:
+        - Data.Text.maximum
+        - Data.Text.minimum
+        - Data.Text.foldr1
+        - Data.Text.foldl1
+        - Data.Text.foldl1'
+        - Data.Text.Lazy.maximum
+        - Data.Text.Lazy.minimum
+        - Data.Text.Lazy.foldr1
+        - Data.Text.Lazy.foldl1
+        - Data.Text.Lazy.foldl1'
+      message: "Partial on the empty text. Check for it first, with 'T.uncons' or 'T.null', or fold with a starting value, with 'T.foldr' or 'T.foldl''."
       within: []
-    - name: foldr1
-      message: "Partial. Use 'foldr' with an explicit base case, or NonEmpty."
+    - name:
+        - Data.ByteString.maximum
+        - Data.ByteString.minimum
+        - Data.ByteString.foldr1
+        - Data.ByteString.foldr1'
+        - Data.ByteString.foldl1
+        - Data.ByteString.foldl1'
+        - Data.ByteString.Char8.maximum
+        - Data.ByteString.Char8.minimum
+        - Data.ByteString.Char8.foldr1
+        - Data.ByteString.Char8.foldr1'
+        - Data.ByteString.Char8.foldl1
+        - Data.ByteString.Char8.foldl1'
+        - Data.ByteString.Lazy.maximum
+        - Data.ByteString.Lazy.minimum
+        - Data.ByteString.Lazy.foldr1
+        - Data.ByteString.Lazy.foldr1'
+        - Data.ByteString.Lazy.foldl1
+        - Data.ByteString.Lazy.foldl1'
+        - Data.ByteString.Lazy.Char8.maximum
+        - Data.ByteString.Lazy.Char8.minimum
+        - Data.ByteString.Lazy.Char8.foldr1
+        - Data.ByteString.Lazy.Char8.foldr1'
+        - Data.ByteString.Lazy.Char8.foldl1
+        - Data.ByteString.Lazy.Char8.foldl1'
+        - Data.ByteString.Short.foldr1
+        - Data.ByteString.Short.foldr1'
+        - Data.ByteString.Short.foldl1
+        - Data.ByteString.Short.foldl1'
+      message: "Partial on the empty string. Check for it first, with 'uncons' or 'null', or fold with a starting value, with 'foldr' or 'foldl''."
       within: []
-    - name: foldl1
-      message: "Partial. Use 'foldl'' with an explicit base case, or NonEmpty."
+    - name:
+        - Data.Vector.maximum
+        - Data.Vector.minimum
+        - Data.Vector.maximumBy
+        - Data.Vector.minimumBy
+        - Data.Vector.maximumOn
+        - Data.Vector.minimumOn
+        - Data.Vector.maxIndex
+        - Data.Vector.minIndex
+        - Data.Vector.maxIndexBy
+        - Data.Vector.minIndexBy
+        - Data.Vector.foldr1
+        - Data.Vector.foldr1'
+        - Data.Vector.foldl1
+        - Data.Vector.foldl1'
+        - Data.Vector.fold1M
+        - Data.Vector.fold1M'
+        - Data.Vector.fold1M_
+        - Data.Vector.fold1M'_
+        - Data.Vector.Unboxed.maximum
+        - Data.Vector.Unboxed.minimum
+        - Data.Vector.Unboxed.maximumBy
+        - Data.Vector.Unboxed.minimumBy
+        - Data.Vector.Unboxed.maximumOn
+        - Data.Vector.Unboxed.minimumOn
+        - Data.Vector.Unboxed.maxIndex
+        - Data.Vector.Unboxed.minIndex
+        - Data.Vector.Unboxed.maxIndexBy
+        - Data.Vector.Unboxed.minIndexBy
+        - Data.Vector.Unboxed.foldr1
+        - Data.Vector.Unboxed.foldr1'
+        - Data.Vector.Unboxed.foldl1
+        - Data.Vector.Unboxed.foldl1'
+        - Data.Vector.Unboxed.fold1M
+        - Data.Vector.Unboxed.fold1M'
+        - Data.Vector.Unboxed.fold1M_
+        - Data.Vector.Unboxed.fold1M'_
+        - Data.Vector.Storable.maximum
+        - Data.Vector.Storable.minimum
+        - Data.Vector.Storable.maximumBy
+        - Data.Vector.Storable.minimumBy
+        - Data.Vector.Storable.maximumOn
+        - Data.Vector.Storable.minimumOn
+        - Data.Vector.Storable.maxIndex
+        - Data.Vector.Storable.minIndex
+        - Data.Vector.Storable.maxIndexBy
+        - Data.Vector.Storable.minIndexBy
+        - Data.Vector.Storable.foldr1
+        - Data.Vector.Storable.foldr1'
+        - Data.Vector.Storable.foldl1
+        - Data.Vector.Storable.foldl1'
+        - Data.Vector.Storable.fold1M
+        - Data.Vector.Storable.fold1M'
+        - Data.Vector.Storable.fold1M_
+        - Data.Vector.Storable.fold1M'_
+        - Data.Vector.Generic.maximum
+        - Data.Vector.Generic.minimum
+        - Data.Vector.Generic.maximumBy
+        - Data.Vector.Generic.minimumBy
+        - Data.Vector.Generic.maximumOn
+        - Data.Vector.Generic.minimumOn
+        - Data.Vector.Generic.maxIndex
+        - Data.Vector.Generic.minIndex
+        - Data.Vector.Generic.maxIndexBy
+        - Data.Vector.Generic.minIndexBy
+        - Data.Vector.Generic.foldr1
+        - Data.Vector.Generic.foldr1'
+        - Data.Vector.Generic.foldl1
+        - Data.Vector.Generic.foldl1'
+        - Data.Vector.Generic.fold1M
+        - Data.Vector.Generic.fold1M'
+        - Data.Vector.Generic.fold1M_
+        - Data.Vector.Generic.fold1M'_
+        - Data.Vector.Strict.maximum
+        - Data.Vector.Strict.minimum
+        - Data.Vector.Strict.maximumBy
+        - Data.Vector.Strict.minimumBy
+        - Data.Vector.Strict.maximumOn
+        - Data.Vector.Strict.minimumOn
+        - Data.Vector.Strict.maxIndex
+        - Data.Vector.Strict.minIndex
+        - Data.Vector.Strict.maxIndexBy
+        - Data.Vector.Strict.minIndexBy
+        - Data.Vector.Strict.foldr1
+        - Data.Vector.Strict.foldr1'
+        - Data.Vector.Strict.foldl1
+        - Data.Vector.Strict.foldl1'
+        - Data.Vector.Strict.fold1M
+        - Data.Vector.Strict.fold1M'
+        - Data.Vector.Strict.fold1M_
+        - Data.Vector.Strict.fold1M'_
+        - Data.Vector.Primitive.maximum
+        - Data.Vector.Primitive.minimum
+        - Data.Vector.Primitive.maximumBy
+        - Data.Vector.Primitive.minimumBy
+        - Data.Vector.Primitive.maximumOn
+        - Data.Vector.Primitive.minimumOn
+        - Data.Vector.Primitive.maxIndex
+        - Data.Vector.Primitive.minIndex
+        - Data.Vector.Primitive.maxIndexBy
+        - Data.Vector.Primitive.minIndexBy
+        - Data.Vector.Primitive.foldr1
+        - Data.Vector.Primitive.foldr1'
+        - Data.Vector.Primitive.foldl1
+        - Data.Vector.Primitive.foldl1'
+        - Data.Vector.Primitive.fold1M
+        - Data.Vector.Primitive.fold1M'
+        - Data.Vector.Primitive.fold1M_
+        - Data.Vector.Primitive.fold1M'_
+      message: "Partial on the empty vector. Check for it first, with 'uncons' or 'null', or fold with a starting value, with 'foldr' or 'foldl''."
       within: []
 
 # Total, and still wrong often enough to be worth stopping at.
