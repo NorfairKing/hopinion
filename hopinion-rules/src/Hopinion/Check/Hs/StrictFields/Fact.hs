@@ -1,5 +1,6 @@
 module Hopinion.Check.Hs.StrictFields.Fact
   ( LazyFieldName (..),
+    LazyBecause (..),
     LazyField (..),
   )
 where
@@ -18,11 +19,20 @@ data LazyFieldName
   = LazyFieldNameRecord !(NonEmpty Text)
   | LazyFieldNamePositional !Text !Word
 
+-- | What makes a field lazy, which is what a fix has to undo.
+--
+-- GHC refuses a @~@ on a field unless StrictData is on, so a field with one is
+-- in a module where it is strict once the @~@ is gone.
+data LazyBecause
+  = LazyBecauseUnmarked
+  | LazyBecauseTilde
+
 -- | One field of a data declaration that is lazy.
 --
 -- The span is the field alone, because the field alone is what changes.
 data LazyField = LazyField
   { lazyFieldName :: !LazyFieldName,
+    lazyFieldBecause :: !LazyBecause,
     lazyFieldSpan :: !Span,
     lazyFieldScope :: !ScopeKey
   }

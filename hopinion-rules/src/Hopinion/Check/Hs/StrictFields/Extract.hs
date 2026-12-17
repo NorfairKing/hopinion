@@ -33,13 +33,14 @@ lazyFieldsOf ctx parsed defns =
       unmarked = unmarkedFieldsIn parsed
    in [ LazyField
           { lazyFieldName = fieldName field,
+            lazyFieldBecause = because,
             lazyFieldSpan = fieldSpan field,
             lazyFieldScope = scopeOf ctx (fieldSpan field)
           }
       | defn <- defns,
         DataTypeCons False lcons <- [dd_cons defn],
         field <- concatMap (constructorFieldsOf rp) lcons,
-        isLazy unmarked field
+        Just because <- [lazyBecause unmarked field]
       ]
 
 -- | What a field with no strictness annotation is.
@@ -59,15 +60,15 @@ unmarkedFieldsIn parsed =
 -- | A @~@ makes a field lazy whatever the extensions say.
 -- A field of an unlifted type is never a thunk, and GHC warns about a @!@ on
 -- one, so it is never lazy, whatever is written.
-isLazy :: Unmarked -> Field -> Bool
-isLazy unmarked field = case fieldLiftedness field of
-  LiftednessUnlifted -> False
+lazyBecause :: Unmarked -> Field -> Maybe LazyBecause
+lazyBecause unmarked field = case fieldLiftedness field of
+  LiftednessUnlifted -> Nothing
   LiftednessLifted -> case fieldStrictness field of
-    SrcLazy -> True
-    SrcStrict -> False
+    SrcLazy -> Just LazyBecauseTilde
+    SrcStrict -> Nothing
     NoSrcStrict -> case unmarked of
-      UnmarkedLazy -> True
-      UnmarkedStrict -> False
+      UnmarkedLazy -> Just LazyBecauseUnmarked
+      UnmarkedStrict -> Nothing
 
 data Field = Field
   { fieldName :: !LazyFieldName,
