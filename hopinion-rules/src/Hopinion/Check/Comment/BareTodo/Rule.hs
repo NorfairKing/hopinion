@@ -32,7 +32,7 @@ check mf _ =
           findingFix = Nothing,
           findingScope = scopeOfComment (moduleContextRef mf) cf,
           findingSpan = commentFactSpan cf,
-          findingMessage = "A TODO with no issue reference or URL."
+          findingMessage = "A TODO with no reference."
         }
     | cf <- moduleContextComments mf,
       commentFactStyle cf /= CommentStylePragma,

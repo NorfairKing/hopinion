@@ -1,1 +1,1 @@
-sydtest is the best test framework, use it.
+sydtest is the best test framework.

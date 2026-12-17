@@ -64,7 +64,6 @@ DefaultingGenValidInstance
     typeAt Span
     typeHead TypeHead
     methods [Text]
-    definitions [Text]
     fix Text
     deriving Show Eq
 |]
@@ -113,11 +112,7 @@ carry _ ctx = case moduleContextSyntax ctx of
             defaultingGenValidInstanceTypeAt = writtenInstanceTypeAt w,
             defaultingGenValidInstanceTypeHead = instanceFactType inst,
             defaultingGenValidInstanceMethods = map genValidMethodName methods,
-            defaultingGenValidInstanceDefinitions =
-              [ T.unwords [genValidMethodName m, "=", genValidMethodReplacement m]
-              | m <- methods
-              ],
-            defaultingGenValidInstanceFix = T.pack (intercalate "\n" (fixFor inst methods))
+            defaultingGenValidInstanceFix = T.pack (fixFor inst methods)
           }
       | defaulting <- defaultingGenValidsOf ctx parsed,
         let w = defaultingGenValidInstance defaulting,
@@ -222,24 +217,19 @@ findingFor d =
           findingSpan = defaultingGenValidInstanceSpan d,
           findingMessage =
             T.concat
-              [ "GenValid ",
+              [ "Redundant validity check in ",
                 th,
-                " checks validity again in the default ",
+                "'s default ",
                 T.intercalate " and " (defaultingGenValidInstanceMethods d),
-                ", but Validity ",
-                th,
-                " checks only the fields. Define ",
-                T.intercalate " and " (defaultingGenValidInstanceDefinitions d),
                 "."
               ]
         }
 
 -- | Where the definitions go depends on how the instance was written: into
 -- its body, or into a body written out in place of the deriving.
-fixFor :: InstanceFact -> [GenValidMethod] -> [String]
+fixFor :: InstanceFact -> [GenValidMethod] -> String
 fixFor inst methods =
-  let typeName = T.unpack (unTypeHead (instanceFactType inst))
-      quoted :: String -> String
+  let quoted :: String -> String
       quoted s = concat ["`", s, "`"]
       definitions :: String
       definitions =
@@ -248,34 +238,19 @@ fixFor inst methods =
           [ quoted (unwords [T.unpack (genValidMethodName m), "=", T.unpack (genValidMethodReplacement m)])
           | m <- methods
           ]
-      instanceHead = unwords ["instance", "GenValid", typeName]
-      writeOut :: String -> String
-      writeOut replaced =
+      derived :: String
+      derived =
         unwords
-          [ replaced,
-            "and write",
-            quoted (unwords [instanceHead, "where"]),
+          [ "Replace the derived GenValid with",
+            concat [quoted (unwords ["instance GenValid", T.unpack (unTypeHead (instanceFactType inst)), "where"]), ","],
             "defining",
-            definitions,
-            "instead."
+            concat [definitions, "."]
           ]
-      clause = writeOut (unwords ["Remove GenValid from the deriving clause of", concat [quoted typeName, ","]])
-      written =
-        [ unwords ["In", concat [quoted instanceHead, ","], "define", concat [definitions, "."]],
-          "Keep every method the instance already defines."
-        ]
-   in ( case instanceFactOrigin inst of
-          InstanceOriginInstanceDecl _ -> written
-          InstanceOriginStandaloneDeriving -> [writeOut (unwords ["Delete the standalone deriving of", concat [quoted (unwords ["GenValid", typeName]), ","]])]
-          InstanceOriginDerivingStock -> [clause]
-          InstanceOriginDerivingNewtype -> [clause]
-          InstanceOriginDerivingAnyclass -> [clause]
-          InstanceOriginDerivingVia _ -> [clause]
-          InstanceOriginDerivingUnspecified -> [clause]
-      )
-        ++ [ unwords
-               [ "If",
-                 quoted (unwords ["Validity", typeName]),
-                 "is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance."
-               ]
-           ]
+   in case instanceFactOrigin inst of
+        InstanceOriginInstanceDecl _ -> unwords ["Define", concat [definitions, "."]]
+        InstanceOriginStandaloneDeriving -> derived
+        InstanceOriginDerivingStock -> derived
+        InstanceOriginDerivingNewtype -> derived
+        InstanceOriginDerivingAnyclass -> derived
+        InstanceOriginDerivingVia _ -> derived
+        InstanceOriginDerivingUnspecified -> derived

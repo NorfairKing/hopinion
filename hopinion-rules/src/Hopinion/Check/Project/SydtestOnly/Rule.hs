@@ -225,7 +225,7 @@ otherFrameworkFinding i =
       findingSpan = moduleImportSpan i,
       findingMessage =
         T.concat
-          [ "An import of another test framework: ",
+          [ "Not sydtest: ",
             unModuleKey (moduleImportImported i),
             "."
           ]
@@ -236,12 +236,12 @@ noSydtestFinding m =
   let ref = testSuiteModuleModuleRef m
    in Finding
         { findingRule = ruleId rule,
-          findingFix = fixLines (suiteFix (moduleRefComponent ref)),
+          findingFix = fixLines suiteFix,
           findingScope = ScopeKeyOfFile ref,
           findingSpan = testSuiteModuleSpan m,
           findingMessage =
             T.concat
-              [ "A test suite that never reaches Test.Syd: ",
+              [ "No sydtest in ",
                 unComponentName (moduleRefComponent ref),
                 "."
               ]
@@ -278,43 +278,18 @@ otherFrameworks =
 -- that framework's functions where one is known.
 importFix :: ModuleKey -> [String]
 importFix imported =
-  let name = T.unpack (unModuleKey imported)
-      translation :: [String]
+  let translation :: [String]
       translation
         | moduleIsWithin "Test.Hspec" imported =
-            ["Replace hspec's `describe`, `it`, `shouldBe` and `prop` with sydtest's functions of the same names."]
+            ["The functions keep their names."]
         | moduleIsWithin "Test.Tasty" imported || moduleIsWithin "Test.Framework" imported =
-            ["Replace `testGroup` with `describe`, and `testCase` or `testProperty` with `it`."]
+            ["`testGroup` becomes `describe`; `testCase` and `testProperty` become `it`."]
         | moduleIsWithin "Distribution.TestSuite" imported =
-            ["Change the test suite's `type` from `detailed-0.9` to `exitcode-stdio-1.0`, with a `main-is`."]
+            ["Make the suite `type: exitcode-stdio-1.0` with a `main-is`."]
         | otherwise = []
-   in [ unwords
-          [ "Replace this import of",
-            concat ["`", name, "`"],
-            "with `import Test.Syd`, and add sydtest to the component's dependencies, in package.yaml if the package uses hpack."
-          ]
-      ]
-        ++ translation
-        ++ [ unwords
-               [ "Remove the package that provides",
-                 concat ["`", name, "`"],
-                 "from the dependencies once nothing else imports it."
-               ]
-           ]
+   in "Import `Test.Syd` instead, and depend on sydtest." : translation
 
-suiteFix :: ComponentName -> [String]
-suiteFix component =
-  let name = concat ["`", T.unpack (unComponentName component), "`"]
-   in [ unwords
-          [ "Write every test of",
-            name,
-            "with sydtest: `import Test.Syd`, and add sydtest to the dependencies of",
-            concat [name, ","],
-            "in package.yaml if the package uses hpack."
-          ],
-        unwords
-          [ "Make the main module of",
-            name,
-            "hold only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`, instead of hspec-discover or a hand-written list of test modules."
-          ]
-      ]
+suiteFix :: [String]
+suiteFix =
+  [ "Depend on sydtest, and make the main module only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`."
+  ]

@@ -264,5 +264,5 @@ findingFor s typeName =
           findingFix = Nothing,
           findingScope = maybe (ScopeKeyOfFile ref) (ScopeKeyOfDecl ref) (catchAllSiteDecl s),
           findingSpan = catchAllSiteSpan s,
-          findingMessage = T.concat ["A catch-all over ", typeName, ", which this project defines."]
+          findingMessage = T.concat ["A catch-all over ", typeName, "."]
         }

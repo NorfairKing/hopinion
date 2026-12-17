@@ -35,7 +35,7 @@ check repo = do
       [ RepositoryFinding
           { repositoryFindingRule = ruleId rule,
             repositoryFindingSpan = wholeFileSpan hlintYaml,
-            repositoryFindingMessage = "There is no .hlint.yaml at the repository root."
+            repositoryFindingMessage = "No .hlint.yaml."
           }
       ]
 

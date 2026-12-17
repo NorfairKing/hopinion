@@ -52,11 +52,11 @@ check mf _ =
               findingSpan = commentFactSpan cf,
               findingMessage =
                 T.concat
-                  [ "A coupling written as prose: \"",
-                    phrase,
-                    "\", in a sentence that names ",
+                  [ "Prose coupling to ",
                     name,
-                    "."
+                    ": \"",
+                    phrase,
+                    "\"."
                   ]
             }
         | cf <- moduleContextComments mf,

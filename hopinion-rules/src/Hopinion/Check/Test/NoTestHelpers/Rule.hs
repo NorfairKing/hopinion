@@ -42,7 +42,7 @@ check ctx _
               findingSpan = declFactSpan d,
               findingMessage =
                 T.concat
-                  [ "A top-level binding beside spec: ",
+                  [ "A top-level helper: ",
                     unDeclName (declFactName d),
                     "."
                   ]

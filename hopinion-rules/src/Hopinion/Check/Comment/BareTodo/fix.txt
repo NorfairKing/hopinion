@@ -1,3 +1,2 @@
-If the work is small and part of your task, do it and delete the TODO.
-Otherwise, add a URL, an issue number such as `#412`, or a ticket such as `FOO-412` to the same comment.
-Do not invent one: if no issue exists, ask whether to file one.
+Do the work, or add a reference: a URL, `#412` or `FOO-412`.
+Ask rather than invent one.

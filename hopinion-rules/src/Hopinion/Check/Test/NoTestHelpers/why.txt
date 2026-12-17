@@ -1,2 +1,1 @@
-Test code should be easy to delete.
-Code that lives inside the test it serves goes when that test goes.
+Code inside the test it serves is deleted with that test.
