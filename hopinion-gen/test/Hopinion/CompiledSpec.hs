@@ -17,7 +17,7 @@ import Hopinion.Facts.Name
 import Hopinion.Hie (DeclaredInstance (..), compiledModuleName)
 import Path (parseRelFile, reldir, relfile, toFilePath, (</>))
 import Path.IO (copyFile, ensureDir, removeFile, withSystemTempDir)
-import System.Process (CreateProcess (..), proc, readCreateProcess)
+import System.Process (CreateProcess (..), proc, readCreateProcess, readProcess)
 import Test.Syd
 
 spec :: Spec
@@ -72,6 +72,7 @@ spec = do
         let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
         let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
         BS.writeFile (toFilePath hie) (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
         compiled <-
           compiledModulesFor
             (HieDirectories (tmp :| []))
@@ -86,7 +87,9 @@ spec = do
                                T.pack
                                  ( unwords
                                      [ toFilePath hie,
-                                       "is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"
+                                       "is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC",
+                                       ours,
+                                       "writes."
                                      ]
                                  )
                                  :| []

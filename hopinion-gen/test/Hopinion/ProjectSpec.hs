@@ -20,6 +20,7 @@ import Hopinion.Run (HieDirectories (..), runPackageCommand, runProjectCommand)
 import Hopinion.TestUtils (checkBuilt, packagesIn, withArtifacts)
 import Path (Dir, Path, Rel, parseRelDir, reldir, relfile, toFilePath, (</>))
 import Path.IO (ignoringAbsence, listDirRel, makeAbsolute, removeFile, withSystemTempDir)
+import System.Process (readProcess)
 import Test.Syd
 
 spec :: Spec
@@ -207,6 +208,7 @@ spec = do
   it "runs no package rule and says why a .hie file another compiler wrote cannot be used" $ do
     root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
     packages <- packagesIn root
+    ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
     (reports, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
       forM_ trees $ \tree -> do
         let file = toFilePath (tree </> [relfile|Thing.hie|])
@@ -225,7 +227,7 @@ spec = do
                          ( T.pack
                              ( unlines
                                  ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
-                                     : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"]
+                                     : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
                                        | tree <- NE.toList trees
                                        ]
                                  )
@@ -239,6 +241,7 @@ spec = do
   it "says why a .hie file another compiler wrote cannot be used before any project rule runs" $ do
     root <- rootAt (resourceDir </> [reldir|uncompiled-module-a-package-rule-reads|])
     packages <- packagesIn root
+    ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
     (packageReports, report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
       packageReports <- forM packages $ \pm -> do
         out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
@@ -268,7 +271,7 @@ spec = do
               ( T.pack
                   ( unlines
                       ( "The build's .hie and .hi files have to answer for every module this run read, and those for Thing from thing/src/Thing.hs cannot be used:"
-                          : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: panic! (the 'impossible' happened)"]
+                          : [ concat ["  ", toFilePath (tree </> [relfile|Thing.hie|]), " is there and this build of hopinion cannot read it: GHC 9.10.1 wrote it, and this build reads what GHC ", ours, " writes."]
                             | tree <- NE.toList trees
                             ]
                       )

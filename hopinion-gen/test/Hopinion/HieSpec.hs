@@ -15,12 +15,13 @@
 -- the other.
 module Hopinion.HieSpec (spec) where
 
+import qualified Data.ByteString as BS
 import qualified Data.Set as S
 import qualified Data.Text as T
 import Hopinion.Hie
 import Path (Abs, Dir, File, Path, relfile, toFilePath, (</>))
 import Path.IO (withSystemTempDir)
-import System.Process (CreateProcess (..), proc, readCreateProcess)
+import System.Process (CreateProcess (..), proc, readCreateProcess, readProcess)
 import Test.Syd
 
 spec :: Spec
@@ -290,6 +291,25 @@ spec = do
         case result of
           Left _ -> pure ()
           Right compiled -> expectationFailure (unwords ["Read a module out of nothing:", T.unpack (compiledModuleName compiled)])
+
+    -- The versions are the first things a .hie file says after its magic
+    -- number, so rewriting them is what a file from another compiler looks
+    -- like to this one.
+    it "names both compilers when another one wrote the file" $
+      withCompiled $ \tmp -> do
+        let path = toFilePath (tmp </> [relfile|Fixture.hie|])
+        written <- BS.readFile path
+        let (magic, afterMagic) = BS.splitAt 3 written
+        let afterVersion = BS.drop 1 (BS.dropWhile (/= 10) afterMagic)
+        let afterCompiler = BS.drop 1 (BS.dropWhile (/= 10) afterVersion)
+        BS.writeFile path (BS.concat [magic, "9101\n9.10.1\n", afterCompiler])
+        ours <- takeWhile (/= '\n') <$> readProcess "ghc" ["--numeric-version"] ""
+        result <- readCompiledModule (tmp </> [relfile|Fixture.hie|])
+        case result of
+          Left err ->
+            renderArtifactUnreadable err
+              `shouldBe` T.pack (unwords ["GHC 9.10.1 wrote it, and this build reads what GHC", ours, "writes."])
+          Right compiled -> expectationFailure (unwords ["Read a module another compiler wrote:", T.unpack (compiledModuleName compiled)])
 
   describe "readCompiledInterface" $ do
     -- The made side of an obligation rests on this: an instance that is in the

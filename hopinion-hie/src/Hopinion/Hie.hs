@@ -48,8 +48,9 @@ import Data.Set (Set)
 import qualified Data.Set as S
 import Data.Text (Text)
 import qualified Data.Text as T
+import qualified Data.Text.Encoding as TE
 import GHC.Iface.Binary (CheckHiWay (..), TraceBinIFace (..), readBinIface)
-import GHC.Iface.Ext.Binary (hie_file_result, readHieFile)
+import GHC.Iface.Ext.Binary (hie_file_result, readHieFileWithVersion)
 import GHC.Iface.Ext.Types
   ( ContextInfo (..),
     HieAST (..),
@@ -63,12 +64,14 @@ import GHC.Iface.Ext.Types
     TypeIndex,
     getAsts,
     getSourcedNodeInfo,
+    hieVersion,
     hie_asts,
   )
 import GHC.Iface.Syntax (IfaceClsInst (..))
 import GHC.Iface.Type (IfaceTyCon (..))
 import GHC.Platform (genericPlatform)
 import GHC.Platform.Profile (Profile (..))
+import GHC.Settings.Config (cProjectVersion)
 import GHC.Types.Name (Name, nameModule_maybe, nameOccName)
 import GHC.Types.Name.Cache (initNameCache)
 import GHC.Types.Name.Occurrence (occNameString)
@@ -337,24 +340,48 @@ renderArtifactUnreadable (ArtifactUnreadable t) = t
 -- than thrown so the caller can decide what knowing nothing means.
 -- A file that is not there is thrown, so that the caller tells absence from
 -- unreadability the way it would for any other file.
+--
+-- The version is asked of the file's header before the rest is read, because
+-- GHC's own reader says which versions disagree on a line after the first,
+-- which 'reason' drops.
 readCompiledModule :: Path Abs File -> IO (Either ArtifactUnreadable CompiledModule)
 readCompiledModule path = do
   result <- tryJust unlessAbsent $ do
     cache <- initNameCache 'z' []
-    file <- hie_file_result <$> readHieFile cache (toFilePath path)
-    let compiled =
-          CompiledModule
-            { compiledModuleHieFile = file,
-              compiledModuleGenerated = generatedIn file
-            }
-    -- Forced inside the catch, so a file this compiler cannot read fails here
-    -- rather than as an exception in the middle of a rule.
-    _ <- evaluate (T.length (compiledModuleName compiled))
-    _ <- evaluate (length (compiledModuleGenerated compiled))
-    pure compiled
+    read' <- readHieFileWithVersion (\(version, _) -> version == hieVersion) cache (toFilePath path)
+    case read' of
+      Left (_, writer) -> pure (Left (writtenByAnother (TE.decodeUtf8Lenient writer)))
+      Right found -> do
+        let file = hie_file_result found
+        let compiled =
+              CompiledModule
+                { compiledModuleHieFile = file,
+                  compiledModuleGenerated = generatedIn file
+                }
+        -- Forced inside the catch, so a file this compiler cannot read fails
+        -- here rather than as an exception in the middle of a rule.
+        _ <- evaluate (T.length (compiledModuleName compiled))
+        _ <- evaluate (length (compiledModuleGenerated compiled))
+        pure (Right compiled)
   pure $ case result of
     Left e -> Left (reason e)
-    Right compiled -> Right compiled
+    Right compiled -> compiled
+
+-- | A file another compiler wrote, said with both compilers' versions, which
+-- is what says which of the two builds to change.
+writtenByAnother :: Text -> ArtifactUnreadable
+writtenByAnother writer =
+  ArtifactUnreadable
+    ( T.pack
+        ( unwords
+            [ "GHC",
+              T.unpack writer,
+              "wrote it, and this build reads what GHC",
+              cProjectVersion,
+              "writes."
+            ]
+        )
+    )
 
 -- | Every exception but the one that says the file is not there.
 unlessAbsent :: SomeException -> Maybe SomeException
