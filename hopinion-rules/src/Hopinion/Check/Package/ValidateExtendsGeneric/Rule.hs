@@ -17,6 +17,7 @@
 module Hopinion.Check.Package.ValidateExtendsGeneric.Rule (rule) where
 
 import Control.Monad.IO.Class (liftIO)
+import Data.List (intercalate)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
@@ -29,6 +30,7 @@ import Hopinion.Facts.Instance
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
+import Hopinion.Facts.Suppression (nonEmptyText)
 import Hopinion.Hie (DeclaredInstance (..))
 import Hopinion.Rule
 import Hopinion.Rule.Id
@@ -56,6 +58,7 @@ UnshapedValidateRow
     typeHead TypeHead
     binding Text Maybe
     complaint Text
+    fix Text
     deriving Show Eq
 |]
 
@@ -90,7 +93,8 @@ carry pkg ctx = case moduleContextSyntax ctx of
               unshapedValidateRowBinding = case unshapedValidateSite uv of
                 ValidateSiteMethod -> Nothing
                 ValidateSiteBinding binding -> Just binding,
-              unshapedValidateRowComplaint = complaintOf (unshapedValidateShape uv)
+              unshapedValidateRowComplaint = complaintOf (unshapedValidateShape uv),
+              unshapedValidateRowFix = T.pack (intercalate "\n" (fixFor uv))
             }
      in mapM_ (insert_ . rowFor) (unshapedValidatesOf ctx parsed)
   ModuleSyntaxFailed _ _ -> pure ()
@@ -124,7 +128,7 @@ findingFor :: UnshapedValidateRow -> Finding
 findingFor r =
   Finding
     { findingRule = ruleId rule,
-      findingFix = Nothing,
+      findingFix = nonEmptyText (unshapedValidateRowFix r),
       findingScope =
         ScopeKeyOfDecl
           (unshapedValidateRowModuleRef r)
@@ -153,5 +157,65 @@ complaintOf :: ValidateShape -> Text
 complaintOf = \case
   ValidateShapeRestatesDefault -> "restates its default."
   ValidateShapeAlwaysValid -> "calls every value valid without looking at it."
-  ValidateShapeBindingApart -> "names a binding that is not next to the instance."
+  ValidateShapeBindingApart _ -> "names a binding that is not next to the instance."
   ValidateShapeOther -> "is not mconcat of genericValidate of its argument followed by more checks."
+
+-- | The one case of the rule's fix that this @validate@ is, with the instance
+-- and the binding named.
+fixFor :: UnshapedValidate -> [String]
+fixFor uv =
+  let inst = unshapedValidateInstance uv
+      typeName = T.unpack (unTypeHead (instanceFactType inst))
+      instanceHead = unwords ["instance", T.unpack (instanceFactClass inst), typeName]
+      quoted :: String -> String
+      quoted s = concat ["`", s, "`"]
+      deleteMethod :: String
+      deleteMethod =
+        unwords
+          [ "Delete `validate` from",
+            concat
+              [ quoted instanceHead,
+                case unshapedValidateSite uv of
+                  ValidateSiteMethod -> "."
+                  ValidateSiteBinding binding -> concat [", and delete ", quoted (T.unpack binding), " if nothing else uses it."]
+              ]
+          ]
+      noMethodsLeft :: String
+      noMethodsLeft = unwords ["If that leaves no methods, keep the instance with no `where`:", concat [quoted instanceHead, "."]]
+   in case unshapedValidateShape uv of
+        ValidateShapeRestatesDefault -> [deleteMethod, noMethodsLeft]
+        ValidateShapeAlwaysValid ->
+          [ deleteMethod,
+            noMethodsLeft,
+            unwords ["Derive Generic for", quoted typeName, "if it has no Generic instance."],
+            unwords ["Write `validate = trivialValidation` instead only when", quoted typeName, "cannot have a Generic instance."]
+          ]
+        ValidateShapeBindingApart binding ->
+          [ unwords
+              [ "Move",
+                concat [quoted (T.unpack binding), ","],
+                "with its signature and pragmas, to directly above or directly below",
+                concat [quoted instanceHead, "."]
+              ]
+          ]
+        ValidateShapeOther ->
+          let (rewritten, writeIt) = case unshapedValidateSite uv of
+                ValidateSiteMethod ->
+                  ("validate", unwords ["Write `validate` in", quoted instanceHead])
+                ValidateSiteBinding binding ->
+                  ( T.unpack binding,
+                    unwords ["Leave `validate` in", quoted instanceHead, "as it is, and write", quoted (T.unpack binding)]
+                  )
+           in [ unwords
+                  [ writeIt,
+                    "as one equation with no guards, no `where` and no `let`, of this shape:",
+                    concat [quoted (unwords [rewritten, "x = mconcat [genericValidate x, declare \"...\" (...), ...]"]), "."]
+                  ],
+                "Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.",
+                "Make `genericValidate` of that same argument the first element of the list.",
+                unwords
+                  [ "Put every check",
+                    quoted rewritten,
+                    "made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression."
+                  ]
+              ]

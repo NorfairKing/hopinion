@@ -33,7 +33,7 @@ unshapedValidatesOf ctx parsed =
               Just binding
                 | ((ldecl, bindingMg) : _) <- bindingsNamed binding neighbours ->
                     (ValidateSiteBinding binding, spanOfLocated rp ldecl, unshapedValidateShapeOf bindingMg)
-                | (_ : _) <- bindingsNamed binding decls -> method (Just ValidateShapeBindingApart)
+                | (_ : _) <- bindingsNamed binding decls -> method (Just (ValidateShapeBindingApart binding))
               _ -> method (unshapedValidateShapeOf mg)
    in [ UnshapedValidate
           { unshapedValidateInstance = inst,

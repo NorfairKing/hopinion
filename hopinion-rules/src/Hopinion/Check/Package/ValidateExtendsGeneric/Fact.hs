@@ -48,5 +48,5 @@ data ValidateShape
     ValidateShapeAlwaysValid
   | -- | Nothing but the name of a binding of this module that is not next to
     -- the instance, where a reader of the instance would not see it.
-    ValidateShapeBindingApart
+    ValidateShapeBindingApart !Text
   | ValidateShapeOther
