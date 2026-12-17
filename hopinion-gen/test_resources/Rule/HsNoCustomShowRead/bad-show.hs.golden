@@ -1,4 +1,4 @@
-[0;91;1m[error HsNoCustomShowRead][0m: Show Token is written out and uses the value.
+[0;91;1m[error HsNoCustomShowRead][0m: Show Token is written out.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNoCustomShowRead/bad-show.hs@5:1-6:40[0m
      [0;90;1m│[0m
 [0;90;1m   5 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mh[0m[0;91;1mo[0m[0;91;1mw[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mk[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
@@ -6,9 +6,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Show and Read are derived, or their methods ignore the value.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: If `Token` holds a secret, such as a password, token or key, define only `show` or only `showsPrec` in `Show Token`, ignoring the value: `show _ = "<Token>"`.
-     [0;90;1m│[0;96m       Give a secret inside `Token` a newtype of its own with such an instance, and derive Show on `Token`.
-     [0;90;1m│[0;96m       Otherwise, move any text the instance produces for people or output into a function `renderToken :: Token -> Text`, call it where that text is used, and replace the instance with `deriving stock (Show)` on the declaration of `Token`, and turn on DerivingStrategies if the module does not have it.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoCustomShowRead] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: If it is a secret, ignore the value: `show _ = "<Token>"`.
+     [0;90;1m│[0;96m       Otherwise, move the text into `renderToken :: Token -> Text` and use `deriving stock (Show)`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoCustomShowRead/bad-show.hs, and say why: -- [allow:HsNoCustomShowRead] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsNoCustomShowRead
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomShowRead

@@ -47,30 +47,13 @@ fixFor mf th =
         first : rest -> concat [toLower first : rest, "Priority"]
         [] -> "priority"
       comparison = concat ["compare", typeName, "Priority"]
-   in [ concat ["Derive `Eq ", typeName, "` first."],
+   in [ concat ["If it orders by constructor and then by fields from left to right, replace it with ", derivingOf StrategyNewtypeThroughField mf "Ord" th, "."],
         unwords
-          [ concat ["If `Ord ", typeName, "` orders by constructor and then by fields from left to right, delete it and write"],
-            derivingOf StrategyNewtypeThroughField mf "Ord" th
-          ],
-        unwords
-          [ "Otherwise, also write its order as a projection, such as",
-            concat ["`", projection, "`,"],
-            "or a function, such as",
-            concat ["`", comparison, " :: ", typeName, " -> ", typeName, " -> Ordering`,"],
-            "and use it wherever the old order is needed:",
-            concat ["`sortOn ", projection, "` or `sortBy ", comparison, "`,"],
-            "and likewise `insertBy`."
-          ],
-        unwords
-          [ "For the largest or smallest by that order, import `Data.Foldable1` qualified as `F1` and use",
-            concat ["`F1.maximumBy ", comparison, "`"],
+          [ "Otherwise, move the order into",
+            concat ["`", projection, "`"],
             "or",
-            concat ["`F1.minimumBy ", comparison, "`"],
-            "on a `NonEmpty`, and handle the empty case first when the container can be empty, such as with `nonEmpty`."
+            concat ["`", comparison, " :: ", typeName, " -> ", typeName, " -> Ordering`,"],
+            "use that with `sortOn` or `sortBy`, and derive Ord or drop it."
           ],
-        unwords
-          [ "Key a `Map` or `Set` that relied on the old order on the projection instead:",
-            concat ["`Set ", typeName, "` becomes `Map Int ", typeName, "` for a projection to `Int`."]
-          ],
-        "For any other custom order on a key, ask."
+        "Key a `Map` or `Set` that relied on the order by the projection instead."
       ]

@@ -37,7 +37,7 @@ check mf _ =
               [ instanceFactClass inst,
                 " ",
                 unTypeHead (instanceFactType inst),
-                " is written out and uses the value."
+                " is written out."
               ]
         }
     | inst <- moduleContextInstances mf,
@@ -66,38 +66,21 @@ fixFor mf cls th =
    in case cls of
         ClassShow ->
           [ unwords
-              [ "If",
-                quoted typeName,
-                "holds a secret, such as a password, token or key, define only `show` or only `showsPrec` in",
-                concat [quoted (unwords ["Show", typeName]), ","],
-                "ignoring the value:",
+              [ "If it is a secret, ignore the value:",
                 concat [quoted (concat ["show _ = \"<", typeName, ">\""]), "."]
               ],
             unwords
-              [ "Give a secret inside",
-                quoted typeName,
-                "a newtype of its own with such an instance, and derive Show on",
-                concat [quoted typeName, "."]
-              ],
-            unwords
-              [ "Otherwise, move any text the instance produces for people or output into a function",
-                concat [quoted (concat ["render", typeName, " :: ", typeName, " -> Text"]), ","],
-                "call it where that text is used, and replace the instance with",
-                derivingOf StrategyStock mf "Show" th
+              [ "Otherwise, move the text into",
+                quoted (concat ["render", typeName, " :: ", typeName, " -> Text"]),
+                "and use",
+                concat [derivingOf StrategyStock mf "Show" th, "."]
               ]
           ]
         ClassRead ->
           [ unwords
-              [ "Delete",
-                quoted (unwords ["Read", typeName]),
-                "and, at each use of `read`, `reads` or `readMaybe` at",
-                concat [quoted typeName, ","],
-                "call a parser such as",
+              [ "Replace it with",
                 quoted (concat ["parse", typeName, " :: Text -> Either ", typeName, "ParseError ", typeName]),
-                "instead."
-              ],
-            unwords
-              [ "If something needs the instance itself, replace it with",
-                derivingOf StrategyStock mf "Read" th
+                "or",
+                concat [derivingOf StrategyStock mf "Read" th, "."]
               ]
           ]

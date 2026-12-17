@@ -1,4 +1,4 @@
-[0;91;1m[error HsNoCustomShowRead][0m: Read Port is written out and uses the value.
+[0;91;1m[error HsNoCustomShowRead][0m: Read Port is written out.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsNoCustomShowRead/bad-read.hs@5:1-6:32[0m
      [0;90;1m│[0m
 [0;90;1m   5 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mR[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mP[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
@@ -6,8 +6,7 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Show and Read are derived, or their methods ignore the value.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete `Read Port` and, at each use of `read`, `reads` or `readMaybe` at `Port`, call a parser such as `parsePort :: Text -> Either PortParseError Port` instead.
-     [0;90;1m│[0;96m       If something needs the instance itself, replace it with `deriving stock (Read)` on the declaration of `Port`, and turn on DerivingStrategies if the module does not have it.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoCustomShowRead] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Replace it with `parsePort :: Text -> Either PortParseError Port` or `deriving stock (Read)`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoCustomShowRead/bad-read.hs, and say why: -- [allow:HsNoCustomShowRead] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsNoCustomShowRead
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomShowRead

@@ -5,12 +5,9 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mOrd is derived.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Derive `Eq Colour` first.
-     [0;90;1m│[0;96m       If `Ord Colour` orders by constructor and then by fields from left to right, delete it and write `deriving stock (Ord)` on the declaration of `Colour`, and turn on DerivingStrategies if the module does not have it.
-     [0;90;1m│[0;96m       Otherwise, also write its order as a projection, such as `colourPriority`, or a function, such as `compareColourPriority :: Colour -> Colour -> Ordering`, and use it wherever the old order is needed: `sortOn colourPriority` or `sortBy compareColourPriority`, and likewise `insertBy`.
-     [0;90;1m│[0;96m       For the largest or smallest by that order, import `Data.Foldable1` qualified as `F1` and use `F1.maximumBy compareColourPriority` or `F1.minimumBy compareColourPriority` on a `NonEmpty`, and handle the empty case first when the container can be empty, such as with `nonEmpty`.
-     [0;90;1m│[0;96m       Key a `Map` or `Set` that relied on the old order on the projection instead: `Set Colour` becomes `Map Int Colour` for a projection to `Int`.
-     [0;90;1m│[0;96m       For any other custom order on a key, ask.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoCustomOrd] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: If it orders by constructor and then by fields from left to right, replace it with `deriving stock (Ord)`.
+     [0;90;1m│[0;96m       Otherwise, move the order into `colourPriority` or `compareColourPriority :: Colour -> Colour -> Ordering`, use that with `sortOn` or `sortBy`, and derive Ord or drop it.
+     [0;90;1m│[0;96m       Key a `Map` or `Set` that relied on the order by the projection instead.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsNoCustomOrd/bad-empty.hs, and say why: -- [allow:HsNoCustomOrd] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsNoCustomOrd
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomOrd

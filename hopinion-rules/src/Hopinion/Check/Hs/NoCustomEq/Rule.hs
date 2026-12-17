@@ -43,20 +43,10 @@ fixFor :: ModuleContext -> TypeHead -> [String]
 fixFor mf th =
   let typeName = T.unpack (unTypeHead th)
       comparison = concat ["same", typeName, "Name"]
-   in [ unwords
-          [ concat ["If `Eq ", typeName, "` compares every field, delete it and write"],
-            derivingOf StrategyNewtypeThroughField mf "Eq" th
-          ],
+   in [ concat ["If it compares every field, replace it with ", derivingOf StrategyNewtypeThroughField mf "Eq" th, "."],
         unwords
-          [ "Otherwise, also write its comparison as a function named for what it compares, such as",
+          [ "Otherwise, move it into",
             concat ["`", comparison, " :: ", typeName, " -> ", typeName, " -> Bool`,"],
-            "and use it wherever the old meaning is needed:",
-            "`==` becomes a call to it,",
-            concat ["`elem x` becomes `any (", comparison, " x)`,"],
-            "and `nub`, `group` and `delete` become `nubBy`, `groupBy` and `deleteBy`."
-          ],
-        unwords
-          [ concat ["If a field of `", typeName, "` has no Eq instance,"],
-            "use only the named function and derive nothing."
+            "use that where the instance was relied on, and derive Eq if every field has one."
           ]
       ]

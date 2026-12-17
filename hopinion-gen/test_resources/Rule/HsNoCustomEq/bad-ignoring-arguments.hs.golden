@@ -6,9 +6,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Eq is derived.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: If `Eq Handle` compares every field, delete it and write `deriving stock (Eq)` on the declaration of `Handle`, and turn on DerivingStrategies if the module does not have it.
-     [0;90;1m│[0;96m       Otherwise, also write its comparison as a function named for what it compares, such as `sameHandleName :: Handle -> Handle -> Bool`, and use it wherever the old meaning is needed: `==` becomes a call to it, `elem x` becomes `any (sameHandleName x)`, and `nub`, `group` and `delete` become `nubBy`, `groupBy` and `deleteBy`.
-     [0;90;1m│[0;96m       If a field of `Handle` has no Eq instance, use only the named function and derive nothing.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: If it compares every field, replace it with `deriving stock (Eq)`.
+     [0;90;1m│[0;96m       Otherwise, move it into `sameHandleName :: Handle -> Handle -> Bool`, use that where the instance was relied on, and derive Eq if every field has one.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsNoCustomEq/bad-ignoring-arguments.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsNoCustomEq
+Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomEq

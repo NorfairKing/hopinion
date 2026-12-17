@@ -1,2 +1,1 @@
-Every sort, Map and Set goes through the instance, so a custom ordering changes what order means everywhere.
-A derived Ord also agrees with the derived Eq.
+A custom order changes every sort, `Map` and `Set` of the type.

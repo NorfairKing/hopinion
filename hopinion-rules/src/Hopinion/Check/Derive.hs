@@ -21,7 +21,7 @@ data Strategy
   | StrategyStock
 
 -- | The deriving that replaces an instance of this class for this type, as
--- the end of a sentence that starts with what to replace.
+-- quoted code.
 --
 -- A type this module declares derives it in a deriving clause of its own
 -- declaration, and any other type in a standalone deriving declaration, which
@@ -37,19 +37,9 @@ derivingOf strategy ctx cls th =
           unDeclName (declFactName d) == unTypeHead th
         ]
       clause :: String -> String
-      clause keyword =
-        unwords
-          [ concat ["`deriving ", keyword, " (", className, ")`"],
-            "on the declaration of",
-            concat ["`", typeName, "`,"],
-            "and turn on DerivingStrategies if the module does not have it."
-          ]
+      clause keyword = concat ["`deriving ", keyword, " (", className, ")`"]
       standalone :: String
-      standalone =
-        unwords
-          [ concat ["`deriving stock instance ", className, " ", typeName, "`,"],
-            "and turn on StandaloneDeriving and DerivingStrategies if the module does not have them."
-          ]
+      standalone = concat ["`deriving stock instance ", className, " ", typeName, "`"]
    in if DeclKindNewtype `elem` declaredAs
         then case strategy of
           StrategyNewtypeThroughField -> clause "newtype"
