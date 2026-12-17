@@ -13,7 +13,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 9: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of show without a type application.
@@ -31,7 +31,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of show without a type application.
@@ -49,7 +49,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of show without a type application.
@@ -67,7 +67,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of show without a type application.
@@ -85,7 +85,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of show without a type application.
@@ -103,7 +103,7 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsShowTypeApplication][0m: A use of ppShow without a type application.
@@ -121,6 +121,6 @@
      [0;90;1m│[0;96m       Inside an instance, `ScopedTypeVariables` alone brings the variables of the instance head into scope, so write `show @a` there without a `forall`.
      [0;90;1m│[0;96m       When the function is used infix, as in `` n `shows` "" ``, write it prefix with the type application: `shows @Int n ""`.
      [0;90;1m│[0;96m       When the name is any binding of that name other than the rendering function, such as a local binding, a record field or a function of the project's own, suppress the finding and say what the name is.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of test_resources/Rule/HsShowTypeApplication/bad.hs, and say why: -- [allow:HsShowTypeApplication] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsShowTypeApplication] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsShowTypeApplication
+Why a rule exists: explain HsShowTypeApplication

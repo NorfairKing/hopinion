@@ -7,7 +7,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `div` with a total function `safeDivWord8 :: Word8 -> Word8 -> Maybe Word8`, defined once, that returns `Nothing` when the divisor is 0, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: rem by a divisor that is not an integer literal other than 0 and -1.
@@ -19,7 +19,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `rem` with a total function `safeRemInteger :: Integer -> Integer -> Maybe Integer`, defined once, that returns `Nothing` when the divisor is 0, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 19 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: divMod by a divisor that is not an integer literal other than 0 and -1.
@@ -31,7 +31,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `divMod` with a total function `safeDivModInt64 :: Int64 -> Int64 -> Maybe (Int64, Int64)`, defined once, that returns `Nothing` when the divisor is 0 or when `minBound` is divided by -1, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: quot by a divisor that is not an integer literal other than 0 and -1.
@@ -43,7 +43,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `quot` with a total function `safeQuotCents :: Cents -> Cents -> Maybe Cents`, defined once, that returns `Nothing` for every divisor at which `quot` throws at `Cents`, 0 included, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 25 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: mod by a divisor that is not an integer literal other than 0 and -1.
@@ -55,7 +55,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `mod` with a total function `safeModIdentityInt :: Identity Int -> Identity Int -> Maybe (Identity Int)`, defined once, that returns `Nothing` for every divisor at which `mod` throws at `Identity Int`, 0 included, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 28 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 28: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not an integer literal other than 0 and -1.
@@ -67,7 +67,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `div` with a total function `safeDivInt :: Int -> Int -> Maybe Int`, defined once, that returns `Nothing` when the divisor is 0 or when `minBound` is divided by -1, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: quot by a divisor that is not an integer literal other than 0 and -1.
@@ -78,7 +78,7 @@
      [0;90;1m•[0m                     [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Move this use of `quot` to code where its type is known, or have the caller pass in a total division function that returns `Maybe`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 34 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not an integer literal other than 0 and -1.
@@ -91,7 +91,7 @@
      [0;90;1m│[0m [0;96mHint: If the divisor is an integer literal other than 0 and -1, write it as the second argument of `div`.
      [0;90;1m│[0;96m       Otherwise, replace `div` with a total function `safeDivInt :: Int -> Int -> Maybe Int`, defined once, that returns `Nothing` when the divisor is 0 or when `minBound` is divided by -1, and handle its `Nothing` at each call.
      [0;90;1m│[0;96m       Do not suppress this finding here: suppress it only inside that function, with the divisors it rules out as the reason.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 37 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 37: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not an integer literal other than 0 and -1.
@@ -102,7 +102,7 @@
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the divisor -1 with the divisor that was meant, because `Natural` has no -1.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: quot by a divisor that is not an integer literal other than 0 and -1.
@@ -113,7 +113,7 @@
      [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace this use of `quot` with `negate`, which is what it gives for a divisor of -1.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 43 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: quotRem by a divisor that is not an integer literal other than 0 and -1.
@@ -124,7 +124,7 @@
      [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace this use of `quotRem` with the negated dividend paired with `0`, and handle `minBound` before it, whose negation does not fit.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 46 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 46: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: mod by a divisor that is not an integer literal other than 0 and -1.
@@ -135,7 +135,7 @@
      [0;90;1m•[0m                           [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace this use of `mod` with `0`, which is what it gives for a divisor of -1.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 49 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not an integer literal other than 0 and -1.
@@ -146,6 +146,6 @@
      [0;90;1m•[0m                           [0;91m╰╸[0m [0;91mGive div, mod, quot, rem, divMod and quotRem a literal divisor, not 0 or -1.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace this use of `div` with `negate`, and if the type is bounded, handle its least value before it, whose negation does not fit.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 52 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 52: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoPartialDivision
+Why a rule exists: explain HsNoPartialDivision

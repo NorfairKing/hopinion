@@ -1,4 +1,4 @@
-[0;91;1m[error HsGenValidWithoutExtraChecking][0m: GenValid User checks validity again in the default genValid and shrinkValid, but Validity User checks only the fields. Define genValid = genValidStructurallyWithoutExtraChecking and shrinkValid = shrinkValidStructurallyWithoutExtraFiltering.
+[0;91;1m[error HsGenValidWithoutExtraChecking][0m: Redundant validity check in User's default genValid and shrinkValid.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@10:1-15:41[0m
      [0;90;1m│[0m
 [0;90;1m  10 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m
@@ -10,8 +10,7 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ GenValid skips the validity check when Validity checks nothing but the fields.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Remove GenValid from the deriving clause of `User`, and write `instance GenValid User where` defining `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering` instead.
-     [0;90;1m│[0;96m       If `Validity User` is meant to check more than the fields, write that check in its `validate` instead of changing the GenValid instance.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of thing/src/Thing.hs, and say why: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Replace the derived GenValid with `instance GenValid User where`, defining `genValid = genValidStructurallyWithoutExtraChecking` and `shrinkValid = shrinkValidStructurallyWithoutExtraFiltering`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 10: -- [allow:HsGenValidWithoutExtraChecking] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsGenValidWithoutExtraChecking
+Why a rule exists: explain HsGenValidWithoutExtraChecking

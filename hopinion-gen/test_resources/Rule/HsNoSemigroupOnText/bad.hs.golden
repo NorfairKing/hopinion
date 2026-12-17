@@ -7,7 +7,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 9: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -19,7 +19,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -31,7 +31,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -43,7 +43,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -55,7 +55,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -67,7 +67,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 30: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoSemigroupOnText][0m: A string literal concatenated with <> or ++.
@@ -79,6 +79,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace the whole chain with one call over the list of its pieces: `concat ["at ", path]` for a String, `T.pack (concat ["at ", T.unpack path])` for a Text, and `mconcat ["at ", path]` for anything else.
      [0;90;1m│[0;96m       Use `unwords` or `unlines` instead of `concat` only when the result stays the same.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 34 of test_resources/Rule/HsNoSemigroupOnText/bad.hs, and say why: -- [allow:HsNoSemigroupOnText] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsNoSemigroupOnText] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoSemigroupOnText
+Why a rule exists: explain HsNoSemigroupOnText

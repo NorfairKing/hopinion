@@ -1,36 +1,34 @@
-[0;91;1m[error TestNoTestHelpers][0m: A top-level binding beside spec: resourceDir.
+[0;91;1m[error TestNoTestHelpers][0m: A top-level helper: resourceDir.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/TestNoTestHelpers/badSpec.hs@11:1-11:31[0m
      [0;90;1m│[0m
 [0;90;1m  11 │[0m [0;91;1mr[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mo[0m[0;91;1mu[0m[0;91;1mr[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1m"[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m_[0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mo[0m[0;91;1mu[0m[0;91;1mr[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1m"[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA test file binds only spec at the top level.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: For each top-level binding other than `spec`, do the first of these that applies:
-     [0;90;1m│[0;96m       1. Unused: delete it.
-     [0;90;1m│[0;96m       2. Used by one `it`: move it into a `let` in that `it`'s do-block.
-     [0;90;1m│[0;96m       3. One line long: inline it at each use.
-     [0;90;1m│[0;96m       4. Used by several tests here: move it into a `let` at the top of the innermost `describe` or `spec` containing them.
-     [0;90;1m│[0;96m       5. A generator used by several spec modules: move it into a `.Gen` module of the -gen library.
-     [0;90;1m│[0;96m       6. Anything else used by several spec modules: move it into a test-suite module whose name does not end in `Spec`, such as `Foo.TestUtils`.
-     [0;90;1m│[0;96m       Keep type signatures, with one binding per `let`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/TestNoTestHelpers/badSpec.hs, and say why: -- [allow:TestNoTestHelpers] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Take the first that applies:
+     [0;90;1m│[0;96m       Unused: delete it.
+     [0;90;1m│[0;96m       Used in one `it`: a `let` there.
+     [0;90;1m│[0;96m       One line: inline it.
+     [0;90;1m│[0;96m       Used by several tests here: a `let` in their innermost `describe` or `spec`.
+     [0;90;1m│[0;96m       A generator other spec modules use: a `.Gen` module of the -gen library.
+     [0;90;1m│[0;96m       Otherwise: a test module not ending in `Spec`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:TestNoTestHelpers] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestNoTestHelpers][0m: A top-level binding beside spec: twice.
+[0;91;1m[error TestNoTestHelpers][0m: A top-level helper: twice.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/TestNoTestHelpers/badSpec.hs@14:1-14:16[0m
      [0;90;1m│[0m
 [0;90;1m  14 │[0m [0;91;1mt[0m[0;91;1mw[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mn[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mn[0m[0;91;1m [0m[0;91;1m+[0m[0;91;1m [0m[0;91;1mn[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA test file binds only spec at the top level.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: For each top-level binding other than `spec`, do the first of these that applies:
-     [0;90;1m│[0;96m       1. Unused: delete it.
-     [0;90;1m│[0;96m       2. Used by one `it`: move it into a `let` in that `it`'s do-block.
-     [0;90;1m│[0;96m       3. One line long: inline it at each use.
-     [0;90;1m│[0;96m       4. Used by several tests here: move it into a `let` at the top of the innermost `describe` or `spec` containing them.
-     [0;90;1m│[0;96m       5. A generator used by several spec modules: move it into a `.Gen` module of the -gen library.
-     [0;90;1m│[0;96m       6. Anything else used by several spec modules: move it into a test-suite module whose name does not end in `Spec`, such as `Foo.TestUtils`.
-     [0;90;1m│[0;96m       Keep type signatures, with one binding per `let`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of test_resources/Rule/TestNoTestHelpers/badSpec.hs, and say why: -- [allow:TestNoTestHelpers] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Take the first that applies:
+     [0;90;1m│[0;96m       Unused: delete it.
+     [0;90;1m│[0;96m       Used in one `it`: a `let` there.
+     [0;90;1m│[0;96m       One line: inline it.
+     [0;90;1m│[0;96m       Used by several tests here: a `let` in their innermost `describe` or `spec`.
+     [0;90;1m│[0;96m       A generator other spec modules use: a `.Gen` module of the -gen library.
+     [0;90;1m│[0;96m       Otherwise: a test module not ending in `Spec`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:TestNoTestHelpers] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain TestNoTestHelpers
+Why a rule exists: explain TestNoTestHelpers

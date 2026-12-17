@@ -6,7 +6,7 @@
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Where losing precision is wanted, define a monomorphic function `rationalToFloat :: Rational -> Float` once, as `fromRational` with this finding suppressed there and "May lose precision." as the reason, and call it here; otherwise keep the `Rational`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 10: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Natural, which cannot hold every Int.
@@ -17,7 +17,7 @@
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `intToNatural :: Int -> Maybe Natural`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where 0 is the right answer for negative values, define `intToNaturalClamped :: Int -> Natural` instead; otherwise keep the `Int`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromInteger from Integer to Natural, which cannot hold every Integer.
@@ -28,7 +28,7 @@
      [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromInteger` with a monomorphic function `integerToNatural :: Integer -> Maybe Natural`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where 0 is the right answer for negative values, define `integerToNaturalClamped :: Integer -> Natural` instead; otherwise keep the `Integer`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Word to Int, which cannot hold every Word.
@@ -39,7 +39,7 @@
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `wordToInt :: Word -> Maybe Int`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `wordToIntClamped :: Word -> Int` instead; otherwise keep the `Word`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Word32 to Int, which cannot hold every Word32.
@@ -50,7 +50,7 @@
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `word32ToInt :: Word32 -> Maybe Int`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `word32ToIntClamped :: Word32 -> Int` instead; otherwise keep the `Word32`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int8 to Word8, which cannot hold every Int8.
@@ -61,7 +61,7 @@
      [0;90;1m•[0m               [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `int8ToWord8 :: Int8 -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `int8ToWord8Clamped :: Int8 -> Word8` instead; otherwise keep the `Int8`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Natural to Word, which cannot hold every Natural.
@@ -72,7 +72,7 @@
      [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `naturalToWord :: Natural -> Maybe Word`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `naturalToWordClamped :: Natural -> Word` instead; otherwise keep the `Natural`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 30: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int32 to Float, which cannot hold every Int32.
@@ -83,7 +83,7 @@
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Where losing precision is wanted, define a monomorphic function `int32ToFloat :: Int32 -> Float` once, as `fromIntegral` with this finding suppressed there and "May lose precision for large values." as the reason, and call it here; otherwise keep the `Int32`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 33: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word8, which cannot hold every Int.
@@ -94,7 +94,7 @@
      [0;90;1m•[0m             [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `intToWord8 :: Int -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `intToWord8Clamped :: Int -> Word8` instead; otherwise keep the `Int`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromInteger from Integer to Word8, which cannot hold every Integer.
@@ -105,7 +105,7 @@
      [0;90;1m•[0m        [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromInteger` with a monomorphic function `integerToWord8 :: Integer -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `integerToWord8Clamped :: Integer -> Word8` instead; otherwise keep the `Integer`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from Double to Rational, which goes through Rational, where a NaN arrives as -Infinity or as a large finite number, and an infinity can arrive as a finite number.
@@ -116,6 +116,6 @@
      [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `realToFrac` with `toRational`, and handle NaN and the infinities before it, which have no `Rational`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 43 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoNarrowingConversion
+Why a rule exists: explain HsNoNarrowingConversion

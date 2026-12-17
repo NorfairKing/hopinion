@@ -11,7 +11,7 @@
      [0;90;1m│[0;96m           { pointX = 0,
      [0;90;1m│[0;96m             pointY = 0
      [0;90;1m│[0;96m           }[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsRecordFieldPerLine/bad.hs, and say why: -- [allow:HsRecordFieldPerLine] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 9: -- [allow:HsRecordFieldPerLine] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsRecordFieldPerLine][0m: A record update of 2 fields, sharing a line.
@@ -27,7 +27,7 @@
      [0;90;1m│[0;96m           { pointX = 0,
      [0;90;1m│[0;96m             pointY = 0
      [0;90;1m│[0;96m           }[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsRecordFieldPerLine/bad.hs, and say why: -- [allow:HsRecordFieldPerLine] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsRecordFieldPerLine] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsRecordFieldPerLine][0m: A record value of 2 fields, sharing a line.
@@ -43,6 +43,6 @@
      [0;90;1m│[0;96m           { pointX = 0,
      [0;90;1m│[0;96m             pointY = 0
      [0;90;1m│[0;96m           }[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of test_resources/Rule/HsRecordFieldPerLine/bad.hs, and say why: -- [allow:HsRecordFieldPerLine] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsRecordFieldPerLine] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsRecordFieldPerLine
+Why a rule exists: explain HsRecordFieldPerLine

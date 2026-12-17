@@ -9,7 +9,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validatePercentage` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validateScore, which validate in Validity Score is, restates its default.
@@ -21,7 +21,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Score`, and delete `validateScore` if nothing else uses it.
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Score`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 23 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Height names a binding that is not next to the instance.
@@ -32,6 +32,6 @@
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mA written-out validate is mconcat [genericValidate x, ...] with more checks.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Move `validateHeight`, with its signature and pragmas, to directly above or directly below `instance Validity Height`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

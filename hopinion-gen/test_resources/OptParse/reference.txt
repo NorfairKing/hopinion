@@ -7,74 +7,74 @@
   [34mOutput version information[m
   switch: [37m--version[m
 
-  [34mThe repository's hopinion.yaml, for a command that was given a package rather than a repository[m
+  [34mThe repository's hopinion.yaml[m
   option: [37m--hopinion-file[m [33mFILE[m
 
 [36mAll commands[m:
   [34mCheck one package and write its facts[m
   command: [35mpackage[m
-    [34mA directory to write this run's facts and report to[m
+    [34mThe output directory[m
     option: [37m--out[m [33mDIR[m
     
-    [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
+    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
     option: [37m--hie-directory[m [33mDIR[m
     
-    [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
+    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
     option: [37m--hie-directory[m [33mDIR[m
     
-    [34mThe directory reported paths are computed against[m
+    [34mThe directory reported paths are relative to[m
     option: [37m--root[m [33mDIR[m
     
-    [34mPrepended to every reported path, for a build that sees one package's subtree in isolation[m
+    [34mA prefix for every reported path[m
     option: [37m--rel-prefix[m [33mDIR[m
     
     [34mThe package directory[m
     argument: [33mDIR[m
     
   
-  [34mCheck a project from package facts alone[m
+  [34mCheck a project from package facts[m
   command: [35mproject[m
-    [34mA directory to write this run's facts and report to[m
+    [34mThe output directory[m
     option: [37m--out[m [33mDIR[m
     
-    [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
+    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
     option: [37m--hie-directory[m [33mDIR[m
     
-    [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
+    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
     option: [37m--hie-directory[m [33mDIR[m
     
-    [34mA package's output directory, as written by the package command[m
+    [34mA package command's --out directory[m
     option: [37m--package[m [33mDIR[m
     
-    [34mThe packages that must be present, comma separated. A missing one is an error, never an empty set[m
+    [34mThe packages that must be present, comma separated[m
     option: [37m--expect-packages[m [33mNAMES[m
     
-    [34mWhere a package's sources are, as PREFIX=DIR, so that findings can be shown against the code[m
+    [34mA package's sources, to show findings against[m
     option: [37m--source[m [33mPREFIX=DIR[m
     
   
-  [34mCheck the repository's own files, such as its tools' configuration[m
+  [34mCheck the repository's files[m
   command: [35mrepository[m
-    [34mA directory to write this run's facts and report to[m
+    [34mThe output directory[m
     option: [37m--out[m [33mDIR[m
     
     [34mThe repository's root directory[m
     option: [37m--repository[m [33mDIR[m
     
   
-  [34mFail if any of these reports has something to answer for[m
+  [34mFail unless every report is clean[m
   command: [35mjudge[m
-    [34mA report directory, as written by --out[m
+    [34mA report directory from --out[m
     argument: [33mDIR[m
     
     [34mAnother report directory[m
     argument: [33mDIR[m
     
   
-  [34mPrint every rule with its level and class[m
+  [34mList the rules[m
   command: [35mlist-rules[m
   
-  [34mPrint a rule's text and where it comes from[m
+  [34mExplain a rule[m
   command: [35mexplain[m
     [34mThe rule to explain[m
     argument: [33mRULE-ID[m
@@ -85,29 +85,29 @@
   [37m-h[m[36m|[m[37m--help[m [34mShow this help text[m
   [37m--version[m [34mOutput version information[m
   [35mpackage[m [34mCheck one package and write its facts[m
-      [37m--out[m           [34mA directory to write this run's facts and report to[m                                                                     
-      [37m--hie-directory[m [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
-      [37m--hie-directory[m [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
-      [37m--root[m          [34mThe directory reported paths are computed against[m                                                                       
-      [37m--rel-prefix[m    [34mPrepended to every reported path, for a build that sees one package's subtree in isolation[m                              
-      [33mDIR[m             [34mThe package directory[m                                                                                                   
-  [35mproject[m [34mCheck a project from package facts alone[m
-      [37m--out[m             [34mA directory to write this run's facts and report to[m                                                                     
-      [37m--hie-directory[m   [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
-      [37m--hie-directory[m   [34mA directory of .hie and .hi files, as a build with -fwrite-ide-info leaves behind. Together they must cover every module[m
-      [37m--package[m         [34mA package's output directory, as written by the package command[m                                                         
-      [37m--expect-packages[m [34mThe packages that must be present, comma separated. A missing one is an error, never an empty set[m                       
-      [37m--source[m          [34mWhere a package's sources are, as PREFIX=DIR, so that findings can be shown against the code[m                            
-  [35mrepository[m [34mCheck the repository's own files, such as its tools' configuration[m
-      [37m--out[m        [34mA directory to write this run's facts and report to[m
-      [37m--repository[m [34mThe repository's root directory[m                    
-  [35mjudge[m [34mFail if any of these reports has something to answer for[m
-      [33mDIR[m [34mA report directory, as written by --out[m
-      [33mDIR[m [34mAnother report directory[m               
-  [35mlist-rules[m [34mPrint every rule with its level and class[m
-  [35mexplain[m [34mPrint a rule's text and where it comes from[m
+      [37m--out[m           [34mThe output directory[m                                   
+      [37m--hie-directory[m [34mA directory of .hie and .hi files from -fwrite-ide-info[m
+      [37m--hie-directory[m [34mA directory of .hie and .hi files from -fwrite-ide-info[m
+      [37m--root[m          [34mThe directory reported paths are relative to[m           
+      [37m--rel-prefix[m    [34mA prefix for every reported path[m                       
+      [33mDIR[m             [34mThe package directory[m                                  
+  [35mproject[m [34mCheck a project from package facts[m
+      [37m--out[m             [34mThe output directory[m                                   
+      [37m--hie-directory[m   [34mA directory of .hie and .hi files from -fwrite-ide-info[m
+      [37m--hie-directory[m   [34mA directory of .hie and .hi files from -fwrite-ide-info[m
+      [37m--package[m         [34mA package command's --out directory[m                    
+      [37m--expect-packages[m [34mThe packages that must be present, comma separated[m     
+      [37m--source[m          [34mA package's sources, to show findings against[m          
+  [35mrepository[m [34mCheck the repository's files[m
+      [37m--out[m        [34mThe output directory[m           
+      [37m--repository[m [34mThe repository's root directory[m
+  [35mjudge[m [34mFail unless every report is clean[m
+      [33mDIR[m [34mA report directory from --out[m
+      [33mDIR[m [34mAnother report directory[m     
+  [35mlist-rules[m [34mList the rules[m
+  [35mexplain[m [34mExplain a rule[m
       [33mRULE-ID[m [34mThe rule to explain[m
-  [37m--hopinion-file[m [34mThe repository's hopinion.yaml, for a command that was given a package rather than a repository[m
+  [37m--hopinion-file[m [34mThe repository's hopinion.yaml[m
 
 [36mEnvironment Variables[m:
 

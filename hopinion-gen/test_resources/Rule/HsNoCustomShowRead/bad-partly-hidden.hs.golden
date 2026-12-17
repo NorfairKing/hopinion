@@ -10,6 +10,6 @@
      [0;90;1m│[0m [0;96mHint: If `Token` holds a secret, such as a password, token or key, define only `show` or only `showsPrec` in `Show Token`, ignoring the value: `show _ = "<Token>"`.
      [0;90;1m│[0;96m       Give a secret inside `Token` a newtype of its own with such an instance, and derive Show on `Token`.
      [0;90;1m│[0;96m       Otherwise, move any text the instance produces for people or output into a function `renderToken :: Token -> Text`, call it where that text is used, and replace the instance with `deriving stock (Show)` on the declaration of `Token`, and turn on DerivingStrategies if the module does not have it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsNoCustomShowRead/bad-partly-hidden.hs, and say why: -- [allow:HsNoCustomShowRead] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoCustomShowRead] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomShowRead
+Why a rule exists: explain HsNoCustomShowRead

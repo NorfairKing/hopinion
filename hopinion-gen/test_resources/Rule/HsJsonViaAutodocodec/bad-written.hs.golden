@@ -16,7 +16,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Name is written out.
@@ -37,7 +37,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Person is written out.
@@ -57,7 +57,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: FromJSON Person is written out.
@@ -77,7 +77,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: ToYaml Name is written out.
@@ -98,7 +98,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: ToJSON Port is written out.
@@ -119,6 +119,6 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of test_resources/Rule/HsJsonViaAutodocodec/bad-written.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsJsonViaAutodocodec
+Why a rule exists: explain HsJsonViaAutodocodec

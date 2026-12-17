@@ -15,7 +15,7 @@
      [0;90;1m│[0;96m       Use `makeAbsolute`, `resolveFile'` or `resolveDir'` for `makeAbsolute`.
      [0;90;1m│[0;96m       Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
      [0;90;1m│[0;96m       Add path and path-io to the component's dependencies, in package.yaml if the package uses hpack, and remove directory from them once nothing else uses it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 3 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 3: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.Directory.Internal to work on paths as strings.
@@ -35,7 +35,7 @@
      [0;90;1m│[0;96m       Use `makeAbsolute`, `resolveFile'` or `resolveDir'` for `makeAbsolute`.
      [0;90;1m│[0;96m       Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
      [0;90;1m│[0;96m       Add path and path-io to the component's dependencies, in package.yaml if the package uses hpack, and remove directory from them once nothing else uses it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 4 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 4: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.FilePath to work on paths as strings.
@@ -48,7 +48,7 @@
      [0;90;1m│[0m [0;96mHint: Remove this import of `System.FilePath` and use path's `</>`, `parent`, `filename`, `dirname`, `fileExtension`, `addExtension` and `replaceExtension` from `Path` instead, on `Path b t` values rather than strings.
      [0;90;1m│[0;96m       Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
      [0;90;1m│[0;96m       Add path to the component's dependencies, in package.yaml if the package uses hpack, and remove filepath from them once nothing else uses it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: An import of System.FilePath.Posix to work on paths as strings.
@@ -61,6 +61,6 @@
      [0;90;1m│[0m [0;96mHint: Remove this import of `System.FilePath.Posix` and use path's `</>`, `parent`, `filename`, `dirname`, `fileExtension`, `addExtension` and `replaceExtension` from `Path` instead, on `Path b t` values rather than strings.
      [0;90;1m│[0;96m       Parse a string into a path once, where it enters the program, with `parseAbsFile` and its siblings, or with `resolveFile'` and `resolveDir'` from path-io.
      [0;90;1m│[0;96m       Add path to the component's dependencies, in package.yaml if the package uses hpack, and remove filepath from them once nothing else uses it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsNoFilePath/bad-imports.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoFilePath
+Why a rule exists: explain HsNoFilePath

@@ -18,6 +18,6 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 9: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoByteStringLiteral
+Why a rule exists: explain HsNoByteStringLiteral

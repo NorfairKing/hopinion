@@ -8,7 +8,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `head` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a list.
@@ -21,7 +21,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `tail` with `drop 1` where an empty result for an empty list is fine, or with a `case` on the list that handles `[]`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `tail` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial init on a list.
@@ -34,7 +34,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `init` with a `case` on `unsnoc` from `Data.List` that handles `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `init` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a list.
@@ -47,7 +47,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `last` with a `case` on `unsnoc` from `Data.List` that handles `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `last` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
@@ -60,7 +60,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `xs !? i`, with `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
@@ -73,7 +73,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `xs !? i`, with `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 30 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 30: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
@@ -86,7 +86,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `xs !? i`, with `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 33 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 33: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a list.
@@ -99,7 +99,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `xs !? i`, with `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial genericIndex on a list.
@@ -112,7 +112,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 39 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 39: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
@@ -125,7 +125,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `head` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 42 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 42: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
@@ -138,7 +138,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `head` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 45 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 45: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a Text.
@@ -150,7 +150,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on `uncons` from `Data.Text` that handles `Nothing`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 48 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 48: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a Text.
@@ -162,7 +162,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `tail` with `drop 1` from `Data.Text` where an empty result for an empty Text is fine, or with a `case` on `uncons` from `Data.Text` that handles `Nothing`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 51 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 51: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a lazy Text.
@@ -174,7 +174,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `last` with a `case` on `unsnoc` from `Data.Text.Lazy` that handles `Nothing`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 54 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 54: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial init on a lazy Text.
@@ -186,7 +186,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `init` with `dropEnd 1` from `Data.Text.Lazy` where an empty result for an empty Text is fine, or with a `case` on `unsnoc` from `Data.Text.Lazy` that handles `Nothing`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 57 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 57: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a NonEmpty.
@@ -199,7 +199,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `toList xs !? i`, with `toList` from `Data.List.NonEmpty` and `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 60 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 60: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial !! on a NonEmpty.
@@ -212,7 +212,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `xs !! i` with `toList xs !? i`, with `toList` from `Data.List.NonEmpty` and `!?` from `Data.List`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
@@ -225,7 +225,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `head` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 71 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 71: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial last on a list.
@@ -238,7 +238,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `last` with a `case` on `unsnoc` from `Data.List` that handles `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `last` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 76 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 76: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial head on a list.
@@ -251,7 +251,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `head` with a `case` on the list that handles `[]`, or with `listToMaybe` and handle its `Nothing`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `head` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 85 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 85: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial tail on a list.
@@ -264,7 +264,7 @@
      [0;90;1m│[0m [0;96mHint: Replace `tail` with `drop 1` where an empty result for an empty list is fine, or with a `case` on the list that handles `[]`.
      [0;90;1m│[0;96m       Where the list can never be empty, give it the type `NonEmpty` and use `tail` from `Data.List.NonEmpty`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 88 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 88: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialListFunctions][0m: The partial genericIndex on a list.
@@ -277,6 +277,6 @@
      [0;90;1m│[0m [0;96mHint: Replace `genericIndex xs n` with `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`, and handle the `Nothing` it gives for an index out of range.
      [0;90;1m│[0;96m       Where the values are looked up by a key rather than a position, keep them in a `Map` and use `lookup` from `Data.Map`.
      [0;90;1m│[0;96m       If the enclosing function has no answer for the missing case, make it return a `Maybe`; never use `error` or `undefined` there.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 91 of thing/src/Thing.hs, and say why: -- [allow:HsNoPartialListFunctions] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 91: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoPartialListFunctions
+Why a rule exists: explain HsNoPartialListFunctions

@@ -10,7 +10,7 @@
      [0;90;1m│[0;96m       Write literals as `[absfile|...|]`, `[relfile|...|]`, `[absdir|...|]` or `[reldir|...|]`.
      [0;90;1m│[0;96m       Where a library only takes a `FilePath`, convert at the call with `fromAbsFile`, `fromRelFile`, `fromAbsDir` or `fromRelDir`, and with `toFilePath` only for a polymorphic path.
      [0;90;1m│[0;96m       Add path to the component's dependencies, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 4 of test_resources/Rule/HsNoFilePath/bad.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 4: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoFilePath][0m: The type FilePath.
@@ -25,6 +25,6 @@
      [0;90;1m│[0;96m       Write literals as `[absfile|...|]`, `[relfile|...|]`, `[absdir|...|]` or `[reldir|...|]`.
      [0;90;1m│[0;96m       Where a library only takes a `FilePath`, convert at the call with `fromAbsFile`, `fromRelFile`, `fromAbsDir` or `fromRelDir`, and with `toFilePath` only for a polymorphic path.
      [0;90;1m│[0;96m       Add path to the component's dependencies, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/HsNoFilePath/bad.hs, and say why: -- [allow:HsNoFilePath] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsNoFilePath] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoFilePath
+Why a rule exists: explain HsNoFilePath

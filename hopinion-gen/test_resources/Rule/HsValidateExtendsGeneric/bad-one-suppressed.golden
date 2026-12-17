@@ -9,6 +9,6 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 19 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

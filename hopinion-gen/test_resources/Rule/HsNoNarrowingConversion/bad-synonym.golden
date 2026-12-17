@@ -6,7 +6,7 @@
      [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `intToWord8 :: Int -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `intToWord8Clamped :: Int -> Word8` instead; otherwise keep the `Int`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Word8, which cannot hold every Int.
@@ -17,6 +17,6 @@
      [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Replace `fromIntegral` with a monomorphic function `intToWord8 :: Int -> Maybe Word8`, defined once as `toIntegralSized` from `Data.Bits`, and handle its `Nothing` at each call; where the nearest bound is the right answer for values out of range, define `intToWord8Clamped :: Int -> Word8` instead; otherwise keep the `Int`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of thing/src/Thing.hs, and say why: -- [allow:HsNoNarrowingConversion] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoNarrowingConversion
+Why a rule exists: explain HsNoNarrowingConversion

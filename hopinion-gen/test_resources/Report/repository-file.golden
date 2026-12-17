@@ -6,14 +6,14 @@
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mThe README at the repository root uses ordinary capitalisation.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Write the README in ordinary capitalisation.[0m
-     [0;90;1m│[0m [0;96mHint: This is about a file of the repository, which no suppression reaches. If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml.[0m
+     [0;90;1m│[0m [0;96mHint: To opt out, list ExampleNoShoutingReadme under disabled-rules in hopinion.yaml.[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error ExampleNoShoutingReadme][0m: A README that is not there.
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mNote: About docs/README, which is not there to show.[0m
+     [0;90;1m│[0m [0;96mNote: About docs/README (not shown).[0m
      [0;90;1m│[0m [0;96mNote: The README at the repository root uses ordinary capitalisation.[0m
      [0;90;1m│[0m [0;96mHint: Write the README in ordinary capitalisation.[0m
-     [0;90;1m│[0m [0;96mHint: This is about a file of the repository, which no suppression reaches. If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml.[0m
+     [0;90;1m│[0m [0;96mHint: To opt out, list ExampleNoShoutingReadme under disabled-rules in hopinion.yaml.[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain ExampleNoShoutingReadme
+Why a rule exists: explain ExampleNoShoutingReadme

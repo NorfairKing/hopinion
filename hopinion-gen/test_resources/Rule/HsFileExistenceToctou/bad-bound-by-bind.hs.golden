@@ -27,6 +27,6 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsFileExistenceToctou/bad-bound-by-bind.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsFileExistenceToctou
+Why a rule exists: explain HsFileExistenceToctou

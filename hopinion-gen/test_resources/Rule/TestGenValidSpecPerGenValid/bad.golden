@@ -1,26 +1,26 @@
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Orphan in lonely's test suite, and there is no lonely-gen package.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Orphan.
      [0;90;1m╭──▶[0m [0;32;1mlonely/src/Lonely.hs@12:1-12:25[0m
      [0;90;1m│[0m
 [0;90;1m  12 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mO[0m[0;91;1mr[0m[0;91;1mp[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mn[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Orphan` from `Test.Syd.Validity` to `LonelySpec` in the test suite of `lonely`, the spec for `Lonely`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of lonely/src/Lonely.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Orphan` to `LonelySpec` in the test suite of `lonely`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Standalone in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Standalone.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@24:1-24:38[0m
      [0;90;1m│[0m
 [0;90;1m  24 │[0m [0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Standalone` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Standalone` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Unstrategised in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Unstrategised.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@27:1-29:32[0m
      [0;90;1m│[0m
 [0;90;1m  27 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mU[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1md[0m
@@ -29,11 +29,11 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Unstrategised` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Unstrategised` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Wrapped in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Wrapped.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@31:1-33:40[0m
      [0;90;1m│[0m
 [0;90;1m  31 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mp[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m
@@ -42,11 +42,11 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Wrapped` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Wrapped` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @AnyOf in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @AnyOf.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@35:1-37:41[0m
      [0;90;1m│[0m
 [0;90;1m  35 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1md[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mO[0m[0;91;1mf[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1mn[0m[0;91;1my[0m[0;91;1mO[0m[0;91;1mf[0m
@@ -55,11 +55,11 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @AnyOf` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 35 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @AnyOf` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 35: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @ViaInt in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @ViaInt.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@40:1-42:40[0m
      [0;90;1m│[0m
 [0;90;1m  40 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mn[0m[0;91;1me[0m[0;91;1mw[0m[0;91;1mt[0m[0;91;1my[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m [0m[0;91;1mV[0m[0;91;1mi[0m[0;91;1ma[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m
@@ -68,29 +68,29 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @ViaInt` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @ViaInt` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Allowed in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Allowed.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@50:1-50:46[0m
      [0;90;1m│[0m
 [0;90;1m  50 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1m)[0m[0;91;1m [0m[0;91;1m=[0m[0;91;1m>[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m([0m[0;91;1mA[0m[0;91;1ml[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mw[0m[0;91;1me[0m[0;91;1md[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1m)[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Allowed` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 50 of thing/src/Thing.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Allowed` to `ThingSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Generated in thing-gen's test suite.
+[0;91;1m[error TestGenValidSpecPerGenValid][0m: No genValidSpec @Generated.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing/Spliced.hs@16:1-16:28[0m
      [0;90;1m│[0m
 [0;90;1m  16 │[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1mV[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mi[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mG[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1md[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA GenValid instance obliges genValidSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Generated` from `Test.Syd.Validity` to `Thing.SplicedSpec` in the test suite of `thing-gen`, the spec for `Thing.Spliced`, creating that module if it does not exist.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of thing/src/Thing/Spliced.hs, and say why: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `genValidSpec @Generated` to `Thing.SplicedSpec` in `thing-gen`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:TestGenValidSpecPerGenValid] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain TestGenValidSpecPerGenValid
+Why a rule exists: explain TestGenValidSpecPerGenValid

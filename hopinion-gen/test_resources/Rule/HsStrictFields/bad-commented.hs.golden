@@ -8,7 +8,7 @@
      [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of the field `memoTable`.
      [0;90;1m│[0;96m       Keep the field `memoTable` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
      [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/HsStrictFields/bad-commented.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 2 of Stream is lazy.
@@ -21,7 +21,7 @@
      [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of field 2 of `Stream`.
      [0;90;1m│[0;96m       Keep field 2 of `Stream` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
      [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsStrictFields/bad-commented.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: The field treeChildren is lazy.
@@ -34,6 +34,6 @@
      [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of the field `treeChildren`.
      [0;90;1m│[0;96m       Keep the field `treeChildren` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
      [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of test_resources/Rule/HsStrictFields/bad-commented.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields
+Why a rule exists: explain HsStrictFields

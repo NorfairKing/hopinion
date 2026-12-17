@@ -154,7 +154,7 @@ spec = do
               RepositoryFinding
                 { repositoryFindingRule = RuleId "HsUseHlint",
                   repositoryFindingSpan = wholeFileSpan [relfile|.hlint.yaml|],
-                  repositoryFindingMessage = "There is no .hlint.yaml at the repository root."
+                  repositoryFindingMessage = "No .hlint.yaml."
                 }
           ]
 

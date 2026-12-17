@@ -14,6 +14,6 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 9 of test_resources/Rule/HsUndefinedOnlyForTrick/bad-one-let-two-bindings.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 9: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsUndefinedOnlyForTrick
+Why a rule exists: explain HsUndefinedOnlyForTrick

@@ -9,7 +9,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Score is not mconcat of genericValidate of its argument followed by more checks.
@@ -27,7 +27,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 20 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Shape is not mconcat of genericValidate of its argument followed by more checks.
@@ -42,7 +42,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Weight is not mconcat of genericValidate of its argument followed by more checks.
@@ -60,7 +60,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 39 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 39: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Height is not mconcat of genericValidate of its argument followed by more checks.
@@ -80,7 +80,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 50 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Depth is not mconcat of genericValidate of its argument followed by more checks.
@@ -98,7 +98,7 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Width is not mconcat of genericValidate of its argument followed by more checks.
@@ -114,6 +114,6 @@
      [0;90;1m│[0;96m       Name the argument with a variable, or with an as-pattern such as `x@(Foo a b)` when the checks need its fields.
      [0;90;1m│[0;96m       Make `genericValidate` of that same argument the first element of the list.
      [0;90;1m│[0;96m       Put every check `validate` made before after it in the list, one element each, using `declare`, `decorate` or another `Validation`; a check that cases on the argument becomes one element that is a `case` expression.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 74 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 74: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

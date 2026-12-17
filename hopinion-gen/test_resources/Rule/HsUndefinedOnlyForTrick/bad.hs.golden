@@ -14,7 +14,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -33,7 +33,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 19 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -52,7 +52,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 23 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -71,7 +71,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 28 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 28: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -90,7 +90,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 34 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -109,7 +109,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -128,7 +128,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 46 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 46: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -147,7 +147,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 52 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 52: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -166,7 +166,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 59 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 59: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -185,7 +185,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 64 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 64: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -204,7 +204,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 68 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 68: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -223,7 +223,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 73 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 73: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -242,7 +242,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 79 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 79: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -261,7 +261,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 84 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 84: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -280,7 +280,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 89 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 89: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -299,7 +299,7 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 98 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 98: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsUndefinedOnlyForTrick][0m: An undefined that is not the right-hand side of the undefined trick.
@@ -318,6 +318,6 @@
      [0;90;1m│[0;96m       Do not put `!` on the pattern, do not put `~` on it unless the module uses the Strict extension, and do not give the pattern a type signature.
      [0;90;1m│[0;96m       Do not put a guard or a `where` clause on the binding.
      [0;90;1m│[0;96m       Under the Strict extension, write the pattern with a `~` and nothing else, `let ~(Configuration _ _ _) = undefined in ...`, because without it the binding is evaluated and undefined throws.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 99 of test_resources/Rule/HsUndefinedOnlyForTrick/bad.hs, and say why: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 99: -- [allow:HsUndefinedOnlyForTrick] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsUndefinedOnlyForTrick
+Why a rule exists: explain HsUndefinedOnlyForTrick

@@ -7,7 +7,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Colour`.
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Colour`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Size restates its default.
@@ -19,7 +19,7 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Size`.
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Size`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 19 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 19: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Shade restates its default.
@@ -31,6 +31,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `validate` from `instance Validity Shade`.
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Shade`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 25 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

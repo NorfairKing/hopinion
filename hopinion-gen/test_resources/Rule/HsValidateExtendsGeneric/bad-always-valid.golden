@@ -9,7 +9,7 @@
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Percentage`.
      [0;90;1m│[0;96m       Derive Generic for `Percentage` if it has no Generic instance.
      [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Percentage` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Score calls every value valid without looking at it.
@@ -23,7 +23,7 @@
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Score`.
      [0;90;1m│[0;96m       Derive Generic for `Score` if it has no Generic instance.
      [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Score` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsValidateExtendsGeneric][0m: validate in Validity Weight calls every value valid without looking at it.
@@ -37,6 +37,6 @@
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance Validity Weight`.
      [0;90;1m│[0;96m       Derive Generic for `Weight` if it has no Generic instance.
      [0;90;1m│[0;96m       Write `validate = trivialValidation` instead only when `Weight` cannot have a Generic instance.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of thing/src/Thing.hs, and say why: -- [allow:HsValidateExtendsGeneric] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsValidateExtendsGeneric] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsValidateExtendsGeneric
+Why a rule exists: explain HsValidateExtendsGeneric

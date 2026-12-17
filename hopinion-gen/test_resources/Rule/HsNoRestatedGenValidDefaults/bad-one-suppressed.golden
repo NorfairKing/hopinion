@@ -7,6 +7,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `shrinkValid` from `instance GenValid Colour`, and keep every other method of the instance.
      [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance GenValid Colour`.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 16 of thing/src/Thing.hs, and say why: -- [allow:HsNoRestatedGenValidDefaults] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 16: -- [allow:HsNoRestatedGenValidDefaults] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoRestatedGenValidDefaults
+Why a rule exists: explain HsNoRestatedGenValidDefaults

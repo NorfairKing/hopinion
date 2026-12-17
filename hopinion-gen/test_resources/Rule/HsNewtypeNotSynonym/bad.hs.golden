@@ -9,7 +9,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `UserId` where it enters the program, and unwrap it with `unUserId` only where a library needs the `Text` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type UserName is a synonym for String.
@@ -23,7 +23,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `UserName` where it enters the program, and unwrap it with `unUserName` only where a library needs the `String` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 24 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type RetryCount is a synonym for Int.
@@ -37,7 +37,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `RetryCount` where it enters the program, and unwrap it with `unRetryCount` only where a library needs the `Int` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 26 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Body is a synonym for ByteString.
@@ -51,7 +51,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Body` where it enters the program, and unwrap it with `unBody` only where a library needs the `ByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 29 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 29: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Comment is a synonym for Text.
@@ -65,7 +65,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Comment` where it enters the program, and unwrap it with `unComment` only where a library needs the `Text` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 31 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 31: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Path is a synonym for String.
@@ -79,7 +79,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Path` where it enters the program, and unwrap it with `unPath` only where a library needs the `String` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 34 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 34: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Price is a synonym for Double.
@@ -93,7 +93,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Price` where it enters the program, and unwrap it with `unPrice` only where a library needs the `Double` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 37 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 37: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Weight is a synonym for Double.
@@ -107,7 +107,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Weight` where it enters the program, and unwrap it with `unWeight` only where a library needs the `Double` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 40 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 40: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Label is a synonym for Text.
@@ -121,7 +121,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Label` where it enters the program, and unwrap it with `unLabel` only where a library needs the `Text` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 43 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 43: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Key is a synonym for Int64.
@@ -135,7 +135,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Key` where it enters the program, and unwrap it with `unKey` only where a library needs the `Int64` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 47 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 47: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Tagged is a synonym for Int.
@@ -149,7 +149,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Tagged` where it enters the program, and unwrap it with `unTagged` only where a library needs the `Int` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 49 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 49: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type OrderId is a synonym for UUID.
@@ -163,7 +163,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `OrderId` where it enters the program, and unwrap it with `unOrderId` only where a library needs the `UUID` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 52 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 52: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Handle is a synonym for ShortText.
@@ -177,7 +177,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Handle` where it enters the program, and unwrap it with `unHandle` only where a library needs the `ShortText` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 54 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 54: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Amount is a synonym for Centi.
@@ -191,7 +191,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Amount` where it enters the program, and unwrap it with `unAmount` only where a library needs the `Centi` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 57 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 57: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Discount is a synonym for Deci.
@@ -205,7 +205,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Discount` where it enters the program, and unwrap it with `unDiscount` only where a library needs the `Deci` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 59 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 59: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Count is a synonym for Uni.
@@ -219,7 +219,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Count` where it enters the program, and unwrap it with `unCount` only where a library needs the `Uni` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 61 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 61: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Dose is a synonym for Milli.
@@ -233,7 +233,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Dose` where it enters the program, and unwrap it with `unDose` only where a library needs the `Milli` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 63 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Delay is a synonym for Micro.
@@ -247,7 +247,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Delay` where it enters the program, and unwrap it with `unDelay` only where a library needs the `Micro` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 65 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 65: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Duration is a synonym for Nano.
@@ -261,7 +261,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Duration` where it enters the program, and unwrap it with `unDuration` only where a library needs the `Nano` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 67 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 67: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Distance is a synonym for Pico.
@@ -275,7 +275,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Distance` where it enters the program, and unwrap it with `unDistance` only where a library needs the `Pico` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 69 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 69: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Initial is a synonym for Char.
@@ -289,7 +289,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Initial` where it enters the program, and unwrap it with `unInitial` only where a library needs the `Char` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 72 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 72: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Digest is a synonym for ByteString.
@@ -303,7 +303,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Digest` where it enters the program, and unwrap it with `unDigest` only where a library needs the `ByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 74 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 74: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Frame is a synonym for ByteString.
@@ -317,7 +317,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Frame` where it enters the program, and unwrap it with `unFrame` only where a library needs the `ByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 76 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 76: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Fingerprint is a synonym for StrictByteString.
@@ -331,7 +331,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Fingerprint` where it enters the program, and unwrap it with `unFingerprint` only where a library needs the `StrictByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 78 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 78: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Payload is a synonym for LazyByteString.
@@ -345,7 +345,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Payload` where it enters the program, and unwrap it with `unPayload` only where a library needs the `LazyByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 80 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 80: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Token is a synonym for ShortByteString.
@@ -359,7 +359,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Token` where it enters the program, and unwrap it with `unToken` only where a library needs the `ShortByteString` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 82 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 82: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Summary is a synonym for LText.
@@ -373,7 +373,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Summary` where it enters the program, and unwrap it with `unSummary` only where a library needs the `LText` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 84 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 84: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Note is a synonym for LazyText.
@@ -387,7 +387,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Note` where it enters the program, and unwrap it with `unNote` only where a library needs the `LazyText` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 86 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 86: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Title is a synonym for StrictText.
@@ -401,7 +401,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Title` where it enters the program, and unwrap it with `unTitle` only where a library needs the `StrictText` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 88 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 88: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Rank is a synonym for Int8.
@@ -415,7 +415,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Rank` where it enters the program, and unwrap it with `unRank` only where a library needs the `Int8` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 90 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 90: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Port is a synonym for Int16.
@@ -429,7 +429,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Port` where it enters the program, and unwrap it with `unPort` only where a library needs the `Int16` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 92 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 92: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Quantity is a synonym for Int32.
@@ -443,7 +443,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Quantity` where it enters the program, and unwrap it with `unQuantity` only where a library needs the `Int32` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 94 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 94: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Offset is a synonym for Int64.
@@ -457,7 +457,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Offset` where it enters the program, and unwrap it with `unOffset` only where a library needs the `Int64` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 96 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 96: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Total is a synonym for Integer.
@@ -471,7 +471,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Total` where it enters the program, and unwrap it with `unTotal` only where a library needs the `Integer` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 98 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 98: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Size is a synonym for Natural.
@@ -485,7 +485,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Size` where it enters the program, and unwrap it with `unSize` only where a library needs the `Natural` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 100 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 100: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Byte is a synonym for Word.
@@ -499,7 +499,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Byte` where it enters the program, and unwrap it with `unByte` only where a library needs the `Word` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 102 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 102: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Octet is a synonym for Word8.
@@ -513,7 +513,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Octet` where it enters the program, and unwrap it with `unOctet` only where a library needs the `Word8` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 104 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 104: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Code is a synonym for Word16.
@@ -527,7 +527,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Code` where it enters the program, and unwrap it with `unCode` only where a library needs the `Word16` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 106 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 106: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Checksum is a synonym for Word32.
@@ -541,7 +541,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Checksum` where it enters the program, and unwrap it with `unChecksum` only where a library needs the `Word32` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 108 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 108: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Nonce is a synonym for Word64.
@@ -555,7 +555,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Nonce` where it enters the program, and unwrap it with `unNonce` only where a library needs the `Word64` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 110 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 110: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Temperature is a synonym for Float.
@@ -569,7 +569,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Temperature` where it enters the program, and unwrap it with `unTemperature` only where a library needs the `Float` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 112 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 112: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Share is a synonym for Rational.
@@ -583,7 +583,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Share` where it enters the program, and unwrap it with `unShare` only where a library needs the `Rational` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 114 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 114: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Measurement is a synonym for Scientific.
@@ -597,7 +597,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Measurement` where it enters the program, and unwrap it with `unMeasurement` only where a library needs the `Scientific` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 116 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 116: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type ExitError is a synonym for Int.
@@ -611,7 +611,7 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `ExitError` where it enters the program, and unwrap it with `unExitError` only where a library needs the `Int` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 119 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 119: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNewtypeNotSynonym][0m: The type Slug is a synonym for Text.
@@ -625,6 +625,6 @@
      [0;90;1m│[0;96m       Derive the instances the code compares and shows it with: `deriving stock (Show, Eq, Ord)`.
      [0;90;1m│[0;96m       Derive `Num`, `Semigroup` or `IsString` with `deriving newtype` only where the code already relies on them.
      [0;90;1m│[0;96m       Wrap a value in `Slug` where it enters the program, and unwrap it with `unSlug` only where a library needs the `Text` itself.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 122 of test_resources/Rule/HsNewtypeNotSynonym/bad.hs, and say why: -- [allow:HsNewtypeNotSynonym] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 122: -- [allow:HsNewtypeNotSynonym] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNewtypeNotSynonym
+Why a rule exists: explain HsNewtypeNotSynonym

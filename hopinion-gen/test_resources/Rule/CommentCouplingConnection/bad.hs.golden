@@ -1,30 +1,24 @@
-[0;91;1m[error CommentCouplingConnection][0m: A coupling written as prose: "in sync", in a sentence that names Encoder.
+[0;91;1m[error CommentCouplingConnection][0m: Prose coupling to Encoder: "in sync".
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/CommentCouplingConnection/bad.hs@7:1-7:43[0m
      [0;90;1m│[0m
 [0;90;1m   7 │[0m [0;91;1m-[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1m|[0m[0;91;1m [0m[0;91;1mK[0m[0;91;1me[0m[0;91;1me[0m[0;91;1mp[0m[0;91;1m [0m[0;91;1m'[0m[0;91;1mE[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m'[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1m [0m[0;91;1m'[0m[0;91;1mD[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m'[0m[0;91;1m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1m [0m[0;91;1ms[0m[0;91;1my[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1m.[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA comment that couples two named places carries a tag or a ref.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Use marginalia if the repository has a `.marginalia` file or `[check:tag` annotations, tagref if it has `[tag:` annotations, and otherwise ask.
-     [0;90;1m│[0;96m       Pick an unused PascalCase name for what is shared, such as `WireFormat`.
-     [0;90;1m│[0;96m       Write `[check:tag Name]` and what has to stay in sync in a comment on this declaration, and `[check:ref Name]` in a comment on the definition of each name the prose marks, such as `'Encoder'`.
-     [0;90;1m│[0;96m       With tagref, write `[tag:Name]` and `[ref:Name]` instead.
-     [0;90;1m│[0;96m       If none of the marked names is defined in this repository, suppress the finding instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/CommentCouplingConnection/bad.hs, and say why: -- [allow:CommentCouplingConnection] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Tag this and ref each marked definition: `[check:tag Name]` and `[check:ref Name]`, or `[tag:Name]` and `[ref:Name]` if the repository uses tagref.
+     [0;90;1m│[0;96m       If none is defined here, suppress instead.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:CommentCouplingConnection] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error CommentCouplingConnection][0m: A coupling written as prose: "change together", in a sentence that names Writer.
+[0;91;1m[error CommentCouplingConnection][0m: Prose coupling to Writer: "change together".
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/CommentCouplingConnection/bad.hs@11:1-11:73[0m
      [0;90;1m│[0m
 [0;90;1m  11 │[0m [0;91;1m-[0m[0;91;1m-[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mw[0m[0;91;1m [0m[0;91;1m'[0m[0;91;1mW[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m'[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1m [0m[0;91;1m'[0m[0;91;1mR[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m'[0m[0;91;1m [0m[0;91;1me[0m[0;91;1mx[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1mt[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mc[0m[0;91;1mh[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mt[0m[0;91;1mo[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mt[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m.[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA comment that couples two named places carries a tag or a ref.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Use marginalia if the repository has a `.marginalia` file or `[check:tag` annotations, tagref if it has `[tag:` annotations, and otherwise ask.
-     [0;90;1m│[0;96m       Pick an unused PascalCase name for what is shared, such as `WireFormat`.
-     [0;90;1m│[0;96m       Write `[check:tag Name]` and what has to stay in sync in a comment on this declaration, and `[check:ref Name]` in a comment on the definition of each name the prose marks, such as `'Encoder'`.
-     [0;90;1m│[0;96m       With tagref, write `[tag:Name]` and `[ref:Name]` instead.
-     [0;90;1m│[0;96m       If none of the marked names is defined in this repository, suppress the finding instead.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/CommentCouplingConnection/bad.hs, and say why: -- [allow:CommentCouplingConnection] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Tag this and ref each marked definition: `[check:tag Name]` and `[check:ref Name]`, or `[tag:Name]` and `[ref:Name]` if the repository uses tagref.
+     [0;90;1m│[0;96m       If none is defined here, suppress instead.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:CommentCouplingConnection] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain CommentCouplingConnection
+Why a rule exists: explain CommentCouplingConnection

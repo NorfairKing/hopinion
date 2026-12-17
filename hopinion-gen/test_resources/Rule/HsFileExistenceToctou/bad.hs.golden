@@ -27,7 +27,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -59,7 +59,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -91,7 +91,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 27 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -123,7 +123,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 35 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 35: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -155,7 +155,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 44 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -187,7 +187,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 50 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 50: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -219,7 +219,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 53 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 53: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -251,7 +251,7 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 58 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 58: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
@@ -283,6 +283,6 @@
      [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
      [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
      [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 64 of test_resources/Rule/HsFileExistenceToctou/bad.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 64: -- [allow:HsFileExistenceToctou] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsFileExistenceToctou
+Why a rule exists: explain HsFileExistenceToctou

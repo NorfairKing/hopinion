@@ -15,7 +15,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsJsonViaAutodocodec/bad-template-haskell.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: JSON instances written by deriveToJSON.
@@ -35,7 +35,7 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of test_resources/Rule/HsJsonViaAutodocodec/bad-template-haskell.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsJsonViaAutodocodec][0m: JSON instances written by deriveFromJSON.
@@ -55,6 +55,6 @@
      [0;90;1m│[0;96m       For a type declared in another module, write `deriving via (Autodocodec T) instance ToJSON T` and the same for FromJSON instead, and also turn on StandaloneDeriving.
      [0;90;1m│[0;96m       Derive ToYaml the same way, via `AutodocodecYaml T` from `Autodocodec.Yaml`.
      [0;90;1m│[0;96m       Add autodocodec to the component's dependencies, and autodocodec-yaml for ToYaml, in package.yaml if the package uses hpack.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 17 of test_resources/Rule/HsJsonViaAutodocodec/bad-template-haskell.hs, and say why: -- [allow:HsJsonViaAutodocodec] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 17: -- [allow:HsJsonViaAutodocodec] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsJsonViaAutodocodec
+Why a rule exists: explain HsJsonViaAutodocodec

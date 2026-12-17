@@ -8,6 +8,6 @@
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Delete `Read Port` and, at each use of `read`, `reads` or `readMaybe` at `Port`, call a parser such as `parsePort :: Text -> Either PortParseError Port` instead.
      [0;90;1m│[0;96m       If something needs the instance itself, replace it with `deriving stock (Read)` on the declaration of `Port`, and turn on DerivingStrategies if the module does not have it.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsNoCustomShowRead/bad-read.hs, and say why: -- [allow:HsNoCustomShowRead] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsNoCustomShowRead] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomShowRead
+Why a rule exists: explain HsNoCustomShowRead

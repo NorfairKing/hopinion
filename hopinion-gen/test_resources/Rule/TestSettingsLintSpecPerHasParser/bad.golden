@@ -1,4 +1,4 @@
-[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Alone in alone's test suite, and there is no alone-gen package.
+[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Alone.
      [0;90;1m╭──▶[0m [0;32;1malone/src/Alone.hs@18:1-27:10[0m
      [0;90;1m│[0m
 [0;90;1m  18 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mH[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1mA[0m[0;91;1ml[0m[0;91;1mo[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
@@ -14,12 +14,12 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges settingsLintSpec @T in its tests.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Alone` from `OptEnvConf.Test` to `AloneSpec` in the test suite of `alone`, the spec for `Alone`, creating that module if it does not exist.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of alone/src/Alone.hs, and say why: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Alone` to `AloneSpec` in the test suite of `alone`.
+     [0;90;1m│[0;96m       Depend on `opt-env-conf-test`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Settings in thing-gen's test suite.
+[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Settings.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@14:1-24:25[0m
      [0;90;1m│[0m
 [0;90;1m  14 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mH[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1me[0m[0;91;1mt[0m[0;91;1mt[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m[0;91;1ms[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
@@ -36,12 +36,12 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges settingsLintSpec @T in its tests.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Settings` from `OptEnvConf.Test` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of thing/src/Thing.hs, and say why: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Settings` to `ThingSpec` in `thing-gen`.
+     [0;90;1m│[0;96m       Depend on `opt-env-conf-test`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Tool in thing-gen's test suite.
+[0;91;1m[error TestSettingsLintSpecPerHasParser][0m: No settingsLintSpec @Tool.
      [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@44:1-53:10[0m
      [0;90;1m│[0m
 [0;90;1m  44 │[0m [0;91m╭[0m[0;91m┤[0m [0;91;1mi[0m[0;91;1mn[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mn[0m[0;91;1mc[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mH[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mP[0m[0;91;1ma[0m[0;91;1mr[0m[0;91;1ms[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1m [0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mo[0m[0;91;1ml[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
@@ -57,8 +57,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges settingsLintSpec @T in its tests.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Tool` from `OptEnvConf.Test` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 44 of thing/src/Thing.hs, and say why: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Add `settingsLintSpec @Tool` to `ThingSpec` in `thing-gen`.
+     [0;90;1m│[0;96m       Depend on `opt-env-conf-test`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:TestSettingsLintSpecPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain TestSettingsLintSpecPerHasParser
+Why a rule exists: explain TestSettingsLintSpecPerHasParser

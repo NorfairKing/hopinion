@@ -8,6 +8,6 @@
      [0;90;1m│[0m [0;96mHint: Delete the `~` before the type of the field `pointY`, which StrictData then makes strict.
      [0;90;1m│[0;96m       Keep the field `pointY` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
      [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsStrictFields/bad-strict-data.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields
+Why a rule exists: explain HsStrictFields

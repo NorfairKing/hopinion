@@ -9,7 +9,7 @@
      [0;90;1m│[0m [0;96mHint: If `Eq Meters` compares every field, delete it and write `deriving newtype (Eq)` on the declaration of `Meters`, and turn on DerivingStrategies if the module does not have it.
      [0;90;1m│[0;96m       Otherwise, also write its comparison as a function named for what it compares, such as `sameMetersName :: Meters -> Meters -> Bool`, and use it wherever the old meaning is needed: `==` becomes a call to it, `elem x` becomes `any (sameMetersName x)`, and `nub`, `group` and `delete` become `nubBy`, `groupBy` and `deleteBy`.
      [0;90;1m│[0;96m       If a field of `Meters` has no Eq instance, use only the named function and derive nothing.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 8 of test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 8: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoCustomEq][0m: Eq Remote is written out.
@@ -23,6 +23,6 @@
      [0;90;1m│[0m [0;96mHint: If `Eq Remote` compares every field, delete it and write `deriving stock instance Eq Remote`, and turn on StandaloneDeriving and DerivingStrategies if the module does not have them.
      [0;90;1m│[0;96m       Otherwise, also write its comparison as a function named for what it compares, such as `sameRemoteName :: Remote -> Remote -> Bool`, and use it wherever the old meaning is needed: `==` becomes a call to it, `elem x` becomes `any (sameRemoteName x)`, and `nub`, `group` and `delete` become `nubBy`, `groupBy` and `deleteBy`.
      [0;90;1m│[0;96m       If a field of `Remote` has no Eq instance, use only the named function and derive nothing.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of test_resources/Rule/HsNoCustomEq/bad-newtype-and-imported.hs, and say why: -- [allow:HsNoCustomEq] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsNoCustomEq] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoCustomEq
+Why a rule exists: explain HsNoCustomEq

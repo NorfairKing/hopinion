@@ -18,7 +18,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 12 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 12: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a lazy ByteString, which keeps only the low 8 bits of each character.
@@ -41,7 +41,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 15 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a ShortByteString, which keeps only the low 8 bits of each character.
@@ -64,7 +64,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a strict ByteString, which keeps only the low 8 bits of each character.
@@ -87,7 +87,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a strict ByteString, which keeps only the low 8 bits of each character.
@@ -113,7 +113,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 25 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 25: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a strict ByteString, which keeps only the low 8 bits of each character.
@@ -136,7 +136,7 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 32 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 32: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoByteStringLiteral][0m: This fromString is that of a strict ByteString, which keeps only the low 8 bits of each character.
@@ -159,6 +159,6 @@
      [0;90;1m│[0;96m       For a literal in a function's equation, such as `f "..." = ...`, replace it with a variable and compare in a guard, such as `f b | b == Data.Text.Encoding.encodeUtf8 "..." = ...`, with the encoding above for that type.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is a string literal, give the quasi-quote a Text type at this use and encode its result, such as `Data.Text.Encoding.encodeUtf8 [q|...|]`.
      [0;90;1m│[0;96m       For a quasi-quote whose expansion is not a string literal, change the quasi-quoter so that it encodes, or suppress the finding with a reason that names the quasi-quoter.[0m
-     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 36 of thing/src/Thing.hs, and say why: -- [allow:HsNoByteStringLiteral] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsNoByteStringLiteral] <reason>[0m
 [0;90;1m─────╯[0m
-Run explain with a rule's id to see why the rule exists, for example: explain HsNoByteStringLiteral
+Why a rule exists: explain HsNoByteStringLiteral
