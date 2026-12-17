@@ -5,7 +5,8 @@
 # hand in the repository this one exists to check. Two things are deliberately
 # not copied: that file's per-extension bans, because the allowlist below is the
 # stronger form of the same thing, and its `typeApplications: required` on
-# `show`, which needs a patched hlint this flake does not carry.
+# `show`, which needs a patched hlint this flake does not carry and which
+# hopinion's own HsShowTypeApplication asks for instead.
 
 - group: { name: future, enabled: true }
 - group: { name: use-th-quotes, enabled: true }

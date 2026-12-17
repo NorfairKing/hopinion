@@ -23,6 +23,7 @@ import qualified Hopinion.Check.Hs.OneLetPerBinding.Rule as OneLetPerBinding
 import qualified Hopinion.Check.Hs.OptEnvConfOnly.Rule as OptEnvConfOnly
 import qualified Hopinion.Check.Hs.PrefixNaming.Rule as PrefixNaming
 import qualified Hopinion.Check.Hs.RecordFieldPerLine.Rule as RecordFieldPerLine
+import qualified Hopinion.Check.Hs.ShowTypeApplication.Rule as ShowTypeApplication
 import qualified Hopinion.Check.Hs.StrictFields.Rule as StrictFields
 import qualified Hopinion.Check.Hs.TestOneSpecPerFile.Rule as TestOneSpecPerFile
 import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
@@ -81,6 +82,7 @@ builtinRules =
     RecordFieldPerLine.rule,
     SettingsDocsGoldenPerHasParser.rule,
     SettingsLintSpecPerHasParser.rule,
+    ShowTypeApplication.rule,
     StrictFields.rule,
     SydtestOnly.rule,
     TestOneSpecPerFile.rule,

@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | The commands, over everything else.
 --
@@ -134,9 +135,9 @@ unreadableFormats dirs = do
             [ "The facts in",
               toFilePath dir,
               "were written in format",
-              concat [maybe "no format at all" show stamp, ","],
+              concat [maybe "no format at all" (show @Word) stamp, ","],
               "and this build of hopinion reads format",
-              concat [show (unFormatVersion currentFormatVersion), "."],
+              concat [show @Word (unFormatVersion currentFormatVersion), "."],
               "Build the package outputs and the project with one hopinion."
             ]
         )

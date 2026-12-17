@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | Discovery: what is in a package, and how to read one of its files.
 --
@@ -27,6 +28,7 @@ import Control.Monad (filterM)
 import qualified Data.ByteString as BS
 import Data.Char (isLower, isUpper)
 import Data.List (intercalate, isPrefixOf, sort)
+import Data.List.NonEmpty (NonEmpty)
 import Data.Maybe (catMaybes, fromMaybe, isJust)
 import qualified Data.Set as S
 import Data.Text (Text)
@@ -45,6 +47,7 @@ import Distribution.PackageDescription
 import qualified Distribution.PackageDescription as Cabal
 import Distribution.PackageDescription.Configuration (flattenPackageDescription)
 import Distribution.PackageDescription.Parsec (parseGenericPackageDescription, runParseResult)
+import Distribution.Parsec.Error (PError)
 import Distribution.Simple.Glob (GlobResult (..), fileGlobMatches, parseFileGlob)
 import Distribution.Simple.Glob.Internal (Glob)
 import Distribution.Types.Library (Library (..))
@@ -199,7 +202,7 @@ readPackageModel root cabalFile = do
     (_, Nothing) ->
       pure (Left (DiscoveryErrorCabalFileOutsideRoot cabalFile))
     (Left (_, errs), _) ->
-      pure (Left (DiscoveryErrorCabalFileUnparseable cabalFile (T.pack (show errs))))
+      pure (Left (DiscoveryErrorCabalFileUnparseable cabalFile (T.pack (show @(NonEmpty PError) errs))))
     (Right gpd, Just relCabal) -> do
       let pd = flattenPackageDescription gpd
       let dir = parent cabalFile
@@ -424,8 +427,8 @@ preprocessorExtensions = [".x", ".y", ".hsc", ".chs"]
 
 extensionText :: CabalExt.Extension -> Text
 extensionText = \case
-  CabalExt.EnableExtension k -> T.pack (show k)
-  CabalExt.DisableExtension k -> T.pack (concat ["No", show k])
+  CabalExt.EnableExtension k -> T.pack (show @CabalExt.KnownExtension k)
+  CabalExt.DisableExtension k -> T.pack (concat ["No", show @CabalExt.KnownExtension k])
   CabalExt.UnknownExtension s -> T.pack s
 
 -- | Module source files under a package's source directories that no component

@@ -1,6 +1,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.Check.Hs.StrictFields.Rule (rule) where
 
@@ -46,4 +47,4 @@ messageFor = \case
   LazyFieldNameRecord names ->
     T.concat ["The fields ", T.intercalate ", " (NE.toList names), " are lazy."]
   LazyFieldNamePositional constructor position ->
-    T.concat ["Field ", T.pack (show position), " of ", constructor, " is lazy."]
+    T.concat ["Field ", T.pack (show @Word position), " of ", constructor, " is lazy."]

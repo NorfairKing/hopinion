@@ -45,6 +45,10 @@ myHopinion :: IO ()
 myHopinion = hopinionWith (builtinRules ++ [myRule])
 ```
 
+To choose which functions `HsShowTypeApplication` asks a type application of,
+pass the rules through `withShowFunctions` from
+`Hopinion.Check.Hs.ShowTypeApplication.Rule`.
+
 Give that library an executable whose `main` is `myHopinion` and nothing
 else, which is what hopinion's own `HsAppOnlyMain` rule asks of it.
 

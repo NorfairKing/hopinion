@@ -1,0 +1,9 @@
+show, shows, print, traceShow and ppShow render whatever type they are handed, and which type that is gets inferred.
+Change the type of a value somewhere else, such as an Int that becomes a Natural, a Text that becomes a newtype, or a field that becomes a Maybe, and every use of them on it still compiles and now prints something else.
+That output is a log line, an error message, a file or a response somebody reads, so the change reaches them without anyone having decided it should.
+A type application such as show @Int makes the change a type error at the show, which is where the decision about the output belongs.
+A wildcard anywhere in the type application, as in @_ or @[_], leaves that part of the type to inference again, so it does not count.
+A named wildcard such as @_a under NamedWildCards is not caught, because the parser reads it as a type variable.
+The rule reads names, because which function a name refers to takes the compiler, so a local binding, a record field or a function of the project's own called show is reported as well.
+hlint can only require this through a typeApplications key that needs a patched hlint, while whether a type application is there is visible in the parse tree.
+Test suites and gen packages are left alone: what they render is what a failing test shows its reader.

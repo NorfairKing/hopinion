@@ -2,6 +2,7 @@
 {-# LANGUAGE DerivingVia #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | Where in the repository something is, and what it is about.
 --
@@ -106,13 +107,13 @@ instance Validity Span
 spanText :: Span -> Text
 spanText sp =
   T.concat
-    [ T.pack (show (positionLine (spanStart sp))),
+    [ T.pack (show @Word (positionLine (spanStart sp))),
       ":",
-      T.pack (show (positionCol (spanStart sp))),
+      T.pack (show @Word (positionCol (spanStart sp))),
       "-",
-      T.pack (show (positionLine (spanEnd sp))),
+      T.pack (show @Word (positionLine (spanEnd sp))),
       ":",
-      T.pack (show (positionCol (spanEnd sp))),
+      T.pack (show @Word (positionCol (spanEnd sp))),
       " ",
       relPathText (spanFile sp)
     ]

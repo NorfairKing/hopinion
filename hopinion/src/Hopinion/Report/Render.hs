@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | What a person reads: a report drawn against the code it points at.
 --
@@ -235,7 +236,7 @@ suppressionHint (SourceMap srcs) f =
           Just src ->
             unwords
               [ "directly above line",
-                show (suppressionLineIn src (findingSpan f)),
+                show @Word (suppressionLineIn src (findingSpan f)),
                 "of",
                 T.unpack (relPathText (spanFile (findingSpan f)))
               ]
@@ -280,7 +281,7 @@ overBroadReport sources ob =
         ( unwords
             [ concat ["[allow:", T.unpack (unRuleId (annotationFactRule a)), "]"],
               "suppresses",
-              show n,
+              show @Word n,
               "findings at once."
             ]
         )

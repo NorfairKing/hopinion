@@ -39,6 +39,8 @@ check ctx _ exprs =
 -- A test suite has no settings parser for a setting to go in, and neither has a
 -- gen package, which holds what test suites share: what they read of the
 -- environment is what the build and the test itself set up for them.
+--
+-- [check:ref TestCode]
 isProgramCode :: ModuleContext -> Bool
 isProgramCode ctx = case moduleContextPackageRole ctx of
   PackageRoleGen -> False

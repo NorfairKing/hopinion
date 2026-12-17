@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.Check.Hs.RecordFieldPerLine.Rule (rule) where
 
@@ -42,4 +43,4 @@ messageFor use fields =
       subject = case use of
         RecordUseConstructed -> "A record value"
         RecordUseUpdated -> "A record update"
-   in T.concat [subject, " of ", T.pack (show fields), " fields, sharing a line."]
+   in T.concat [subject, " of ", T.pack (show @Word fields), " fields, sharing a line."]

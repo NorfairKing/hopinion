@@ -4,6 +4,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE QuasiQuotes #-}
+{-# LANGUAGE TypeApplications #-}
 
 -- | The output contract: what a run has to say, how it crosses a process
 -- boundary, and where it sits on disk.
@@ -226,9 +227,9 @@ renderFailure = \case
     T.concat
       [ relPathText (parseFailurePath pf),
         ":",
-        T.pack (show (positionLine (parseFailurePosition pf))),
+        T.pack (show @Word (positionLine (parseFailurePosition pf))),
         ":",
-        T.pack (show (positionCol (parseFailurePosition pf))),
+        T.pack (show @Word (positionCol (parseFailurePosition pf))),
         ": ",
         parseFailureMessage pf
       ]

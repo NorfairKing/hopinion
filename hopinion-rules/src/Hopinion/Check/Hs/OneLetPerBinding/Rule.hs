@@ -1,5 +1,6 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.Check.Hs.OneLetPerBinding.Rule (rule) where
 
@@ -38,4 +39,4 @@ check mf _ exprs =
 
 messageFor :: Word -> Text
 messageFor bindings =
-  T.concat ["A let statement of ", T.pack (show bindings), " bindings."]
+  T.concat ["A let statement of ", T.pack (show @Word bindings), " bindings."]
