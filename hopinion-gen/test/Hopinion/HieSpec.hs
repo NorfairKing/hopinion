@@ -355,6 +355,58 @@ spec = do
             "host = \"Host\""
           ]
 
+  -- A function applied in every shape a rule asks for its arguments in.
+  -- A module of its own, so that a shape can be added without moving the
+  -- code the tests above ask about.
+  let applications :: String
+      applications =
+        unlines
+          [ "{-# LANGUAGE TypeApplications #-}",
+            "module Applications where",
+            "import qualified GHC.Real as P",
+            "prefix :: Int -> Int",
+            "prefix n = div n 2",
+            "",
+            "infixUse :: Int -> Int -> Int",
+            "infixUse n e = n `div` 2 ^ e",
+            "",
+            "rightSection :: Int -> Int",
+            "rightSection = (`div` 3)",
+            "",
+            "leftSection :: Int -> Int",
+            "leftSection = (4 `div`)",
+            "",
+            "parenthesised :: Int -> Int",
+            "parenthesised n = (div) n 5",
+            "",
+            "applied :: Int -> Int",
+            "applied n = div @Int n 6",
+            "",
+            "grouped :: Int -> Int",
+            "grouped n = (div n) 7",
+            "",
+            "partly :: Int -> Int",
+            "partly = div 8",
+            "",
+            "passed :: [Int] -> [Int]",
+            "passed = zipWith div [9]",
+            "",
+            "qualifiedUse :: Int -> Int -> Int",
+            "qualifiedUse a b = a `P.div` b",
+            "",
+            "qualifiedPrefix :: Int -> Int",
+            "qualifiedPrefix n = P.div n 10",
+            "",
+            "dollar :: Int -> Int",
+            "dollar n = div n $ 11",
+            "",
+            "nested :: Int -> Int",
+            "nested n = div (div n 2) 3",
+            "",
+            "chained :: Int -> Int",
+            "chained n = n `div` 2 `div` 3"
+          ]
+
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
   -- so the files under test are ones these readers are supposed to be able to
   -- read.
@@ -376,9 +428,10 @@ spec = do
         writeFile (toFilePath (tmp </> [relfile|Instances.hs|])) instancesSource
         writeFile (toFilePath (tmp </> [relfile|Headers.hs|])) headers
         writeFile (toFilePath (tmp </> [relfile|UsesHeaders.hs|])) usesHeaders
+        writeFile (toFilePath (tmp </> [relfile|Applications.hs|])) applications
         _ <-
           readCreateProcess
-            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs"])
+            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs", "Applications.hs"])
               { cwd = Just (toFilePath tmp)
               }
             ""
@@ -1866,6 +1919,414 @@ spec = do
                                  }
                          }
                      ]
+
+  describe "compiledModuleArgumentsAt" $ do
+    it "finds the arguments of a function applied prefix" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 5,
+                sourceRangeStartColumn = 12,
+                sourceRangeEndLine = 5,
+                sourceRangeEndColumn = 15
+              }
+          )
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 5,
+                           sourceRangeStartColumn = 16,
+                           sourceRangeEndLine = 5,
+                           sourceRangeEndColumn = 17
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 5,
+                           sourceRangeStartColumn = 18,
+                           sourceRangeEndLine = 5,
+                           sourceRangeEndColumn = 19
+                         }
+                     ]
+
+    it "finds the arguments of a function in parentheses" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 17,
+                sourceRangeStartColumn = 20,
+                sourceRangeEndLine = 17,
+                sourceRangeEndColumn = 23
+              }
+          )
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 17,
+                           sourceRangeStartColumn = 25,
+                           sourceRangeEndLine = 17,
+                           sourceRangeEndColumn = 26
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 17,
+                           sourceRangeStartColumn = 27,
+                           sourceRangeEndLine = 17,
+                           sourceRangeEndColumn = 28
+                         }
+                     ]
+
+    it "finds the arguments of a function with a type application" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 20,
+                sourceRangeStartColumn = 13,
+                sourceRangeEndLine = 20,
+                sourceRangeEndColumn = 16
+              }
+          )
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 20,
+                           sourceRangeStartColumn = 22,
+                           sourceRangeEndLine = 20,
+                           sourceRangeEndColumn = 23
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 20,
+                           sourceRangeStartColumn = 24,
+                           sourceRangeEndLine = 20,
+                           sourceRangeEndColumn = 25
+                         }
+                     ]
+
+    it "finds the arguments of a function applied in parentheses and then again" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 23,
+                sourceRangeStartColumn = 14,
+                sourceRangeEndLine = 23,
+                sourceRangeEndColumn = 17
+              }
+          )
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 23,
+                           sourceRangeStartColumn = 18,
+                           sourceRangeEndLine = 23,
+                           sourceRangeEndColumn = 19
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 23,
+                           sourceRangeStartColumn = 21,
+                           sourceRangeEndLine = 23,
+                           sourceRangeEndColumn = 22
+                         }
+                     ]
+
+    it "finds the one argument of a function applied to one" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 26,
+                sourceRangeStartColumn = 10,
+                sourceRangeEndLine = 26,
+                sourceRangeEndColumn = 13
+              }
+          )
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 26,
+                           sourceRangeStartColumn = 14,
+                           sourceRangeEndLine = 26,
+                           sourceRangeEndColumn = 15
+                         }
+                     ]
+
+    it "finds no arguments of a function passed to another" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 29,
+                sourceRangeStartColumn = 18,
+                sourceRangeEndLine = 29,
+                sourceRangeEndColumn = 21
+              }
+          )
+          `shouldBe` []
+
+    it "finds the arguments of a qualified function" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 35,
+              sourceRangeStartColumn = 21,
+              sourceRangeEndLine = 35,
+              sourceRangeEndColumn = 26
+            }
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 35,
+                           sourceRangeStartColumn = 27,
+                           sourceRangeEndLine = 35,
+                           sourceRangeEndColumn = 28
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 35,
+                           sourceRangeStartColumn = 29,
+                           sourceRangeEndLine = 35,
+                           sourceRangeEndColumn = 31
+                         }
+                     ]
+
+    it "finds only the arguments a function is applied to before a dollar" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 15
+            }
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 38,
+                           sourceRangeStartColumn = 16,
+                           sourceRangeEndLine = 38,
+                           sourceRangeEndColumn = 17
+                         }
+                     ]
+
+    it "finds a call in parentheses as one argument of the call around it" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 41,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 41,
+              sourceRangeEndColumn = 15
+            }
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 41,
+                           sourceRangeStartColumn = 16,
+                           sourceRangeEndLine = 41,
+                           sourceRangeEndColumn = 25
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 41,
+                           sourceRangeStartColumn = 26,
+                           sourceRangeEndLine = 41,
+                           sourceRangeEndColumn = 27
+                         }
+                     ]
+
+    it "finds the arguments of a call that is an argument" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 41,
+              sourceRangeStartColumn = 17,
+              sourceRangeEndLine = 41,
+              sourceRangeEndColumn = 20
+            }
+          `shouldBe` [ SourceRange
+                         { sourceRangeStartLine = 41,
+                           sourceRangeStartColumn = 21,
+                           sourceRangeEndLine = 41,
+                           sourceRangeEndColumn = 22
+                         },
+                       SourceRange
+                         { sourceRangeStartLine = 41,
+                           sourceRangeStartColumn = 23,
+                           sourceRangeEndLine = 41,
+                           sourceRangeEndColumn = 24
+                         }
+                     ]
+
+    it "finds no arguments at a range no code is written at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleArgumentsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 44,
+              sourceRangeStartColumn = 14,
+              sourceRangeEndLine = 44,
+              sourceRangeEndColumn = 21
+            }
+          `shouldBe` []
+
+  describe "compiledModuleOperandsAt" $ do
+    -- The parser nests an infix chain to the left whatever the fixities;
+    -- the compiler regroups it, and the right operand of div is 2 ^ e.
+    it "finds the operands of an operator as the compiler grouped them" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 8,
+                sourceRangeStartColumn = 18,
+                sourceRangeEndLine = 8,
+                sourceRangeEndColumn = 23
+              }
+          )
+          `shouldBe` Operands
+            { operandsLeft =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 8,
+                      sourceRangeStartColumn = 16,
+                      sourceRangeEndLine = 8,
+                      sourceRangeEndColumn = 17
+                    },
+              operandsRight =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 8,
+                      sourceRangeStartColumn = 24,
+                      sourceRangeEndLine = 8,
+                      sourceRangeEndColumn = 29
+                    }
+            }
+
+    it "finds only the right operand of a right section" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 11,
+                sourceRangeStartColumn = 17,
+                sourceRangeEndLine = 11,
+                sourceRangeEndColumn = 22
+              }
+          )
+          `shouldBe` Operands
+            { operandsLeft =
+                Nothing,
+              operandsRight =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 11,
+                      sourceRangeStartColumn = 23,
+                      sourceRangeEndLine = 11,
+                      sourceRangeEndColumn = 24
+                    }
+            }
+
+    it "finds only the left operand of a left section" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          ( SourceRange
+              { sourceRangeStartLine = 14,
+                sourceRangeStartColumn = 18,
+                sourceRangeEndLine = 14,
+                sourceRangeEndColumn = 23
+              }
+          )
+          `shouldBe` Operands
+            { operandsLeft =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 14,
+                      sourceRangeStartColumn = 16,
+                      sourceRangeEndLine = 14,
+                      sourceRangeEndColumn = 17
+                    },
+              operandsRight =
+                Nothing
+            }
+
+    it "finds the operands of a qualified operator in backticks" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 32,
+              sourceRangeStartColumn = 22,
+              sourceRangeEndLine = 32,
+              sourceRangeEndColumn = 29
+            }
+          `shouldBe` Operands
+            { operandsLeft =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 32,
+                      sourceRangeStartColumn = 20,
+                      sourceRangeEndLine = 32,
+                      sourceRangeEndColumn = 21
+                    },
+              operandsRight =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 32,
+                      sourceRangeStartColumn = 30,
+                      sourceRangeEndLine = 32,
+                      sourceRangeEndColumn = 31
+                    }
+            }
+
+    it "finds the operands of the second operator of a chain" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 44,
+              sourceRangeStartColumn = 23,
+              sourceRangeEndLine = 44,
+              sourceRangeEndColumn = 28
+            }
+          `shouldBe` Operands
+            { operandsLeft =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 44,
+                      sourceRangeStartColumn = 13,
+                      sourceRangeEndLine = 44,
+                      sourceRangeEndColumn = 22
+                    },
+              operandsRight =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 44,
+                      sourceRangeStartColumn = 29,
+                      sourceRangeEndLine = 44,
+                      sourceRangeEndColumn = 30
+                    }
+            }
+
+    it "finds no operands at a range no code is written at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 44,
+              sourceRangeStartColumn = 14,
+              sourceRangeEndLine = 44,
+              sourceRangeEndColumn = 21
+            }
+          `shouldBe` Operands
+            { operandsLeft =
+                Nothing,
+              operandsRight =
+                Nothing
+            }
 
   describe "readCompiledInterface" $ do
     -- The made side of an obligation rests on this: an instance that is in the

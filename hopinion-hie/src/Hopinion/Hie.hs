@@ -33,6 +33,9 @@ module Hopinion.Hie
     compiledModuleNamesAt,
     EvidenceUse (..),
     compiledModuleEvidenceAt,
+    compiledModuleArgumentsAt,
+    Operands (..),
+    compiledModuleOperandsAt,
     ArtifactUnreadable (..),
     renderArtifactUnreadable,
     readCompiledModule,
@@ -158,7 +161,7 @@ data SourceRange = SourceRange
     sourceRangeEndLine :: !Int,
     sourceRangeEndColumn :: !Int
   }
-  deriving (Eq)
+  deriving (Show, Eq)
 
 -- | A type constructor, told apart from another of the same name by the module
 -- that defines it.
@@ -503,6 +506,101 @@ isImplicitParameter :: TypeConstructor -> Bool
 isImplicitParameter c =
   (typeConstructorModule c == T.pack "GHC.Classes" && typeConstructorName c == T.pack "IP")
     || (T.pack "Stack.Types" `T.isSuffixOf` typeConstructorModule c && typeConstructorName c == T.pack "HasCallStack")
+
+-- | The arguments the function written at exactly this range is applied to,
+-- in the order they are written, for a function written prefix.
+--
+-- The function may be in parentheses, have a type application, or be applied
+-- in parentheses and then applied again, as in @(f x) y@: none of those change
+-- which arguments it is applied to.
+-- An argument is the code the compiler applied it to, so @f x $ y@ has one.
+--
+-- For an operator, which is applied to the code on either side of it, ask
+-- 'compiledModuleOperandsAt' instead: an operator in a right section is
+-- applied the way a function written prefix is, and this would read the
+-- section's operand as its first argument.
+compiledModuleArgumentsAt :: CompiledModule -> SourceRange -> [SourceRange]
+compiledModuleArgumentsAt compiled range =
+  let go :: [SourceRange] -> [HieAST TypeIndex] -> [SourceRange]
+      go args = \case
+        current : parent : rest
+          | writtenAs "HsPar" parent && map nodeSpan (nodeChildren parent) == [nodeSpan current] ->
+              go args (parent : rest)
+          | writtenAs "HsAppType" parent && isFirstChild current parent ->
+              go args (parent : rest)
+          | writtenAs "HsApp" parent && not (writtenAs "OpApp" parent) && isFirstChild current parent ->
+              go (args ++ [rangeOf (nodeSpan c) | c <- drop 1 (nodeChildren parent)]) (parent : rest)
+        _ -> args
+   in go [] (enclosingAt range (compiledModuleHieFile compiled))
+
+-- | What an operator is applied to: the code on its left and the code on its
+-- right, either of which a section leaves out.
+data Operands = Operands
+  { operandsLeft :: !(Maybe SourceRange),
+    operandsRight :: !(Maybe SourceRange)
+  }
+  deriving (Show, Eq)
+
+-- | The operands of the operator written at exactly this range, grouped the
+-- way the compiler grouped them by fixity.
+--
+-- That is the point of asking the compiler: a parser has no fixities, and
+-- reads @n \`div\` 2 ^ e@ as dividing by @2@ where the compiler divides by
+-- @2 ^ e@.
+compiledModuleOperandsAt :: CompiledModule -> SourceRange -> Operands
+compiledModuleOperandsAt compiled range =
+  case enclosingAt range (compiledModuleHieFile compiled) of
+    operator : parent : _
+      | writtenAs "OpApp" parent || writtenAs "HsApp" parent ->
+          let here :: SourceRange
+              here = rangeOf (nodeSpan operator)
+              ranges :: [SourceRange]
+              ranges = map (rangeOf . nodeSpan) (nodeChildren parent)
+           in Operands
+                { operandsLeft = listToMaybe (reverse [r | r <- ranges, rangeEnd r <= rangeStart here]),
+                  operandsRight = listToMaybe [r | r <- ranges, rangeEnd here <= rangeStart r]
+                }
+    _ ->
+      Operands
+        { operandsLeft = Nothing,
+          operandsRight = Nothing
+        }
+
+-- | The node at exactly this range, followed by every node enclosing it, the
+-- innermost first; nothing when no node is at exactly this range.
+enclosingAt :: SourceRange -> HieFile -> [HieAST TypeIndex]
+enclosingAt range file =
+  let go :: HieAST TypeIndex -> [HieAST TypeIndex]
+      go ast
+        | rangeOf (nodeSpan ast) == range = [ast]
+        | otherwise =
+            case [path | c <- nodeChildren ast, rangeContains (rangeOf (nodeSpan c)) range, let path = go c, not (null path)] of
+              path : _ -> path ++ [ast]
+              [] -> []
+   in case [path | ast <- M.elems (getAsts (hie_asts file)), let path = go ast, not (null path)] of
+        path : _ -> path
+        [] -> []
+
+-- | Whether the source wrote this node as this constructor, as opposed to
+-- the code the compiler generated at the same range.
+writtenAs :: String -> HieAST a -> Bool
+writtenAs constructor ast =
+  or
+    [ unpackFS (nodeAnnotConstr annotation) == constructor
+    | Just info <- [M.lookup SourceInfo (getSourcedNodeInfo (sourcedNodeInfo ast))],
+      annotation <- S.toList (nodeAnnotations info)
+    ]
+
+isFirstChild :: HieAST a -> HieAST a -> Bool
+isFirstChild child parent = case nodeChildren parent of
+  first : _ -> nodeSpan first == nodeSpan child
+  [] -> False
+
+rangeStart :: SourceRange -> (Int, Int)
+rangeStart r = (sourceRangeStartLine r, sourceRangeStartColumn r)
+
+rangeEnd :: SourceRange -> (Int, Int)
+rangeEnd r = (sourceRangeEndLine r, sourceRangeEndColumn r)
 
 -- | Whether a node is part of the call of the code at a range.
 data CallPart
