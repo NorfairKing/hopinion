@@ -145,7 +145,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = Nothing,
+              findingFix = fixLines [obligationFix combinator (hashableSpecMadeTypeHead m) [] "`Test.Syd.Validity.Hashable` in genvalidity-sydtest-hashable" (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home, genValidInstanceFix (hashableSpecMadeTypeHead m) (moduleRefModule (hashableSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (hashableSpecMadeModuleRef m) (hashableSpecMadeDecl m),
               findingSpan = hashableSpecMadeSpan m,
               findingMessage = obligationMessage combinator (hashableSpecMadeTypeHead m) pkg home

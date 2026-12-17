@@ -7,10 +7,9 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ PersistField obliges persistSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `persistSpec @T` from `Test.Syd.Validity.Persist` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to that test suite's dependencies if it is not there yet.
-     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: Add `persistSpec @Alone` from `Test.Syd.Validity.Persist` to `AloneSpec` in the test suite of `alone`, the spec for `Alone`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to the dependencies of that test suite if it is not there yet.
+     [0;90;1m│[0;96m       If `Alone` has no GenValid instance, write one in `Alone.Gen` in the test suite of `alone`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of alone/src/Alone.hs, and say why: -- [allow:TestPersistSpecPerPersistField] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -21,10 +20,9 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mPersistField obliges persistSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `persistSpec @T` from `Test.Syd.Validity.Persist` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to that test suite's dependencies if it is not there yet.
-     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: Add `persistSpec @Colour` from `Test.Syd.Validity.Persist` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to the dependencies of that test suite if it is not there yet.
+     [0;90;1m│[0;96m       If `Colour` has no GenValid instance, write one in `Thing.Gen` in the library of `thing-gen`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:TestPersistSpecPerPersistField] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -37,10 +35,9 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ PersistField obliges persistSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `persistSpec @T` from `Test.Syd.Validity.Persist` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to that test suite's dependencies if it is not there yet.
-     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: Add `persistSpec @Written` from `Test.Syd.Validity.Persist` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to the dependencies of that test suite if it is not there yet.
+     [0;90;1m│[0;96m       If `Written` has no GenValid instance, write one in `Thing.Gen` in the library of `thing-gen`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of thing/src/Thing.hs, and say why: -- [allow:TestPersistSpecPerPersistField] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -51,10 +48,9 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mPersistField obliges persistSpec @T in the gen package's test suite.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `persistSpec @T` from `Test.Syd.Validity.Persist` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to that test suite's dependencies if it is not there yet.
-     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: Add `persistSpec @Sum` from `Test.Syd.Validity.Persist` to `Thing.OrphanSpec` in the test suite of `thing-gen`, the spec for `Thing.Orphan`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `genvalidity-sydtest-persistent` to the dependencies of that test suite if it is not there yet.
+     [0;90;1m│[0;96m       If `Sum` has no GenValid instance, write one in `Thing.Orphan.Gen` in the library of `thing-gen`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of thing/src/Thing/Orphan.hs, and say why: -- [allow:TestPersistSpecPerPersistField] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain TestPersistSpecPerPersistField

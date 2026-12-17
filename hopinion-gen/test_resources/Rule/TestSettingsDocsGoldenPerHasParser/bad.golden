@@ -14,9 +14,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges a golden of its documentation.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @T "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to that test suite's dependencies if it is not there yet.
+     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @Alone "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to `AloneSpec` in the test suite of `alone`, the spec for `Alone`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.
      [0;90;1m│[0;96m       Run the test suite with `--golden-start` to write the golden file, and commit it.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of alone/src/Alone.hs, and say why: -- [allow:TestSettingsDocsGoldenPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m
@@ -38,9 +37,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges a golden of its documentation.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @T "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to that test suite's dependencies if it is not there yet.
+     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @Settings "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.
      [0;90;1m│[0;96m       Run the test suite with `--golden-start` to write the golden file, and commit it.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of thing/src/Thing.hs, and say why: -- [allow:TestSettingsDocsGoldenPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m
@@ -61,9 +59,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A type run with runSettingsParser obliges a golden of its documentation.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @T "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       Add `opt-env-conf-test` to that test suite's dependencies if it is not there yet.
+     [0;90;1m│[0m [0;96mHint: Add `goldenSettingsReferenceDocumentationSpec @Tool "test_resources/<name>.txt" "<program name>"` from `OptEnvConf.Test` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.
      [0;90;1m│[0;96m       Run the test suite with `--golden-start` to write the golden file, and commit it.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 44 of thing/src/Thing.hs, and say why: -- [allow:TestSettingsDocsGoldenPerHasParser] <reason>[0m
 [0;90;1m─────╯[0m

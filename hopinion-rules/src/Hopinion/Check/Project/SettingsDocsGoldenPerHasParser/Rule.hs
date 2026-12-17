@@ -174,7 +174,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = Nothing,
+              findingFix = fixLines [obligationFix combinator (settingsDocsGoldenMadeTypeHead m) ["\"test_resources/<name>.txt\"", "\"<program name>\""] "`OptEnvConf.Test`" (moduleRefModule (settingsDocsGoldenMadeModuleRef m)) pkg home, "Add `opt-env-conf-test` to the dependencies of that test suite if it is not there yet.", "Run the test suite with `--golden-start` to write the golden file, and commit it."],
               findingScope = ScopeKeyOfDecl (settingsDocsGoldenMadeModuleRef m) (settingsDocsGoldenMadeDecl m),
               findingSpan = settingsDocsGoldenMadeSpan m,
               findingMessage = obligationMessage combinator (settingsDocsGoldenMadeTypeHead m) pkg home

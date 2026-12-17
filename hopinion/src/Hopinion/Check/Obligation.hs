@@ -45,6 +45,8 @@ module Hopinion.Check.Obligation
     unmetTypeHeads,
     anyGeneratesUseOf,
     obligationMessage,
+    obligationFix,
+    genValidInstanceFix,
   )
 where
 
@@ -249,3 +251,49 @@ obligationMessage combinator th pkg home =
                 ]
         )
     )
+
+-- | Where the call that meets an obligation goes: the spec of the module the
+-- instance is in, in the test suite that meets the package's obligations.
+--
+-- By the spec module's name rather than its file, because the name is what
+-- the module says and the file depends on where the test suite keeps its
+-- source.
+--
+-- The call is the combinator at the type, followed by whatever arguments the
+-- combinator takes after it.
+obligationFix :: Text -> TypeHead -> [String] -> String -> ModuleKey -> PackageName -> GenPackage -> String
+obligationFix combinator th arguments from m pkg home =
+  let moduleName = T.unpack (unModuleKey m)
+      call = unwords (T.unpack combinator : concat ["@", T.unpack (unTypeHead th)] : arguments)
+   in unwords
+        [ "Add",
+          quoted call,
+          "from",
+          from,
+          "to",
+          quoted (concat [moduleName, "Spec"]),
+          "in the test suite of",
+          concat [quoted (T.unpack (unPackageName (testedIn pkg home))), ","],
+          "the spec for",
+          concat [quoted moduleName, ","],
+          "creating that module if it does not exist."
+        ]
+
+-- | Where a type that has no GenValid instance gets one, for an obligation
+-- whose combinator needs one: beside the other generators of its module.
+genValidInstanceFix :: TypeHead -> ModuleKey -> PackageName -> GenPackage -> String
+genValidInstanceFix th m pkg home =
+  let genModule = quoted (concat [T.unpack (unModuleKey m), ".Gen"])
+   in unwords
+        ( [ "If",
+            quoted (T.unpack (unTypeHead th)),
+            "has no GenValid instance, write one in",
+            genModule
+          ]
+            ++ case home of
+              GenPackage gen -> ["in the library of", concat [quoted (T.unpack (unPackageName gen)), "."]]
+              GenPackageNone _ -> ["in the test suite of", concat [quoted (T.unpack (unPackageName pkg)), "."]]
+        )
+
+quoted :: String -> String
+quoted s = concat ["`", s, "`"]

@@ -171,7 +171,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = Nothing,
+              findingFix = fixLines [obligationFix combinator (persistSpecMadeTypeHead m) [] "`Test.Syd.Validity.Persist`" (moduleRefModule (persistSpecMadeModuleRef m)) pkg home, "Add `genvalidity-sydtest-persistent` to the dependencies of that test suite if it is not there yet.", genValidInstanceFix (persistSpecMadeTypeHead m) (moduleRefModule (persistSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (persistSpecMadeModuleRef m) (persistSpecMadeDecl m),
               findingSpan = persistSpecMadeSpan m,
               findingMessage = obligationMessage combinator (persistSpecMadeTypeHead m) pkg home

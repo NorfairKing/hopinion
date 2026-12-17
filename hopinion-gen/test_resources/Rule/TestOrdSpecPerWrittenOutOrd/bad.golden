@@ -6,9 +6,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ A written-out Ord instance obliges ordSpec @T in the gen package's tests.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Add `ordSpec @T` from `Test.Syd.Validity` to the spec for the module defining `T`: `test/Foo/BarSpec.hs` in the -gen package for `Foo.Bar`.
-     [0;90;1m│[0;96m       If the package has no -gen package, add it to the spec for that module in the package's own test suite instead.
-     [0;90;1m│[0;96m       If `T` has no GenValid instance, write one in a `.Gen` module of the -gen library, or of the package's own test suite when it has no -gen package.[0m
+     [0;90;1m│[0m [0;96mHint: Add `ordSpec @Written` from `Test.Syd.Validity` to `ThingSpec` in the test suite of `thing-gen`, the spec for `Thing`, creating that module if it does not exist.
+     [0;90;1m│[0;96m       If `Written` has no GenValid instance, write one in `Thing.Gen` in the library of `thing-gen`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of thing/src/Thing.hs, and say why: -- [allow:TestOrdSpecPerWrittenOutOrd] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain TestOrdSpecPerWrittenOutOrd

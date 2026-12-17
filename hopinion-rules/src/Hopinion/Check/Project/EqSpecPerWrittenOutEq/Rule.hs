@@ -145,7 +145,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = Nothing,
+              findingFix = fixLines [obligationFix combinator (eqSpecMadeTypeHead m) [] "`Test.Syd.Validity`" (moduleRefModule (eqSpecMadeModuleRef m)) pkg home, genValidInstanceFix (eqSpecMadeTypeHead m) (moduleRefModule (eqSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (eqSpecMadeModuleRef m) (eqSpecMadeDecl m),
               findingSpan = eqSpecMadeSpan m,
               findingMessage = obligationMessage combinator (eqSpecMadeTypeHead m) pkg home

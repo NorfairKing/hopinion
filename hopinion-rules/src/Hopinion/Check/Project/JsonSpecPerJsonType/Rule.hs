@@ -170,7 +170,7 @@ findingsIn compiled pkg = do
     ( findingsResult
         [ Finding
             { findingRule = ruleId rule,
-              findingFix = Nothing,
+              findingFix = fixLines [obligationFix combinator (jsonSpecMadeTypeHead m) [] "`Test.Syd.Validity.Aeson`" (moduleRefModule (jsonSpecMadeModuleRef m)) pkg home, genValidInstanceFix (jsonSpecMadeTypeHead m) (moduleRefModule (jsonSpecMadeModuleRef m)) pkg home],
               findingScope = ScopeKeyOfDecl (jsonSpecMadeModuleRef m) (jsonSpecMadeDecl m),
               findingSpan = jsonSpecMadeSpan m,
               findingMessage = obligationMessage combinator (jsonSpecMadeTypeHead m) pkg home
