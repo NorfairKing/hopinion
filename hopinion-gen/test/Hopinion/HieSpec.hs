@@ -120,6 +120,240 @@ spec = do
             "notRun = runnable"
           ]
 
+  -- Calls of constrained functions in the shapes the rules built on these
+  -- readers ask about.
+  -- A module of its own, so that a rule's shape can be added without moving
+  -- what the tests above ask about.
+  let calls :: String
+      calls =
+        unlines
+          [ "{-# LANGUAGE TypeApplications #-}",
+            "module Calls where",
+            "",
+            "import qualified Data.List as L",
+            "import Data.Word (Word8)",
+            "import Fixture (Choice, run)",
+            "",
+            "converted :: Int -> Double",
+            "converted n = fromIntegral n",
+            "",
+            "appliedTo :: Double",
+            "appliedTo = fromIntegral @Int @Double 3",
+            "",
+            "widened :: Integral a => a -> Integer",
+            "widened = fromIntegral",
+            "",
+            "largest :: Foldable t => t Int -> Int",
+            "largest = maximum",
+            "",
+            "shown :: [Int] -> String",
+            "shown = foldMap show",
+            "",
+            "type Names = [Int]",
+            "",
+            "joined :: [[Int]] -> Names",
+            "joined = foldMap id",
+            "",
+            "parenthesised :: [Int] -> Int",
+            "parenthesised xs = (maximum) xs",
+            "",
+            "parenthesisedConversion :: Int -> Word8",
+            "parenthesisedConversion x = (fromIntegral) x",
+            "",
+            "parenthesisedApplication :: Int -> Word8",
+            "parenthesisedApplication x = (fromIntegral @Int) x",
+            "",
+            "halved :: Int -> Int",
+            "halved x = x `div` 2",
+            "",
+            "section :: Int -> Int",
+            "section = (`div` 2)",
+            "",
+            "indexed :: [Int] -> Int",
+            "indexed xs = xs !! 3",
+            "",
+            "qualified :: [Int] -> Int",
+            "qualified = L.maximum",
+            "",
+            "largestMaybe :: [Maybe Int] -> Maybe Int",
+            "largestMaybe = maximum",
+            "",
+            "wildcard :: Int -> Word8",
+            "wildcard = fromIntegral @_ @Word8",
+            "",
+            "partly :: Int -> Word8",
+            "partly x = fromIntegral @Int x",
+            "",
+            "callsRun :: Choice",
+            "callsRun = (run) ()"
+          ]
+
+  -- A module that declares a synonym can have the type it stands for written
+  -- as the synonym anywhere in its .hie file, including where the code never
+  -- names it.
+  let totals :: String
+      totals =
+        unlines
+          [ "module Totals where",
+            "",
+            "import Data.Monoid (Sum (..))",
+            "",
+            "type Total = Sum Int",
+            "",
+            "counted :: [Int] -> Total",
+            "counted = foldMap Sum",
+            "",
+            "plain :: [Int] -> Sum Int",
+            "plain = foldMap Sum"
+          ]
+
+  -- Code a rule does not ask about by name but whose answers it has to be able
+  -- to trust: literals, nested calls, rank-n arguments, a local helper
+  -- without a signature, and an instance head.
+  let edges :: String
+      edges =
+        unlines
+          [ "{-# LANGUAGE OverloadedStrings #-}",
+            "{-# LANGUAGE RankNTypes #-}",
+            "module Edges where",
+            "",
+            "import Control.Monad.ST (runST)",
+            "import Data.String (IsString (..))",
+            "import Data.Word (Word8)",
+            "",
+            "newtype Label = Label String",
+            "",
+            "instance IsString Label where",
+            "  fromString = Label",
+            "",
+            "label :: Label",
+            "label = \"hello\"",
+            "",
+            "byte :: Word8",
+            "byte = 200",
+            "",
+            "nested :: [Int] -> Word8",
+            "nested xs = fromIntegral (maximum xs)",
+            "",
+            "apply :: (forall a. Integral a => a -> Word8) -> Int -> Word8",
+            "apply f = f",
+            "",
+            "applied :: Int -> Word8",
+            "applied = apply fromIntegral",
+            "",
+            "pair :: (Show a, Show b) => a -> b -> String",
+            "pair a b = show a ++ show b",
+            "",
+            "paired :: String",
+            "paired = pair (3 :: Int) True",
+            "",
+            "helped :: [Int] -> Word8",
+            "helped xs = helper (length xs)",
+            "  where",
+            "    helper n = fromIntegral n",
+            "",
+            "st :: Int -> Word8",
+            "st x = runST (pure (fromIntegral x))"
+          ]
+
+  -- A .hie file keeps one copy of each type, written however the module
+  -- first wrote it, synonyms included, so which of these two the conversions
+  -- come back at depends on the compiler and not on the code at the range.
+  let synonyms :: String
+      synonyms =
+        unlines
+          [ "module Synonyms where",
+            "",
+            "import Data.Word (Word8)",
+            "",
+            "type Byte = Word8",
+            "",
+            "narrowed :: Int -> Byte",
+            "narrowed = fromIntegral",
+            "",
+            "other :: Int -> Word8",
+            "other = fromIntegral"
+          ]
+
+  -- A module that mentions the synonym and never the type it stands for.
+  let synonymOnly :: String
+      synonymOnly =
+        unlines
+          [ "module SynonymOnly where",
+            "",
+            "import Data.Word (Word8)",
+            "",
+            "type Byte = Word8",
+            "",
+            "narrowed :: Int -> Byte",
+            "narrowed = fromIntegral"
+          ]
+
+  -- A synonym of a type from another package, whose instance is that
+  -- package's.
+  let method :: String
+      method =
+        unlines
+          [ "{-# LANGUAGE OverloadedStrings #-}",
+            "module Method where",
+            "",
+            "import Data.ByteString (ByteString)",
+            "",
+            "type Method = ByteString",
+            "",
+            "get :: Method",
+            "get = \"GET\""
+          ]
+
+  -- Evidence that came from no instance a module chose: a superclass of a
+  -- constraint, and a coercion; and a dictionary built out of another.
+  let instancesSource :: String
+      instancesSource =
+        unlines
+          [ "{-# LANGUAGE DerivingStrategies #-}",
+            "{-# LANGUAGE GeneralizedNewtypeDeriving #-}",
+            "module Instances where",
+            "",
+            "import Data.Coerce (coerce)",
+            "",
+            "newtype Age = Age Int",
+            "  deriving newtype (Show)",
+            "",
+            "sameAs :: Ord a => a -> a -> Bool",
+            "sameAs x y = x == y",
+            "",
+            "c1 :: Age -> Int",
+            "c1 = coerce",
+            "",
+            "shown :: String",
+            "shown = show (Just (3 :: Int))"
+          ]
+
+  -- A synonym of a wrapper, imported, so that the module using it knows
+  -- neither what it stands for nor that it is one.
+  let headers :: String
+      headers =
+        unlines
+          [ "module Headers where",
+            "",
+            "import Data.ByteString (ByteString)",
+            "import Data.Functor.Identity (Identity)",
+            "",
+            "type HeaderName = Identity ByteString"
+          ]
+
+  let usesHeaders :: String
+      usesHeaders =
+        unlines
+          [ "{-# LANGUAGE OverloadedStrings #-}",
+            "module UsesHeaders where",
+            "",
+            "import Headers (HeaderName)",
+            "",
+            "host :: HeaderName",
+            "host = \"Host\""
+          ]
+
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
   -- so the files under test are ones these readers are supposed to be able to
   -- read.
@@ -132,9 +366,18 @@ spec = do
       withCompiled act = withSystemTempDir "hopinion-hie" $ \tmp -> do
         writeFile (toFilePath (tmp </> [relfile|Generator.hs|])) generator
         writeFile (toFilePath (tmp </> [relfile|Fixture.hs|])) fixture
+        writeFile (toFilePath (tmp </> [relfile|Calls.hs|])) calls
+        writeFile (toFilePath (tmp </> [relfile|Totals.hs|])) totals
+        writeFile (toFilePath (tmp </> [relfile|Edges.hs|])) edges
+        writeFile (toFilePath (tmp </> [relfile|Synonyms.hs|])) synonyms
+        writeFile (toFilePath (tmp </> [relfile|SynonymOnly.hs|])) synonymOnly
+        writeFile (toFilePath (tmp </> [relfile|Method.hs|])) method
+        writeFile (toFilePath (tmp </> [relfile|Instances.hs|])) instancesSource
+        writeFile (toFilePath (tmp </> [relfile|Headers.hs|])) headers
+        writeFile (toFilePath (tmp </> [relfile|UsesHeaders.hs|])) usesHeaders
         _ <-
           readCreateProcess
-            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs"])
+            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs"])
               { cwd = Just (toFilePath tmp)
               }
             ""
@@ -283,6 +526,30 @@ spec = do
                          }
                      ]
 
+    -- The compiler records the instance on the parentheses, which start
+    -- before the name does.
+    it "says which types a function in parentheses is called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleCallTypes compiled "run" ["Runnable"]
+          `shouldBe` [ TypeConstructor
+                         { typeConstructorModule = "Fixture",
+                           typeConstructorName = "Choice"
+                         }
+                     ]
+
+    -- Parentheses around a call are not parentheses around a function, so
+    -- their evidence is not the call's.
+    it "says each type a function is called at once when its call is in parentheses" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleCallTypes compiled "pure" ["Applicative"]
+          `shouldBe` [ TypeConstructor
+                         { typeConstructorModule = "GHC.Internal.ST",
+                           typeConstructorName = "ST"
+                         }
+                     ]
+
     it "reports a file that is not a .hie file rather than throwing" $
       withSystemTempDir "hopinion-hie" $ \tmp -> do
         let path = tmp </> [relfile|Fixture.hie|]
@@ -310,6 +577,1294 @@ spec = do
             renderArtifactUnreadable err
               `shouldBe` T.pack (unwords ["GHC 9.10.1 wrote it, and this build reads what GHC", ours, "writes."])
           Right compiled -> expectationFailure (unwords ["Read a module another compiler wrote:", T.unpack (compiledModuleName compiled)])
+
+  describe "compiledModuleNamesAt" $ do
+    it "says which module defines a name it was not told the module of" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 9,
+              sourceRangeStartColumn = 15,
+              sourceRangeEndLine = 9,
+              sourceRangeEndColumn = 27
+            }
+          `shouldBe` [ ResolvedName
+                         { resolvedNameModule = "GHC.Internal.Real",
+                           resolvedNameName = "fromIntegral"
+                         }
+                     ]
+
+    it "says which module defines a name of this module" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Fixture.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 61,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 61,
+              sourceRangeEndColumn = 18
+            }
+          `shouldBe` [ ResolvedName
+                         { resolvedNameModule = "Fixture",
+                           resolvedNameName = "runnable"
+                         }
+                     ]
+
+    it "says nothing about a local variable, which no module defines" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 9,
+              sourceRangeStartColumn = 28,
+              sourceRangeEndLine = 9,
+              sourceRangeEndColumn = 29
+            }
+          `shouldBe` []
+
+    it "says nothing about a literal at a type it needs no conversion for" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 12,
+              sourceRangeStartColumn = 39,
+              sourceRangeEndLine = 12,
+              sourceRangeEndColumn = 40
+            }
+          `shouldBe` []
+
+    -- The compiler records the fromInteger it wrapped the literal in as
+    -- generated code at the literal's range, which nobody wrote there.
+    it "says nothing about a literal the compiler converts" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 20,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 21
+            }
+          `shouldBe` []
+
+    it "says which module defines an operator written in backticks" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 14,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 19
+            }
+          `shouldBe` [ ResolvedName
+                         { resolvedNameModule = "GHC.Internal.Real",
+                           resolvedNameName = "div"
+                         }
+                     ]
+
+    -- A newtype's derived instance is built by a coercion, whose evidence the
+    -- compiler records at the class the deriving clause names.
+    it "says only the class a deriving clause names" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Instances.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 8,
+              sourceRangeStartColumn = 21,
+              sourceRangeEndLine = 8,
+              sourceRangeEndColumn = 25
+            }
+          `shouldBe` [ ResolvedName
+                         { resolvedNameModule = "GHC.Internal.Show",
+                           resolvedNameName = "Show"
+                         }
+                     ]
+
+    -- The compiler names the class's dictionary constructor at an instance
+    -- head, which the source does not write.
+    it "says only the names an instance head writes" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 11,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 11,
+              sourceRangeEndColumn = 24
+            }
+          `shouldBe` []
+
+  describe "compiledModuleEvidenceAt" $ do
+    let ordClass :: TypeConstructor
+        ordClass =
+          TypeConstructor
+            { typeConstructorModule = "GHC.Classes",
+              typeConstructorName = "Ord"
+            }
+    let monoidClass :: TypeConstructor
+        monoidClass =
+          TypeConstructor
+            { typeConstructorModule = "GHC.Internal.Base",
+              typeConstructorName = "Monoid"
+            }
+    let foldableClass :: TypeConstructor
+        foldableClass =
+          TypeConstructor
+            { typeConstructorModule = "GHC.Internal.Data.Foldable",
+              typeConstructorName = "Foldable"
+            }
+    let numClass :: TypeConstructor
+        numClass =
+          TypeConstructor
+            { typeConstructorModule = "GHC.Internal.Num",
+              typeConstructorName = "Num"
+            }
+    let integralClass :: TypeConstructor
+        integralClass =
+          TypeConstructor
+            { typeConstructorModule = "GHC.Internal.Real",
+              typeConstructorName = "Integral"
+            }
+    let int :: AppliedType
+        int =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Types",
+                    typeConstructorName = "Int"
+                  },
+              appliedTypeArguments = []
+            }
+    let double :: AppliedType
+        double =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Types",
+                    typeConstructorName = "Double"
+                  },
+              appliedTypeArguments = []
+            }
+    let integer :: AppliedType
+        integer =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Num.Integer",
+                    typeConstructorName = "Integer"
+                  },
+              appliedTypeArguments = []
+            }
+    let word8 :: AppliedType
+        word8 =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Internal.Word",
+                    typeConstructorName = "Word8"
+                  },
+              appliedTypeArguments = []
+            }
+    -- The list constructor alone, as a Foldable instance is for it.
+    let list :: AppliedType
+        list =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Types",
+                    typeConstructorName = "List"
+                  },
+              appliedTypeArguments = []
+            }
+    -- A list of what the instance leaves open, as its Monoid instance is for.
+    let listOfAny :: AppliedType
+        listOfAny =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Types",
+                    typeConstructorName = "List"
+                  },
+              appliedTypeArguments = [Nothing]
+            }
+    let maybeInt :: AppliedType
+        maybeInt =
+          AppliedType
+            { appliedTypeConstructor =
+                TypeConstructor
+                  { typeConstructorModule = "GHC.Internal.Maybe",
+                    typeConstructorName = "Maybe"
+                  },
+              appliedTypeArguments =
+                [ Just
+                    TypeConstructor
+                      { typeConstructorModule = "GHC.Types",
+                        typeConstructorName = "Int"
+                      }
+                ]
+            }
+
+    it "says which instances a function was called at when they are inferred" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 9,
+              sourceRangeStartColumn = 15,
+              sourceRangeEndLine = 9,
+              sourceRangeEndColumn = 27
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Float",
+                                   resolvedNameName = "$fNumDouble"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just double
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says which instances a function was called at when they are written" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 12,
+              sourceRangeStartColumn = 13,
+              sourceRangeEndLine = 12,
+              sourceRangeEndColumn = 25
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Float",
+                                   resolvedNameName = "$fNumDouble"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just double
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "does not hand a type argument the instances of the function it is applied to" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 12,
+              sourceRangeStartColumn = 27,
+              sourceRangeEndLine = 12,
+              sourceRangeEndColumn = 30
+            }
+          `shouldBe` []
+
+    it "says which instances a function was called at when only some of them are written" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 56,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 56,
+              sourceRangeEndColumn = 24
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says which instances a function was called at when one type is written as a wildcard" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 53,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 53,
+              sourceRangeEndColumn = 24
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says there is no type to name inside code polymorphic in it" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 15,
+              sourceRangeStartColumn = 11,
+              sourceRangeEndLine = 15,
+              sourceRangeEndColumn = 23
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Num",
+                                   resolvedNameName = "$fNumInteger"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just integer
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         }
+                     ]
+
+    it "says there is no type to name for a polymorphic container" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 18,
+              sourceRangeStartColumn = 11,
+              sourceRangeEndLine = 18,
+              sourceRangeEndColumn = 18
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = ordClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Classes",
+                                   resolvedNameName = "$fOrdInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         }
+                     ]
+
+    it "says which instances a qualified name was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 47,
+              sourceRangeStartColumn = 13,
+              sourceRangeEndLine = 47,
+              sourceRangeEndColumn = 22
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = ordClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Classes",
+                                   resolvedNameName = "$fOrdInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    it "says what an instance's type is applied to" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 50,
+              sourceRangeStartColumn = 16,
+              sourceRangeEndLine = 50,
+              sourceRangeEndColumn = 23
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = ordClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Maybe",
+                                   resolvedNameName = "$fOrdMaybe"
+                                 },
+                           evidenceUseBuiltFrom =
+                             [ ResolvedName
+                                 { resolvedNameModule = "GHC.Classes",
+                                   resolvedNameName = "$fOrdInt"
+                                 }
+                             ],
+                           evidenceUseType = Just maybeInt
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    -- The signature writes String, and the instance the compiler chose is the
+    -- one for lists, which is what a rule asking about the type means.
+    it "sees through a synonym another package defines" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 21,
+              sourceRangeStartColumn = 9,
+              sourceRangeEndLine = 21,
+              sourceRangeEndColumn = 16
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = monoidClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Base",
+                                   resolvedNameName = "$fMonoidList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just listOfAny
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    it "sees through a synonym this module defines" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 26,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 26,
+              sourceRangeEndColumn = 17
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = monoidClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Base",
+                                   resolvedNameName = "$fMonoidList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just listOfAny
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    it "sees through a synonym the code at the range never names" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Totals.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 11,
+              sourceRangeStartColumn = 9,
+              sourceRangeEndLine = 11,
+              sourceRangeEndColumn = 16
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = monoidClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Semigroup.Internal",
+                                   resolvedNameName = "$fMonoidSum"
+                                 },
+                           evidenceUseBuiltFrom =
+                             [ ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Num",
+                                   resolvedNameName = "$fNumInt"
+                                 }
+                             ],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "GHC.Internal.Data.Semigroup.Internal",
+                                         typeConstructorName = "Sum"
+                                       },
+                                   appliedTypeArguments =
+                                     [ Just
+                                         TypeConstructor
+                                           { typeConstructorModule = "GHC.Types",
+                                             typeConstructorName = "Int"
+                                           }
+                                     ]
+                                 }
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    -- The compiler records these on the parentheses rather than on the name.
+    it "says which instances a function in parentheses was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 29,
+              sourceRangeStartColumn = 21,
+              sourceRangeEndLine = 29,
+              sourceRangeEndColumn = 28
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = ordClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Classes",
+                                   resolvedNameName = "$fOrdInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = foldableClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.Foldable",
+                                   resolvedNameName = "$fFoldableList"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just list
+                         }
+                     ]
+
+    it "says which instances a conversion in parentheses was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 32,
+              sourceRangeStartColumn = 30,
+              sourceRangeEndLine = 32,
+              sourceRangeEndColumn = 42
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says which instances a type application in parentheses was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 35,
+              sourceRangeStartColumn = 31,
+              sourceRangeEndLine = 35,
+              sourceRangeEndColumn = 43
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    -- The range of an operator written in backticks is the backticks and the
+    -- name together, which is the range a parse gives the operator.
+    it "says which instances an operator in backticks was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 14,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 19
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says nothing about the name inside the backticks alone" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 15,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 18
+            }
+          `shouldBe` []
+
+    it "says which instances an operator in a section was called at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 41,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 41,
+              sourceRangeEndColumn = 17
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    -- A call stack is an implicit parameter rather than an instance of a
+    -- class, so it has no type for an instance to be at.
+    it "says nothing about a call stack handed to a function" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Calls.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 44,
+              sourceRangeStartColumn = 17,
+              sourceRangeEndLine = 44,
+              sourceRangeEndColumn = 19
+            }
+          `shouldBe` []
+
+    it "says which instance a literal was converted with" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 18,
+              sourceRangeStartColumn = 8,
+              sourceRangeEndLine = 18,
+              sourceRangeEndColumn = 11
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         }
+                     ]
+
+    it "says which instance a string literal was converted with" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 15,
+              sourceRangeStartColumn = 9,
+              sourceRangeEndLine = 15,
+              sourceRangeEndColumn = 16
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Data.String",
+                                 typeConstructorName = "IsString"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "Edges",
+                                   resolvedNameName = "$fIsStringLabel"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "Edges",
+                                         typeConstructorName = "Label"
+                                       },
+                                   appliedTypeArguments = []
+                                 }
+                         }
+                     ]
+
+    it "does not hand a function the instances of a call in its argument" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 21,
+              sourceRangeStartColumn = 13,
+              sourceRangeEndLine = 21,
+              sourceRangeEndColumn = 25
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says each instance once for a function passed where one of rank two is expected" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 27,
+              sourceRangeStartColumn = 17,
+              sourceRangeEndLine = 27,
+              sourceRangeEndColumn = 29
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just word8
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         }
+                     ]
+
+    it "orders instances of one class by the instance, and then by the type" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 33,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 33,
+              sourceRangeEndColumn = 14
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Show",
+                                 typeConstructorName = "Show"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Show",
+                                   resolvedNameName = "$fShowBool"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "GHC.Types",
+                                         typeConstructorName = "Bool"
+                                       },
+                                   appliedTypeArguments = []
+                                 }
+                         },
+                       EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Show",
+                                 typeConstructorName = "Show"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Show",
+                                   resolvedNameName = "$fShowInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    -- A helper without a signature is generalised over its argument, so the
+    -- conversion inside it is at a type variable, and the type it is later
+    -- called at is the caller's.
+    it "says there is no type to name inside a local helper without a signature" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Edges.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 38,
+              sourceRangeStartColumn = 16,
+              sourceRangeEndLine = 38,
+              sourceRangeEndColumn = 28
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         }
+                     ]
+
+    -- Pinned rather than wanted: the module mentions both, and the compiler
+    -- writes both as one of them, whichever it met first.
+    it "says one type for a conversion written with a synonym and one written without" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Synonyms.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 11,
+              sourceRangeStartColumn = 9,
+              sourceRangeEndLine = 11,
+              sourceRangeEndColumn = 21
+            }
+          `shouldBe` compiledModuleEvidenceAt
+            compiled
+            SourceRange
+              { sourceRangeStartLine = 8,
+                sourceRangeStartColumn = 12,
+                sourceRangeEndLine = 8,
+                sourceRangeEndColumn = 24
+              }
+
+    it "says what a conversion to a synonym is at" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|SynonymOnly.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 8,
+              sourceRangeStartColumn = 12,
+              sourceRangeEndLine = 8,
+              sourceRangeEndColumn = 24
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass = numClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Word",
+                                   resolvedNameName = "$fNumWord8"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "SynonymOnly",
+                                         typeConstructorName = "Byte"
+                                       },
+                                   appliedTypeArguments = []
+                                 }
+                         },
+                       EvidenceUse
+                         { evidenceUseClass = integralClass,
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Real",
+                                   resolvedNameName = "$fIntegralInt"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    -- The type is the synonym the code wrote, and the instance is the one for
+    -- what it stands for, which is what a rule can match on.
+    it "says which instance of another package a literal at a synonym was converted with" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Method.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 9,
+              sourceRangeStartColumn = 7,
+              sourceRangeEndLine = 9,
+              sourceRangeEndColumn = 12
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Data.String",
+                                 typeConstructorName = "IsString"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "Data.ByteString.Internal.Type",
+                                   resolvedNameName = "$fIsStringByteString"
+                                 },
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "Method",
+                                         typeConstructorName = "Method"
+                                       },
+                                   appliedTypeArguments = []
+                                 }
+                         }
+                     ]
+
+    -- Eq is a superclass of the Ord the caller handed over, so it came from
+    -- no instance chosen here.
+    it "says no instance was chosen for a superclass of a constraint" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Instances.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 11,
+              sourceRangeStartColumn = 16,
+              sourceRangeEndLine = 11,
+              sourceRangeEndColumn = 18
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Classes",
+                                 typeConstructorName = "Eq"
+                               },
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Nothing
+                         }
+                     ]
+
+    -- The compiler builds the evidence for a coercion itself.
+    it "says no instance was chosen for a coercion" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Instances.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 14,
+              sourceRangeStartColumn = 6,
+              sourceRangeEndLine = 14,
+              sourceRangeEndColumn = 12
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Types",
+                                 typeConstructorName = "Coercible"
+                               },
+                           evidenceUseInstance = Nothing,
+                           evidenceUseBuiltFrom = [],
+                           evidenceUseType = Just int
+                         }
+                     ]
+
+    it "says which instances a dictionary was built out of" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Instances.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 17,
+              sourceRangeStartColumn = 9,
+              sourceRangeEndLine = 17,
+              sourceRangeEndColumn = 13
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Show",
+                                 typeConstructorName = "Show"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Show",
+                                   resolvedNameName = "$fShowMaybe"
+                                 },
+                           evidenceUseBuiltFrom =
+                             [ ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Show",
+                                   resolvedNameName = "$fShowInt"
+                                 }
+                             ],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "GHC.Internal.Maybe",
+                                         typeConstructorName = "Maybe"
+                                       },
+                                   appliedTypeArguments =
+                                     [ Just
+                                         TypeConstructor
+                                           { typeConstructorModule = "GHC.Types",
+                                             typeConstructorName = "Int"
+                                           }
+                                     ]
+                                 }
+                         }
+                     ]
+
+    -- The module knows neither that the type is a synonym nor what it stands
+    -- for, so only the instances say what it is.
+    it "says which instance a wrapper's instance was built out of" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|UsesHeaders.hie|])
+        compiledModuleEvidenceAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 7,
+              sourceRangeStartColumn = 8,
+              sourceRangeEndLine = 7,
+              sourceRangeEndColumn = 14
+            }
+          `shouldBe` [ EvidenceUse
+                         { evidenceUseClass =
+                             TypeConstructor
+                               { typeConstructorModule = "GHC.Internal.Data.String",
+                                 typeConstructorName = "IsString"
+                               },
+                           evidenceUseInstance =
+                             Just
+                               ResolvedName
+                                 { resolvedNameModule = "GHC.Internal.Data.String",
+                                   resolvedNameName = "$fIsStringIdentity"
+                                 },
+                           evidenceUseBuiltFrom =
+                             [ ResolvedName
+                                 { resolvedNameModule = "Data.ByteString.Internal.Type",
+                                   resolvedNameName = "$fIsStringByteString"
+                                 }
+                             ],
+                           evidenceUseType =
+                             Just
+                               AppliedType
+                                 { appliedTypeConstructor =
+                                     TypeConstructor
+                                       { typeConstructorModule = "GHC.Internal.Data.Functor.Identity",
+                                         typeConstructorName = "Identity"
+                                       },
+                                   appliedTypeArguments = [Nothing]
+                                 }
+                         }
+                     ]
 
   describe "readCompiledInterface" $ do
     -- The made side of an obligation rests on this: an instance that is in the
