@@ -1,0 +1,21 @@
+[0;91;1m[error HsUseHlint][0m: There is no .hlint.yaml at the repository root.
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mNote: About .hlint.yaml, which is not there to show.[0m
+     [0;90;1m│[0m [0;96mNote: The repository has a .hlint.yaml at its root.[0m
+     [0;90;1m│[0m [0;96mHint: If the repository root has a `.hlint.yml`, rename it to `.hlint.yaml` and continue from the step that runs `hlint .`.
+     [0;90;1m│[0;96m       Otherwise, copy https://raw.githubusercontent.com/NorfairKing/haskell-dangerous-functions/master/hlint.yaml to `.hlint.yaml` at the repository root, and keep every ban in it.
+     [0;90;1m│[0;96m       Run `hlint .` from the repository root, which reads `.hlint.yaml` there without being told to.
+     [0;90;1m│[0;96m       For each `Avoid restricted function`, replace the call, or add the module it is in to that function's `within:` list in `.hlint.yaml`, with a comment above the entry giving the reason.
+     [0;90;1m│[0;96m       For each `Avoid restricted module` or `Avoid restricted extensions`, remove the import or the pragma, or add the module to that entry's `within:` list the same way.
+     [0;90;1m│[0;96m       For each `Error: Parse error`, add the extension the file needs as `- arguments: [-X<Extension>]` in `.hlint.yaml`, or exclude the file with `- arguments: [--ignore-glob=<path>]`.
+     [0;90;1m│[0;96m       For every other hint, apply what it suggests, either the code under `Perhaps:` or a sentence such as `Perhaps you should remove it.`, or add `- ignore: {name: "<hint name>"}` to `.hlint.yaml`.
+     [0;90;1m│[0;96m       Run `hlint .` again until it exits 0.
+     [0;90;1m│[0;96m       Then run hlint in CI: with git-hooks.nix, set `hooks.hlint.enable = true;`, or add this to the flake's checks:
+     [0;90;1m│[0;96m         hlint-check = pkgs.runCommand "hlint-check" { nativeBuildInputs = [ pkgs.hlint ]; } ''
+     [0;90;1m│[0;96m           cd ${./.}
+     [0;90;1m│[0;96m           hlint .
+     [0;90;1m│[0;96m           touch $out
+     [0;90;1m│[0;96m         '';[0m
+     [0;90;1m│[0m [0;96mHint: This is about a file of the repository, which no suppression reaches. If this repository has decided against the rule, list it under disabled-rules in hopinion.yaml.[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsUseHlint

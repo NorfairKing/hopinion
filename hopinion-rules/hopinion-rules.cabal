@@ -82,6 +82,8 @@ extra-source-files:
     src/Hopinion/Check/Project/SettingsLintSpecPerHasParser/why.txt
     src/Hopinion/Check/Project/SydtestOnly/fix.txt
     src/Hopinion/Check/Project/SydtestOnly/why.txt
+    src/Hopinion/Check/Repository/UseHlint/fix.txt
+    src/Hopinion/Check/Repository/UseHlint/why.txt
     src/Hopinion/Check/Test/NoTestHelpers/fix.txt
     src/Hopinion/Check/Test/NoTestHelpers/why.txt
 
@@ -172,6 +174,7 @@ library
       Hopinion.Check.Project.SettingsLintSpecPerHasParser.Fact
       Hopinion.Check.Project.SettingsLintSpecPerHasParser.Rule
       Hopinion.Check.Project.SydtestOnly.Rule
+      Hopinion.Check.Repository.UseHlint.Rule
       Hopinion.Check.Test.NoTestHelpers.Rule
       Hopinion.Rule.Registry
   other-modules:

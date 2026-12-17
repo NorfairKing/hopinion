@@ -4,6 +4,10 @@ license: MIT
 
 extra-source-files:
 - test_resources/**/*
+# hpack's globs skip a file whose name starts with a dot unless the pattern
+# names the dot, and the Nix build tests from the sdist, so without this a test
+# repository's dotfiles would be missing under Nix alone.
+- test_resources/**/.*
 
 # The warnings this repository is held to. Here rather than in the Nix overlay,
 # so that a cabal build in the dev shell says what a Nix build would; the

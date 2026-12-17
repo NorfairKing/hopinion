@@ -144,6 +144,20 @@ spec = do
                        }
                    ]
 
+    -- What the end to end checks of the shipped rules about the repository's
+    -- files rest on: the example has no .hlint.yaml, and that is all they find.
+    it "has no .hlint.yaml, and nothing else for the rules about the repository's files to report" $ do
+      report <- runRepositoryCommand shippedRules =<< makeAbsolute (resourceDir </> [reldir|dirty|])
+      report
+        `shouldBe` complaintsOf
+          [ ComplaintRepositoryFinding
+              RepositoryFinding
+                { repositoryFindingRule = RuleId "HsUseHlint",
+                  repositoryFindingSpan = wholeFileSpan [relfile|.hlint.yaml|],
+                  repositoryFindingMessage = "There is no .hlint.yaml at the repository root."
+                }
+          ]
+
     -- The golden is where the file name the Nix path check greps for is
     -- visible, so a rename of it here shows up as a change to this file.
     it "reports what the Nix checks read back" $

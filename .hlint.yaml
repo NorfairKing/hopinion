@@ -1,5 +1,6 @@
-# hopinion is its own first subject, so this file is what
-# `hs/hlint-bans-partial` will eventually assert against.
+# hopinion is its own first subject, so HsUseHlint holds it to having this file.
+# What is banned here is this repository's own decision: hlint enforces it, and
+# hopinion does not read it.
 #
 # Shaped after ~/src/nix-ci/.hlint.yaml, which is the same standards enforced by
 # hand in the repository this one exists to check. Two things are deliberately

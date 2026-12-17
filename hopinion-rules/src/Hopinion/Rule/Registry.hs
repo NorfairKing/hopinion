@@ -43,6 +43,7 @@ import qualified Hopinion.Check.Project.PersistSpecPerPersistField.Rule as Persi
 import qualified Hopinion.Check.Project.SettingsDocsGoldenPerHasParser.Rule as SettingsDocsGoldenPerHasParser
 import qualified Hopinion.Check.Project.SettingsLintSpecPerHasParser.Rule as SettingsLintSpecPerHasParser
 import qualified Hopinion.Check.Project.SydtestOnly.Rule as SydtestOnly
+import qualified Hopinion.Check.Repository.UseHlint.Rule as UseHlint
 import qualified Hopinion.Check.Test.NoTestHelpers.Rule as NoTestHelpers
 import Hopinion.Rule (Rule)
 
@@ -88,5 +89,6 @@ builtinRules =
     SydtestOnly.rule,
     TestOneSpecPerFile.rule,
     UndefinedOnlyForTrick.rule,
+    UseHlint.rule,
     ValidateExtendsGeneric.rule
   ]

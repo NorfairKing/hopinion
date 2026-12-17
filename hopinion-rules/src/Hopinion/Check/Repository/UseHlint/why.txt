@@ -1,0 +1,3 @@
+hlint is where a repository bans the functions it has decided not to call, such as the partial ones, and it reports uses of them.
+A repository without a .hlint.yaml at its root, where hlint looks by default, has written none of those decisions down where hlint will find them.
+https://github.com/NorfairKing/haskell-dangerous-functions lists functions worth banning, with the reason for each.

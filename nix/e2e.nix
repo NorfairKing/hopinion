@@ -80,6 +80,7 @@ let
   # describes is dirty. This is the property the split is for.
   dirtyPackageReport = hopinion.internals.packageOutputFor (dirtySubjectNamed "thing");
   dirtyProjectReport = hopinion.internals.projectOutputFor { subjects = dirtySubjects; };
+  dirtyRepositoryReport = hopinion.internals.repositoryOutputFor { src = examples.dirty; };
 
   # What a repository writes to decide against a rule.
   #
@@ -303,6 +304,21 @@ in
       fi
       touch $out
     '';
+
+  # The dirty example has no .hlint.yaml and the clean one has, so this and
+  # e2e-clean between them watch the shipped rule about the repository's files
+  # read what the builders hand over.
+  e2e-repository-rule-is-run = runCommand "e2e-repository-rule-is-run" { } ''
+    if ! grep -qF '[error HsUseHlint]' ${dirtyRepositoryReport}/report.txt; then
+      echo "The dirty example has no .hlint.yaml and HsUseHlint did not report it:"
+      cat ${dirtyRepositoryReport}/report.txt
+      exit 1
+    fi
+    touch $out
+  '';
+
+  e2e-dirty-repository-is-judged-failing =
+    expectFailure "e2e-dirty-repository-is-judged-failing" (judgeOf [ dirtyRepositoryReport ]);
 
   e2e-dirty-package-is-judged-failing =
     expectFailure "e2e-dirty-package-is-judged-failing" (judgeOf [ dirtyPackageReport ]);

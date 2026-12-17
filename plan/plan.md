@@ -5,7 +5,8 @@ catalogue of rules not yet written; this is the order to write them in.
 
 ## What exists
 
-Twenty-one rules, one at each of the three levels and then some:
+Rules at each of the four levels; rules.md lists every one that ships. Among
+them:
 `CommentBareTodo`, `CommentCouplingConnection`, `HsLambdaCase`,
 `HsNoCustomEq`, `HsNoCustomOrd`, `HsNoCustomShowRead`, `HsNoFilePath`,
 `HsNoSemigroupOnText`, `HsNoStringError`, `HsPrefixNaming`,
@@ -15,7 +16,8 @@ and `HsGenValidInGenPackage` at the package level,
 `TestGenValidSpecPerGenValid`, `TestJsonSpecPerJsonType` and the law specs
 `TestEqSpecPerWrittenOutEq`, `TestOrdSpecPerWrittenOutOrd`,
 `TestMonoidSpecPerWrittenOutMonoid` and
-`TestHashableSpecPerWrittenOutHashable` at the project level.
+`TestHashableSpecPerWrittenOutHashable` at the project level, and `HsUseHlint`
+at the repository level.
 
 Under them: extension resolution and two parser passes, comment attachment,
 declaration, instance and expression extraction, a fact store per package in
@@ -124,13 +126,14 @@ rules by one id and an id that is not one. A suppression naming a rule that has
 been turned off is reported rather than left, which is the same rule as every
 other kind of suppression that answers for nothing.
 
-## The three levels
+## The four levels
 
 | Level | Sees | Nix |
 |---|---|---|
 | module | one module's source | inside the package derivation |
 | package | every module of one package | one derivation per package |
 | project | every module of every package | one derivation over the fact outputs |
+| repository | the repository's own files, by path | one derivation over the whole tree |
 
 ## M1: Guards
 
@@ -180,11 +183,12 @@ matters and it is mechanical: a diff touching a non-comment line is a bug.
 ## M3: Layout and config
 
 No new machinery, so this is cheap, and it is where the standards are most
-mechanically true.
+mechanically true. A rule about a file at the repository root is a repository
+rule, as `HsUseHlint` is.
 
 `HsStackYamlAtRoot`, `HsPackageDirMatchesName`, `HsSrcAndTestDirs`,
 `HsTestSuiteNaming`, `HsSpecFilePerModule`,
-`HsHlintBansPartial`, `HsNoWeederExceptions`, `HsFewExtensions`, `HsNoLenses`,
+`HsNoWeederExceptions`, `HsFewExtensions`, `HsNoLenses`,
 `LoopsDocumentedPerProject`, `NixUseFlakes`.
 
 `HsSpecFilePerModule` ships as `ratchet`, and deciding what it means for a
