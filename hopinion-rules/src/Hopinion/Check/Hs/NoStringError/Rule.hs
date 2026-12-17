@@ -56,7 +56,7 @@ declFindings mf parsed =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
-          findingFix = Nothing,
+          findingFix = fixLines (declFix (T.unpack (errorDeclName ed))),
           findingScope = errorDeclScope ed,
           findingSpan = errorDeclSpan ed,
           findingMessage =
@@ -70,6 +70,33 @@ declFindings mf parsed =
     | ed <- errorDeclsOf mf parsed,
       Just name <- [proseErrorName (errorDeclError ed)]
     ]
+
+-- | A declaration already has the name the sum type takes, which is also the
+-- prefix of its constructors and the name its rendering is called after.
+declFix :: String -> [String]
+declFix name =
+  let quoted :: String -> String
+      quoted s = concat ["`", s, "`"]
+   in [ unwords
+          [ "Replace the declaration of",
+            quoted name,
+            "with",
+            concat [quoted (unwords ["data", name, "= ..."]), ","],
+            "a sum type with one constructor per way to fail, each named",
+            quoted name,
+            "followed by the way it fails and holding values rather than a message."
+          ],
+        unwords ["Find the ways to fail at each `Left \"...\"` or `throwError \"...\"` that makes a", concat [quoted name, "."]],
+        unwords ["A single way to fail can be one constructor named for it, such as", concat [quoted (unwords [concat [name, "Unparseable"], "Text"]), "."]],
+        "Wrap a library's String failure at the call in a constructor named for what failed.",
+        unwords
+          [ "Render",
+            quoted name,
+            "to text with",
+            concat [quoted (unwords [concat ["render", name], "::", name, "->", "Text"]), ","],
+            "only where it is shown to a person."
+          ]
+      ]
 
 -- | How a declaration holds its prose, which is what a reader has to undo.
 shapeSaying :: ErrorDeclShape -> String

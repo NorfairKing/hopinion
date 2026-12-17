@@ -213,12 +213,11 @@
      [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `ParseError` with `data ParseError = ...`, a sum type with one constructor per way to fail, each named `ParseError` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `ParseError`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `ParseErrorUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `ParseError` to text with `renderParseError :: ParseError -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 66 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -229,12 +228,11 @@
      [0;90;1m•[0m                                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                                   [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `LookupError` with `data LookupError = ...`, a sum type with one constructor per way to fail, each named `LookupError` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `LookupError`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LookupErrorUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `LookupError` to text with `renderLookupError :: LookupError -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 69 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -245,12 +243,11 @@
      [0;90;1m•[0m                                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                                [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `RenderError` with `data RenderError = ...`, a sum type with one constructor per way to fail, each named `RenderError` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `RenderError`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `RenderErrorUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `RenderError` to text with `renderRenderError :: RenderError -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 72 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -261,12 +258,11 @@
      [0;90;1m•[0m                         [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `ValidationErrors` with `data ValidationErrors = ...`, a sum type with one constructor per way to fail, each named `ValidationErrors` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `ValidationErrors`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `ValidationErrorsUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `ValidationErrors` to text with `renderValidationErrors :: ValidationErrors -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 75 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -277,12 +273,11 @@
      [0;90;1m•[0m                                                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                                                  [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `StoreError` with `data StoreError = ...`, a sum type with one constructor per way to fail, each named `StoreError` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `StoreError`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `StoreErrorUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `StoreError` to text with `renderStoreError :: StoreError -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 78 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -293,12 +288,11 @@
      [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `DecodeError` with `data DecodeError = ...`, a sum type with one constructor per way to fail, each named `DecodeError` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `DecodeError`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `DecodeErrorUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `DecodeError` to text with `renderDecodeError :: DecodeError -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 82 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 
@@ -309,12 +303,11 @@
      [0;90;1m•[0m                     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                     [0;91m╰╸[0m [0;91mAn error is a type of its own, not a String.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Replace the String or Text failure with a sum type that has one constructor per way to fail, prefixed with the type's name and holding values rather than a message: `data LoadError = LoadErrorMissingKey Key | LoadErrorOutOfRange Int Int`.
-     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."`.
-     [0;90;1m│[0;96m       If the finding is on a declaration like `type LoadError = Text` or `newtype LoadError = LoadError Text`, replace that declaration with the sum type.
-     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `LoadErrorUnparseable Text`.
+     [0;90;1m│[0m [0;96mHint: Replace the declaration of `RenderErrors` with `data RenderErrors = ...`, a sum type with one constructor per way to fail, each named `RenderErrors` followed by the way it fails and holding values rather than a message.
+     [0;90;1m│[0;96m       Find the ways to fail at each `Left "..."` or `throwError "..."` that makes a `RenderErrors`.
+     [0;90;1m│[0;96m       A single way to fail can be one constructor named for it, such as `RenderErrorsUnparseable Text`.
      [0;90;1m│[0;96m       Wrap a library's String failure at the call in a constructor named for what failed.
-     [0;90;1m│[0;96m       Render the sum type to text with `renderLoadError :: LoadError -> Text`, only where it is shown to a person.[0m
+     [0;90;1m│[0;96m       Render `RenderErrors` to text with `renderRenderErrors :: RenderErrors -> Text`, only where it is shown to a person.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 84 of test_resources/Rule/HsNoStringError/bad.hs, and say why: -- [allow:HsNoStringError] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain HsNoStringError
