@@ -5,8 +5,8 @@
      [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mGenValid instances leave out methods that restate a default.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Delete each method this points at, and keep every other method of the instance.
-     [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance GenValid Foo`.[0m
+     [0;90;1m│[0m [0;96mHint: Delete `shrinkValid` from `instance GenValid Percentage`, and keep every other method of the instance.
+     [0;90;1m│[0;96m       If that leaves no methods, keep the instance with no `where`: `instance GenValid Percentage`.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of thing/src/Thing.hs, and say why: -- [allow:HsNoRestatedGenValidDefaults] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain HsNoRestatedGenValidDefaults
