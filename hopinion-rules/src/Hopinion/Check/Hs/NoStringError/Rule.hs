@@ -72,30 +72,18 @@ declFindings mf parsed =
     ]
 
 -- | A declaration already has the name the sum type takes, which is also the
--- prefix of its constructors and the name its rendering is called after.
+-- prefix of its constructors.
 declFix :: String -> [String]
 declFix name =
   let quoted :: String -> String
       quoted s = concat ["`", s, "`"]
    in [ unwords
-          [ "Replace the declaration of",
+          [ "Make",
             quoted name,
-            "with",
-            concat [quoted (unwords ["data", name, "= ..."]), ","],
-            "a sum type with one constructor per way to fail, each named",
-            quoted name,
-            "followed by the way it fails and holding values rather than a message."
+            "a sum type with a constructor per way to fail, such as",
+            concat [quoted (unwords [concat [name, "Unparseable"], "Text"]), "."]
           ],
-        unwords ["Find the ways to fail at each `Left \"...\"` or `throwError \"...\"` that makes a", concat [quoted name, "."]],
-        unwords ["A single way to fail can be one constructor named for it, such as", concat [quoted (unwords [concat [name, "Unparseable"], "Text"]), "."]],
-        "Wrap a library's String failure at the call in a constructor named for what failed.",
-        unwords
-          [ "Render",
-            quoted name,
-            "to text with",
-            concat [quoted (unwords [concat ["render", name], "::", name, "->", "Text"]), ","],
-            "only where it is shown to a person."
-          ]
+        "Render it to Text only where a person reads it."
       ]
 
 -- | How a declaration holds its prose, which is what a reader has to undo.

@@ -5,9 +5,7 @@
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of field 1 of `:+`.
-     [0;90;1m│[0;96m       Keep field 1 of `:+` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsStrictFields/bad-infix.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsStrictFields
+Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields

@@ -1,14 +1,12 @@
-[0;91;1m[error HsStrictFields][0m: The field pointX is lazy.
+[0;91;1m[error HsStrictFields][0m: pointX is lazy.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsStrictFields/bad.hs@7:5-7:18[0m
      [0;90;1m│[0m
 [0;90;1m   7 │[0m [0;97m [0m[0;97m [0m[0;97m{[0m[0;97m [0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1mX[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;97m,[0m
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of the field `pointX`.
-     [0;90;1m│[0;96m       Keep the field `pointX` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 7: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 7 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of Pair is lazy.
@@ -18,23 +16,19 @@
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of field 1 of `Pair`.
-     [0;90;1m│[0;96m       Keep field 1 of `Pair` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 11: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
-[0;91;1m[error HsStrictFields][0m: The fields nameFirst, nameLast are lazy.
+[0;91;1m[error HsStrictFields][0m: nameFirst, nameLast are lazy.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsStrictFields/bad.hs@14:5-14:34[0m
      [0;90;1m│[0m
 [0;90;1m  14 │[0m [0;97m [0m[0;97m [0m[0;97m{[0m[0;97m [0m[0;91;1mn[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1mF[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m,[0m[0;91;1m [0m[0;91;1mn[0m[0;91;1ma[0m[0;91;1mm[0m[0;91;1me[0m[0;91;1mL[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1m [0m[0;91;1m:[0m[0;91;1m:[0m[0;91;1m [0m[0;91;1mS[0m[0;91;1mt[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mg[0m
      [0;90;1m•[0m     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m     [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of the fields `nameFirst` and `nameLast`.
-     [0;90;1m│[0;96m       Keep the fields `nameFirst` and `nameLast` lazy only if something needs them to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs them to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 14: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 14 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of ExprLit is lazy.
@@ -44,10 +38,8 @@
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m              [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of field 1 of `ExprLit`.
-     [0;90;1m│[0;96m       Keep field 1 of `ExprLit` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 18 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsStrictFields][0m: Field 1 of KeyedInt is lazy.
@@ -57,9 +49,7 @@
      [0;90;1m•[0m                                    [0;91m┬[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m                                    [0;91m╰╸[0m [0;91mMake every field of a data type strict.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write `!` directly before the type of field 1 of `KeyedInt`.
-     [0;90;1m│[0;96m       Keep field 1 of `KeyedInt` lazy only if something needs it to be, such as a value defined in terms of itself, or one that is expensive and often never read.
-     [0;90;1m│[0;96m       In that case, suppress the finding and say in the suppression what needs it to be lazy.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 22: -- [allow:HsStrictFields] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Make it strict: `!`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 22 of test_resources/Rule/HsStrictFields/bad.hs, and say why: -- [allow:HsStrictFields] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsStrictFields
+Run explain with a rule's id to see why the rule exists, for example: explain HsStrictFields

@@ -57,12 +57,11 @@ fixFor binders =
           | any ((/= 1) . length) binders -> concat [intercalate ", " (reverse earlier), ", and ", final]
         items -> listed (reverse items)
    in [ unwords
-          [ "Split the let statement into one let statement for each of",
-            concat [bindings, ","],
-            "putting each after every binding it uses."
+          [ "Give",
+            bindings,
+            "a `let` each, ordered so that each follows what it uses."
           ],
-        "Keep each binding's type signature in the let statement of the binding it is for.",
-        "If two of the bindings use each other, bind them in a let expression instead, or suppress the finding and say why."
+        "If two use each other, use `let ... in` instead."
       ]
 
 -- | Items in a sentence: @a@, @a and b@, @a, b and c@.

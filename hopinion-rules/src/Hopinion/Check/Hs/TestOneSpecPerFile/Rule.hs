@@ -33,7 +33,7 @@ check ctx parsed
   | not (moduleContextIsSpecFile ctx) = noResult
   | otherwise = case exportListOf ctx parsed of
       ExportListNone ->
-        finding (wholeFileSpan (moduleContextPath ctx)) "This test file has no export list." []
+        finding (wholeFileSpan (moduleContextPath ctx)) "No export list." []
       ExportList sp exported
         | exported == [specExport] -> noResult
         | otherwise -> finding sp (exportsInstead exported) exported
@@ -61,29 +61,20 @@ fixFor moduleName exported =
       quoted :: String -> String
       quoted s = concat ["`", s, "`"]
       header :: String
-      header = concat [quoted (unwords ["module", name, "(spec)", "where"]), "."]
+      header = quoted (unwords ["module", name, "(spec)", "where"])
       destination :: String
-      destination = "into a `.Gen` module of the -gen library if it is a generator, and otherwise into a test-suite module whose name does not end in `Spec`, such as `Foo.TestUtils`."
+      destination = "to a `.Gen` module if it is a generator, and otherwise to a module whose name does not end in `Spec`."
    in if specExport `elem` exported
         then
-          [ unwords ["Make the export list of", quoted name, "exactly `(spec)`:", header],
-            case [quoted (T.unpack e) | e <- exported, e /= specExport] of
-              [other] -> unwords ["If other modules import", concat [other, ","], "move it", destination]
-              others -> unwords ["If other modules import any of", concat [intercalate ", " others, ","], "move those", destination]
+          [ concat ["Write ", header, "."],
+            unwords ["Move whatever other modules import of", intercalate ", " [quoted (T.unpack e) | e <- exported, e /= specExport], destination]
           ]
         else
-          [ unwords ["If", quoted name, "defines no `spec`, rename it so that its name does not end in `Spec`."],
-            unwords ["Otherwise, make its export list exactly `(spec)`:", header],
-            unwords ["Move anything other modules import from it", destination]
+          [ unwords ["If it defines no `spec`, rename it so that its name does not end in `Spec`; otherwise write", concat [header, "."]],
+            unwords ["Move whatever other modules import from it", destination]
           ]
 
 exportsInstead :: [Text] -> Text
 exportsInstead = \case
-  [] -> "This test file exports nothing."
-  exported ->
-    T.pack
-      ( unwords
-          [ "This test file exports",
-            concat [T.unpack (T.intercalate ", " exported), "."]
-          ]
-      )
+  [] -> "Exports nothing."
+  exported -> T.concat ["Exports ", T.intercalate ", " exported, "."]

@@ -1,13 +1,12 @@
-[0;91;1m[error HsTestOneSpecPerFile][0m: This test file has no export list.
+[0;91;1m[error HsTestOneSpecPerFile][0m: No export list.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsTestOneSpecPerFile/badNoExportListSpec.hs@1:1-1:33[0m
      [0;90;1m│[0m
 [0;90;1m   1 │[0m [0;91;1mm[0m[0;91;1mo[0m[0;91;1md[0m[0;91;1mu[0m[0;91;1ml[0m[0;91;1me[0m[0;91;1m [0m[0;91;1mB[0m[0;91;1ma[0m[0;91;1md[0m[0;91;1mN[0m[0;91;1mo[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mp[0m[0;91;1mo[0m[0;91;1mr[0m[0;91;1mt[0m[0;91;1mL[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;91;1mS[0m[0;91;1mp[0m[0;91;1me[0m[0;91;1mc[0m[0;91;1m [0m[0;91;1mw[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1me[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mA test file exports exactly (spec).[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: If `BadNoExportListSpec` defines no `spec`, rename it so that its name does not end in `Spec`.
-     [0;90;1m│[0;96m       Otherwise, make its export list exactly `(spec)`: `module BadNoExportListSpec (spec) where`.
-     [0;90;1m│[0;96m       Move anything other modules import from it into a `.Gen` module of the -gen library if it is a generator, and otherwise into a test-suite module whose name does not end in `Spec`, such as `Foo.TestUtils`.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress anywhere in the file: -- [allow:file:HsTestOneSpecPerFile] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: If it defines no `spec`, rename it so that its name does not end in `Spec`; otherwise write `module BadNoExportListSpec (spec) where`.
+     [0;90;1m│[0;96m       Move whatever other modules import from it to a `.Gen` module if it is a generator, and otherwise to a module whose name does not end in `Spec`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:HsTestOneSpecPerFile] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsTestOneSpecPerFile
+Run explain with a rule's id to see why the rule exists, for example: explain HsTestOneSpecPerFile

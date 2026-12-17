@@ -5,9 +5,7 @@ module Hopinion.Check.Hs.PrefixNaming.Fact
   ( NameRole (..),
     UnprefixedName (..),
     nameIsRight,
-    newtypeFieldName,
     suggestedName,
-    fieldPrefix,
   )
 where
 

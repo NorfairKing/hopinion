@@ -5,8 +5,8 @@
      [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m   [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Rename the constructor `Circle` of `Shape` to `ShapeCircle`, or to another name that starts with `Shape`, at its declaration and at every use.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsPrefixNaming] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Rename to `ShapeCircle`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsPrefixNaming/bad-written-as-a-gadt.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsPrefixNaming][0m: A field of Event called at.
@@ -16,7 +16,7 @@
      [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m 
      [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mName a constructor or field after its type, and a newtype's field unExample.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Rename the field `at` of `Event` to `eventAt`, or to another name that starts with `event`, at its declaration and at every use.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 10: -- [allow:HsPrefixNaming] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Rename to `eventAt`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 10 of test_resources/Rule/HsPrefixNaming/bad-written-as-a-gadt.hs, and say why: -- [allow:HsPrefixNaming] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsPrefixNaming
+Run explain with a rule's id to see why the rule exists, for example: explain HsPrefixNaming

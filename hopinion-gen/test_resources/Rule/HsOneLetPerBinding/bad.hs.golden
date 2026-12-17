@@ -6,10 +6,9 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Write one let statement per binding in a do-block.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Split the let statement into one let statement for each of `x` and `y`, putting each after every binding it uses.
-     [0;90;1m│[0;96m       Keep each binding's type signature in the let statement of the binding it is for.
-     [0;90;1m│[0;96m       If two of the bindings use each other, bind them in a let expression instead, or suppress the finding and say why.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 5: -- [allow:HsOneLetPerBinding] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Give `x` and `y` a `let` each, ordered so that each follows what it uses.
+     [0;90;1m│[0;96m       If two use each other, use `let ... in` instead.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 5 of test_resources/Rule/HsOneLetPerBinding/bad.hs, and say why: -- [allow:HsOneLetPerBinding] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOneLetPerBinding][0m: A let statement of 3 bindings.
@@ -21,10 +20,9 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Write one let statement per binding in a do-block.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Split the let statement into one let statement for each of `a`, `b` and `c`, putting each after every binding it uses.
-     [0;90;1m│[0;96m       Keep each binding's type signature in the let statement of the binding it is for.
-     [0;90;1m│[0;96m       If two of the bindings use each other, bind them in a let expression instead, or suppress the finding and say why.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 13: -- [allow:HsOneLetPerBinding] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Give `a`, `b` and `c` a `let` each, ordered so that each follows what it uses.
+     [0;90;1m│[0;96m       If two use each other, use `let ... in` instead.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 13 of test_resources/Rule/HsOneLetPerBinding/bad.hs, and say why: -- [allow:HsOneLetPerBinding] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsOneLetPerBinding][0m: A let statement of 2 bindings.
@@ -35,9 +33,8 @@
      [0;90;1m•[0m [0;91m│ [0m
      [0;90;1m•[0m [0;91m╰╸ Write one let statement per binding in a do-block.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Split the let statement into one let statement for each of the pattern binding of `a` and `b`, and `c`, putting each after every binding it uses.
-     [0;90;1m│[0;96m       Keep each binding's type signature in the let statement of the binding it is for.
-     [0;90;1m│[0;96m       If two of the bindings use each other, bind them in a let expression instead, or suppress the finding and say why.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsOneLetPerBinding] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Give the pattern binding of `a` and `b`, and `c` a `let` each, ordered so that each follows what it uses.
+     [0;90;1m│[0;96m       If two use each other, use `let ... in` instead.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 21 of test_resources/Rule/HsOneLetPerBinding/bad.hs, and say why: -- [allow:HsOneLetPerBinding] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsOneLetPerBinding
+Run explain with a rule's id to see why the rule exists, for example: explain HsOneLetPerBinding

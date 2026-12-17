@@ -40,8 +40,8 @@ check mf _ binds =
 
 messageFor :: ArgumentShape -> Text
 messageFor = \case
-  ArgumentShapeNamedThenCased _ -> "This names its last argument and then only cases on it."
-  ArgumentShapeSplitOverEquations _ -> "This is spread over one equation per pattern."
+  ArgumentShapeNamedThenCased _ -> "The last argument is only cased on."
+  ArgumentShapeSplitOverEquations _ -> "One equation per pattern."
 
 fixFor :: CasedArgument -> [String]
 fixFor ca =
@@ -51,29 +51,17 @@ fixFor ca =
    in [ case casedArgumentShape ca of
           ArgumentShapeNamedThenCased argument ->
             unwords
-              [ "In",
-                concat [quoted function, ","],
-                "delete the last argument",
+              [ "Drop the argument",
                 quoted (T.unpack argument),
                 "and replace",
                 quoted (unwords ["case", T.unpack argument, "of"]),
                 "with",
-                concat [quoted "\\case", ","],
-                "keeping the alternatives."
+                concat [quoted "\\case", "."]
               ]
           ArgumentShapeSplitOverEquations leading ->
             unwords
-              [ "Replace the equations of",
-                quoted function,
-                "with one equation,",
-                concat [quoted (unwords (function : map T.unpack leading ++ ["=", "\\case"])), ","],
-                "and turn each equation into one of its alternatives: the equation's last pattern, then the rest of the equation with each",
-                quoted "=",
-                "after the patterns turned into",
-                concat [quoted "->", ","],
-                "keeping its guards and its",
-                quoted "where",
-                "clause."
-              ],
-        "Add `{-# LANGUAGE LambdaCase #-}` unless the package already enables it."
+              [ "Write",
+                quoted (unwords (function : map T.unpack leading ++ ["=", "\\case"])),
+                "with one alternative per equation."
+              ]
       ]

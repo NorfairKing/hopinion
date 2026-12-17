@@ -1,5 +1,1 @@
-Settings read by hand are read in pieces: an argument here, an environment variable there, a configuration file somewhere else.
-Nothing then lists every setting the program has, so --help, the man page and the error for a missing setting all go stale or never exist.
-opt-env-conf reads arguments, environment variables and configuration files from one description, and generates the documentation, the completion and the errors from that same description.
-A setting that can only come from one of those sources is still one line in that description, so it costs nothing to stay in it.
-A test suite and a gen package are left alone: they have no settings parser for a setting to go in, and what they read of the environment is what the build and the test set up for them.
+One opt-env-conf description gives every setting its --help, documentation and errors, which settings read by hand go without.

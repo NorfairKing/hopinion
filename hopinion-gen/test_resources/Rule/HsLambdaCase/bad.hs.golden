@@ -1,12 +1,11 @@
-[0;91;1m[error HsLambdaCase][0m: This names its last argument and then only cases on it.
+[0;91;1m[error HsLambdaCase][0m: The last argument is only cased on.
      [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsLambdaCase/bad.hs@6:1-6:14[0m
      [0;90;1m│[0m
 [0;90;1m   6 │[0m [0;91;1mv[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mt[0m[0;91;1mN[0m[0;91;1mu[0m[0;91;1mm[0m[0;91;1mb[0m[0;91;1me[0m[0;91;1mr[0m[0;97m [0m[0;97mv[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mc[0m[0;97ma[0m[0;97ms[0m[0;97me[0m[0;97m [0m[0;97mv[0m[0;97m [0m[0;97mo[0m[0;97mf[0m
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mUse \case rather than naming an argument to take it apart.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: In `verdictNumber`, delete the last argument `v` and replace `case v of` with `\case`, keeping the alternatives.
-     [0;90;1m│[0;96m       Add `{-# LANGUAGE LambdaCase #-}` unless the package already enables it.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 6: -- [allow:HsLambdaCase] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Drop the argument `v` and replace `case v of` with `\case`.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 6 of test_resources/Rule/HsLambdaCase/bad.hs, and say why: -- [allow:HsLambdaCase] <reason>[0m
 [0;90;1m─────╯[0m
-Why a rule exists: explain HsLambdaCase
+Run explain with a rule's id to see why the rule exists, for example: explain HsLambdaCase

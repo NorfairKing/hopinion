@@ -1,6 +1,5 @@
-Name constructors and fields after their type, such as:
+Prefix constructors and fields with their type's name, and call a newtype's field `un` and its type's name:
 
   data Shape = ShapeCircle Double | ShapeSquare Double
-  data Point = Point {pointX :: !Int, pointY :: !Int}
-  data URL = URL {urlHost :: !Text}
+  data Point = Point {pointX :: !Int}
   newtype UserId = UserId {unUserId :: Text}
