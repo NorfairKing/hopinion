@@ -339,7 +339,7 @@ commentBlocks ctx = map toBlock . group . map withPlacement
                 Span
                   { spanFile = spanFile (rawCommentSpan firstComment),
                     spanStart = start,
-                    spanEnd = foldl (\acc rc -> max acc (spanEnd (rawCommentSpan rc))) start cs
+                    spanEnd = foldl' (\acc rc -> max acc (spanEnd (rawCommentSpan rc))) start cs
                   },
               commentBlockStyle = commentStyleOf (rawCommentText firstComment),
               commentBlockText = T.intercalate "\n" (map (commentBody . rawCommentText) cs),

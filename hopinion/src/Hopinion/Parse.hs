@@ -156,7 +156,7 @@ parseHaskellModule input = do
 -- | The bare parser configuration, plus the cabal file's @default-extensions@.
 -- In-file @LANGUAGE@ pragmas are layered on top of this by the caller.
 baseDynFlags :: [Text] -> DynFlags
-baseDynFlags = foldl apply (defaultDynFlags fakeSettings)
+baseDynFlags = foldl' apply (defaultDynFlags fakeSettings)
   where
     apply :: DynFlags -> Text -> DynFlags
     apply flags name =
@@ -179,7 +179,7 @@ turnOn :: DynFlags -> LangExt.Extension -> DynFlags
 turnOn flags ext =
   let follow :: DynFlags -> (TurnOnFlag, LangExt.Extension) -> DynFlags
       follow acc (on, implied) = if on then turnOn acc implied else xopt_unset acc implied
-   in foldl follow (xopt_set flags ext) [(on, implied) | (from, on, implied) <- impliedXFlags, from == ext]
+   in foldl' follow (xopt_set flags ext) [(on, implied) | (from, on, implied) <- impliedXFlags, from == ext]
 
 -- | hopinion never runs a C preprocessor: it has no build, so it does not know
 -- what @MIN_VERSION_foo@ expands to. Directive lines are blanked, keeping their
