@@ -15,3 +15,9 @@ nested = do
             c = n
         pure (a + b + c)
   action
+
+paired :: IO Int
+paired = do
+  let (a, b) = (1, 2)
+      c = a + b
+  pure c

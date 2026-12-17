@@ -5,6 +5,7 @@
 -- span is placed, and that comes from 'Hopinion.Extract.Ghc'.
 module Hopinion.Check.Hs.OneLetPerBinding.Extract (crowdedLetsOf) where
 
+import Data.Text (Text)
 import GHC.Hs
 import GHC.Types.SrcLoc (unLoc)
 import Hopinion.Check.Hs.OneLetPerBinding.Fact
@@ -22,14 +23,15 @@ crowdedLetsOf :: ModuleContext -> [LHsExpr GhcPs] -> [CrowdedLet]
 crowdedLetsOf ctx exprs =
   let rp = moduleContextPath ctx
    in [ CrowdedLet
-          { crowdedLetBindings = bindings,
+          { crowdedLetBindings = intToWordClamped (length bindings),
+            crowdedLetBinders = bindings,
             crowdedLetSpan = sp,
             crowdedLetScope = scopeOf ctx sp
           }
       | le <- exprs,
         stmt <- doStatementsOf (unLoc le),
         let bindings = bindingsIn (unLoc stmt),
-        bindings > 1,
+        length bindings > 1,
         let sp = spanOfSrcSpan rp (getLocA stmt)
       ]
 
@@ -47,13 +49,15 @@ doStatementsOf = \case
     MonadComp -> []
   _ -> []
 
--- | How many bindings this statement introduces with @let@.
+-- | The bindings this statement introduces with @let@, each by the names it
+-- binds.
 --
 -- Bindings rather than variables, because a pattern binding such as
 -- @let (a, b) = pair@ is one binding and cannot be split into two without a
 -- name for the pair. Type signatures are not bindings and are not counted, and
 -- implicit parameters are never recursive, so they are not counted either.
-bindingsIn :: ExprStmt GhcPs -> Word
+bindingsIn :: ExprStmt GhcPs -> [[Text]]
 bindingsIn = \case
-  LetStmt _ (HsValBinds _ (ValBinds _ binds _)) -> intToWordClamped (length binds)
-  _ -> 0
+  LetStmt _ (HsValBinds _ (ValBinds _ binds _)) ->
+    [map rdrText (collectHsBindBinders CollNoDictBinders (unLoc b)) | b <- binds]
+  _ -> []
