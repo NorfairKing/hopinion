@@ -61,7 +61,7 @@ rule :: Rule
 rule =
   Rule
     { ruleId = RuleId "HsNoPartialListFunctions",
-      ruleText = "Do not use head, tail, init, last, !! or genericIndex; handle the missing case.",
+      ruleText = "Do not use a partial list or Text function; handle the missing case.",
       ruleWhy = $(proseBeside "why.txt"),
       ruleFix = $(proseBeside "fix.txt"),
       ruleImpl =
@@ -88,6 +88,7 @@ data ListFunction
   | ListFunctionTail
   | ListFunctionInit
   | ListFunctionLast
+  | ListFunctionCycle
   | ListFunctionIndex
   | ListFunctionGenericIndex
   deriving stock (Enum, Bounded)
@@ -123,6 +124,7 @@ partialModule = \case
   PartialOnList ListFunctionTail -> "GHC.Internal.List"
   PartialOnList ListFunctionInit -> "GHC.Internal.List"
   PartialOnList ListFunctionLast -> "GHC.Internal.List"
+  PartialOnList ListFunctionCycle -> "GHC.Internal.List"
   PartialOnList ListFunctionIndex -> "GHC.Internal.List"
   PartialOnText m _ -> T.pack (textModuleName m)
   PartialNonEmptyIndex -> "Data.List.NonEmpty"
@@ -140,6 +142,7 @@ listFunctionName = \case
   ListFunctionTail -> "tail"
   ListFunctionInit -> "init"
   ListFunctionLast -> "last"
+  ListFunctionCycle -> "cycle"
   ListFunctionIndex -> "!!"
   ListFunctionGenericIndex -> "genericIndex"
 
@@ -180,6 +183,7 @@ partialFix p =
         PartialOnList ListFunctionTail -> [unwords ["Use `drop 1` or a `case`,", orNonEmpty]]
         PartialOnList ListFunctionInit -> [unwords ["Use a `case` on `unsnoc` from `Data.List`,", orNonEmpty]]
         PartialOnList ListFunctionLast -> [unwords ["Use a `case` on `unsnoc` from `Data.List`,", orNonEmpty]]
+        PartialOnList ListFunctionCycle -> ["Make the list a `NonEmpty` and use `cycle` from `Data.List.NonEmpty`."]
         PartialOnList ListFunctionIndex -> ["Use `xs !? i` from `Data.List`."]
         PartialOnList ListFunctionGenericIndex -> ["Use `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`."]
         PartialOnText m f ->

@@ -89,3 +89,6 @@ restParenthesised xs = (L.tail) xs
 
 fifthOf :: [[Int]] -> [Int]
 fifthOf = map (`genericIndex` (4 :: Integer))
+
+forever :: [Int] -> [Int]
+forever = cycle

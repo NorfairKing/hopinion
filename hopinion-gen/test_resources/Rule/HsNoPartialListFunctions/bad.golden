@@ -3,7 +3,7 @@
      [0;90;1m│[0m
 [0;90;1m  15 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
      [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` or `listToMaybe`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 15: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -14,7 +14,7 @@
      [0;90;1m│[0m
 [0;90;1m  18 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m
      [0;90;1m•[0m          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `drop 1` or a `case`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 18: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -25,7 +25,7 @@
      [0;90;1m│[0m
 [0;90;1m  21 │[0m [0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97mB[0m[0;97mu[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mi[0m[0;91;1mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m                 [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                 [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` on `unsnoc` from `Data.List`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 21: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -36,7 +36,7 @@
      [0;90;1m│[0m
 [0;90;1m  24 │[0m [0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m
      [0;90;1m•[0m          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m          [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` on `unsnoc` from `Data.List`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 24: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -47,7 +47,7 @@
      [0;90;1m│[0m
 [0;90;1m  27 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m2[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m 
-     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `xs !? i` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 27: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -58,7 +58,7 @@
      [0;90;1m│[0m
 [0;90;1m  30 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1m![0m[0;91;1m![0m[0;91;1m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m2[0m
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `xs !? i` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 30: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -69,7 +69,7 @@
      [0;90;1m│[0m
 [0;90;1m  33 │[0m [0;97mt[0m[0;97mh[0m[0;97mi[0m[0;97mr[0m[0;97md[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97m([0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m2[0m[0;97m)[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m 
-     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `xs !? i` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 33: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -80,7 +80,7 @@
      [0;90;1m│[0m
 [0;90;1m  36 │[0m [0;97mi[0m[0;97mn[0m[0;97md[0m[0;97me[0m[0;97mx[0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97mo[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m![0m[0;91;1m![0m[0;97m)[0m
      [0;90;1m•[0m                    [0;91m┬[0m[0;91m─[0m 
-     [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                    [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `xs !? i` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 36: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -91,7 +91,7 @@
      [0;90;1m│[0m
 [0;90;1m  39 │[0m [0;97mf[0m[0;97mo[0m[0;97mu[0m[0;97mr[0m[0;97mt[0m[0;97mh[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1m`[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m3[0m[0;97m [0m[0;97m:[0m[0;97m:[0m[0;97m [0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97me[0m[0;97mr[0m[0;97m)[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 39: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -102,7 +102,7 @@
      [0;90;1m│[0m
 [0;90;1m  42 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mV[0m[0;97mi[0m[0;97ma[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97ml[0m[0;97mu[0m[0;97md[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mP[0m[0;91;1m.[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
      [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` or `listToMaybe`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 42: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -113,7 +113,7 @@
      [0;90;1m│[0m
 [0;90;1m  45 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mV[0m[0;97mi[0m[0;97me[0m[0;97mw[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97m([0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m [0m[0;97m-[0m[0;97m>[0m[0;97m [0m[0;97mx[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` or `listToMaybe`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 45: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -124,7 +124,7 @@
      [0;90;1m│[0m
 [0;90;1m  48 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mC[0m[0;97mh[0m[0;97ma[0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1m.[0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m
      [0;90;1m•[0m             [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m             [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` on `uncons` from `Data.Text`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 48: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -135,7 +135,7 @@
      [0;90;1m│[0m
 [0;90;1m  51 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mf[0m[0;97mT[0m[0;97me[0m[0;97mx[0m[0;97mt[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m
      [0;90;1m•[0m              [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m              [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `drop 1` or a `case` on `uncons` from `Data.Text`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 51: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -146,7 +146,7 @@
      [0;90;1m│[0m
 [0;90;1m  54 │[0m [0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mC[0m[0;97mh[0m[0;97ma[0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m
      [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` on `unsnoc` from `Data.Text.Lazy`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 54: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -157,7 +157,7 @@
      [0;90;1m│[0m
 [0;90;1m  57 │[0m [0;97ma[0m[0;97ml[0m[0;97ml[0m[0;97mB[0m[0;97mu[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mL[0m[0;97ma[0m[0;97mz[0m[0;97my[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mT[0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mi[0m[0;91;1mn[0m[0;91;1mi[0m[0;91;1mt[0m
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `dropEnd 1` or a `case` on `unsnoc` from `Data.Text.Lazy`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 57: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -168,7 +168,7 @@
      [0;90;1m│[0m
 [0;90;1m  60 │[0m [0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;91;1mN[0m[0;91;1mE[0m[0;91;1m.[0m[0;91;1m![0m[0;91;1m![0m[0;97m [0m[0;97m1[0m
      [0;90;1m•[0m                  [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                  [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `toList xs !? i`, with `!?` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 60: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -179,7 +179,7 @@
      [0;90;1m│[0m
 [0;90;1m  63 │[0m [0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97mP[0m[0;97mr[0m[0;97me[0m[0;97mf[0m[0;97mi[0m[0;97mx[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1m([0m[0;91;1mN[0m[0;91;1mE[0m[0;91;1m.[0m[0;91;1m![0m[0;91;1m![0m[0;91;1m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m1[0m
      [0;90;1m•[0m                   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                   [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `toList xs !? i`, with `!?` from `Data.List`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 63: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -190,7 +190,7 @@
      [0;90;1m│[0m
 [0;90;1m  71 │[0m [0;97m [0m[0;97m [0m[0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97my[0m[0;97m [0m[0;97m([0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97ms[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m)[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m                      [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` or `listToMaybe`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 71: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -201,7 +201,7 @@
      [0;90;1m│[0m
 [0;90;1m  76 │[0m [0;97m [0m[0;97m [0m[0;97m [0m[0;97m [0m[0;97ml[0m[0;97ma[0m[0;97ms[0m[0;97mt[0m[0;97mO[0m[0;97mn[0m[0;97me[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1ml[0m[0;91;1ma[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m               [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m               [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` on `unsnoc` from `Data.List`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 76: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -212,7 +212,7 @@
      [0;90;1m│[0m
 [0;90;1m  85 │[0m [0;97mf[0m[0;97mi[0m[0;97mr[0m[0;97ms[0m[0;97mt[0m[0;97mP[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1mh[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1md[0m[0;97m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m                          [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                          [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                          [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a `case` or `listToMaybe`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 85: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -223,7 +223,7 @@
      [0;90;1m│[0m
 [0;90;1m  88 │[0m [0;97mr[0m[0;97me[0m[0;97ms[0m[0;97mt[0m[0;97mP[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mx[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1mL[0m[0;91;1m.[0m[0;91;1mt[0m[0;91;1ma[0m[0;91;1mi[0m[0;91;1ml[0m[0;97m)[0m[0;97m [0m[0;97mx[0m[0;97ms[0m
      [0;90;1m•[0m                         [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `drop 1` or a `case`, or make the list a `NonEmpty`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 88: -- [allow:HsNoPartialListFunctions] <reason>[0m
@@ -234,9 +234,20 @@
      [0;90;1m│[0m
 [0;90;1m  91 │[0m [0;97mf[0m[0;97mi[0m[0;97mf[0m[0;97mt[0m[0;97mh[0m[0;97mO[0m[0;97mf[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;97m([0m[0;91;1m`[0m[0;91;1mg[0m[0;91;1me[0m[0;91;1mn[0m[0;91;1me[0m[0;91;1mr[0m[0;91;1mi[0m[0;91;1mc[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1md[0m[0;91;1me[0m[0;91;1mx[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m4[0m[0;97m [0m[0;97m:[0m[0;97m:[0m[0;97m [0m[0;97mI[0m[0;97mn[0m[0;97mt[0m[0;97me[0m[0;97mg[0m[0;97me[0m[0;97mr[0m[0;97m)[0m[0;97m)[0m
      [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use head, tail, init, last, !! or genericIndex; handle the missing case.[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `if n < 0 then Nothing else listToMaybe (genericDrop n xs)`.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 91: -- [allow:HsNoPartialListFunctions] <reason>[0m
+[0;90;1m─────╯[0m
+
+[0;91;1m[error HsNoPartialListFunctions][0m: The partial cycle on a list.
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@94:11-94:16[0m
+     [0;90;1m│[0m
+[0;90;1m  94 │[0m [0;97mf[0m[0;97mo[0m[0;97mr[0m[0;97me[0m[0;97mv[0m[0;97me[0m[0;97mr[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mc[0m[0;91;1my[0m[0;91;1mc[0m[0;91;1ml[0m[0;91;1me[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mDo not use a partial list or Text function; handle the missing case.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Make the list a `NonEmpty` and use `cycle` from `Data.List.NonEmpty`.[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 94: -- [allow:HsNoPartialListFunctions] <reason>[0m
 [0;90;1m─────╯[0m
 Why a rule exists: explain HsNoPartialListFunctions

@@ -47,3 +47,6 @@ firstChar t = fst <$> T.uncons t
 
 everything :: NonEmpty Int
 everything = 1 :| [2, 3]
+
+foreverNonEmpty :: NonEmpty Int -> NonEmpty Int
+foreverNonEmpty = NE.cycle
