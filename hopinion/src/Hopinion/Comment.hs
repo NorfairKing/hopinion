@@ -45,6 +45,7 @@ import GHC.Generics (Generic)
 import Hopinion.Facts.Decl
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
+import Hopinion.Numeric (intToWordClamped, wordToIntClamped)
 
 data CommentStyle
   = CommentStyleLine
@@ -201,8 +202,8 @@ commentOnlyLines lineMap rc =
       lastLine = positionLine (spanEnd sp)
       -- Converted before the subtraction, not after: Text counts with 'Int', and
       -- a column of zero taken from would be a length rather than nothing.
-      before = T.take (saturatingInt (positionCol (spanStart sp)) - 1) (lineOf firstLine)
-      after = T.drop (saturatingInt (positionCol (spanEnd sp)) - 1) (lineOf lastLine)
+      before = T.take (wordToIntClamped (positionCol (spanStart sp)) - 1) (lineOf firstLine)
+      after = T.drop (wordToIntClamped (positionCol (spanEnd sp)) - 1) (lineOf lastLine)
       lineOf n = M.findWithDefault "" n lineMap
       -- Clamped to the file. A span is only ever as long as the module it came
       -- from, but building a set from the span's own arithmetic would make the
@@ -351,7 +352,7 @@ hasCodeBefore ctx rc =
       c = positionCol (spanStart (rawCommentSpan rc))
    in case lineAt ctx l of
         Nothing -> False
-        Just line -> not (T.null (T.strip (T.take (saturatingInt c - 1) line)))
+        Just line -> not (T.null (T.strip (T.take (wordToIntClamped c - 1) line)))
 
 lineAt :: CommentContext -> Word -> Maybe Text
 lineAt ctx n = M.lookup n (commentContextLines ctx)
@@ -568,7 +569,7 @@ statementSpanAt ctx d l =
               | T.null (T.strip line) -> go acc (n + 1)
               | indentOf ctx n > indent -> go n (n + 1)
               | otherwise -> acc
-      endCol = maybe 1 ((+ 1) . saturatingWord . T.length) (lineAt ctx lastLine)
+      endCol = maybe 1 ((+ 1) . intToWordClamped . T.length) (lineAt ctx lastLine)
    in Span
         { spanFile = file,
           spanStart =
@@ -597,4 +598,4 @@ statementSpanAt ctx d l =
     climb n = if n > 1 && S.member (n - 1) (commentContextCommentOnly ctx) then climb (n - 1) else n
 
 indentOf :: CommentContext -> Word -> Word
-indentOf ctx l = maybe 0 (saturatingWord . T.length . T.takeWhile (== ' ')) (lineAt ctx l)
+indentOf ctx l = maybe 0 (intToWordClamped . T.length . T.takeWhile (== ' ')) (lineAt ctx l)

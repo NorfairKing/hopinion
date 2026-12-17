@@ -10,6 +10,7 @@ import Hopinion.Check.Hs.RecordFieldPerLine.Fact
 import Hopinion.Extract.Ghc
 import Hopinion.Facts.Module
 import Hopinion.Facts.Place
+import Hopinion.Numeric (intToWordClamped)
 import Path (File, Path, Rel)
 
 -- | Every record value in the module that writes two of its fields on one
@@ -27,7 +28,7 @@ crowdedRecordsOf ctx exprs =
   let rp = moduleContextPath ctx
    in [ CrowdedRecord
           { crowdedRecordUse = use,
-            crowdedRecordFields = saturatingWord (length fieldLines),
+            crowdedRecordFields = intToWordClamped (length fieldLines),
             crowdedRecordSpan = sp,
             crowdedRecordScope = scopeOf ctx sp
           }

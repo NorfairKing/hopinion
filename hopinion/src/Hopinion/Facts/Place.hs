@@ -12,8 +12,6 @@
 module Hopinion.Facts.Place
   ( Position (..),
     positionFromGhc,
-    saturatingWord,
-    saturatingInt,
     Span (..),
     spanContains,
     spanText,
@@ -30,8 +28,6 @@ where
 
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
-import Data.Bits (toIntegralSized)
-import Data.Maybe (fromMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import qualified Data.Text.Read as T
@@ -41,6 +37,7 @@ import Database.Persist (PersistField (..))
 import Database.Persist.Sql (PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
 import Hopinion.Facts.Name
+import Hopinion.Numeric (intToWordClamped)
 import Path (File, Path, Rel, parseRelFile)
 
 -- | 'Word' rather than 'Int', because half of an 'Int' is a line number that
@@ -76,21 +73,7 @@ positionFromGhc line col =
     }
   where
     oneBased :: Int -> Word
-    oneBased = saturatingWord . max 1
-
--- | An 'Int' as a 'Word', which is what positions are counted in, with a
--- negative number as zero.
---
--- Saturating rather than wrapping, because the lengths and counts it is for
--- are never negative, and a negative number arriving anyway is better as zero
--- than as a number near two to the sixty-fourth.
-saturatingWord :: Int -> Word
-saturatingWord = fromMaybe 0 . toIntegralSized
-
--- | A 'Word' as an 'Int', for the functions that count in 'Int', with one
--- beyond 'maxBound' as 'maxBound', which no line or column reaches.
-saturatingInt :: Word -> Int
-saturatingInt = fromMaybe maxBound . toIntegralSized
+    oneBased = intToWordClamped . max 1
 
 instance HasCodec Position where
   codec =

@@ -43,7 +43,7 @@ import qualified Data.Text as T
 import Data.Validity (Validity)
 import GHC.Generics (Generic)
 import Hopinion.Facts.Name
-import Hopinion.Facts.Place (Position (..), Span (..), saturatingInt)
+import Hopinion.Facts.Place (Position (..), Span (..))
 import Hopinion.Hie
   ( CompiledInterface,
     CompiledModule,
@@ -57,6 +57,7 @@ import Hopinion.Hie
     readCompiledModule,
     renderArtifactUnreadable,
   )
+import Hopinion.Numeric (wordToIntClamped)
 import Path (Abs, Dir, File, Path, Rel, addExtension, dirname, filename, parent, toFilePath, (</>))
 import Path.IO (forgivingAbsence, getModificationTime)
 import UnliftIO.Memoize (Memoized, memoizeMVar, runMemoized)
@@ -502,8 +503,8 @@ unreadable file err =
 sourceRangeOfSpan :: Span -> SourceRange
 sourceRangeOfSpan sp =
   SourceRange
-    { sourceRangeStartLine = saturatingInt (positionLine (spanStart sp)),
-      sourceRangeStartColumn = saturatingInt (positionCol (spanStart sp)),
-      sourceRangeEndLine = saturatingInt (positionLine (spanEnd sp)),
-      sourceRangeEndColumn = saturatingInt (positionCol (spanEnd sp))
+    { sourceRangeStartLine = wordToIntClamped (positionLine (spanStart sp)),
+      sourceRangeStartColumn = wordToIntClamped (positionCol (spanStart sp)),
+      sourceRangeEndLine = wordToIntClamped (positionLine (spanEnd sp)),
+      sourceRangeEndColumn = wordToIntClamped (positionCol (spanEnd sp))
     }

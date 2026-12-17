@@ -38,6 +38,7 @@ import Hopinion.Annotation (OverBroad (..), Unused (..), suppressionFor, suppres
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
+import Hopinion.Numeric (intToWordClamped, wordToIntClamped)
 import Hopinion.Project (SourceRoot, readSource, sourceFileIn)
 import Hopinion.Report
 import Hopinion.Repository (RepositoryFileUnreadable (..), openRepository, readRepositoryFile)
@@ -377,7 +378,7 @@ positionOf sources sp =
     }
   where
     asInt :: Word -> Int
-    asInt = saturatingInt
+    asInt = wordToIntClamped
 
 -- | One past the last character of a line, or one past the start when the line
 -- is not there to measure.
@@ -385,8 +386,8 @@ endOfLine :: SourceMap -> Path Rel File -> Word -> Word
 endOfLine (SourceMap sources) rp line =
   case M.lookup rp sources of
     Nothing -> 2
-    Just contents -> case drop (saturatingInt line - 1) (T.lines contents) of
-      (l : _) -> saturatingWord (T.length l) + 1
+    Just contents -> case drop (wordToIntClamped line - 1) (T.lines contents) of
+      (l : _) -> intToWordClamped (T.length l) + 1
       [] -> 2
 
 -- | A report as an artifact: the data, and the rendering.
