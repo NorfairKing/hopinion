@@ -12,6 +12,7 @@
 -- encoding.
 module Hopinion.Rule
   ( Finding (..),
+    fixLines,
     RepositoryFinding (..),
     CheckResult (..),
     ModuleCheck (..),
@@ -51,7 +52,7 @@ where
 import Autodocodec
 import Data.Aeson (FromJSON, ToJSON)
 import Data.Data (Data)
-import Data.List (sort)
+import Data.List (intercalate, sort)
 import Data.List.NonEmpty (NonEmpty)
 import qualified Data.List.NonEmpty as NE
 import Data.Maybe (mapMaybe)
@@ -68,7 +69,7 @@ import Hopinion.Compiled (CompiledModules)
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
 import Hopinion.Facts.Place
-import Hopinion.Facts.Suppression (NonEmptyText)
+import Hopinion.Facts.Suppression (NonEmptyText, nonEmptyText)
 import Hopinion.Nodes (Nodes, nodesOf)
 import Hopinion.Parse (ParsedModule)
 import Hopinion.Repository (Repository)
@@ -109,6 +110,12 @@ instance HasCodec Finding where
         <*> requiredField "span" "where it is" .= findingSpan
         <*> requiredField "message" "what is wrong" .= findingMessage
         <*> optionalField "fix" "what to do instead, where the rule says it for this finding in particular" .= findingFix
+
+-- | A finding's own fix, written the way a rule's @fix.txt@ is: one sentence
+-- per line.
+-- No sentences is no fix of its own, which shows the rule's.
+fixLines :: [String] -> Maybe NonEmptyText
+fixLines sentences = nonEmptyText (T.pack (intercalate "\n" sentences))
 
 -- | What a rule about the repository's files found, in one of them.
 --
