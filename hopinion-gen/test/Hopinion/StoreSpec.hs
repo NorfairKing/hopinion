@@ -5,6 +5,7 @@
 module Hopinion.StoreSpec (spec) where
 
 import Control.Exception (SomeException, try)
+import Data.List.NonEmpty (NonEmpty (..))
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Persist (get, insertKey)
@@ -18,7 +19,7 @@ import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
 import Hopinion.Rule.Id (RuleId (..))
 import Hopinion.Store
-import Path (File, Path, Rel, relfile, toFilePath, (</>))
+import Path (Abs, Dir, File, Path, Rel, absdir, relfile, toFilePath, (</>))
 import Path.IO (withSystemTempDir)
 import Test.Syd
 import Test.Syd.Validity (genValidSpec)
@@ -38,6 +39,9 @@ spec = do
           { moduleRefComponent = ComponentName component,
             moduleRefModule = ModuleKey m
           }
+
+  let builtAt :: NonEmpty (Path Abs Dir)
+      builtAt = [absdir|/build/thing|] :| []
 
   -- One line of a file, which is as much of a span as these tests need.
   let spanOfLine :: Path Rel File -> Word -> Span
@@ -70,6 +74,10 @@ spec = do
   describe "StoredPath" $ do
     genValidSpec @StoredPath
     persistSpec @StoredPath
+
+  describe "StoredDirectories" $ do
+    genValidSpec @StoredDirectories
+    persistSpec @StoredDirectories
 
   -- A rule brings its own table, so a store written where a rule existed and
   -- merged where it does not is a merge with nowhere to put a row. Left to
@@ -203,12 +211,14 @@ spec = do
           (PackageName "thing")
           (refIn "lib" "Thing")
           [relfile|thing/src/Thing.hs|]
+          builtAt
           ParseOutcomeOk
           [suppressionOf "CommentBareTodo"]
         writeModuleEnvelope
           (PackageName "other")
           (refIn "lib" "Other")
           [relfile|other/src/Other.hs|]
+          builtAt
           ParseOutcomeOk
           [suppressionOf "HsNoCustomShowRead"]
         annotationsOfPackage (PackageName "thing")
@@ -219,8 +229,8 @@ spec = do
         try
           ( withMemoryStore [] $ do
               writePackageEnvelope (PackageName "thing") PackageRoleMain [relfile|thing/thing.cabal|] []
-              writeModuleEnvelope (PackageName "thing") (refIn "lib" "Thing") [relfile|a.hs|] ParseOutcomeOk []
-              writeModuleEnvelope (PackageName "thing") (refIn "lib" "Thing") [relfile|b.hs|] ParseOutcomeOk []
+              writeModuleEnvelope (PackageName "thing") (refIn "lib" "Thing") [relfile|a.hs|] builtAt ParseOutcomeOk []
+              writeModuleEnvelope (PackageName "thing") (refIn "lib" "Thing") [relfile|b.hs|] builtAt ParseOutcomeOk []
           )
       renderedOf thrown
         `shouldSatisfy` T.isInfixOf "UNIQUE constraint failed: stored_module.package, stored_module.module_ref"

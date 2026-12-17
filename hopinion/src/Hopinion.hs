@@ -109,12 +109,11 @@ run sayElapsed rs settings =
       report <- runPackageCommand rs absHie absRoot absDir absOut
       emit rs (sourcesForReport [absRoot]) absOut report
       sayElapsed "package"
-    DispatchProject packageDirs expected sources out hieDirs -> do
+    DispatchProject packageDirs expected sources out -> do
       roots <- traverse absolutise sources
       absPackageDirs <- traverse absoluteDir packageDirs
       absOut <- absoluteDir out
-      absHie <- hieDirectoriesOf hieDirs
-      report <- runProjectCommand rs absHie absPackageDirs expected absOut
+      report <- runProjectCommand rs absPackageDirs expected absOut
       emit rs (sourcesForReport roots) absOut report
       sayElapsed "project"
     DispatchRepository dir out -> do

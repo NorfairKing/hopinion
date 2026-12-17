@@ -31,6 +31,7 @@ module Hopinion.Store
     Query,
     StoreLocation (..),
     StoredPath (..),
+    StoredDirectories (..),
     withStore,
     withMemoryStore,
     mergeStore,
@@ -67,6 +68,8 @@ import Control.Monad.Reader (runReaderT)
 import Control.Monad.Trans.Resource (ResourceT, runResourceT)
 import qualified Data.Conduit.List as CL
 import Data.Functor.Identity (Identity (..))
+import Data.List.NonEmpty (NonEmpty)
+import qualified Data.List.NonEmpty as NE
 import Data.Text (Text)
 import qualified Data.Text as T
 import Data.Validity (Validity)
@@ -81,7 +84,7 @@ import Hopinion.Facts.Package
 import Hopinion.Facts.Place
 import Hopinion.Facts.Suppression
 import Hopinion.Facts.Version
-import Path (Abs, File, Path, Rel, parseRelFile, toFilePath)
+import Path (Abs, Dir, File, Path, Rel, parseAbsDir, parseRelFile, toFilePath)
 
 -- | Writing to the store, and reading from it. Named so that a rule's signature
 -- says which of the two it is doing without naming a backend.
@@ -117,6 +120,32 @@ instance PersistField StoredPath where
 instance PersistFieldSql StoredPath where
   sqlType _ = SqlString
 
+-- | The directories a package phase was told its build wrote to, at the
+-- database boundary, for the reason 'StoredPath' is.
+--
+-- Carried so that the project phase looks for a module's files where its own
+-- package phase did, since a @.hie@ file does not say which package wrote it.
+-- In order, because the first directory holding a module's file is the one
+-- that answers for it.
+newtype StoredDirectories = StoredDirectories {unStoredDirectories :: NonEmpty (Path Abs Dir)}
+  deriving (Show, Eq, Generic)
+
+instance Validity StoredDirectories
+
+instance PersistField StoredDirectories where
+  toPersistValue = toPersistValue . map (T.pack . toFilePath) . NE.toList . unStoredDirectories
+  fromPersistValue v = do
+    texts <- fromPersistValue v
+    dirs <-
+      maybe
+        (Left "not a list of absolute directories")
+        Right
+        (traverse (parseAbsDir . T.unpack) (texts :: [Text]))
+    maybe (Left "no directories") (Right . StoredDirectories) (NE.nonEmpty dirs)
+
+instance PersistFieldSql StoredDirectories where
+  sqlType _ = SqlString
+
 -- | The envelope's own tables: what every rule can rely on and no rule has to
 -- write.
 --
@@ -150,6 +179,7 @@ StoredModule
     package PackageName
     moduleRef ModuleRef
     path StoredPath
+    hieDirectories StoredDirectories
     outcome ParseOutcome
     Primary package moduleRef
     deriving Show Eq
@@ -381,16 +411,18 @@ writeModuleEnvelope ::
   PackageName ->
   ModuleRef ->
   Path Rel File ->
+  NonEmpty (Path Abs Dir) ->
   ParseOutcome ->
   [AnnotationFact] ->
   Carry
-writeModuleEnvelope pkg ref path outcome annotations = do
+writeModuleEnvelope pkg ref path hieDirs outcome annotations = do
   insertKey
     (StoredModuleKey pkg ref)
     StoredModule
       { storedModulePackage = pkg,
         storedModuleModuleRef = ref,
         storedModulePath = StoredPath path,
+        storedModuleHieDirectories = StoredDirectories hieDirs,
         storedModuleOutcome = outcome
       }
   mapM_

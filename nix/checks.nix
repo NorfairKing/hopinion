@@ -109,16 +109,15 @@ let
   # rebuilds: a package's output already changes whenever its sources do.
   #
   # The expected package list is passed explicitly, so a missing package is a
-  # loud failure rather than a silently smaller check, and every package's
-  # artifacts are too, or the project phase would answer a question differently
-  # from how the package phase answered it.
+  # loud failure rather than a silently smaller check.
+  #
+  # No artifacts are passed: each package's facts name the trees its package
+  # derivation was given, which also makes them part of that output's closure.
   projectOutputFor = { subjects, exe ? hopinion, choices ? null }:
     runCommand "hopinion-project" { } ''
-      ${hieArguments (lib.concatMap (s: s.hieRoots) subjects)}
       ${toolCall { inherit exe choices; }} project \
         ${lib.concatMapStringsSep " " (s: "--package ${packageOutputFor (s // { inherit exe choices; })}") subjects} \
         ${lib.concatMapStringsSep " " (s: "--source ${s.name}=${s.src}") subjects} \
-        $hieArgs \
         --expect-packages ${lib.concatStringsSep "," (map (s: s.name) subjects)} \
         --out $out
     '';

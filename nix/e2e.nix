@@ -74,8 +74,6 @@ let
 
   dirtySubjectNamed = name: lib.findFirst (s: s.name == name) (throw "no dirty subject ${name}") dirtySubjects;
 
-  dirtyHieArguments = hopinion.internals.hieArguments (lib.concatMap (s: s.hieRoots) dirtySubjects);
-
   # Built, not judged, so it exists to be read even though the project it
   # describes is dirty. This is the property the split is for.
   dirtyPackageReport = hopinion.internals.packageOutputFor (dirtySubjectNamed "thing");
@@ -356,10 +354,8 @@ in
       # one rather than whichever happens to be checked first.
       supplied = lib.filter (n: n != "lonely") dirtyPackages;
       withheld = runCommand "e2e-withheld-facts-report" { } ''
-        ${dirtyHieArguments}
         ${hopinion}/bin/hopinion project \
           ${lib.concatMapStringsSep " " (n: "--package ${hopinion.internals.packageOutputFor (dirtySubjectNamed n)}") supplied} \
-          $hieArgs \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';
@@ -372,8 +368,7 @@ in
   e2e-no-packages-is-judged-failing =
     let
       empty = runCommand "e2e-no-packages-report" { } ''
-        mkdir nothing-built
-        ${hopinion}/bin/hopinion project --hie-directory nothing-built --expect-packages "" --out $out
+        ${hopinion}/bin/hopinion project --expect-packages "" --out $out
       '';
     in
     expectFailure "e2e-no-packages-is-judged-failing" (judgeOf [ empty ]);
@@ -400,10 +395,9 @@ in
       src = hopinion.internals.sourceDirOf name generatingPackage.src;
       whole = (hopinion.internals.addHieOutput generatingPackage).hie;
       report = runCommand "e2e-artifacts-are-read-report" { } ''
-        ${hopinion.internals.hieArguments [ whole ]}
         ${hopinion}/bin/hopinion project \
           --package ${hopinion.internals.packageOutputFor { inherit name src; hieRoots = [ whole ]; }} \
-          --source ${name}=${src} $hieArgs \
+          --source ${name}=${src} \
           --expect-packages ${name} \
           --out $out
       '';
@@ -438,10 +432,9 @@ in
         find $out -name 'Store.hie' -delete
       '';
       report = runCommand "e2e-incomplete-artifacts-report" { } ''
-        ${hopinion.internals.hieArguments [ short ]}
         ${hopinion}/bin/hopinion project \
           --package ${hopinion.internals.packageOutputFor { inherit name src; hieRoots = [ short ]; }} \
-          --source ${name}=${src} $hieArgs \
+          --source ${name}=${src} \
           --expect-packages ${name} \
           --out $out
       '';
@@ -456,10 +449,8 @@ in
   e2e-wrong-source-mapping-is-a-complaint =
     let
       misdirected = runCommand "e2e-wrong-source-report" { } ''
-        ${dirtyHieArguments}
         ${hopinion}/bin/hopinion project \
           ${lib.concatMapStringsSep " " (s: "--package ${hopinion.internals.packageOutputFor s}") dirtySubjects} \
-          $hieArgs \
           --expect-packages ${lib.concatStringsSep "," dirtyPackages} \
           --out $out
       '';

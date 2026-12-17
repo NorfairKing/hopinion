@@ -278,7 +278,6 @@ spec = do
       report <-
         runProjectCommand
           shippedRules
-          hie
           (map fst packageReports)
           (map (unPackageName . packageModelName) packages)
           (tmp </> [reldir|project|])
@@ -315,7 +314,6 @@ spec = do
         pure out
       runProjectCommand
         shippedRules
-        hie
         outputs
         (map (unPackageName . packageModelName) packages)
         (tmp </> [reldir|project|])
@@ -338,7 +336,6 @@ spec = do
         pure out
       runProjectCommand
         shippedRules
-        hie
         outputs
         (map (unPackageName . packageModelName) packages)
         (tmp </> [reldir|project|])
@@ -363,7 +360,6 @@ spec = do
       report <-
         runProjectCommand
           shippedRules
-          hie
           outputs
           (map (unPackageName . packageModelName) packages)
           (tmp </> [reldir|project|])
@@ -381,13 +377,13 @@ spec = do
             )
     report `shouldBe` failureComplaints [refused, refused]
 
-  -- A package command is given only its own package's build, and the project
-  -- command every package's, so the two can find different things wrong with
-  -- one module, and each says what it found.
-  it "names a module from each phase when the project looks in more directories than its package" $ do
+  -- Each phase looks for a module's files only where its own package was
+  -- built, so another package's module of the same name is never asked, and
+  -- both phases say the same about a module.
+  it "says the same about a module in both phases when another package has a module of that name" $ do
     root <- rootAt (resourceDir </> [reldir|same-module-in-two-packages|])
     packages <- packagesIn root
-    (report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
+    (report, trees) <- withArtifacts packages $ \(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
       writeFile (toFilePath (NE.head trees </> [relfile|Foo.hie|])) "garbage"
       outputs <- forM (zip packages (NE.toList trees)) $ \(pm, tree) -> do
         out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
@@ -398,41 +394,41 @@ spec = do
       report <-
         runProjectCommand
           shippedRules
-          hie
           outputs
           (map (unPackageName . packageModelName) packages)
           (tmp </> [reldir|project|])
       pure (report, trees)
-    let header = "Unusable .hie or .hi files for Foo (alpha/src/Foo.hs):"
-    let unreadableHere = concat ["  ", toFilePath (NE.head trees </> [relfile|Foo.hie|]), " is unreadable: Data.Binary.getPrim: end of file"]
-    let fromBeta = concat ["  ", toFilePath (NE.last trees </> [relfile|Foo.hie|]), " was compiled from lib/Foo.hs, not alpha/src/Foo.hs"]
-    report
-      `shouldBe` failureComplaints
-        [ FailureArtifactsRefused (T.pack (unlines [header, unreadableHere])),
-          FailureArtifactsRefused (T.pack (unlines [header, unreadableHere, fromBeta]))
-        ]
+    let refused =
+          FailureArtifactsRefused
+            ( T.pack
+                ( unlines
+                    [ "Unusable .hie or .hi files for Foo (alpha/src/Foo.hs):",
+                      concat ["  ", toFilePath (NE.head trees </> [relfile|Foo.hie|]), " is unreadable: Data.Binary.getPrim: end of file"]
+                    ]
+                )
+            )
+    report `shouldBe` failureComplaints [refused, refused]
 
-  -- Two packages with a module at the same package-relative path, and the
-  -- project phase looking in both packages' directories, which can answer one
-  -- package's module with the other's file (issue #77).
-  -- The package phase sees only its own package's build, so it is the one that
-  -- can say this module's file cannot be used, and the run has to fail on it.
-  it "fails the run for a module the project phase can answer from another package's file" $ do
+  -- Two packages with a module at the same package-relative path, which GHC
+  -- records alike, so only where a file is says which package it is from.
+  -- Each package phase is given its intact build, and beta's .hie file is
+  -- broken only before the project phase, so whatever is refused is refused by
+  -- the project phase alone, and alpha's file must not answer for beta's
+  -- module (issue #77).
+  it "looks for a module's build output only where its own package was built" $ do
     root <- rootAt (resourceDir </> [reldir|same-path-in-two-packages|])
     packages <- packagesIn root
-    (report, trees) <- withArtifacts packages $ \hie@(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
-      let beta = NE.last trees
-      writeFile (toFilePath (beta </> [relfile|Foo.hie|])) "garbage"
+    (report, trees) <- withArtifacts packages $ \(HieDirectories trees) -> withSystemTempDir "hopinion-outputs" $ \tmp -> do
       outputs <- forM (zip packages (NE.toList trees)) $ \(pm, tree) -> do
         out <- (tmp </>) . ([reldir|packages|] </>) <$> parseRelDir (T.unpack (unPackageName (packageModelName pm)))
         packageReport <- runPackageCommand shippedRules (HieDirectories (tree :| [])) root (packageModelDir pm) out
         (sources, _) <- sourcesForReport [root] packageReport
         writeReportTo shippedRules out sources packageReport
         pure out
+      writeFile (toFilePath (NE.last trees </> [relfile|Foo.hie|])) "garbage"
       report <-
         runProjectCommand
           shippedRules
-          hie
           outputs
           (map (unPackageName . packageModelName) packages)
           (tmp </> [reldir|project|])

@@ -43,7 +43,7 @@ data RawSourceRoot = RawSourceRoot
 
 data Dispatch
   = DispatchPackage !RawSourceRoot !(SomeBase Dir) !(SomeBase Dir) !(NonEmpty (SomeBase Dir))
-  | DispatchProject ![SomeBase Dir] ![Text] ![RawSourceRoot] !(SomeBase Dir) !(NonEmpty (SomeBase Dir))
+  | DispatchProject ![SomeBase Dir] ![Text] ![RawSourceRoot] !(SomeBase Dir)
   | DispatchRepository !(SomeBase Dir) !(SomeBase Dir)
   | DispatchJudge !(NonEmpty (SomeBase Dir))
   | DispatchListRules
@@ -106,9 +106,12 @@ parsePackage = do
 -- generated instead of guessing.
 --
 -- At least one, because hopinion only runs over code a build compiled. They
--- have to cover every module read, and the project phase holds the run to it,
+-- have to cover every module read, and each phase holds the run to it,
 -- because a module a build left out reads exactly like a module there is
 -- nothing to say about.
+--
+-- One package's, and the project phase reads them from that package's facts,
+-- because a @.hie@ file does not say which package it came from.
 parseHieDirectories :: Parser (NonEmpty (SomeBase Dir))
 parseHieDirectories =
   someNonEmpty
@@ -164,7 +167,6 @@ parseProject = do
   -- the last argument, which is the shape hlint asks to be written with <$>
   -- and ApplicativeDo cannot express.
   reportOut <- parseReportOut
-  hieDirs <- parseHieDirectories
   packageDirs <-
     many
       ( setting
@@ -197,7 +199,7 @@ parseProject = do
             metavar "PREFIX=DIR"
           ]
       )
-  pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut hieDirs)
+  pure (DispatchProject packageDirs (T.splitOn "," (T.pack expected)) sources reportOut)
 
 -- | The whole tree rather than a package's, since a rule about the repository
 -- can ask for any file in it.

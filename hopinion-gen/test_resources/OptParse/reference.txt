@@ -37,12 +37,6 @@
     [34mThe output directory[m
     option: [37m--out[m [33mDIR[m
     
-    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
-    option: [37m--hie-directory[m [33mDIR[m
-    
-    [34mA directory of .hie and .hi files from -fwrite-ide-info[m
-    option: [37m--hie-directory[m [33mDIR[m
-    
     [34mA package command's --out directory[m
     option: [37m--package[m [33mDIR[m
     
@@ -92,12 +86,10 @@
       [37m--rel-prefix[m    [34mA prefix for every reported path[m                       
       [33mDIR[m             [34mThe package directory[m                                  
   [35mproject[m [34mCheck a project from package facts[m
-      [37m--out[m             [34mThe output directory[m                                   
-      [37m--hie-directory[m   [34mA directory of .hie and .hi files from -fwrite-ide-info[m
-      [37m--hie-directory[m   [34mA directory of .hie and .hi files from -fwrite-ide-info[m
-      [37m--package[m         [34mA package command's --out directory[m                    
-      [37m--expect-packages[m [34mThe packages that must be present, comma separated[m     
-      [37m--source[m          [34mA package's sources, to show findings against[m          
+      [37m--out[m             [34mThe output directory[m                              
+      [37m--package[m         [34mA package command's --out directory[m               
+      [37m--expect-packages[m [34mThe packages that must be present, comma separated[m
+      [37m--source[m          [34mA package's sources, to show findings against[m     
   [35mrepository[m [34mCheck the repository's files[m
       [37m--out[m        [34mThe output directory[m           
       [37m--repository[m [34mThe repository's root directory[m

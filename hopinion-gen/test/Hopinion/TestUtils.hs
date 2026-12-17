@@ -392,7 +392,6 @@ checkBuilt rs root = do
       pure out
     runProjectCommand
       rs
-      hie
       outputs
       (map (unPackageName . packageModelName) packages)
       (tmp </> [reldir|project|])

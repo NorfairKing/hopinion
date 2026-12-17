@@ -385,7 +385,6 @@ spec = do
           report <-
             runProjectCommand
               withoutTodo
-              hie
               (map snd named)
               (map fst named)
               (tmp </> [reldir|project|])

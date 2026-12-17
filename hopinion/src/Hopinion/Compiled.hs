@@ -18,6 +18,7 @@ module Hopinion.Compiled
     UnusableArtifacts (..),
     renderUnusableArtifacts,
     compiledModulesFor,
+    compiledModulesEach,
     artifactProblems,
     uncoveredModules,
     compiledModuleOf,
@@ -183,11 +184,21 @@ renderUnusableArtifacts u =
 -- Only modules read as Haskell belong here. A preprocessor's output has no
 -- source this tool saw, so a build is not held to answering for it.
 compiledModulesFor :: HieDirectories -> [(ModuleKey, Path Rel File)] -> IO CompiledModules
-compiledModulesFor dirs mks = do
+compiledModulesFor dirs mks = compiledModulesEach [(dirs, mk, rp) | (mk, rp) <- mks]
+
+-- | Every one of these modules, each looked for only in its own directories.
+--
+-- Each module's own, because GHC records a module's source relative to its
+-- package: two packages with a module at @src\/Foo.hs@ write files
+-- 'sameSourceFile' cannot tell apart.
+-- Which directory a file is in is then the only thing that says which package
+-- wrote it, so a module is looked for only where its own package was built.
+compiledModulesEach :: [(HieDirectories, ModuleKey, Path Rel File)] -> IO CompiledModules
+compiledModulesEach mks = do
   entries <- traverse artifactsFor mks
   pure (CompiledModules (M.fromList entries))
   where
-    artifactsFor (mk, rp) = do
+    artifactsFor (dirs, mk, rp) = do
       compiled <- memoizeMVar (lookUp dirs mk rp)
       interface <- memoizeMVar (runMemoized compiled >>= lookUpInterface dirs mk rp)
       pure
@@ -376,6 +387,8 @@ couldGenerateUseOf caller callee rp compiled = do
 -- By trailing path components, because the two are relative to different
 -- things: GHC records the path cabal handed it, relative to the package, and a
 -- module here is named relative to the repository.
+-- So this tells apart the components of one package, never two packages,
+-- which 'compiledModulesEach' keeps apart by directory.
 --
 -- Two components at least. @Main.hs@ ends the path of every component with a
 -- @main-is@, so a bare file name would let one test suite's compiled module be
@@ -401,8 +414,9 @@ componentsBackwards file =
 -- | The first directory holding this module's file, where holding it means the
 -- file is about this module and about the source it was read from.
 --
--- Both, because neither is enough: another package's tree may hold a file at
--- the same path, and a @Main.hie@ belongs to whichever component wrote it.
+-- Both, because neither is enough: a file's path says which module it should
+-- be about rather than which it is, and a @Main.hie@ belongs to whichever
+-- component wrote it.
 --
 -- Why a file that is there did not answer is kept rather than discarded: a
 -- @.hie@ file this build cannot parse is the expected failure, and the reason

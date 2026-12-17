@@ -83,8 +83,12 @@ runPackageCommand rs hieDirs root dir out = do
 -- | The project phase takes what the package phase produced, both halves of it:
 -- the store to make more findings out of, and the findings already made, which
 -- it unions in rather than deriving again.
-runProjectCommand :: RuleSet -> HieDirectories -> [Path Abs Dir] -> [Text] -> Path Abs Dir -> IO Complaints
-runProjectCommand rs hieDirs packageDirs expectedNames out = do
+--
+-- What a build wrote down is looked for where each package's phase was told
+-- it is, which the package's facts carry, so both phases ask the same
+-- directories about a module.
+runProjectCommand :: RuleSet -> [Path Abs Dir] -> [Text] -> Path Abs Dir -> IO Complaints
+runProjectCommand rs packageDirs expectedNames out = do
   earlier <- traverse readReportFrom packageDirs
   -- Before the merge, which copies column by column and would fail on a name
   -- rather than on the version that explains it.
@@ -106,9 +110,11 @@ runProjectCommand rs hieDirs packageDirs expectedNames out = do
             modules <- storedModules
             compiled <-
               liftIO
-                ( compiledModulesFor
-                    hieDirs
-                    [ (moduleRefModule (storedModuleModuleRef m), unStoredPath (storedModulePath m))
+                ( compiledModulesEach
+                    [ ( HieDirectories (unStoredDirectories (storedModuleHieDirectories m)),
+                        moduleRefModule (storedModuleModuleRef m),
+                        unStoredPath (storedModulePath m)
+                      )
                     | m <- modules,
                       ParseOutcomeOk <- [storedModuleOutcome m]
                     ]
@@ -262,7 +268,7 @@ explainRule rs rid = case ruleNamed rs rid of
 -- What a build said comes back with it, since the package phase is about to
 -- want all of it.
 writePackage :: RuleSet -> HieDirectories -> SourceRoot -> PackageModel -> Query (Complaints, CompiledModules)
-writePackage rs hieDirs root pm = do
+writePackage rs hieDirs@(HieDirectories dirs) root pm = do
   contexts <- liftIO (readModules rs pm)
   -- One deferred read per module, which the package phase checks and its rules
   -- then ask.
@@ -300,6 +306,7 @@ writePackage rs hieDirs root pm = do
         pkg
         (moduleContextRef ctx)
         (moduleContextPath ctx)
+        dirs
         (moduleContextOutcome ctx)
         (moduleContextAnnotations ctx)
       mapM_ (\r -> carryOf r pkg ctx) (ruleSetRules rs)
