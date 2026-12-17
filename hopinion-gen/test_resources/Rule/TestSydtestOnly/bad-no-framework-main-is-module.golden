@@ -5,11 +5,8 @@
      [0;90;1m•[0m [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
      [0;90;1m•[0m [0;91m╰╸[0m [0;91mTests are written with sydtest.[0m
      [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Write every test with sydtest: `import Test.Syd`, and add sydtest to the component's dependencies, in package.yaml if the package uses hpack.
-     [0;90;1m│[0;96m       Remove every import of another test framework, and remove that framework from the dependencies.
-     [0;90;1m│[0;96m       Replace hspec's `describe`, `it`, `shouldBe` and `prop` with sydtest's functions of the same names.
-     [0;90;1m│[0;96m       Replace a tasty or test-framework `testGroup` with `describe`, and a `testCase` or `testProperty` with `it`.
-     [0;90;1m│[0;96m       Make the test suite's main module hold only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`, instead of hspec-discover or a hand-written list of test modules.[0m
+     [0;90;1m│[0m [0;96mHint: Write every test of `thing-test` with sydtest: `import Test.Syd`, and add sydtest to the dependencies of `thing-test`, in package.yaml if the package uses hpack.
+     [0;90;1m│[0;96m       Make the main module of `thing-test` hold only `{-# OPTIONS_GHC -F -pgmF sydtest-discover #-}`, instead of hspec-discover or a hand-written list of test modules.[0m
      [0;90;1m│[0m [0;96mHint: To suppress, write this anywhere in the file, and say why: -- [allow:file:TestSydtestOnly] <reason>[0m
 [0;90;1m─────╯[0m
 Run explain with a rule's id to see why the rule exists, for example: explain TestSydtestOnly
