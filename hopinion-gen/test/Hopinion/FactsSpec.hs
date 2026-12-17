@@ -191,10 +191,8 @@ spec = do
     genValidSpec @StrayAppDecl
   describe "NameFact" $ do
     genValidSpec @NameFact
-  describe "GuardShape" $ do
-    genValidSpec @GuardShape
-  describe "ExistenceGuard" $ do
-    genValidSpec @ExistenceGuard
+  describe "ExistenceCheck" $ do
+    genValidSpec @ExistenceCheck
   describe "ConcatOperand" $ do
     genValidSpec @ConcatOperand
   describe "ConcatChain" $ do

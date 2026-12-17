@@ -1,0 +1,32 @@
+[0;91;1m[error HsFileExistenceToctou][0m: This asks whether a path exists, rather than acting on it and handling what is there.
+     [0;90;1m╭──▶[0m [0;32;1mtest_resources/Rule/HsFileExistenceToctou/bad-bound-by-bind.hs@11:3-11:15[0m
+     [0;90;1m│[0m
+[0;90;1m  11 │[0m [0;97m [0m[0;97m [0m[0;91;1md[0m[0;91;1mo[0m[0;91;1me[0m[0;91;1ms[0m[0;91;1mD[0m[0;91;1mi[0m[0;91;1mr[0m[0;91;1mE[0m[0;91;1mx[0m[0;91;1mi[0m[0;91;1ms[0m[0;91;1mt[0m[0;97m [0m[0;97ma[0m[0;97md[0m[0;97m [0m[0;97m>[0m[0;97m>[0m[0;97m=[0m[0;97m [0m[0;97m\[0m[0;97mc[0m[0;97ma[0m[0;97ms[0m[0;97me[0m
+     [0;90;1m•[0m   [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
+     [0;90;1m•[0m   [0;91m╰╸[0m [0;91mDo not check that a path exists before acting on it: it can change in between.[0m
+     [0;90;1m•[0m
+     [0;90;1m│[0m [0;96mHint: Delete the existence check and run the action that touches the path, handling what it throws when the path is not what it expects.
+     [0;90;1m│[0;96m       When the check asked whether the path is there at all, run the action inside `forgivingAbsence` from `Path.IO` and case on the `Maybe` it returns: `Nothing` takes the branch that ran when the path did not exist, and `Just` takes the other one.
+     [0;90;1m│[0;96m       When the action returns `()` and the branch for a missing path did nothing, use `ignoringAbsence` instead of `forgivingAbsence`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         readKeyFile af = do
+     [0;90;1m│[0;96m           mContents <- forgivingAbsence (SB.readFile (fromAbsFile af))
+     [0;90;1m│[0;96m           pure $ case mContents of
+     [0;90;1m│[0;96m             Nothing -> Left KeyErrorMissing
+     [0;90;1m│[0;96m             Just contents -> parseKeyContents contents
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When the check asked what kind of path it is, such as `doesDirExist` choosing between a directory and a file, run the action for one kind and take the branch for the other kind on the `InappropriateType` error the action throws there.
+     [0;90;1m│[0;96m       `forgivingAbsence` does not catch that error, so catch it with `tryJust` from `Control.Exception`, comparing `ioeGetErrorType` from `System.IO.Error` with `InappropriateType` from `GHC.IO.Exception`:
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m         copySource dir = do
+     [0;90;1m│[0;96m           listed <- tryJust (\e -> if ioeGetErrorType e == InappropriateType then Just () else Nothing) (listDir dir)
+     [0;90;1m│[0;96m           case listed of
+     [0;90;1m│[0;96m             Left () -> unpackTarball
+     [0;90;1m│[0;96m             Right (_, files) -> copyFiles files
+     [0;90;1m│[0;96m       
+     [0;90;1m│[0;96m       When a missing path takes the same branch as a path of the other kind, put `isDoesNotExistError e ||` at the start of that condition.
+     [0;90;1m│[0;96m       When the check filters a list of paths that are acted on later, run the action on each of them inside `forgivingAbsence` and keep the results with `catMaybes`.
+     [0;90;1m│[0;96m       When whether the path exists is itself what the code is for, such as a test asserting that a file was written, suppress this finding and say what the check is for.[0m
+     [0;90;1m│[0m [0;96mHint: To suppress, write this directly above line 11 of test_resources/Rule/HsFileExistenceToctou/bad-bound-by-bind.hs, and say why: -- [allow:HsFileExistenceToctou] <reason>[0m
+[0;90;1m─────╯[0m
+Run explain with a rule's id to see why the rule exists, for example: explain HsFileExistenceToctou

@@ -1,10 +1,8 @@
-{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TemplateHaskell #-}
 
 module Hopinion.Check.Hs.FileExistenceToctou.Rule (rule) where
 
-import Data.Text (Text)
 import GHC.Hs (GhcPs, LHsExpr)
 import Hopinion.Check.Hs.FileExistenceToctou.Extract
 import Hopinion.Check.Hs.FileExistenceToctou.Fact
@@ -29,14 +27,9 @@ check mf _ exprs =
   findingsResult
     [ Finding
         { findingRule = ruleId rule,
-          findingScope = existenceGuardScope eg,
-          findingSpan = existenceGuardSpan eg,
-          findingMessage = messageFor (existenceGuardShape eg)
+          findingScope = existenceCheckScope ec,
+          findingSpan = existenceCheckSpan ec,
+          findingMessage = "This asks whether a path exists, rather than acting on it and handling what is there."
         }
-    | eg <- existenceGuardsOf mf exprs
+    | ec <- existenceChecksOf mf exprs
     ]
-
-messageFor :: GuardShape -> Text
-messageFor = \case
-  GuardShapeBoundThenBranched -> "This checks that a path exists and then branches on the answer."
-  GuardShapeMonadicConditional -> "This branches on whether a path exists."
