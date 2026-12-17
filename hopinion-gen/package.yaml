@@ -55,9 +55,9 @@ tests:
   hopinion-test:
     main: Main.hs
     source-dirs: test
+    # [check:ref OrmoluFromNix]
     build-tools:
     - sydtest-discover
-    - ormolu
     ghc-options:
     - -threaded
     - -rtsopts

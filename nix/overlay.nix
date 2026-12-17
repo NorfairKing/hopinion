@@ -52,6 +52,19 @@ in
             testHaskellDepends = (old.testHaskellDepends or [ ]) ++ [
               self.genvalidity-sydtest-hashable
             ];
+            # [check:tag OrmoluFromNix] The tests run ormolu, and it comes from
+            # here rather than as a build tool in package.yaml, which cabal
+            # would build from Hackage at whatever version it resolves.
+            # The dev shell gets it from here as well, through shellFor, so
+            # cabal test and the nix build run the same ormolu.
+            # The pre-commit hook is handed the same one, so what it formats
+            # is what the tests expect.
+            # Two versions format differently, so a test that round-trips
+            # through ormolu could otherwise pass under one and fail under the
+            # other.
+            testToolDepends = (old.testToolDepends or [ ]) ++ [
+              final.ormolu
+            ];
           });
         };
       in

@@ -826,8 +826,7 @@ test-suite hopinion-test
       test
   ghc-options: -Wall -Wincomplete-uni-patterns -Wincomplete-record-updates -Wpartial-fields -Widentities -Wredundant-constraints -Wcpp-undef -Wunused-packages -threaded -rtsopts -with-rtsopts=-N
   build-tool-depends:
-      ormolu:ormolu
-    , sydtest-discover:sydtest-discover
+      sydtest-discover:sydtest-discover
   build-depends:
       autodocodec-yaml
     , base >=4.7 && <5

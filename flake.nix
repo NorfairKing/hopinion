@@ -84,6 +84,9 @@
             hpack.enable = true;
             hpack.excludes = testResources;
             ormolu.enable = true;
+            # [check:ref OrmoluFromNix] The same ormolu the tests run, rather
+            # than the one from pre-commit-hooks' own nixpkgs.
+            ormolu.package = pkgs.ormolu;
             # The test resources encode exact layouts, which is the whole point
             # of them, so no formatter may touch them.
             ormolu.excludes = testResources;
@@ -141,7 +144,6 @@
           cabal-install
           git
           haskellPackages.weeder
-          ormolu
           zlib
         ] ++ self.checks.${system}.pre-commit.enabledPackages;
         shellHook = self.checks.${system}.pre-commit.shellHook;
