@@ -265,10 +265,10 @@ data ResolvedName = ResolvedName
 --
 -- Only names a module defines, since a local variable has no module to tell
 -- it apart by.
--- Only names the source wrote there, and not the ones of the code the
--- compiler generated at the same range, such as the @fromInteger@ a literal
--- is wrapped in, or the dictionary constructor of the class at an instance
--- head.
+-- Only names the source wrote there, as far as 'writtenInfos' can tell,
+-- and not the ones of the code the compiler generated at the same range, such
+-- as the @fromInteger@ a literal is wrapped in, or the dictionary
+-- constructor of the class at an instance head.
 -- Not the instances the compiler handed over there, which are what
 -- 'compiledModuleEvidenceAt' is for.
 compiledModuleNamesAt :: CompiledModule -> SourceRange -> [ResolvedName]
@@ -277,7 +277,7 @@ compiledModuleNamesAt compiled range =
     [ resolved
     | ast <- M.elems (getAsts (hie_asts (compiledModuleHieFile compiled))),
       node <- nodesAt range ast,
-      Just info <- [M.lookup SourceInfo (getSourcedNodeInfo (sourcedNodeInfo node))],
+      info <- writtenInfos node,
       (Right name, details) <- M.toList (nodeIdentifiers info),
       not (any isEvidence (S.toList (identInfo details))),
       not (isDerivedOccName (nameOccName name)),
@@ -587,9 +587,29 @@ writtenAs :: String -> HieAST a -> Bool
 writtenAs constructor ast =
   or
     [ unpackFS (nodeAnnotConstr annotation) == constructor
-    | Just info <- [M.lookup SourceInfo (getSourcedNodeInfo (sourcedNodeInfo ast))],
+    | info <- writtenInfos ast,
       annotation <- S.toList (nodeAnnotations info)
     ]
+
+-- | What the compiler recorded of the source at a node: its record of the
+-- source, and also its record of the code it generated where it kept no
+-- record of the source, or one that says only that it expanded it.
+--
+-- After a bind in a do block, the compiler records the inside of a section it
+-- expanded as generated code alone, although the operator and its operand
+-- are written there; without this, such a section would have no operator.
+writtenInfos :: HieAST a -> [NodeInfo a]
+writtenInfos ast =
+  let infos = getSourcedNodeInfo (sourcedNodeInfo ast)
+      source = M.lookup SourceInfo infos
+      onlyExpanded :: Bool
+      onlyExpanded = case S.toList . nodeAnnotations <$> source of
+        Just annotations -> all (\annotation -> unpackFS (nodeAnnotConstr annotation) == "XExpr") annotations
+        Nothing -> True
+   in concat
+        [ maybe [] pure source,
+          [generated | onlyExpanded, Just generated <- [M.lookup GeneratedInfo infos]]
+        ]
 
 isFirstChild :: HieAST a -> HieAST a -> Bool
 isFirstChild child parent = case nodeChildren parent of

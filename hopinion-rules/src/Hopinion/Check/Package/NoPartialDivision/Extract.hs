@@ -9,6 +9,7 @@ module Hopinion.Check.Package.NoPartialDivision.Extract
   )
 where
 
+import Control.Applicative ((<|>))
 import Data.Set (Set)
 import qualified Data.Set as S
 import GHC.Hs
@@ -75,7 +76,10 @@ divisorLiteralsOf ctx exprs =
 literalDivisorOf :: LHsExpr GhcPs -> Maybe LiteralDivisor
 literalDivisorOf le = case numericLiteral le of
   Just v -> Just (LiteralDivisorSingle (divisorLiteralOf v))
-  Nothing -> LiteralDivisorProduct <$> integerProduct le
+  Nothing ->
+    literalProduct le >>= \case
+      NumericLiteralIntegral n -> Just (LiteralDivisorProduct n)
+      NumericLiteralFractional sign -> Just (LiteralDivisorFractionalProduct sign)
 
 -- | A numeric literal, as far as what it would do as a divisor depends on.
 --
@@ -88,29 +92,46 @@ data NumericLiteral
 divisorLiteralOf :: NumericLiteral -> DivisorLiteral
 divisorLiteralOf = \case
   NumericLiteralIntegral n -> integerDivisorLiteral n
-  NumericLiteralFractional sign -> case sign of
-    EQ -> DivisorLiteralZero
-    GT -> DivisorLiteralPositive
-    LT -> DivisorLiteralNegative
+  NumericLiteralFractional sign -> fractionalDivisorLiteral sign
 
--- | The value of integer literals multiplied with @*@, negated or not, under
--- any parentheses or type signatures.
+-- | Numeric literals multiplied with @*@, negated or not, under any
+-- parentheses or type signatures.
 --
 -- Every factor multiplied, in whichever order the parser grouped them, since
 -- the parser has no fixities and the product is the same in any grouping.
 -- A @*@ is taken to be 'Num''s, as a literal is taken to be 'fromInteger''s.
-integerProduct :: LHsExpr GhcPs -> Maybe Integer
-integerProduct le = case unLoc (peelExpr le) of
+literalProduct :: LHsExpr GhcPs -> Maybe NumericLiteral
+literalProduct le = case unLoc (peelExpr le) of
   OpApp _ l op r
-    | isVariable "*" op -> (*) <$> integerFactor l <*> integerFactor r
-  NegApp _ e _ -> negate <$> integerProduct e
+    | isVariable "*" op -> multiplied <$> literalFactor l <*> literalFactor r
+  NegApp _ e _ -> negated <$> literalProduct e
   _ -> Nothing
 
-integerFactor :: LHsExpr GhcPs -> Maybe Integer
-integerFactor le = case numericLiteral le of
-  Just (NumericLiteralIntegral n) -> Just n
-  Just (NumericLiteralFractional _) -> Nothing
-  Nothing -> integerProduct le
+literalFactor :: LHsExpr GhcPs -> Maybe NumericLiteral
+literalFactor le = numericLiteral le <|> literalProduct le
+
+-- | The product of two factors: exact while both are integers, and its sign
+-- once one is fractional.
+multiplied :: NumericLiteral -> NumericLiteral -> NumericLiteral
+multiplied a b = case (a, b) of
+  (NumericLiteralIntegral m, NumericLiteralIntegral n) -> NumericLiteralIntegral (m * n)
+  (NumericLiteralIntegral m, NumericLiteralFractional sign) -> NumericLiteralFractional (signTimes (compare m 0) sign)
+  (NumericLiteralFractional sign, NumericLiteralIntegral n) -> NumericLiteralFractional (signTimes sign (compare n 0))
+  (NumericLiteralFractional s, NumericLiteralFractional t) -> NumericLiteralFractional (signTimes s t)
+
+signTimes :: Ordering -> Ordering -> Ordering
+signTimes s t = case (s, t) of
+  (EQ, _) -> EQ
+  (_, EQ) -> EQ
+  (LT, LT) -> GT
+  (LT, GT) -> LT
+  (GT, LT) -> LT
+  (GT, GT) -> GT
+
+negated :: NumericLiteral -> NumericLiteral
+negated = \case
+  NumericLiteralIntegral n -> NumericLiteralIntegral (negate n)
+  NumericLiteralFractional sign -> NumericLiteralFractional (compare EQ sign)
 
 -- | A numeric literal, negated or not, under any parentheses or type
 -- signatures.
@@ -118,8 +139,5 @@ numericLiteral :: LHsExpr GhcPs -> Maybe NumericLiteral
 numericLiteral le = case unLoc (peelExpr le) of
   HsOverLit _ OverLit {ol_val = HsIntegral il} -> Just (NumericLiteralIntegral (il_value il))
   HsOverLit _ OverLit {ol_val = HsFractional fl} -> Just (NumericLiteralFractional (compare (fl_signi fl) 0))
-  NegApp _ e _ ->
-    numericLiteral e >>= \case
-      NumericLiteralIntegral n -> Just (NumericLiteralIntegral (negate n))
-      NumericLiteralFractional sign -> Just (NumericLiteralFractional (compare EQ sign))
+  NegApp _ e _ -> negated <$> numericLiteral e
   _ -> Nothing

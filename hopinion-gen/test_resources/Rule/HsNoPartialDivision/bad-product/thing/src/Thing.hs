@@ -1,7 +1,7 @@
 module Thing where
 
 import Data.Int (Int8)
-import Data.Ratio ((%))
+import Data.Ratio (Ratio, (%))
 import Data.Word (Word32)
 
 -- 65536 * 65536 is 0 at Word32.
@@ -28,3 +28,13 @@ negativePower b = b ^ (2 * (-3))
 -- The caller hands over the instance, whose multiplication can give 0.
 anyType :: (Integral a) => a -> a
 anyType n = n `div` (24 * 60 * 60)
+
+zeroFactor :: Rational -> Rational
+zeroFactor r = r / (0.0 * 30.42)
+
+zeroInverse :: Rational
+zeroInverse = recip (0 * 0.5)
+
+-- Ratio Int wraps, so a product there is judged as an expression.
+boundedRatio :: Ratio Int -> Ratio Int
+boundedRatio r = r / (0.5 * 2)

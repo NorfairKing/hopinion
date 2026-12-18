@@ -404,7 +404,13 @@ spec = do
             "nested n = div (div n 2) 3",
             "",
             "chained :: Int -> Int",
-            "chained n = n `div` 2 `div` 3"
+            "chained n = n `div` 2 `div` 3",
+            "",
+            "afterBind :: Maybe Int -> Maybe [Int]",
+            "afterBind m = do",
+            "  d <- m",
+            "  pure $",
+            "    map (`div` d) [1]"
           ]
 
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
@@ -718,6 +724,25 @@ spec = do
               sourceRangeStartColumn = 14,
               sourceRangeEndLine = 38,
               sourceRangeEndColumn = 19
+            }
+          `shouldBe` [ ResolvedName
+                         { resolvedNameModule = "GHC.Internal.Real",
+                           resolvedNameName = "div"
+                         }
+                     ]
+
+    -- After a bind, the compiler keeps no record of the source inside a
+    -- section it expanded, only of the code it generated there.
+    it "says which module defines an operator in a section after a bind" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleNamesAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 50,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 50,
+              sourceRangeEndColumn = 15
             }
           `shouldBe` [ ResolvedName
                          { resolvedNameModule = "GHC.Internal.Real",
@@ -2222,6 +2247,30 @@ spec = do
                       sourceRangeStartColumn = 23,
                       sourceRangeEndLine = 11,
                       sourceRangeEndColumn = 24
+                    }
+            }
+
+    it "finds the right operand of a right section after a bind" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Applications.hie|])
+        compiledModuleOperandsAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 50,
+              sourceRangeStartColumn = 10,
+              sourceRangeEndLine = 50,
+              sourceRangeEndColumn = 15
+            }
+          `shouldBe` Operands
+            { operandsLeft =
+                Nothing,
+              operandsRight =
+                Just
+                  SourceRange
+                    { sourceRangeStartLine = 50,
+                      sourceRangeStartColumn = 16,
+                      sourceRangeEndLine = 50,
+                      sourceRangeEndColumn = 17
                     }
             }
 

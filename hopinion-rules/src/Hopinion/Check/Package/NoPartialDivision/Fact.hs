@@ -10,6 +10,7 @@ module Hopinion.Check.Package.NoPartialDivision.Fact
     DivisorLiteral (..),
     LiteralDivisor (..),
     integerDivisorLiteral,
+    fractionalDivisorLiteral,
     DivisionFunction (..),
     IntegerDivision (..),
     NonzeroDivision (..),
@@ -84,6 +85,12 @@ data LiteralDivisor
     -- The value, rather than what it would do, because a product wraps at a
     -- bounded type without a warning, so what it is depends on the type.
     LiteralDivisorProduct !Integer
+  | -- | Numeric literals multiplied together, at least one of them
+    -- fractional, at the sign of their product.
+    -- Only the sign, because a fractional literal can be too large to compute,
+    -- and at a type that neither wraps nor rounds a product is 0 exactly where
+    -- a factor is.
+    LiteralDivisorFractionalProduct !Ordering
   deriving stock (Show, Eq, Generic)
 
 instance Validity LiteralDivisor
@@ -105,14 +112,29 @@ literalDivisorText :: LiteralDivisor -> Text
 literalDivisorText = \case
   LiteralDivisorSingle literal -> divisorLiteralText literal
   LiteralDivisorProduct n -> T.pack (unwords ["product", show @Integer n])
+  LiteralDivisorFractionalProduct sign -> T.pack (unwords ["fractional-product", signText sign])
 
 parseLiteralDivisor :: Text -> Maybe LiteralDivisor
-parseLiteralDivisor t = case T.stripPrefix "product " t of
-  Just n -> case T.signed T.decimal n of
+parseLiteralDivisor t = case (T.stripPrefix "product " t, T.stripPrefix "fractional-product " t) of
+  (Just n, _) -> case T.signed T.decimal n of
     Right (value, "") -> Just (LiteralDivisorProduct value)
     Right _ -> Nothing
     Left _ -> Nothing
-  Nothing -> LiteralDivisorSingle <$> lookup t [(divisorLiteralText l, l) | l <- [minBound .. maxBound]]
+  (Nothing, Just sign) -> LiteralDivisorFractionalProduct <$> lookup (T.unpack sign) [(signText s, s) | s <- [minBound .. maxBound]]
+  (Nothing, Nothing) -> LiteralDivisorSingle <$> lookup t [(divisorLiteralText l, l) | l <- [minBound .. maxBound]]
+
+signText :: Ordering -> String
+signText = \case
+  LT -> "negative"
+  EQ -> "zero"
+  GT -> "positive"
+
+-- | What a fractional literal of this sign would do as a divisor.
+fractionalDivisorLiteral :: Ordering -> DivisorLiteral
+fractionalDivisorLiteral = \case
+  EQ -> DivisorLiteralZero
+  GT -> DivisorLiteralPositive
+  LT -> DivisorLiteralNegative
 
 -- | What a numeric literal would do as a divisor or an exponent.
 --

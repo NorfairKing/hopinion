@@ -384,6 +384,9 @@ extra-source-files:
     test_resources/Rule/HsNoPartialDivision/bad-product.golden
     test_resources/Rule/HsNoPartialDivision/bad-product/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-product/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-sections.golden
+    test_resources/Rule/HsNoPartialDivision/bad-sections/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-sections/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/bad-suppressed.golden
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/thing.cabal

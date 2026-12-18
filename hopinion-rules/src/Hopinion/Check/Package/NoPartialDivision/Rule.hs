@@ -274,6 +274,7 @@ throwsAt function atType c range =
             IntegerKindUnboundedSigned -> True
             IntegerKindBoundedUnsigned _ -> False
             IntegerKindUnboundedUnsigned -> False
+          DivisionTypeRatio _ _ -> True
           DivisionTypeOther _ -> True
           DivisionTypePolymorphic -> True
           DivisionTypeUnnamed -> True
@@ -303,6 +304,8 @@ data Division = Division
 data DivisionType
   = -- | One of base's integer types, which the rule knows the values of.
     DivisionTypeBase !String !IntegerKind
+  | -- | 'Ratio' of one of base's integer types, by the name of that type.
+    DivisionTypeRatio !String !IntegerKind
   | -- | A type the rule can name and does not know the values of, such as one
     -- of the project's own.
     DivisionTypeOther !String
@@ -342,27 +345,58 @@ divisorOf function atType literals = \case
   Just range -> case lookup range literals of
     Nothing -> Just DivisorExpression
     Just (LiteralDivisorSingle literal) -> literalDivisor function WrittenLiteral literal
-    Just (LiteralDivisorProduct n) -> productDivisor function atType n
+    Just (LiteralDivisorProduct n) -> integerProductDivisor function atType n
+    Just (LiteralDivisorFractionalProduct sign) -> fractionalProductDivisor function atType sign
 
 -- | What a product of integer literals is as the argument the function
 -- throws on, or Nothing when the function accepts it.
 --
 -- At one of base's integer types it is judged as a literal of each value it
--- has there, since a product wraps at a bounded type without a warning.
+-- has there, since a product wraps at a bounded type without a warning, and
+-- at 'Ratio' of an unbounded one as a literal of its exact value.
 -- At any other type it is judged as an expression, rather than at every value
 -- it could wrap to, because that type's own multiplication can make any
 -- product 0, as multiplication modulo one of its factors does.
-productDivisor :: DivisionFunction -> DivisionType -> Integer -> Maybe Divisor
-productDivisor function atType n = case atType of
+integerProductDivisor :: DivisionFunction -> DivisionType -> Integer -> Maybe Divisor
+integerProductDivisor function atType n = case atType of
   DivisionTypeBase typeName kind ->
     listToMaybe
       ( mapMaybe
           (literalDivisor function (WrittenProduct typeName) . integerDivisorLiteral)
           (NE.toList (valuesAt kind n))
       )
+  DivisionTypeRatio integerType kind ->
+    exactRatioDivisor function integerType kind (integerDivisorLiteral n)
   DivisionTypeOther _ -> Just DivisorExpression
   DivisionTypePolymorphic -> Just DivisorExpression
   DivisionTypeUnnamed -> Just DivisorExpression
+
+-- | What a product of numeric literals, one of them fractional, is as the
+-- argument the function throws on, or Nothing when the function accepts it.
+--
+-- Only at 'Ratio' of an unbounded integer type, where a product is 0 exactly
+-- where a factor is, and is otherwise judged as an expression: a bounded
+-- 'Ratio' wraps, and floating point rounds a product of small factors to 0.
+fractionalProductDivisor :: DivisionFunction -> DivisionType -> Ordering -> Maybe Divisor
+fractionalProductDivisor function atType sign = case atType of
+  DivisionTypeRatio integerType kind ->
+    exactRatioDivisor function integerType kind (fractionalDivisorLiteral sign)
+  DivisionTypeBase _ _ -> Just DivisorExpression
+  DivisionTypeOther _ -> Just DivisorExpression
+  DivisionTypePolymorphic -> Just DivisorExpression
+  DivisionTypeUnnamed -> Just DivisorExpression
+
+-- | What a product with this exact value's answer is at 'Ratio' of an integer
+-- type, which holds it exactly only where that type is unbounded.
+exactRatioDivisor :: DivisionFunction -> String -> IntegerKind -> DivisorLiteral -> Maybe Divisor
+exactRatioDivisor function integerType kind literal =
+  let exact :: Maybe Divisor
+      exact = literalDivisor function (WrittenProduct (ratioTypeName integerType)) literal
+   in case kind of
+        IntegerKindUnboundedSigned -> exact
+        IntegerKindUnboundedUnsigned -> exact
+        IntegerKindBoundedSigned _ -> Just DivisorExpression
+        IntegerKindBoundedUnsigned _ -> Just DivisorExpression
 
 -- | What a literal, or literals written this way, are as the argument the
 -- function throws on, or Nothing when the function accepts them.
@@ -397,7 +431,7 @@ divisionTypeAt className c range =
         Nothing -> DivisionTypePolymorphic
         Just inst
           | inst == ratioFractional -> case evidenceUseBuiltFrom use of
-              [integral] -> maybe DivisionTypeUnnamed (DivisionTypeOther . ratioTypeName . fst) (baseIntegerOf "Integral" integral)
+              [integral] -> maybe DivisionTypeUnnamed (uncurry DivisionTypeRatio) (baseIntegerOf "Integral" integral)
               _ -> DivisionTypeUnnamed
           | otherwise -> case baseIntegerOf className inst of
               Just (name, kind) -> DivisionTypeBase name kind
@@ -433,6 +467,7 @@ appliedTypeName at = do
 typeNameOf :: DivisionType -> Maybe String
 typeNameOf = \case
   DivisionTypeBase typeName _ -> Just typeName
+  DivisionTypeRatio integerType _ -> Just (ratioTypeName integerType)
   DivisionTypeOther typeName -> Just typeName
   DivisionTypePolymorphic -> Nothing
   DivisionTypeUnnamed -> Nothing
@@ -569,12 +604,14 @@ totalFix division =
                   IntegerKindBoundedUnsigned _ -> "for 0"
                   IntegerKindUnboundedUnsigned -> "for 0"
                 else "for 0"
+          DivisionTypeRatio integerType _ -> replaceWith (integerSignature integerDivision (ratioTypeName integerType)) wherever
           DivisionTypeOther typeName -> replaceWith (integerSignature integerDivision typeName) wherever
           DivisionTypePolymorphic -> polymorphic
           DivisionTypeUnnamed -> unnamed
         DivisionFunctionNonzero nonzeroDivision -> case divisionType division of
           DivisionTypePolymorphic -> polymorphic
           DivisionTypeBase _ _ -> nonzero nonzeroDivision
+          DivisionTypeRatio _ _ -> nonzero nonzeroDivision
           DivisionTypeOther _ -> nonzero nonzeroDivision
           DivisionTypeUnnamed -> unnamed
         DivisionFunctionPower ->
@@ -613,6 +650,7 @@ minusOneFix integerDivision atType =
               then replacedBy (concat [", handling ", code "minBound", " first."])
               else exact
           IntegerKindUnboundedSigned -> exact
+        DivisionTypeRatio _ _ -> unknownBounds
         DivisionTypeOther _ -> unknownBounds
         DivisionTypePolymorphic -> unknownBounds
         DivisionTypeUnnamed -> unknownBounds
