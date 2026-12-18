@@ -3,6 +3,7 @@
 
 module Hopinion.Check.Package.NoNarrowingConversion.Fact
   ( Conversion (..),
+    NamedConversion (..),
     ConversionFunction (..),
     conversionFunctionName,
     conversionFunctionNamed,
@@ -24,6 +25,18 @@ data Conversion = Conversion
     -- | The declaration it is written in, if any, which is what a suppression
     -- names.
     conversionDecl :: !(Maybe DeclName)
+  }
+
+-- | A definition whose one equation is a conversion function and nothing
+-- else, applied to its one argument or not.
+--
+-- Whether its signature names one type to another is answered from the
+-- module's @.hie@ file, by the name it binds.
+data NamedConversion = NamedConversion
+  { -- | The conversion function's name, the same span as its 'Conversion'.
+    namedConversionSpan :: !Span,
+    -- | The name the definition binds, where it binds it.
+    namedConversionBinder :: !Span
   }
 
 data ConversionFunction

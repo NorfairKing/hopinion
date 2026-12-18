@@ -6,38 +6,38 @@ import Numeric.Natural (Natural)
 import qualified Prelude as P
 import Prelude
 
-rationalToFloat :: Rational -> Float
-rationalToFloat = fromRational
+rationalsToFloats :: [Rational] -> [Float]
+rationalsToFloats = map fromRational
 
 -- A Natural throws for a negative number rather than wrapping it.
-intToNatural :: Int -> Natural
-intToNatural = fromIntegral
+intsToNaturals :: [Int] -> [Natural]
+intsToNaturals = map fromIntegral
 
-integerToNatural :: Integer -> Natural
-integerToNatural = fromInteger
+integersToNaturals :: [Integer] -> [Natural]
+integersToNaturals = map fromInteger
 
-wordToInt :: Word -> Int
-wordToInt = fromIntegral
+wordsToInts :: [Word] -> [Int]
+wordsToInts = map fromIntegral
 
 -- An Int is only guaranteed 32 bits, one of which is the sign.
-word32ToInt :: Word32 -> Int
-word32ToInt = fromIntegral
+word32sToInts :: [Word32] -> [Int]
+word32sToInts = map fromIntegral
 
-int8ToWord8 :: Int8 -> Word8
-int8ToWord8 = fromIntegral
+int8sToWord8s :: [Int8] -> [Word8]
+int8sToWord8s = map fromIntegral
 
-naturalToWord :: Natural -> Word
-naturalToWord = fromIntegral
+naturalsToWords :: [Natural] -> [Word]
+naturalsToWords = map fromIntegral
 
-int32ToFloat :: Int32 -> Float
-int32ToFloat = fromIntegral
+int32sToFloats :: [Int32] -> [Float]
+int32sToFloats = map fromIntegral
 
-qualified :: Int -> Word8
-qualified = P.fromIntegral
+qualified :: [Int] -> [Word8]
+qualified = map P.fromIntegral
 
 -- The rule does not know the value, only the types.
 five :: Word8
 five = fromInteger 5
 
-doubleToRational :: Double -> Rational
-doubleToRational = realToFrac
+doublesToRationals :: [Double] -> [Rational]
+doublesToRationals = map realToFrac

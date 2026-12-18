@@ -19,12 +19,13 @@ module Hopinion.Check.Package.NoNarrowingConversion.Rule (rule) where
 import Control.Monad.IO.Class (liftIO)
 import Data.Char (toLower)
 import Data.List (nub, stripPrefix)
+import qualified Data.Map.Strict as M
 import Data.Maybe (catMaybes)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
-import GHC.Hs (GhcPs, LHsExpr)
+import GHC.Hs (GhcPs, HsBind, LHsExpr)
 import Hopinion.Check.Package.NoNarrowingConversion.Extract
 import Hopinion.Check.Package.NoNarrowingConversion.Fact
 import Hopinion.Check.Package.NoNarrowingConversion.Representation
@@ -36,10 +37,12 @@ import Hopinion.Facts.Suppression (nonEmptyText)
 import Hopinion.Hie
   ( AppliedType (..),
     CompiledModule,
+    DeclaredType (..),
     EvidenceUse (..),
     ResolvedName (..),
     SourceRange,
     TypeConstructor (..),
+    compiledModuleDeclaredTypeAt,
     compiledModuleEvidenceAt,
     compiledModuleNamesAt,
   )
@@ -49,13 +52,14 @@ import Hopinion.Rule.Id
 import Hopinion.Rule.Prose (proseBeside)
 import Hopinion.Store
 
--- | This rule's table, defined here because this rule is the only thing that
--- writes it and the only thing that reads it.
+-- | This rule's tables, defined here because this rule is the only thing that
+-- writes them and the only thing that reads them.
 --
--- One row per use of a conversion function by name.
--- Which function the name is, and which instances it was used at, are
--- answered from the module's @.hie@ file, which the module phase does not
--- have.
+-- One row per use of a conversion function by name, and one per definition
+-- that is such a use and nothing else.
+-- Which function the name is, which instances it was used at, and what type
+-- a signature gives the definition, are answered from the module's @.hie@
+-- file, which the module phase does not have.
 share
   [mkPersist sqlSettings, mkMigrate "noNarrowingConversionMigration"]
   [persistLowerCase|
@@ -66,6 +70,12 @@ ConversionSite
     function Text
     span Span
     decl DeclName Maybe
+    deriving Show Eq
+
+NamedConversionSite
+    package PackageName
+    span Span
+    binder Span
     deriving Show Eq
 |]
 
@@ -80,7 +90,7 @@ rule =
         RuleImplPackage
           PackageCheck
             { packageCheckMigration = noNarrowingConversionMigration,
-              packageCheckCarry = ModuleCarryOverNodes carry,
+              packageCheckCarry = ModuleCarryBoth (ModuleCarryOverNodes carry) (ModuleCarryOverNodes carryNamed),
               packageCheckFindings = findings
             }
     }
@@ -100,8 +110,22 @@ carry pkg ctx _ exprs =
     | c <- conversionsOf ctx exprs
     ]
 
+carryNamed :: PackageName -> ModuleContext -> ParsedModule -> [HsBind GhcPs] -> Carry
+carryNamed pkg ctx _ binds =
+  mapM_
+    insert_
+    [ NamedConversionSite
+        { namedConversionSitePackage = pkg,
+          namedConversionSiteSpan = namedConversionSpan n,
+          namedConversionSiteBinder = namedConversionBinder n
+        }
+    | n <- namedConversionsOf ctx binds
+    ]
+
 -- | Every use of base's conversion functions at types the rule cannot show
--- keep every value.
+-- keep every value, apart from a definition that is the conversion and
+-- nothing else, with a signature from one type to another: its name and
+-- signature say what it loses, and every other use goes through it.
 --
 -- No @.hie@ file is read for a module that converts nothing.
 findings :: PackageName -> CompiledModules -> Query CheckResult
@@ -114,13 +138,34 @@ findings pkg compiled = do
           orderBy [asc (r ^. ConversionSiteModuleRef), asc (r ^. ConversionSiteId)]
           pure r
       )
+  named <-
+    select
+      ( do
+          r <- from (table @NamedConversionSite)
+          where_ (r ^. NamedConversionSitePackage ==. val pkg)
+          pure r
+      )
+  let binders :: M.Map Span Span
+      binders =
+        M.fromList
+          [ (namedConversionSiteSpan n, namedConversionSiteBinder n)
+          | n <- map entityVal named
+          ]
   judged <-
     liftIO
       ( traverse
           ( \row -> do
               let site = entityVal row
               c <- compiledModuleOf (unStoredPath (conversionSiteFile site)) compiled
-              pure (conversionFunctionNamed (conversionSiteFunction site) >>= findingFor site c)
+              let declared :: DeclaredType
+                  declared =
+                    maybe
+                      DeclaredTypeOther
+                      (compiledModuleDeclaredTypeAt c . sourceRangeOfSpan)
+                      (M.lookup (conversionSiteSpan site) binders)
+              pure $ case declared of
+                DeclaredTypeMonomorphicFunction -> Nothing
+                DeclaredTypeOther -> conversionFunctionNamed (conversionSiteFunction site) >>= findingFor site c
           )
           rows
       )
@@ -256,7 +301,7 @@ judgementFor function source target =
           (SideBase s, SideBase t) -> case verdictOf s t of
             VerdictKeepsEveryValue -> Nothing
             VerdictDoesNotFit nearest -> Just (judged " loses values." (doesNotFitFix s t nearest))
-            VerdictRounds rounded -> Just (judged " loses precision." (roundsFix s t rounded))
+            VerdictRounds -> Just (judged " loses precision." (roundsFix function s t))
             VerdictThroughRational floating destination ->
               Just (judged " mishandles NaN and the infinities." (throughRationalFix floating destination))
           (SideUnknown, _) -> Just (unprovable polymorphicFix)
@@ -291,17 +336,15 @@ doesNotFitFix s t nearest =
       ]
 
 -- | What to do about a conversion that loses precision: name it, once, as a
--- monomorphic function whose suppression says so.
-roundsFix :: NumericType -> NumericType -> RoundedSource -> [String]
-roundsFix s t rounded =
-  let reason = case rounded of
-        RoundedSourceIntegral -> "May lose precision for large values."
-        RoundedSourceRational -> "May lose precision."
-   in [ "If that is fine, define",
-        code (unwords [conversionName s t, "::", numericTypeName s, "->", numericTypeName t]),
-        "once, suppressing this finding there with",
-        concat ["\"", reason, "\""]
-      ]
+-- monomorphic function, whose name and signature say what it loses.
+roundsFix :: ConversionFunction -> NumericType -> NumericType -> [String]
+roundsFix function s t =
+  [ "If that is fine, define",
+    code (unwords [conversionName s t, "::", numericTypeName s, "->", numericTypeName t]),
+    "as",
+    code (T.unpack (conversionFunctionName function)),
+    "and convert through it."
+  ]
 
 -- | The name of a monomorphic conversion between two types: @intToWord8@.
 conversionName :: NumericType -> NumericType -> String

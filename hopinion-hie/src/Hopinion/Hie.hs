@@ -28,6 +28,8 @@ module Hopinion.Hie
     AppliedType (..),
     compiledModuleTypeAt,
     compiledModuleConstructorNamedAt,
+    DeclaredType (..),
+    compiledModuleDeclaredTypeAt,
     compiledModuleCallTypes,
     ResolvedName (..),
     compiledModuleNamesAt,
@@ -62,7 +64,8 @@ import GHC.Data.FastString (unpackFS)
 import GHC.Iface.Binary (CheckHiWay (..), TraceBinIFace (..), readBinIface)
 import GHC.Iface.Ext.Binary (hie_file_result, readHieFileWithVersion)
 import GHC.Iface.Ext.Types
-  ( ContextInfo (..),
+  ( BindType (..),
+    ContextInfo (..),
     EvBindDeps (..),
     EvVarSource (EvLetBind),
     HieAST (..),
@@ -216,6 +219,89 @@ compiledModuleConstructorNamedAt compiled range =
       Right name <- M.keys (nodeIdentifiers info),
       Just tc <- [typeConstructorOfName name]
     ]
+
+-- | What a type signature says about a name.
+data DeclaredType
+  = -- | A signature gives the name a type from one type to another, neither of
+    -- which is a function or has a type variable or a constraint in it.
+    DeclaredTypeMonomorphicFunction
+  | -- | No signature does, or no name is bound there.
+    DeclaredTypeOther
+  deriving (Show, Eq)
+
+-- | What a type signature says about the name bound at exactly this range,
+-- such as the name of a function in its definition.
+--
+-- The type is the one the compiler gave the name, which is the signature's
+-- with any synonym in it as written.
+-- An instance method is not one, because its signature is the class's.
+compiledModuleDeclaredTypeAt :: CompiledModule -> SourceRange -> DeclaredType
+compiledModuleDeclaredTypeAt compiled range =
+  let file = compiledModuleHieFile compiled
+      types = hie_types file
+      bound :: [(Name, TypeIndex)]
+      bound =
+        [ (name, ty)
+        | ast <- M.elems (getAsts (hie_asts file)),
+          node <- nodesAt range ast,
+          (Right name, details) <- identifiersAt node,
+          any isRegularBind (S.toList (identInfo details)),
+          Just ty <- [identType details]
+        ]
+      hasSignature :: Name -> Bool
+      hasSignature name =
+        or
+          [ any isTypeSignature (S.toList (identInfo details))
+          | ast <- M.elems (getAsts (hie_asts file)),
+            node <- nodesUnder ast,
+            (Right n, details) <- identifiersAt node,
+            n == name
+          ]
+   in case bound of
+        [(name, ty)]
+          | hasSignature name,
+            isMonomorphicFunction types ty ->
+              DeclaredTypeMonomorphicFunction
+        _ -> DeclaredTypeOther
+
+isRegularBind :: ContextInfo -> Bool
+isRegularBind = \case
+  ValBind RegularBind _ _ -> True
+  _ -> False
+
+isTypeSignature :: ContextInfo -> Bool
+isTypeSignature = \case
+  TyDecl -> True
+  _ -> False
+
+-- | Whether a type is a function from one type to another, neither of which
+-- is a function or has a type variable or a constraint in it.
+isMonomorphicFunction :: Array TypeIndex HieTypeFlat -> TypeIndex -> Bool
+isMonomorphicFunction types i =
+  let at :: TypeIndex -> Maybe HieTypeFlat
+      at j = if inRange (bounds types) j then Just (types ! j) else Nothing
+      isFunctionType :: TypeIndex -> Bool
+      isFunctionType j = case at j of
+        Just (HFunTy {}) -> True
+        _ -> False
+      monomorphic :: TypeIndex -> Bool
+      monomorphic j = case at j of
+        Nothing -> False
+        Just t -> case t of
+          HTyConApp _ (HieArgs args) -> all (monomorphic . snd) args
+          HAppTy f (HieArgs args) -> monomorphic f && all (monomorphic . snd) args
+          HFunTy multiplicity argument result -> all monomorphic [multiplicity, argument, result]
+          HLitTy _ -> True
+          HCastTy inner -> monomorphic inner
+          HTyVarTy _ -> False
+          HForAllTy _ _ -> False
+          HQualTy _ _ -> False
+          HCoercionTy -> False
+      oneSide :: TypeIndex -> Bool
+      oneSide j = monomorphic j && not (isFunctionType j)
+   in case at i of
+        Just (HFunTy _ argument result) -> oneSide argument && oneSide result
+        _ -> False
 
 -- | The types this module calls a function at, where the type is the one an
 -- instance of one of these classes was handed over for at the call.

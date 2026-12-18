@@ -5,35 +5,35 @@ module Thing where
 import Data.Int (Int64)
 import Data.Word (Word8)
 
-intToByte :: Int -> Word8
-intToByte n = fromIntegral n
+intsToBytes :: [Int] -> [Word8]
+intsToBytes ns = map (\n -> fromIntegral n) ns
 
-integerToInt :: Integer -> Int
-integerToInt = fromIntegral
+integersToInts :: [Integer] -> [Int]
+integersToInts = map fromIntegral
 
-intToWord :: Int -> Word
-intToWord = fromIntegral
+intsToWords :: [Int] -> [Word]
+intsToWords = map fromIntegral
 
-int64ToInt :: Int64 -> Int
-int64ToInt = fromIntegral
+int64sToInts :: [Int64] -> [Int]
+int64sToInts = map fromIntegral
 
-intToDouble :: Int -> Double
-intToDouble = fromIntegral
+intsToDoubles :: [Int] -> [Double]
+intsToDoubles = map fromIntegral
 
-literal :: Integer -> Int
-literal = fromInteger
+literals :: [Integer] -> [Int]
+literals = map fromInteger
 
-narrowed :: Double -> Float
-narrowed = realToFrac
+narrowed :: [Double] -> [Float]
+narrowed = map realToFrac
 
-widened :: Float -> Double
-widened = realToFrac
+widened :: [Float] -> [Double]
+widened = map realToFrac
 
-rationalToDouble :: Rational -> Double
-rationalToDouble = realToFrac
+rationalsToDoubles :: [Rational] -> [Double]
+rationalsToDoubles = map realToFrac
 
-written :: Int -> Word8
-written = fromIntegral @Int @Word8
+written :: [Int] -> [Word8]
+written = map (fromIntegral @Int @Word8)
 
 bytes :: [Int] -> [Word8]
 bytes = map fromIntegral

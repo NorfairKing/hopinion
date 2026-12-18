@@ -357,6 +357,9 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/bad-more.golden
     test_resources/Rule/HsNoNarrowingConversion/bad-more/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/bad-more/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/bad-named.golden
+    test_resources/Rule/HsNoNarrowingConversion/bad-named/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/bad-named/thing/thing.cabal
     test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed.golden
     test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/bad-one-suppressed/thing/thing.cabal
@@ -372,6 +375,9 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/good-more.golden
     test_resources/Rule/HsNoNarrowingConversion/good-more/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good-more/thing/thing.cabal
+    test_resources/Rule/HsNoNarrowingConversion/good-named.golden
+    test_resources/Rule/HsNoNarrowingConversion/good-named/thing/src/Thing.hs
+    test_resources/Rule/HsNoNarrowingConversion/good-named/thing/thing.cabal
     test_resources/Rule/HsNoNarrowingConversion/good-synonym.golden
     test_resources/Rule/HsNoNarrowingConversion/good-synonym/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good-synonym/thing/thing.cabal

@@ -358,6 +358,31 @@ spec = do
   -- A function applied in every shape a rule asks for its arguments in.
   -- A module of its own, so that a shape can be added without moving the
   -- code the tests above ask about.
+  let declared :: String
+      declared =
+        unlines
+          [ "module Declared where",
+            "",
+            "import Data.Word (Word8)",
+            "",
+            "narrow :: Int -> Word8",
+            "narrow = fromIntegral",
+            "",
+            "unsigned = fromIntegral :: Int -> Word8",
+            "",
+            "polymorphic :: (Integral a) => a -> Word8",
+            "polymorphic = fromIntegral",
+            "",
+            "twoArguments :: Int -> Int -> Int",
+            "twoArguments a b = a + b",
+            "",
+            "local :: [Int] -> [Word8]",
+            "local = map byte",
+            "  where",
+            "    byte :: Int -> Word8",
+            "    byte = fromIntegral"
+          ]
+
   let applications :: String
       applications =
         unlines
@@ -435,9 +460,10 @@ spec = do
         writeFile (toFilePath (tmp </> [relfile|Headers.hs|])) headers
         writeFile (toFilePath (tmp </> [relfile|UsesHeaders.hs|])) usesHeaders
         writeFile (toFilePath (tmp </> [relfile|Applications.hs|])) applications
+        writeFile (toFilePath (tmp </> [relfile|Declared.hs|])) declared
         _ <-
           readCreateProcess
-            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs", "Applications.hs"])
+            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs", "Applications.hs", "Declared.hs"])
               { cwd = Just (toFilePath tmp)
               }
             ""
@@ -637,6 +663,74 @@ spec = do
             renderArtifactUnreadable err
               `shouldBe` T.pack (unwords ["GHC 9.10.1 wrote it, and this build reads what GHC", ours, "writes."])
           Right compiled -> expectationFailure (unwords ["Read a module another compiler wrote:", T.unpack (compiledModuleName compiled)])
+
+  describe "compiledModuleDeclaredTypeAt" $ do
+    it "says a signature gives a top-level name a monomorphic function type" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Declared.hie|])
+        compiledModuleDeclaredTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 6,
+              sourceRangeStartColumn = 1,
+              sourceRangeEndLine = 6,
+              sourceRangeEndColumn = 7
+            }
+          `shouldBe` DeclaredTypeMonomorphicFunction
+
+    it "says a signature gives a where-bound name a monomorphic function type" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Declared.hie|])
+        compiledModuleDeclaredTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 20,
+              sourceRangeStartColumn = 5,
+              sourceRangeEndLine = 20,
+              sourceRangeEndColumn = 9
+            }
+          `shouldBe` DeclaredTypeMonomorphicFunction
+
+    -- The compiler gives it a monomorphic type all the same, which is why the
+    -- signature is asked for.
+    it "says nothing about a name without a signature" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Declared.hie|])
+        compiledModuleDeclaredTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 8,
+              sourceRangeStartColumn = 1,
+              sourceRangeEndLine = 8,
+              sourceRangeEndColumn = 9
+            }
+          `shouldBe` DeclaredTypeOther
+
+    it "says nothing about a polymorphic signature" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Declared.hie|])
+        compiledModuleDeclaredTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 11,
+              sourceRangeStartColumn = 1,
+              sourceRangeEndLine = 11,
+              sourceRangeEndColumn = 12
+            }
+          `shouldBe` DeclaredTypeOther
+
+    it "says nothing about a function of two arguments" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Declared.hie|])
+        compiledModuleDeclaredTypeAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 14,
+              sourceRangeStartColumn = 1,
+              sourceRangeEndLine = 14,
+              sourceRangeEndColumn = 13
+            }
+          `shouldBe` DeclaredTypeOther
 
   describe "compiledModuleNamesAt" $ do
     it "says which module defines a name it was not told the module of" $

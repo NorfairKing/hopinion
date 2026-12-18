@@ -16,11 +16,11 @@ instance Num Count where
 polymorphic :: (Integral a) => a -> Int
 polymorphic = fromIntegral
 
-own :: Int -> Count
-own = fromIntegral
+own :: [Int] -> [Count]
+own = map fromIntegral
 
-foreign' :: CInt -> Int
-foreign' = fromIntegral
+foreign' :: [CInt] -> [Int]
+foreign' = map fromIntegral
 
-floating :: CDouble -> Double
-floating = realToFrac
+floating :: [CDouble] -> [Double]
+floating = map realToFrac

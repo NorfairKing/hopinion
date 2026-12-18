@@ -55,7 +55,6 @@ import Data.Data (Data)
 import Data.List (intercalate, sort)
 import Data.List.NonEmpty (NonEmpty)
 import qualified Data.List.NonEmpty as NE
-import Data.Maybe (mapMaybe)
 import Data.Proxy (Proxy (..))
 import Data.Set (Set)
 import qualified Data.Set as S
@@ -215,11 +214,16 @@ moduleCheckFindings c ctx parsed nodes = case c of
 --
 -- The same two shapes as a 'ModuleCheck', for the same reason: a carry that
 -- wants every node of one type is handed them from the walk every rule shares.
+-- A carry that wants nodes of more than one type is a pair of carries.
 data ModuleCarry where
   ModuleCarryFromContext :: !(PackageName -> ModuleContext -> Carry) -> ModuleCarry
   -- | Only ever run over a module that parsed, since that is the only kind
   -- with nodes, and it writes nothing about any other.
   ModuleCarryOverNodes :: (Data node) => !(PackageName -> ModuleContext -> ParsedModule -> [node] -> Carry) -> ModuleCarry
+  -- | Both carries, for a rule that writes out of one module what nodes of
+  -- more than one type hold.
+  -- Each is handed its nodes from the same one walk.
+  ModuleCarryBoth :: !ModuleCarry -> !ModuleCarry -> ModuleCarry
 
 data PackageCheck = PackageCheck
   { packageCheckMigration :: !Migration,
@@ -273,29 +277,30 @@ carryOf r pkg ctx =
           ModuleSyntaxParsed parsed nodes -> f pkg ctx parsed (nodesOf nodes)
           ModuleSyntaxFailed _ _ -> pure ()
           ModuleSyntaxNotHaskellSource -> pure ()
+        ModuleCarryBoth first second -> moduleCarryOf first >> moduleCarryOf second
    in case ruleImpl r of
         RuleImplModule _ -> pure ()
         RuleImplPackage c -> moduleCarryOf (packageCheckCarry c)
         RuleImplProject c -> moduleCarryOf (projectCheckCarry c)
         RuleImplRepository _ -> pure ()
 
--- | The type of node a rule asks to be handed, if it asks for any, whatever
--- level it is at.
-ruleNodeType :: Rule -> Maybe SomeTypeRep
-ruleNodeType r =
-  let moduleCarryNodeType :: ModuleCarry -> Maybe SomeTypeRep
-      moduleCarryNodeType = \case
-        ModuleCarryFromContext _ -> Nothing
+-- | The types of node a rule asks to be handed, whatever level it is at.
+ruleNodeTypes :: Rule -> [SomeTypeRep]
+ruleNodeTypes r =
+  let moduleCarryNodeTypes :: ModuleCarry -> [SomeTypeRep]
+      moduleCarryNodeTypes = \case
+        ModuleCarryFromContext _ -> []
         ModuleCarryOverNodes (_ :: PackageName -> ModuleContext -> ParsedModule -> [node] -> Carry) ->
-          Just (someTypeRep (Proxy :: Proxy node))
+          [someTypeRep (Proxy :: Proxy node)]
+        ModuleCarryBoth first second -> moduleCarryNodeTypes first ++ moduleCarryNodeTypes second
    in case ruleImpl r of
         RuleImplModule c -> case c of
-          ModuleCheckFromSource _ -> Nothing
+          ModuleCheckFromSource _ -> []
           ModuleCheckOverNodes (_ :: ModuleContext -> ParsedModule -> [node] -> CheckResult) ->
-            Just (someTypeRep (Proxy :: Proxy node))
-        RuleImplPackage c -> moduleCarryNodeType (packageCheckCarry c)
-        RuleImplProject c -> moduleCarryNodeType (projectCheckCarry c)
-        RuleImplRepository _ -> Nothing
+            [someTypeRep (Proxy :: Proxy node)]
+        RuleImplPackage c -> moduleCarryNodeTypes (packageCheckCarry c)
+        RuleImplProject c -> moduleCarryNodeTypes (projectCheckCarry c)
+        RuleImplRepository _ -> []
 
 -- | Every rule owns its own metadata, so there is no central table of levels,
 -- classes or guide references to edit when a rule is added.
@@ -441,7 +446,7 @@ ruleSetTurnedOff rs = [ruleEntryRule e | e <- unRuleSet rs, ruleEntryUse e == Ru
 -- | Every type of node the rules that run ask to be handed, at every level,
 -- which is what the one walk of a module looks for.
 ruleSetNodeTypes :: RuleSet -> Set SomeTypeRep
-ruleSetNodeTypes rs = S.fromList (mapMaybe ruleNodeType (ruleSetRules rs))
+ruleSetNodeTypes rs = S.fromList (concatMap ruleNodeTypes (ruleSetRules rs))
 
 -- | What this run makes of a name somebody wrote down. 'Nothing' is a name
 -- nothing here answers to, which is a typo, and means the rule they meant is

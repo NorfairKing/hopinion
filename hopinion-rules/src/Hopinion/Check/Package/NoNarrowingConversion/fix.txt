@@ -1,5 +1,5 @@
 For an integral target, use a function such as `intToWord8 :: Int -> Maybe Word8`, defined as `toIntegralSized` from `Data.Bits`, or `intToWord8Clamped :: Int -> Word8` where the nearest bound is right.
-For a floating point target where losing precision is fine, define a function such as `int64ToDouble :: Int64 -> Double` once, with this finding suppressed there.
 For `realToFrac` between `Float` and `Double`, use `float2Double` or `double2Float` from `GHC.Float`.
+Where losing values is fine, define a function such as `int64ToDouble :: Int64 -> Double` as the conversion alone, with that monomorphic signature, and convert through it.
 For a polymorphic type, convert where the type is known.
 Otherwise keep the wider type.

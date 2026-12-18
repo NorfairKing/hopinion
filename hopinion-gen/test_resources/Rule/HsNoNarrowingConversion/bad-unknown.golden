@@ -21,33 +21,33 @@
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from Int to Count may lose values.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@20:7-20:19[0m
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@20:11-20:23[0m
      [0;90;1m│[0m
-[0;90;1m  20 │[0m [0;97mo[0m[0;97mw[0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
-     [0;90;1m•[0m       [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m       [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+[0;90;1m  20 │[0m [0;97mo[0m[0;97mw[0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m           [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m           [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Count` cannot hold.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 20: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: fromIntegral from CInt to Int may lose values.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@23:12-23:24[0m
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@23:16-23:28[0m
      [0;90;1m│[0m
-[0;90;1m  23 │[0m [0;97mf[0m[0;97mo[0m[0;97mr[0m[0;97me[0m[0;97mi[0m[0;97mg[0m[0;97mn[0m[0;97m'[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
-     [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+[0;90;1m  23 │[0m [0;97mf[0m[0;97mo[0m[0;97mr[0m[0;97me[0m[0;97mi[0m[0;97mg[0m[0;97mn[0m[0;97m'[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;91;1mf[0m[0;91;1mr[0m[0;91;1mo[0m[0;91;1mm[0m[0;91;1mI[0m[0;91;1mn[0m[0;91;1mt[0m[0;91;1me[0m[0;91;1mg[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1ml[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Int` cannot hold.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 23: -- [allow:HsNoNarrowingConversion] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoNarrowingConversion][0m: realToFrac from CDouble to Double may lose values.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@26:12-26:22[0m
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@26:16-26:26[0m
      [0;90;1m│[0m
-[0;90;1m  26 │[0m [0;97mf[0m[0;97ml[0m[0;97mo[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mn[0m[0;97mg[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mc[0m
-     [0;90;1m•[0m            [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
-     [0;90;1m•[0m            [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
+[0;90;1m  26 │[0m [0;97mf[0m[0;97ml[0m[0;97mo[0m[0;97ma[0m[0;97mt[0m[0;97mi[0m[0;97mn[0m[0;97mg[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mm[0m[0;97ma[0m[0;97mp[0m[0;97m [0m[0;91;1mr[0m[0;91;1me[0m[0;91;1ma[0m[0;91;1ml[0m[0;91;1mT[0m[0;91;1mo[0m[0;91;1mF[0m[0;91;1mr[0m[0;91;1ma[0m[0;91;1mc[0m
+     [0;90;1m•[0m                [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m
+     [0;90;1m•[0m                [0;91m╰╸[0m [0;91mConvert numbers only to a type that holds every value of the source.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use a conversion that handles the values `Double` cannot hold.[0m
      [0;90;1m│[0m [0;96mHint: Suppress above line 26: -- [allow:HsNoNarrowingConversion] <reason>[0m

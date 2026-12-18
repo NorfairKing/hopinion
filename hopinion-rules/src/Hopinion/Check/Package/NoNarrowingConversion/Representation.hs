@@ -8,7 +8,6 @@ module Hopinion.Check.Package.NoNarrowingConversion.Representation
     FloatingType (..),
     Verdict (..),
     NearestBound (..),
-    RoundedSource (..),
     Destination (..),
     verdictOf,
   )
@@ -75,7 +74,7 @@ data Verdict
     VerdictDoesNotFit !NearestBound
   | -- | The target is floating point, or the source 'Rational' and the target
     -- integral, and some value of the source is rounded.
-    VerdictRounds !RoundedSource
+    VerdictRounds
   | -- | The source is floating point, so the conversion goes through
     -- 'Rational', which has no NaN and no infinities: a NaN arrives as
     -- -Infinity or as a large finite number, and an infinity can arrive as a
@@ -89,11 +88,6 @@ data NearestBound
   | -- | Zero, for a type with no upper bound, which only a negative value does
     -- not fit.
     NearestBoundZero
-
--- | What kind of value is rounded.
-data RoundedSource
-  = RoundedSourceIntegral
-  | RoundedSourceRational
 
 -- | The target of a conversion out of floating point.
 data Destination
@@ -122,12 +116,12 @@ verdictOf source target = case representationOf source of
                   extentHigh = Just exact
                 } ->
               VerdictKeepsEveryValue
-          | otherwise -> VerdictRounds RoundedSourceIntegral
+          | otherwise -> VerdictRounds
         RepresentationRational -> VerdictKeepsEveryValue
   RepresentationRational -> case representationOf target of
     RepresentationRational -> VerdictKeepsEveryValue
-    RepresentationIntegral _ _ -> VerdictRounds RoundedSourceRational
-    RepresentationFloating _ _ -> VerdictRounds RoundedSourceRational
+    RepresentationIntegral _ _ -> VerdictRounds
+    RepresentationFloating _ _ -> VerdictRounds
 
 -- | The values of a numeric type, as far as converting to and from it goes.
 data Representation
