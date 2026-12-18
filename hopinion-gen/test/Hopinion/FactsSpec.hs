@@ -197,9 +197,11 @@ spec = do
   describe "DivisionForm" $ do
     genValidSpec @DivisionForm
     persistSpec @DivisionForm
+  describe "LiteralDivisor" $ do
+    genValidSpec @LiteralDivisor
+    persistSpec @LiteralDivisor
   describe "DivisorLiteral" $ do
     genValidSpec @DivisorLiteral
-    persistSpec @DivisorLiteral
   describe "ConcatOperand" $ do
     genValidSpec @ConcatOperand
   describe "ConcatChain" $ do

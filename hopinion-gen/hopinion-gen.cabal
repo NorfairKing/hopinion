@@ -381,6 +381,9 @@ extra-source-files:
     test_resources/Rule/HsNoPartialDivision/bad-numeric.golden
     test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-product.golden
+    test_resources/Rule/HsNoPartialDivision/bad-product/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-product/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/bad-suppressed.golden
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-suppressed/thing/thing.cabal
@@ -400,6 +403,9 @@ extra-source-files:
     test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Html.hs
     test_resources/Rule/HsNoPartialDivision/good-other-div/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/good-other-div/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/good-product.golden
+    test_resources/Rule/HsNoPartialDivision/good-product/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/good-product/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/good.golden
     test_resources/Rule/HsNoPartialDivision/good/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/good/thing/src/Thing/Negative.hs
@@ -917,6 +923,7 @@ test-suite hopinion-test
       Hopinion.AnnotationSpec
       Hopinion.Check.Hs.ShowTypeApplication.RuleSpec
       Hopinion.Check.Obligation.ExtractSpec
+      Hopinion.Check.Package.NoPartialDivision.IntegerSpec
       Hopinion.ChoicesSpec
       Hopinion.CommentSpec
       Hopinion.CompiledSpec

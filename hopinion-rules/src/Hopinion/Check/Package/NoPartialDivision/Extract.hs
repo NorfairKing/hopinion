@@ -1,4 +1,5 @@
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE OverloadedStrings #-}
 
 -- | Beside the rule rather than in the shared extraction, because nothing else
 -- asks what a literal would do as a divisor.
@@ -57,19 +58,24 @@ divisionSitesOf ctx exprs =
         let sp = spanOfSrcSpan rp (getLocA n)
       ]
 
--- | Where every numeric literal is written, with what it would do as a
--- divisor or an exponent.
+-- | Where every divisor written in numeric literals alone is written, with
+-- what it is.
 --
--- Every literal rather than the divisors, because which expression is a
--- divisor is only known once the compiler has grouped the operators.
--- A literal in parentheses, with a type signature or negated is one too, and
--- each of those is written at its own span.
-divisorLiteralsOf :: ModuleContext -> [LHsExpr GhcPs] -> [(Span, DivisorLiteral)]
+-- Every one rather than the divisors, because which expression is a divisor
+-- is only known once the compiler has grouped the operators.
+-- One in parentheses, with a type signature or negated is one too, and each
+-- of those is written at its own span.
+divisorLiteralsOf :: ModuleContext -> [LHsExpr GhcPs] -> [(Span, LiteralDivisor)]
 divisorLiteralsOf ctx exprs =
-  [ (spanOfSrcSpan (moduleContextPath ctx) (getLocA le), divisorLiteralOf v)
+  [ (spanOfSrcSpan (moduleContextPath ctx) (getLocA le), divisor)
   | le <- exprs,
-    Just v <- [numericLiteral le]
+    Just divisor <- [literalDivisorOf le]
   ]
+
+literalDivisorOf :: LHsExpr GhcPs -> Maybe LiteralDivisor
+literalDivisorOf le = case numericLiteral le of
+  Just v -> Just (LiteralDivisorSingle (divisorLiteralOf v))
+  Nothing -> LiteralDivisorProduct <$> integerProduct le
 
 -- | A numeric literal, as far as what it would do as a divisor depends on.
 --
@@ -81,14 +87,30 @@ data NumericLiteral
 
 divisorLiteralOf :: NumericLiteral -> DivisorLiteral
 divisorLiteralOf = \case
-  NumericLiteralIntegral n -> case compare n 0 of
-    EQ -> DivisorLiteralZero
-    GT -> DivisorLiteralPositive
-    LT -> if n == -1 then DivisorLiteralMinusOne else DivisorLiteralNegative
+  NumericLiteralIntegral n -> integerDivisorLiteral n
   NumericLiteralFractional sign -> case sign of
     EQ -> DivisorLiteralZero
     GT -> DivisorLiteralPositive
     LT -> DivisorLiteralNegative
+
+-- | The value of integer literals multiplied with @*@, negated or not, under
+-- any parentheses or type signatures.
+--
+-- Every factor multiplied, in whichever order the parser grouped them, since
+-- the parser has no fixities and the product is the same in any grouping.
+-- A @*@ is taken to be 'Num''s, as a literal is taken to be 'fromInteger''s.
+integerProduct :: LHsExpr GhcPs -> Maybe Integer
+integerProduct le = case unLoc (peelExpr le) of
+  OpApp _ l op r
+    | isVariable "*" op -> (*) <$> integerFactor l <*> integerFactor r
+  NegApp _ e _ -> negate <$> integerProduct e
+  _ -> Nothing
+
+integerFactor :: LHsExpr GhcPs -> Maybe Integer
+integerFactor le = case numericLiteral le of
+  Just (NumericLiteralIntegral n) -> Just n
+  Just (NumericLiteralFractional _) -> Nothing
+  Nothing -> integerProduct le
 
 -- | A numeric literal, negated or not, under any parentheses or type
 -- signatures.

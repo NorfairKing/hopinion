@@ -20,8 +20,9 @@ import Control.Monad (unless)
 import Control.Monad.IO.Class (liftIO)
 import Data.Char (toLower)
 import Data.List (intercalate, nub)
+import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as M
-import Data.Maybe (catMaybes, listToMaybe)
+import Data.Maybe (catMaybes, listToMaybe, mapMaybe)
 import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
@@ -29,6 +30,7 @@ import Database.Persist.TH
 import GHC.Hs (GhcPs, LHsExpr)
 import Hopinion.Check.Package.NoPartialDivision.Extract
 import Hopinion.Check.Package.NoPartialDivision.Fact
+import Hopinion.Check.Package.NoPartialDivision.Integer
 import Hopinion.Compiled (CompiledModules, compiledModuleOf, sourceRangeOfSpan)
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
@@ -57,7 +59,7 @@ import Hopinion.Store
 -- writes them and the only thing that reads them.
 --
 -- One row per use spelled like a partial division function, and one per
--- numeric literal, with what it would do as a divisor, in each module that has
+-- divisor written in numeric literals alone, with what it is, in each module that has
 -- such a use.
 -- Which function a use is, and which expression is its divisor, is answered
 -- from the module's @.hie@ file, which the module phase does not have.
@@ -78,7 +80,7 @@ DivisorLiteralRow
     package PackageName
     file StoredPath
     span Span
-    literal DivisorLiteral
+    literal LiteralDivisor
     deriving Show Eq
 |]
 
@@ -178,7 +180,7 @@ findings pkg compiled = do
           let atType = divisionTypeAt (divisorClass function) c range
           if elem base (compiledModuleNamesAt c range) && throwsAt function atType c range
             then do
-              divisor <- divisorOf function (M.findWithDefault [] file literals) divisorRange
+              divisor <- divisorOf function atType (M.findWithDefault [] file literals) divisorRange
               pure
                 ( findingFor
                     r
@@ -268,9 +270,10 @@ throwsAt function atType c range =
           NonzeroDivisionFixedDivMod -> True
         DivisionFunctionPower -> case atType of
           DivisionTypeBase _ kind -> case kind of
-            IntegerKindBoundedSigned -> True
+            IntegerKindBoundedSigned _ -> True
             IntegerKindUnboundedSigned -> True
-            IntegerKindUnsigned -> False
+            IntegerKindBoundedUnsigned _ -> False
+            IntegerKindUnboundedUnsigned -> False
           DivisionTypeOther _ -> True
           DivisionTypePolymorphic -> True
           DivisionTypeUnnamed -> True
@@ -310,16 +313,6 @@ data DivisionType
     DivisionTypeUnnamed
   deriving (Eq)
 
--- | Which divisors make division at one of base's integer types fail.
-data IntegerKind
-  = -- | Zero, and minus one for the least value.
-    IntegerKindBoundedSigned
-  | -- | Zero only.
-    IntegerKindUnboundedSigned
-  | -- | Zero only, and minus one is not a value at all.
-    IntegerKindUnsigned
-  deriving (Eq)
-
 -- | What the argument a use throws on is, where it is not a literal the
 -- function accepts.
 data Divisor
@@ -327,40 +320,68 @@ data Divisor
     -- operand, such as in a left section or through @$@, so the rule cannot
     -- see it.
     DivisorUnwritten
-  | -- | An expression other than a numeric literal.
+  | -- | An expression other than numeric literals.
     DivisorExpression
-  | DivisorZero
-  | DivisorMinusOne
-  | -- | A negative literal other than an integer -1.
-    DivisorNegative
+  | DivisorZero !Written
+  | DivisorMinusOne !Written
+  | -- | A negative value other than an integer -1.
+    DivisorNegative !Written
 
--- | What the divisor at this range is, or Nothing when it is a literal the
--- function accepts.
-divisorOf :: DivisionFunction -> [(SourceRange, DivisorLiteral)] -> Maybe SourceRange -> Maybe Divisor
-divisorOf function literals = \case
+-- | How a divisor the function throws on is written.
+data Written
+  = WrittenLiteral
+  | -- | Integer literals multiplied together, which have the value the
+    -- function throws on at the type of this name.
+    WrittenProduct !String
+
+-- | What the divisor at this range is, or Nothing when it is written in
+-- literals the function accepts.
+divisorOf :: DivisionFunction -> DivisionType -> [(SourceRange, LiteralDivisor)] -> Maybe SourceRange -> Maybe Divisor
+divisorOf function atType literals = \case
   Nothing -> Just DivisorUnwritten
   Just range -> case lookup range literals of
     Nothing -> Just DivisorExpression
-    Just literal -> literalDivisor function literal
+    Just (LiteralDivisorSingle literal) -> literalDivisor function WrittenLiteral literal
+    Just (LiteralDivisorProduct n) -> productDivisor function atType n
 
--- | What a literal is as the argument the function throws on, or Nothing
--- when the function accepts it.
-literalDivisor :: DivisionFunction -> DivisorLiteral -> Maybe Divisor
-literalDivisor function literal = case function of
+-- | What a product of integer literals is as the argument the function
+-- throws on, or Nothing when the function accepts it.
+--
+-- At one of base's integer types it is judged as a literal of each value it
+-- has there, since a product wraps at a bounded type without a warning.
+-- At any other type it is judged as an expression, rather than at every value
+-- it could wrap to, because that type's own multiplication can make any
+-- product 0, as multiplication modulo one of its factors does.
+productDivisor :: DivisionFunction -> DivisionType -> Integer -> Maybe Divisor
+productDivisor function atType n = case atType of
+  DivisionTypeBase typeName kind ->
+    listToMaybe
+      ( mapMaybe
+          (literalDivisor function (WrittenProduct typeName) . integerDivisorLiteral)
+          (NE.toList (valuesAt kind n))
+      )
+  DivisionTypeOther _ -> Just DivisorExpression
+  DivisionTypePolymorphic -> Just DivisorExpression
+  DivisionTypeUnnamed -> Just DivisorExpression
+
+-- | What a literal, or literals written this way, are as the argument the
+-- function throws on, or Nothing when the function accepts them.
+literalDivisor :: DivisionFunction -> Written -> DivisorLiteral -> Maybe Divisor
+literalDivisor function written literal = case function of
   DivisionFunctionInteger _ -> case literal of
-    DivisorLiteralZero -> Just DivisorZero
-    DivisorLiteralMinusOne -> Just DivisorMinusOne
+    DivisorLiteralZero -> Just (DivisorZero written)
+    DivisorLiteralMinusOne -> Just (DivisorMinusOne written)
     DivisorLiteralNegative -> Nothing
     DivisorLiteralPositive -> Nothing
   DivisionFunctionNonzero _ -> case literal of
-    DivisorLiteralZero -> Just DivisorZero
+    DivisorLiteralZero -> Just (DivisorZero written)
     DivisorLiteralMinusOne -> Nothing
     DivisorLiteralNegative -> Nothing
     DivisorLiteralPositive -> Nothing
   DivisionFunctionPower -> case literal of
     DivisorLiteralZero -> Nothing
-    DivisorLiteralMinusOne -> Just DivisorMinusOne
-    DivisorLiteralNegative -> Just DivisorNegative
+    DivisorLiteralMinusOne -> Just (DivisorMinusOne written)
+    DivisorLiteralNegative -> Just (DivisorNegative written)
     DivisorLiteralPositive -> Nothing
 
 -- | The type the compiler handed over an instance of this class for, at the
@@ -408,22 +429,6 @@ appliedTypeName at = do
   let names = map (T.unpack . typeConstructorName) (appliedTypeConstructor at : arguments)
   pure (unwords names)
 
-integerKindOf :: String -> Maybe IntegerKind
-integerKindOf = \case
-  "Int" -> Just IntegerKindBoundedSigned
-  "Int8" -> Just IntegerKindBoundedSigned
-  "Int16" -> Just IntegerKindBoundedSigned
-  "Int32" -> Just IntegerKindBoundedSigned
-  "Int64" -> Just IntegerKindBoundedSigned
-  "Integer" -> Just IntegerKindUnboundedSigned
-  "Word" -> Just IntegerKindUnsigned
-  "Word8" -> Just IntegerKindUnsigned
-  "Word16" -> Just IntegerKindUnsigned
-  "Word32" -> Just IntegerKindUnsigned
-  "Word64" -> Just IntegerKindUnsigned
-  "Natural" -> Just IntegerKindUnsigned
-  _ -> Nothing
-
 -- | The name of a type the rule can name.
 typeNameOf :: DivisionType -> Maybe String
 typeNameOf = \case
@@ -438,6 +443,10 @@ findingFor r division =
       argument = argumentPosition (divisionFunction division)
       notALiteral :: String
       notALiteral = unwords ["a", argumentNoun division, "that is not a literal."]
+      valued :: String -> Written -> String
+      valued value = \case
+        WrittenLiteral -> concat [value, "."]
+        WrittenProduct typeName -> unwords ["a product of literals that can be", value, "at", concat [typeName, "."]]
    in Finding
         { findingRule = ruleId rule,
           findingFix = nonEmptyText (T.pack (intercalate "\n" (fixFor division))),
@@ -456,9 +465,11 @@ findingFor r division =
                     case divisionDivisor division of
                       DivisorUnwritten -> notALiteral
                       DivisorExpression -> notALiteral
-                      DivisorZero -> "0."
-                      DivisorMinusOne -> "-1."
-                      DivisorNegative -> unwords ["a negative", concat [argumentNoun division, "."]]
+                      DivisorZero written -> valued "0" written
+                      DivisorMinusOne written -> valued "-1" written
+                      DivisorNegative written -> case written of
+                        WrittenLiteral -> unwords ["a negative", concat [argumentNoun division, "."]]
+                        WrittenProduct _ -> valued "negative" written
                   ]
               )
         }
@@ -499,12 +510,12 @@ fixFor division =
               : unwords ["Otherwise,", lowerFirst first]
               : rest
           [] -> []
-        DivisorZero -> [meant]
-        DivisorMinusOne -> case function of
+        DivisorZero _ -> [meant]
+        DivisorMinusOne _ -> case function of
           DivisionFunctionInteger integerDivision -> [minusOneFix integerDivision (divisionType division)]
           DivisionFunctionNonzero _ -> [meant]
           DivisionFunctionPower -> [negativePower]
-        DivisorNegative -> case function of
+        DivisorNegative _ -> case function of
           DivisionFunctionInteger _ -> [meant]
           DivisionFunctionNonzero _ -> [meant]
           DivisionFunctionPower -> [negativePower]
@@ -553,9 +564,10 @@ totalFix division =
             replaceWith (integerSignature integerDivision typeName) $
               if overflowsAtMinusOne integerDivision
                 then case kind of
-                  IntegerKindBoundedSigned -> unwords ["for 0 and for", code "minBound", "by -1"]
+                  IntegerKindBoundedSigned _ -> unwords ["for 0 and for", code "minBound", "by -1"]
                   IntegerKindUnboundedSigned -> "for 0"
-                  IntegerKindUnsigned -> "for 0"
+                  IntegerKindBoundedUnsigned _ -> "for 0"
+                  IntegerKindUnboundedUnsigned -> "for 0"
                 else "for 0"
           DivisionTypeOther typeName -> replaceWith (integerSignature integerDivision typeName) wherever
           DivisionTypePolymorphic -> polymorphic
@@ -590,11 +602,13 @@ minusOneFix integerDivision atType =
         if overflowsAtMinusOne integerDivision
           then replacedBy ", handling the least value first if the type is bounded."
           else exact
+      noMinusOne :: String -> String
+      noMinusOne typeName = unwords ["Use the divisor that was meant:", code typeName, "has no -1."]
    in case atType of
         DivisionTypeBase typeName kind -> case kind of
-          IntegerKindUnsigned ->
-            unwords ["Use the divisor that was meant:", code typeName, "has no -1."]
-          IntegerKindBoundedSigned ->
+          IntegerKindBoundedUnsigned _ -> noMinusOne typeName
+          IntegerKindUnboundedUnsigned -> noMinusOne typeName
+          IntegerKindBoundedSigned _ ->
             if overflowsAtMinusOne integerDivision
               then replacedBy (concat [", handling ", code "minBound", " first."])
               else exact

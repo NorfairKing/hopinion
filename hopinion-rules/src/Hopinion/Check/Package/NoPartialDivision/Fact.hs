@@ -2,11 +2,14 @@
 {-# LANGUAGE DerivingStrategies #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE TypeApplications #-}
 
 module Hopinion.Check.Package.NoPartialDivision.Fact
   ( DivisionSite (..),
     DivisionForm (..),
     DivisorLiteral (..),
+    LiteralDivisor (..),
+    integerDivisorLiteral,
     DivisionFunction (..),
     IntegerDivision (..),
     NonzeroDivision (..),
@@ -17,6 +20,8 @@ module Hopinion.Check.Package.NoPartialDivision.Fact
 where
 
 import Data.Text (Text)
+import qualified Data.Text as T
+import qualified Data.Text.Read as T
 import Data.Validity
 import Database.Persist.Sql (PersistField (..), PersistFieldSql (..), SqlType (..))
 import GHC.Generics (Generic)
@@ -70,10 +75,50 @@ divisionFormText = \case
   DivisionFormPrefix -> "prefix"
   DivisionFormOperator -> "operator"
 
+-- | A divisor or an exponent written in numeric literals alone.
+data LiteralDivisor
+  = -- | One literal, taken at the value it is written as, since GHC warns
+    -- where its type cannot hold that value.
+    LiteralDivisorSingle !DivisorLiteral
+  | -- | Integer literals multiplied together, at their exact product.
+    -- The value, rather than what it would do, because a product wraps at a
+    -- bounded type without a warning, so what it is depends on the type.
+    LiteralDivisorProduct !Integer
+  deriving stock (Show, Eq, Generic)
+
+instance Validity LiteralDivisor
+
+-- [allow:TestPersistSpecPerPersistField] Its persistSpec is in
+-- hopinion-gen's FactsSpec, which tests the facts of hopinion-rules as well as
+-- hopinion.
+-- The rule looks for one in a package called hopinion-rules-gen instead.
+instance PersistField LiteralDivisor where
+  toPersistValue = toPersistValue . literalDivisorText
+  fromPersistValue v = do
+    t <- fromPersistValue v
+    maybe (Left "not a literal divisor") Right (parseLiteralDivisor t)
+
+instance PersistFieldSql LiteralDivisor where
+  sqlType _ = SqlString
+
+literalDivisorText :: LiteralDivisor -> Text
+literalDivisorText = \case
+  LiteralDivisorSingle literal -> divisorLiteralText literal
+  LiteralDivisorProduct n -> T.pack (unwords ["product", show @Integer n])
+
+parseLiteralDivisor :: Text -> Maybe LiteralDivisor
+parseLiteralDivisor t = case T.stripPrefix "product " t of
+  Just n -> case T.signed T.decimal n of
+    Right (value, "") -> Just (LiteralDivisorProduct value)
+    Right _ -> Nothing
+    Left _ -> Nothing
+  Nothing -> LiteralDivisorSingle <$> lookup t [(divisorLiteralText l, l) | l <- [minBound .. maxBound]]
+
 -- | What a numeric literal would do as a divisor or an exponent.
 --
--- Only these answers, rather than the value, because the value of a literal
--- has no bound and only these tell whether a function accepts it.
+-- Only these answers, rather than the value, because the value of a
+-- fractional literal can be too large to compute, and only these tell whether
+-- a function accepts it.
 data DivisorLiteral
   = DivisorLiteralZero
   | -- | An integer literal of -1, which overflows integer division at the
@@ -87,25 +132,20 @@ data DivisorLiteral
 
 instance Validity DivisorLiteral
 
--- [allow:TestPersistSpecPerPersistField] Its persistSpec is in
--- hopinion-gen's FactsSpec, which tests the facts of hopinion-rules as well as
--- hopinion.
--- The rule looks for one in a package called hopinion-rules-gen instead.
-instance PersistField DivisorLiteral where
-  toPersistValue = toPersistValue . divisorLiteralText
-  fromPersistValue v = do
-    t <- fromPersistValue v
-    maybe (Left "not a divisor literal") Right (lookup t [(divisorLiteralText l, l) | l <- [minBound .. maxBound]])
-
-instance PersistFieldSql DivisorLiteral where
-  sqlType _ = SqlString
-
 divisorLiteralText :: DivisorLiteral -> Text
 divisorLiteralText = \case
   DivisorLiteralZero -> "zero"
   DivisorLiteralMinusOne -> "minus-one"
   DivisorLiteralNegative -> "negative"
   DivisorLiteralPositive -> "positive"
+
+-- | What an integer literal of this value would do as a divisor or an
+-- exponent.
+integerDivisorLiteral :: Integer -> DivisorLiteral
+integerDivisorLiteral n = case compare n 0 of
+  EQ -> DivisorLiteralZero
+  GT -> DivisorLiteralPositive
+  LT -> if n == -1 then DivisorLiteralMinusOne else DivisorLiteralNegative
 
 -- | One of base's functions that throw on some divisor, or, for @^@, on some
 -- exponent.

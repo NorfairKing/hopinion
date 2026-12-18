@@ -158,6 +158,7 @@ library
       Hopinion.Check.Package.NoNarrowingConversion.Rule
       Hopinion.Check.Package.NoPartialDivision.Extract
       Hopinion.Check.Package.NoPartialDivision.Fact
+      Hopinion.Check.Package.NoPartialDivision.Integer
       Hopinion.Check.Package.NoPartialDivision.Rule
       Hopinion.Check.Package.NoPartialListFunctions.Extract
       Hopinion.Check.Package.NoPartialListFunctions.Fact
