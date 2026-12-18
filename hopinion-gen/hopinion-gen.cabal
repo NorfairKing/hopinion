@@ -298,42 +298,6 @@ extra-source-files:
     test_resources/Rule/HsNewtypeNotSynonym/good-scalar-alias.hs.golden
     test_resources/Rule/HsNewtypeNotSynonym/good.hs
     test_resources/Rule/HsNewtypeNotSynonym/good.hs.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-case-insensitive.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-case-insensitive/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-case-insensitive/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-default-extensions.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-default-extensions/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-default-extensions/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-from-string.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-from-string/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-from-string/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-imported-synonyms.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-imported-synonyms/thing/src/Types.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-imported-synonyms/thing/src/Uses.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-imported-synonyms/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-one-suppressed.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-one-suppressed/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-one-suppressed/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-positions.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-positions/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-positions/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-quasi-quote.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-quasi-quote/thing/src/Quoter.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-quasi-quote/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-quasi-quote/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-synonyms.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-synonyms/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-synonyms/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad-wrappers.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad-wrappers/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad-wrappers/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/bad.golden
-    test_resources/Rule/HsNoByteStringLiteral/bad/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/bad/thing/thing.cabal
-    test_resources/Rule/HsNoByteStringLiteral/good.golden
-    test_resources/Rule/HsNoByteStringLiteral/good/thing/src/Quoter.hs
-    test_resources/Rule/HsNoByteStringLiteral/good/thing/src/Thing.hs
-    test_resources/Rule/HsNoByteStringLiteral/good/thing/thing.cabal
     test_resources/Rule/HsNoCatchAllOwnSum/bad-data-instance.golden
     test_resources/Rule/HsNoCatchAllOwnSum/bad-data-instance/thing/src/Thing.hs
     test_resources/Rule/HsNoCatchAllOwnSum/bad-data-instance/thing/thing.cabal

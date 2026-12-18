@@ -1,5 +1,0 @@
-For bytes from `\x80` to `\xFF`, write `Data.ByteString.pack [0xFF, ...]`.
-For text, write `Data.Text.Encoding.encodeUtf8 "..."`, with `Data.Text.Lazy.Encoding` for a lazy ByteString, `toShort` for a short one, and `mk` for `CI`.
-For `fromString s`, encode `Data.Text.pack s`.
-In a pattern, bind a variable and compare it in a guard.
-For a quasi-quote, encode its result, or make the quasi-quoter encode.

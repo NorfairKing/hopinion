@@ -29,7 +29,6 @@ import qualified Hopinion.Check.Hs.TestOneSpecPerFile.Rule as TestOneSpecPerFile
 import qualified Hopinion.Check.Hs.UndefinedOnlyForTrick.Rule as UndefinedOnlyForTrick
 import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
 import qualified Hopinion.Check.Package.GenValidInGenPackage.Rule as GenValidInGenPackage
-import qualified Hopinion.Check.Package.NoByteStringLiteral.Rule as NoByteStringLiteral
 import qualified Hopinion.Check.Package.NoNarrowingConversion.Rule as NoNarrowingConversion
 import qualified Hopinion.Check.Package.NoPartialDivision.Rule as NoPartialDivision
 import qualified Hopinion.Check.Package.NoPartialListFunctions.Rule as NoPartialListFunctions
@@ -72,7 +71,6 @@ builtinRules =
     LambdaCase.rule,
     MonoidSpecPerWrittenOutMonoid.rule,
     NewtypeNotSynonym.rule,
-    NoByteStringLiteral.rule,
     NoCatchAllOwnSum.rule,
     NoCustomEq.rule,
     NoCustomOrd.rule,

@@ -54,8 +54,6 @@ extra-source-files:
     src/Hopinion/Check/Package/AppOnlyMain/why.txt
     src/Hopinion/Check/Package/GenValidInGenPackage/fix.txt
     src/Hopinion/Check/Package/GenValidInGenPackage/why.txt
-    src/Hopinion/Check/Package/NoByteStringLiteral/fix.txt
-    src/Hopinion/Check/Package/NoByteStringLiteral/why.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/fix.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/why.txt
     src/Hopinion/Check/Package/NoPartialDivision/fix.txt
@@ -154,9 +152,6 @@ library
       Hopinion.Check.Package.AppOnlyMain.Fact
       Hopinion.Check.Package.AppOnlyMain.Rule
       Hopinion.Check.Package.GenValidInGenPackage.Rule
-      Hopinion.Check.Package.NoByteStringLiteral.Extract
-      Hopinion.Check.Package.NoByteStringLiteral.Fact
-      Hopinion.Check.Package.NoByteStringLiteral.Rule
       Hopinion.Check.Package.NoNarrowingConversion.Extract
       Hopinion.Check.Package.NoNarrowingConversion.Fact
       Hopinion.Check.Package.NoNarrowingConversion.Representation

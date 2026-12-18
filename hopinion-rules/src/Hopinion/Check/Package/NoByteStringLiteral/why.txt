@@ -1,2 +1,0 @@
-A ByteString's fromString keeps only the low 8 bits of each character, so "é" silently becomes another byte.
-Encoding Text says which encoding the bytes are in.
