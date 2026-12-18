@@ -34,12 +34,6 @@ digits n base = quotRem n base
 tighter :: Int -> Int -> Int
 tighter n e = n `div` 2 ^ e
 
-secondsPerMinute :: Int
-secondsPerMinute = 60
-
-named :: Int -> Int
-named seconds = seconds `div` secondsPerMinute
-
 parenthesised :: Int -> Int -> Int
 parenthesised n d = (div) n d
 

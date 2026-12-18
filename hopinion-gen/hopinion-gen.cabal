@@ -384,6 +384,10 @@ extra-source-files:
     test_resources/Rule/HsNoNarrowingConversion/good.golden
     test_resources/Rule/HsNoNarrowingConversion/good/thing/src/Thing.hs
     test_resources/Rule/HsNoNarrowingConversion/good/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/bad-binding.golden
+    test_resources/Rule/HsNoPartialDivision/bad-binding/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/bad-binding/thing/src/Thing/Limits.hs
+    test_resources/Rule/HsNoPartialDivision/bad-binding/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/bad-numeric.golden
     test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/bad-numeric/thing/thing.cabal
@@ -405,6 +409,10 @@ extra-source-files:
     test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Literals.hs
     test_resources/Rule/HsNoPartialDivision/bad/thing/src/Thing/Negation.hs
     test_resources/Rule/HsNoPartialDivision/bad/thing/thing.cabal
+    test_resources/Rule/HsNoPartialDivision/good-binding.golden
+    test_resources/Rule/HsNoPartialDivision/good-binding/thing/src/Thing.hs
+    test_resources/Rule/HsNoPartialDivision/good-binding/thing/src/Thing/Limits.hs
+    test_resources/Rule/HsNoPartialDivision/good-binding/thing/thing.cabal
     test_resources/Rule/HsNoPartialDivision/good-numeric.golden
     test_resources/Rule/HsNoPartialDivision/good-numeric/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialDivision/good-numeric/thing/thing.cabal

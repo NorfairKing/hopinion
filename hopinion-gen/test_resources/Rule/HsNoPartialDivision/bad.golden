@@ -144,38 +144,26 @@
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not a literal.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@41:25-41:30[0m
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@38:22-38:25[0m
      [0;90;1m│[0m
-[0;90;1m  41 │[0m [0;97mn[0m[0;97ma[0m[0;97mm[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97ms[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97ms[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1m`[0m[0;97m [0m[0;97ms[0m[0;97me[0m[0;97mc[0m[0;97mo[0m[0;97mn[0m[0;97md[0m[0;97ms[0m[0;97mP[0m[0;97me[0m[0;97mr[0m[0;97mM[0m[0;97mi[0m[0;97mn[0m[0;97mu[0m[0;97mt[0m[0;97me[0m
-     [0;90;1m•[0m                         [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
-     [0;90;1m•[0m                         [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
-     [0;90;1m•[0m
-     [0;90;1m│[0m [0;96mHint: Use `safeDivInt :: Int -> Int -> Maybe Int`, returning `Nothing` for 0 and for `minBound` by -1.
-     [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 41: -- [allow:HsNoPartialDivision] <reason>[0m
-[0;90;1m─────╯[0m
-
-[0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not a literal.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@44:22-44:25[0m
-     [0;90;1m│[0m
-[0;90;1m  44 │[0m [0;97mp[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;97m)[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97md[0m
+[0;90;1m  38 │[0m [0;97mp[0m[0;97ma[0m[0;97mr[0m[0;97me[0m[0;97mn[0m[0;97mt[0m[0;97mh[0m[0;97me[0m[0;97ms[0m[0;97mi[0m[0;97ms[0m[0;97me[0m[0;97md[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97md[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97m([0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;97m)[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97md[0m
      [0;90;1m•[0m                      [0;91m┬[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                      [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use `safeDivInt :: Int -> Int -> Maybe Int`, returning `Nothing` for 0 and for `minBound` by -1.
      [0;90;1m│[0;96m       Suppress the finding only inside it.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 44: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 38: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by 0.
-     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@47:21-47:26[0m
+     [0;90;1m╭──▶[0m [0;32;1mthing/src/Thing.hs@41:21-41:26[0m
      [0;90;1m│[0m
-[0;90;1m  47 │[0m [0;97mb[0m[0;97my[0m[0;97mN[0m[0;97me[0m[0;97mg[0m[0;97ma[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m-[0m[0;97m0[0m[0;97m)[0m
+[0;90;1m  41 │[0m [0;97mb[0m[0;97my[0m[0;97mN[0m[0;97me[0m[0;97mg[0m[0;97ma[0m[0;97mt[0m[0;97me[0m[0;97md[0m[0;97mZ[0m[0;97me[0m[0;97mr[0m[0;97mo[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;97m=[0m[0;97m [0m[0;97mn[0m[0;97m [0m[0;91;1m`[0m[0;91;1md[0m[0;91;1mi[0m[0;91;1mv[0m[0;91;1m`[0m[0;97m [0m[0;97m([0m[0;97m-[0m[0;97m0[0m[0;97m)[0m
      [0;90;1m•[0m                     [0;91m┬[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m[0;91m─[0m 
      [0;90;1m•[0m                     [0;91m╰╸[0m [0;91mGive partial division a literal divisor it accepts, and ^ a power of 0 or more.[0m
      [0;90;1m•[0m
      [0;90;1m│[0m [0;96mHint: Use the divisor that was meant.[0m
-     [0;90;1m│[0m [0;96mHint: Suppress above line 47: -- [allow:HsNoPartialDivision] <reason>[0m
+     [0;90;1m│[0m [0;96mHint: Suppress above line 41: -- [allow:HsNoPartialDivision] <reason>[0m
 [0;90;1m─────╯[0m
 
 [0;91;1m[error HsNoPartialDivision][0m: div by a divisor that is not a literal.

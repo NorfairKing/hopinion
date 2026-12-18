@@ -33,6 +33,8 @@ module Hopinion.Hie
     compiledModuleCallTypes,
     ResolvedName (..),
     compiledModuleNamesAt,
+    VariableReference (..),
+    compiledModuleVariableAt,
     EvidenceUse (..),
     compiledModuleEvidenceAt,
     compiledModuleArgumentsAt,
@@ -89,10 +91,10 @@ import GHC.Iface.Type (IfaceTyCon (..))
 import GHC.Platform (genericPlatform)
 import GHC.Platform.Profile (Profile (..))
 import GHC.Settings.Config (cProjectVersion)
-import GHC.Types.Name (Name, nameModule_maybe, nameOccName)
+import GHC.Types.Name (Name, nameModule_maybe, nameOccName, nameSrcSpan)
 import GHC.Types.Name.Cache (initNameCache)
 import GHC.Types.Name.Occurrence (isDerivedOccName, occNameString)
-import GHC.Types.SrcLoc (RealSrcSpan, srcSpanEndCol, srcSpanEndLine, srcSpanStartCol, srcSpanStartLine)
+import GHC.Types.SrcLoc (RealSrcSpan, SrcSpan (..), srcSpanEndCol, srcSpanEndLine, srcSpanStartCol, srcSpanStartLine)
 import GHC.Unit.Module (moduleName, moduleNameString)
 import GHC.Unit.Module.ModIface (ModIface, mi_insts)
 import Path (Abs, File, Path, Rel, parseRelFile, toFilePath)
@@ -379,6 +381,45 @@ resolvedNameOf name = do
       { resolvedNameModule = T.pack (moduleNameString (moduleName defining)),
         resolvedNameName = T.pack (occNameString (nameOccName name))
       }
+
+-- | What a variable refers to.
+data VariableReference
+  = -- | A name a module defines.
+    VariableReferenceDefined !ResolvedName
+  | -- | A local name, told apart from every other one by the range of the
+    -- name where it is bound, in the source of the module that binds it.
+    VariableReferenceLocal !SourceRange
+  deriving (Show, Eq)
+
+-- | What the code written at exactly this range refers to, when that code is
+-- a variable and nothing else, such as no parentheses around one.
+--
+-- The compiler's answer rather than the spelling, so that a local name
+-- shadowing another is the one it refers to.
+compiledModuleVariableAt :: CompiledModule -> SourceRange -> Maybe VariableReference
+compiledModuleVariableAt compiled range =
+  let nodes :: [HieAST TypeIndex]
+      nodes = concatMap (nodesAt range) (M.elems (getAsts (hie_asts (compiledModuleHieFile compiled))))
+      references :: [VariableReference]
+      references =
+        nub
+          [ reference
+          | node <- nodes,
+            info <- writtenInfos node,
+            (Right name, details) <- M.toList (nodeIdentifiers info),
+            not (any isEvidence (S.toList (identInfo details))),
+            Just reference <- [variableReferenceOf name]
+          ]
+   in case references of
+        [reference] | any (writtenAs "HsVar") nodes -> Just reference
+        _ -> Nothing
+
+variableReferenceOf :: Name -> Maybe VariableReference
+variableReferenceOf name = case resolvedNameOf name of
+  Just resolved -> Just (VariableReferenceDefined resolved)
+  Nothing -> case nameSrcSpan name of
+    RealSrcSpan sp _ -> Just (VariableReferenceLocal (rangeOf sp))
+    UnhelpfulSpan _ -> Nothing
 
 -- | One instance the compiler handed over to some code.
 data EvidenceUse = EvidenceUse

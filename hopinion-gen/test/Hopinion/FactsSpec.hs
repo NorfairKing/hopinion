@@ -200,6 +200,12 @@ spec = do
   describe "LiteralDivisor" $ do
     genValidSpec @LiteralDivisor
     persistSpec @LiteralDivisor
+  describe "LiteralProduct" $ do
+    genValidSpec @LiteralProduct
+    persistSpec @LiteralProduct
+  describe "BindingScope" $ do
+    genValidSpec @BindingScope
+    persistSpec @BindingScope
   describe "DivisorLiteral" $ do
     genValidSpec @DivisorLiteral
   describe "ConcatOperand" $ do

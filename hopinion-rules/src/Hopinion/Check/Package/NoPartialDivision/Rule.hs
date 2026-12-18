@@ -27,7 +27,7 @@ import Data.Text (Text)
 import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
-import GHC.Hs (GhcPs, LHsExpr)
+import GHC.Hs (GhcPs, HsBind, LHsExpr)
 import Hopinion.Check.Package.NoPartialDivision.Extract
 import Hopinion.Check.Package.NoPartialDivision.Fact
 import Hopinion.Check.Package.NoPartialDivision.Integer
@@ -44,16 +44,20 @@ import Hopinion.Hie
     ResolvedName (..),
     SourceRange,
     TypeConstructor (..),
+    VariableReference (..),
     compiledModuleArgumentsAt,
     compiledModuleEvidenceAt,
+    compiledModuleName,
     compiledModuleNamesAt,
     compiledModuleOperandsAt,
+    compiledModuleVariableAt,
   )
 import Hopinion.Parse (ParsedModule)
 import Hopinion.Rule
 import Hopinion.Rule.Id
 import Hopinion.Rule.Prose (proseBeside)
 import Hopinion.Store
+import Path (File, Path, Rel)
 
 -- | This rule's tables, defined here because this rule is the only thing that
 -- writes them and the only thing that reads them.
@@ -61,8 +65,12 @@ import Hopinion.Store
 -- One row per use spelled like a partial division function, and one per
 -- divisor written in numeric literals alone, with what it is, in each module that has
 -- such a use.
--- Which function a use is, and which expression is its divisor, is answered
--- from the module's @.hie@ file, which the module phase does not have.
+-- One row per binding a divisor can be the name of, in every module, since
+-- a divisor can name one of another module, and one per variable it
+-- multiplies by.
+-- Which function a use is, which expression is its divisor, and what a
+-- variable refers to, is answered from the module's @.hie@ file, which the
+-- module phase does not have.
 share
   [mkPersist sqlSettings, mkMigrate "noPartialDivisionMigration"]
   [persistLowerCase|
@@ -82,6 +90,23 @@ DivisorLiteralRow
     span Span
     literal LiteralDivisor
     deriving Show Eq
+
+DivisorBindingRow
+    package PackageName
+    moduleKey ModuleKey
+    file StoredPath
+    name Text
+    span Span
+    scope BindingScope
+    literals LiteralProduct
+    deriving Show Eq
+
+DivisorBindingVariableRow
+    package PackageName
+    file StoredPath
+    binding Span
+    span Span
+    deriving Show Eq
 |]
 
 rule :: Rule
@@ -95,10 +120,39 @@ rule =
         RuleImplPackage
           PackageCheck
             { packageCheckMigration = noPartialDivisionMigration,
-              packageCheckCarry = ModuleCarryOverNodes carry,
+              packageCheckCarry = ModuleCarryBoth (ModuleCarryOverNodes carry) (ModuleCarryOverNodes carryBindings),
               packageCheckFindings = findings
             }
     }
+
+carryBindings :: PackageName -> ModuleContext -> ParsedModule -> [HsBind GhcPs] -> Carry
+carryBindings pkg ctx parsed binds = do
+  let file = StoredPath (moduleContextPath ctx)
+  let bindings = divisorBindingsOf ctx parsed binds
+  mapM_
+    insert_
+    [ DivisorBindingRow
+        { divisorBindingRowPackage = pkg,
+          divisorBindingRowModuleKey = moduleContextModule ctx,
+          divisorBindingRowFile = file,
+          divisorBindingRowName = divisorBindingName b,
+          divisorBindingRowSpan = divisorBindingSpan b,
+          divisorBindingRowScope = divisorBindingScope b,
+          divisorBindingRowLiterals = divisorBindingLiterals b
+        }
+    | b <- bindings
+    ]
+  mapM_
+    insert_
+    [ DivisorBindingVariableRow
+        { divisorBindingVariableRowPackage = pkg,
+          divisorBindingVariableRowFile = file,
+          divisorBindingVariableRowBinding = divisorBindingSpan b,
+          divisorBindingVariableRowSpan = v
+        }
+    | b <- bindings,
+      v <- divisorBindingVariables b
+    ]
 
 carry :: PackageName -> ModuleContext -> ParsedModule -> [LHsExpr GhcPs] -> Carry
 carry pkg ctx _ exprs = do
@@ -160,41 +214,167 @@ findings pkg compiled = do
             )
           | l <- literalRows
           ]
+  bindingRows <-
+    map entityVal
+      <$> select
+        ( do
+            b <- from (table @DivisorBindingRow)
+            where_ (b ^. DivisorBindingRowPackage ==. val pkg)
+            pure b
+        )
+  variableRows <-
+    map entityVal
+      <$> select
+        ( do
+            v <- from (table @DivisorBindingVariableRow)
+            where_ (v ^. DivisorBindingVariableRowPackage ==. val pkg)
+            orderBy [asc (v ^. DivisorBindingVariableRowId)]
+            pure v
+        )
+  let bindings = bindingsOf bindingRows variableRows
   let judge :: DivisionSiteRow -> IO (Maybe Finding)
       judge r = do
         let file = unStoredPath (divisionSiteRowFile r)
         c <- compiledModuleOf file compiled
-        pure $ do
-          function <- divisionFunctionNamed (divisionSiteRowFunction r)
-          let range = sourceRangeOfSpan (divisionSiteRowSpan r)
-          let base :: ResolvedName
-              base =
-                ResolvedName
-                  { resolvedNameModule = definingModule function,
-                    resolvedNameName = divisionFunctionName function
-                  }
-          let divisorRange = case divisionSiteRowForm r of
-                DivisionFormPrefix ->
-                  listToMaybe (drop (argumentIndex (argumentPosition function)) (compiledModuleArgumentsAt c range))
-                DivisionFormOperator -> operandsRight (compiledModuleOperandsAt c range)
-          let atType = divisionTypeAt (divisorClass function) c range
-          if elem base (compiledModuleNamesAt c range) && throwsAt function atType c range
-            then do
-              divisor <- divisorOf function atType (M.findWithDefault [] file literals) divisorRange
-              pure
-                ( findingFor
-                    r
-                    Division
-                      { divisionFunction = function,
-                        divisionForm = divisionSiteRowForm r,
-                        divisionType = atType,
-                        divisionQuotientType = divisionTypeAt "Integral" c range,
-                        divisionDivisor = divisor
-                      }
-                )
-            else Nothing
+        case divisionFunctionNamed (divisionSiteRowFunction r) of
+          Nothing -> pure Nothing
+          Just function -> do
+            let range = sourceRangeOfSpan (divisionSiteRowSpan r)
+            let base :: ResolvedName
+                base =
+                  ResolvedName
+                    { resolvedNameModule = definingModule function,
+                      resolvedNameName = divisionFunctionName function
+                    }
+            let divisorRange = case divisionSiteRowForm r of
+                  DivisionFormPrefix ->
+                    listToMaybe (drop (argumentIndex (argumentPosition function)) (compiledModuleArgumentsAt c range))
+                  DivisionFormOperator -> operandsRight (compiledModuleOperandsAt c range)
+            let atType = divisionTypeAt (divisorClass function) c range
+            if elem base (compiledModuleNamesAt c range) && throwsAt function atType c range
+              then do
+                bound <-
+                  maybe
+                    (pure Nothing)
+                    (bindingValue compiled bindings [])
+                    (divisorRange >>= compiledModuleVariableAt c >>= bindingReferredTo bindings file c)
+                pure $ do
+                  divisor <- divisorOf function atType (M.findWithDefault [] file literals) bound divisorRange
+                  pure
+                    ( findingFor
+                        r
+                        Division
+                          { divisionFunction = function,
+                            divisionForm = divisionSiteRowForm r,
+                            divisionType = atType,
+                            divisionQuotientType = divisionTypeAt "Integral" c range,
+                            divisionDivisor = divisor
+                          }
+                    )
+              else pure Nothing
   judged <- liftIO (traverse judge rows)
   pure (findingsResult (catMaybes judged))
+
+-- | A binding a divisor can be the name of, as far as working out its value
+-- goes.
+data Binding = Binding
+  { bindingFile :: !(Path Rel File),
+    bindingSpan :: !Span,
+    bindingLiterals :: !LiteralProduct,
+    -- | Where each variable it multiplies by is written.
+    bindingVariables :: ![SourceRange]
+  }
+
+-- | Every binding a divisor can be the name of, by how the compiler refers to
+-- it: a local one by the file it is in and where it is bound, and one of a
+-- module's declarations by that module's name and its own.
+data Bindings = Bindings
+  { bindingsLocal :: !(M.Map (Path Rel File) [(SourceRange, Binding)]),
+    bindingsTopLevel :: !(M.Map (Text, Text) [Binding])
+  }
+
+bindingsOf :: [DivisorBindingRow] -> [DivisorBindingVariableRow] -> Bindings
+bindingsOf bindingRows variableRows =
+  let variables :: M.Map (Path Rel File, Span) [SourceRange]
+      variables =
+        M.fromListWith
+          (flip (++))
+          [ ( (unStoredPath (divisorBindingVariableRowFile v), divisorBindingVariableRowBinding v),
+              [sourceRangeOfSpan (divisorBindingVariableRowSpan v)]
+            )
+          | v <- variableRows
+          ]
+      bindingOf :: DivisorBindingRow -> Binding
+      bindingOf b =
+        let file = unStoredPath (divisorBindingRowFile b)
+         in Binding
+              { bindingFile = file,
+                bindingSpan = divisorBindingRowSpan b,
+                bindingLiterals = divisorBindingRowLiterals b,
+                bindingVariables = M.findWithDefault [] (file, divisorBindingRowSpan b) variables
+              }
+   in Bindings
+        { bindingsLocal =
+            M.fromListWith
+              (++)
+              [ (bindingFile binding, [(sourceRangeOfSpan (bindingSpan binding), binding)])
+              | b <- bindingRows,
+                case divisorBindingRowScope b of
+                  BindingScopeLocal -> True
+                  BindingScopeTopLevel -> False,
+                let binding = bindingOf b
+              ],
+          bindingsTopLevel =
+            M.fromListWith
+              (++)
+              [ ((unModuleKey (divisorBindingRowModuleKey b), divisorBindingRowName b), [bindingOf b])
+              | b <- bindingRows,
+                case divisorBindingRowScope b of
+                  BindingScopeTopLevel -> True
+                  BindingScopeLocal -> False
+              ]
+        }
+
+-- | The binding a variable in this module refers to, when it is one a divisor
+-- can be the name of.
+--
+-- A declaration of the module itself is the one in its own file, since no
+-- module can import one of its own name.
+-- One of another module has to be in one file of the package, since two
+-- components can each have a module of that name.
+bindingReferredTo :: Bindings -> Path Rel File -> CompiledModule -> VariableReference -> Maybe Binding
+bindingReferredTo bindings file c = \case
+  VariableReferenceLocal range -> lookup range (M.findWithDefault [] file (bindingsLocal bindings))
+  VariableReferenceDefined name ->
+    let candidates :: [Binding]
+        candidates = M.findWithDefault [] (resolvedNameModule name, resolvedNameName name) (bindingsTopLevel bindings)
+        inScope :: [Binding]
+        inScope =
+          if resolvedNameModule name == compiledModuleName c
+            then filter ((== file) . bindingFile) candidates
+            else candidates
+     in case nub (map bindingFile inScope) of
+          [_] -> listToMaybe inScope
+          _ -> Nothing
+
+-- | The value of a binding, or Nothing when a variable in it refers to
+-- anything but such a binding, or to one it is part of the value of.
+bindingValue :: CompiledModules -> Bindings -> [Binding] -> Binding -> IO (Maybe LiteralProduct)
+bindingValue compiled bindings enclosing b =
+  let sameBinding :: Binding -> Bool
+      sameBinding other = bindingFile other == bindingFile b && bindingSpan other == bindingSpan b
+   in if any sameBinding enclosing
+        then pure Nothing
+        else do
+          c <- compiledModuleOf (bindingFile b) compiled
+          let valueOf :: SourceRange -> IO (Maybe LiteralProduct)
+              valueOf range =
+                maybe
+                  (pure Nothing)
+                  (bindingValue compiled bindings (b : enclosing))
+                  (compiledModuleVariableAt c range >>= bindingReferredTo bindings (bindingFile b) c)
+          values <- traverse valueOf (bindingVariables b)
+          pure (foldl' multiplied (bindingLiterals b) <$> sequence values)
 
 -- | The module that defines the function, as a compiler that can read these
 -- @.hie@ files names it: most of base is defined in ghc-internal there.
@@ -333,20 +513,32 @@ data Divisor
 -- | How a divisor the function throws on is written.
 data Written
   = WrittenLiteral
-  | -- | Integer literals multiplied together, which have the value the
-    -- function throws on at the type of this name.
-    WrittenProduct !String
+  | -- | Something with a value that the function throws on at the type of
+    -- this name.
+    WrittenValued !Valued !String
+
+-- | What has a value that a divisor is written as.
+data Valued
+  = ValuedProduct
+  | -- | The name of a binding to a product.
+    ValuedBinding
 
 -- | What the divisor at this range is, or Nothing when it is written in
--- literals the function accepts.
-divisorOf :: DivisionFunction -> DivisionType -> [(SourceRange, LiteralDivisor)] -> Maybe SourceRange -> Maybe Divisor
-divisorOf function atType literals = \case
+-- literals the function accepts, or names a binding to them.
+divisorOf :: DivisionFunction -> DivisionType -> [(SourceRange, LiteralDivisor)] -> Maybe LiteralProduct -> Maybe SourceRange -> Maybe Divisor
+divisorOf function atType literals bound = \case
   Nothing -> Just DivisorUnwritten
   Just range -> case lookup range literals of
-    Nothing -> Just DivisorExpression
     Just (LiteralDivisorSingle literal) -> literalDivisor function WrittenLiteral literal
-    Just (LiteralDivisorProduct n) -> integerProductDivisor function atType n
-    Just (LiteralDivisorFractionalProduct sign) -> fractionalProductDivisor function atType sign
+    Just (LiteralDivisorProduct p) -> productDivisor function atType ValuedProduct p
+    Nothing -> case bound of
+      Just p -> productDivisor function atType ValuedBinding p
+      Nothing -> Just DivisorExpression
+
+productDivisor :: DivisionFunction -> DivisionType -> Valued -> LiteralProduct -> Maybe Divisor
+productDivisor function atType valued = \case
+  LiteralProductIntegral n -> integerProductDivisor function atType valued n
+  LiteralProductFractional sign -> fractionalProductDivisor function atType valued sign
 
 -- | What a product of integer literals is as the argument the function
 -- throws on, or Nothing when the function accepts it.
@@ -357,16 +549,16 @@ divisorOf function atType literals = \case
 -- At any other type it is judged as an expression, rather than at every value
 -- it could wrap to, because that type's own multiplication can make any
 -- product 0, as multiplication modulo one of its factors does.
-integerProductDivisor :: DivisionFunction -> DivisionType -> Integer -> Maybe Divisor
-integerProductDivisor function atType n = case atType of
+integerProductDivisor :: DivisionFunction -> DivisionType -> Valued -> Integer -> Maybe Divisor
+integerProductDivisor function atType valued n = case atType of
   DivisionTypeBase typeName kind ->
     listToMaybe
       ( mapMaybe
-          (literalDivisor function (WrittenProduct typeName) . integerDivisorLiteral)
+          (literalDivisor function (WrittenValued valued typeName) . integerDivisorLiteral)
           (NE.toList (valuesAt kind n))
       )
   DivisionTypeRatio integerType kind ->
-    exactRatioDivisor function integerType kind (integerDivisorLiteral n)
+    exactRatioDivisor function valued integerType kind (integerDivisorLiteral n)
   DivisionTypeOther _ -> Just DivisorExpression
   DivisionTypePolymorphic -> Just DivisorExpression
   DivisionTypeUnnamed -> Just DivisorExpression
@@ -377,10 +569,10 @@ integerProductDivisor function atType n = case atType of
 -- Only at 'Ratio' of an unbounded integer type, where a product is 0 exactly
 -- where a factor is, and is otherwise judged as an expression: a bounded
 -- 'Ratio' wraps, and floating point rounds a product of small factors to 0.
-fractionalProductDivisor :: DivisionFunction -> DivisionType -> Ordering -> Maybe Divisor
-fractionalProductDivisor function atType sign = case atType of
+fractionalProductDivisor :: DivisionFunction -> DivisionType -> Valued -> Ordering -> Maybe Divisor
+fractionalProductDivisor function atType valued sign = case atType of
   DivisionTypeRatio integerType kind ->
-    exactRatioDivisor function integerType kind (fractionalDivisorLiteral sign)
+    exactRatioDivisor function valued integerType kind (fractionalDivisorLiteral sign)
   DivisionTypeBase _ _ -> Just DivisorExpression
   DivisionTypeOther _ -> Just DivisorExpression
   DivisionTypePolymorphic -> Just DivisorExpression
@@ -388,10 +580,10 @@ fractionalProductDivisor function atType sign = case atType of
 
 -- | What a product with this exact value's answer is at 'Ratio' of an integer
 -- type, which holds it exactly only where that type is unbounded.
-exactRatioDivisor :: DivisionFunction -> String -> IntegerKind -> DivisorLiteral -> Maybe Divisor
-exactRatioDivisor function integerType kind literal =
+exactRatioDivisor :: DivisionFunction -> Valued -> String -> IntegerKind -> DivisorLiteral -> Maybe Divisor
+exactRatioDivisor function valued integerType kind literal =
   let exact :: Maybe Divisor
-      exact = literalDivisor function (WrittenProduct (ratioTypeName integerType)) literal
+      exact = literalDivisor function (WrittenValued valued (ratioTypeName integerType)) literal
    in case kind of
         IntegerKindUnboundedSigned -> exact
         IntegerKindUnboundedUnsigned -> exact
@@ -481,7 +673,16 @@ findingFor r division =
       valued :: String -> Written -> String
       valued value = \case
         WrittenLiteral -> concat [value, "."]
-        WrittenProduct typeName -> unwords ["a product of literals that can be", value, "at", concat [typeName, "."]]
+        WrittenValued how typeName ->
+          unwords
+            [ case how of
+                ValuedProduct -> "a product of literals that"
+                ValuedBinding -> "a binding whose value",
+              "can be",
+              value,
+              "at",
+              concat [typeName, "."]
+            ]
    in Finding
         { findingRule = ruleId rule,
           findingFix = nonEmptyText (T.pack (intercalate "\n" (fixFor division))),
@@ -504,7 +705,7 @@ findingFor r division =
                       DivisorMinusOne written -> valued "-1" written
                       DivisorNegative written -> case written of
                         WrittenLiteral -> unwords ["a negative", concat [argumentNoun division, "."]]
-                        WrittenProduct _ -> valued "negative" written
+                        WrittenValued _ _ -> valued "negative" written
                   ]
               )
         }

@@ -438,6 +438,27 @@ spec = do
             "    map (`div` d) [1]"
           ]
 
+  -- A local variable shadowing a declaration of the same name.
+  let variables :: String
+      variables =
+        unlines
+          [ "module Variables where",
+            "",
+            "size :: Int",
+            "size = 4",
+            "",
+            "shadowed :: Int -> Int",
+            "shadowed n =",
+            "  let size = 2",
+            "   in n `div` size",
+            "",
+            "outer :: Int -> Int",
+            "outer n = n `div` size",
+            "",
+            "parenthesised :: Int -> Int",
+            "parenthesised n = n `div` (size)"
+          ]
+
   -- Compiled by the @ghc@ on the path, which is the one that built this suite,
   -- so the files under test are ones these readers are supposed to be able to
   -- read.
@@ -461,9 +482,10 @@ spec = do
         writeFile (toFilePath (tmp </> [relfile|UsesHeaders.hs|])) usesHeaders
         writeFile (toFilePath (tmp </> [relfile|Applications.hs|])) applications
         writeFile (toFilePath (tmp </> [relfile|Declared.hs|])) declared
+        writeFile (toFilePath (tmp </> [relfile|Variables.hs|])) variables
         _ <-
           readCreateProcess
-            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs", "Applications.hs", "Declared.hs"])
+            (proc "ghc" ["-v0", "-fwrite-ide-info", "-outputdir", ".", "-hiedir", ".", "-i.", "Fixture.hs", "Calls.hs", "Totals.hs", "Edges.hs", "Synonyms.hs", "SynonymOnly.hs", "Method.hs", "Instances.hs", "Headers.hs", "UsesHeaders.hs", "Applications.hs", "Declared.hs", "Variables.hs"])
               { cwd = Just (toFilePath tmp)
               }
             ""
@@ -877,6 +899,73 @@ spec = do
               sourceRangeEndColumn = 24
             }
           `shouldBe` []
+
+  describe "compiledModuleVariableAt" $ do
+    it "says where a local variable is bound, rather than what it shadows" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Variables.hie|])
+        compiledModuleVariableAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 9,
+              sourceRangeStartColumn = 15,
+              sourceRangeEndLine = 9,
+              sourceRangeEndColumn = 19
+            }
+          `shouldBe` Just
+            ( VariableReferenceLocal
+                SourceRange
+                  { sourceRangeStartLine = 8,
+                    sourceRangeStartColumn = 7,
+                    sourceRangeEndLine = 8,
+                    sourceRangeEndColumn = 11
+                  }
+            )
+
+    it "says which module defines a variable that is not local" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Variables.hie|])
+        compiledModuleVariableAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 12,
+              sourceRangeStartColumn = 19,
+              sourceRangeEndLine = 12,
+              sourceRangeEndColumn = 23
+            }
+          `shouldBe` Just
+            ( VariableReferenceDefined
+                ResolvedName
+                  { resolvedNameModule = "Variables",
+                    resolvedNameName = "size"
+                  }
+            )
+
+    it "says nothing about a variable in parentheses" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Variables.hie|])
+        compiledModuleVariableAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 15,
+              sourceRangeStartColumn = 27,
+              sourceRangeEndLine = 15,
+              sourceRangeEndColumn = 33
+            }
+          `shouldBe` Nothing
+
+    it "says nothing about an application" $
+      withCompiled $ \tmp -> do
+        compiled <- readingCompiled (tmp </> [relfile|Variables.hie|])
+        compiledModuleVariableAt
+          compiled
+          SourceRange
+            { sourceRangeStartLine = 12,
+              sourceRangeStartColumn = 11,
+              sourceRangeEndLine = 12,
+              sourceRangeEndColumn = 23
+            }
+          `shouldBe` Nothing
 
   describe "compiledModuleEvidenceAt" $ do
     let ordClass :: TypeConstructor
