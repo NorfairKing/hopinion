@@ -434,9 +434,21 @@ extra-source-files:
     test_resources/Rule/HsNoPartialListFunctions/good/thing/src/Record.hs
     test_resources/Rule/HsNoPartialListFunctions/good/thing/src/Thing.hs
     test_resources/Rule/HsNoPartialListFunctions/good/thing/thing.cabal
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-twice.golden
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-twice/thing/src/Thing.hs
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-twice/thing/thing.cabal
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-unchecked.golden
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-unchecked/thing/src/Thing.hs
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-checked-unchecked/thing/thing.cabal
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded.golden
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/src/Thing.hs
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-eta-expanded/thing/thing.cabal
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered-applied.golden
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered-applied/thing/src/Thing.hs
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered-applied/thing/thing.cabal
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered.golden
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered/thing/src/Thing.hs
+    test_resources/Rule/HsNoRestatedGenValidDefaults/bad-filtered-unfiltered/thing/thing.cabal
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-gen-valid.golden
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-gen-valid/thing/src/Thing.hs
     test_resources/Rule/HsNoRestatedGenValidDefaults/bad-gen-valid/thing/thing.cabal

@@ -24,7 +24,7 @@ restatedMethodsOf ctx parsed =
   let rp = moduleContextPath ctx
    in [ RestatedMethod
           { restatedMethodInstance = inst,
-            restatedMethodName = defaultMethod d,
+            restatedMethodName = method,
             restatedMethodSpan = spanOfSrcSpan rp (getLocA lbind)
           }
       | ldecl <- parsedModuleDecls parsed,
@@ -33,60 +33,135 @@ restatedMethodsOf ctx parsed =
         instanceFactSpan inst == spanOfLocated rp ldecl,
         instanceFactClass inst == "GenValid",
         lbind <- cid_binds ci,
-        d <- defaults,
-        restates d (unLoc lbind)
+        Just method <- [restatedMethod (unLoc lbind)]
       ]
 
--- | One method's default definition, where the definition is one function.
-data Default = Default
-  { defaultMethod :: !Text,
-    defaultFunction :: !Text
-  }
-
--- | Read off genvalidity-1.1, where both methods default to the structural
--- functions by name.
+-- | The method this binding defines, when it defines it as that method's
+-- default.
+--
+-- Read off genvalidity-1.1, where both methods default to the structural
+-- functions, which keep what their unchecked counterparts give only where
+-- @isValid@ holds.
 --
 -- Validity's @validate@ is not here: every way of restating its default is
 -- also a @validate@ that does not extend @genericValidate@, which the rule
 -- asking for that shape reports.
-defaults :: [Default]
-defaults =
-  [ Default
-      { defaultMethod = "genValid",
-        defaultFunction = "genValidStructurally"
-      },
-    Default
-      { defaultMethod = "shrinkValid",
-        defaultFunction = "shrinkValidStructurally"
-      }
-  ]
-
--- | Whether this binding defines the default's method as the default's
--- function, either as the function itself or applied to the method's one
--- argument.
-restates :: Default -> HsBind GhcPs -> Bool
-restates d = \case
+restatedMethod :: HsBind GhcPs -> Maybe Text
+restatedMethod = \case
   FunBind {fun_id = name, fun_matches = mg} ->
-    rdrText (unLoc name) == defaultMethod d
-      && case unLoc (mg_alts mg) of
-        [lm] -> equationRestates (defaultFunction d) (unLoc lm)
-        _ -> False
-  PatBind {} -> False
-  VarBind {} -> False
-  PatSynBind {} -> False
+    let method = rdrText (unLoc name)
+     in case (method, unLoc (mg_alts mg)) of
+          ("genValid", [lm])
+            | equationRestates restatesGenValid (unLoc lm) -> Just method
+          ("shrinkValid", [lm])
+            | equationRestates restatesShrinkValid (unLoc lm) -> Just method
+          _ -> Nothing
+  PatBind {} -> Nothing
+  VarBind {} -> Nothing
+  PatSynBind {} -> Nothing
 
--- | An equation with no guards and no where clause, whose body is the function
--- when it takes no arguments, or the function applied to its argument when it
--- names exactly one.
-equationRestates :: Text -> Match GhcPs (LHsExpr GhcPs) -> Bool
-equationRestates function m = case (unLoc (m_pats m), m_grhss m) of
-  (pats, GRHSs {grhssGRHSs = [lgrhs], grhssLocalBinds = EmptyLocalBinds _}) -> case unLoc lgrhs of
-    GRHS _ [] body -> case pats of
-      [] -> isFunction function body
-      [lpat] -> case (unLoc lpat, unLoc (peelExpr body)) of
-        (VarPat _ argument, HsApp _ f x) ->
-          isFunction function f && isVariable (rdrText (unLoc argument)) x
-        _ -> False
-      _ -> False
+-- | Whether an equation with no guards and no where clause has arguments and a
+-- body that restate the default.
+equationRestates ::
+  ([LPat GhcPs] -> LHsExpr GhcPs -> Bool) ->
+  Match GhcPs (LHsExpr GhcPs) ->
+  Bool
+equationRestates restatesDefault m = case m_grhss m of
+  GRHSs {grhssGRHSs = [lgrhs], grhssLocalBinds = EmptyLocalBinds _} -> case unLoc lgrhs of
+    GRHS _ [] body -> restatesDefault (unLoc (m_pats m)) body
     GRHS {} -> False
   _ -> False
+
+restatesGenValid :: [LPat GhcPs] -> LHsExpr GhcPs -> Bool
+restatesGenValid pats body = null pats && isGenValidDefault body
+
+-- | @genValidStructurally@, or the unchecked generator it checks, checked the
+-- same way, with @suchThat@ infix or not.
+--
+-- Checking what has already been checked the same way changes nothing, so
+-- either checked further by @isValid@ is still the default.
+isGenValidDefault :: LHsExpr GhcPs -> Bool
+isGenValidDefault e =
+  isFunction "genValidStructurally" e
+    || case checkedByValidity e of
+      Just gen ->
+        isFunction "genValidStructurallyWithoutExtraChecking" gen
+          || isGenValidDefault gen
+      Nothing -> False
+
+-- | The generator this expression keeps only the values of where @isValid@
+-- holds, if that is what it is.
+checkedByValidity :: LHsExpr GhcPs -> Maybe (LHsExpr GhcPs)
+checkedByValidity e =
+  let checkedIf :: Bool -> LHsExpr GhcPs -> LHsExpr GhcPs -> Maybe (LHsExpr GhcPs)
+      checkedIf isSuchThat gen predicate =
+        if isSuchThat && isFunction "isValid" predicate then Just gen else Nothing
+   in case unLoc (peelExpr e) of
+        OpApp _ gen op predicate -> checkedIf (isFunction "suchThat" op) gen predicate
+        HsApp _ f predicate -> case unLoc (peelExpr f) of
+          HsApp _ suchThat gen -> checkedIf (isFunction "suchThat" suchThat) gen predicate
+          _ -> Nothing
+        _ -> Nothing
+
+-- | What @shrinkValid@ defaults to, point-free, as a lambda, or applied to the
+-- one argument.
+restatesShrinkValid :: [LPat GhcPs] -> LHsExpr GhcPs -> Bool
+restatesShrinkValid pats body = case pats of
+  [] ->
+    isShrinkValidDefault (pointFreeStages body)
+      || case unLoc (peelExpr body) of
+        HsLam _ LamSingle mg -> case unLoc (mg_alts mg) of
+          [lm] -> equationRestates restatesShrinkValidApplied (unLoc lm)
+          _ -> False
+        _ -> False
+  _ -> restatesShrinkValidApplied pats body
+
+restatesShrinkValidApplied :: [LPat GhcPs] -> LHsExpr GhcPs -> Bool
+restatesShrinkValidApplied pats body = case map unLoc pats of
+  [VarPat _ argument] ->
+    maybe False isShrinkValidDefault (appliedStages (rdrText (unLoc argument)) body)
+  _ -> False
+
+-- | Whether these functions, composed in order, are what @shrinkValid@
+-- defaults to: @shrinkValidStructurally@, or the unfiltered shrinker it
+-- filters, filtered the same way.
+--
+-- Filtering what has already been filtered the same way changes nothing, so
+-- either filtered further by @isValid@ is still the default.
+isShrinkValidDefault :: [LHsExpr GhcPs] -> Bool
+isShrinkValidDefault stages =
+  let isFilterByValidity :: LHsExpr GhcPs -> Bool
+      isFilterByValidity e = case unLoc (peelExpr e) of
+        HsApp _ f predicate -> isFunction "filter" f && isFunction "isValid" predicate
+        _ -> False
+   in case span isFilterByValidity stages of
+        (filters, [f]) ->
+          isFunction "shrinkValidStructurally" f
+            || ( not (null filters)
+                   && isFunction "shrinkValidStructurallyWithoutExtraFiltering" f
+               )
+        _ -> False
+
+-- | The functions a function is the composition of, outermost first.
+--
+-- Composition is associative, so how the operands are grouped does not
+-- matter.
+pointFreeStages :: LHsExpr GhcPs -> [LHsExpr GhcPs]
+pointFreeStages le = case unLoc (peelExpr le) of
+  OpApp _ l op r | isVariable "." op -> pointFreeStages l ++ pointFreeStages r
+  _ -> [le]
+
+-- | The functions that, applied outermost first to the variable of this name,
+-- give this expression, if that is all it is.
+--
+-- The parser nests every infix application to the left whatever its fixity,
+-- so the left of an outer @$@ can hold operators that the source applies after
+-- it.
+-- Then one of the stages is itself an infix application, which no default's
+-- function is, so the misreading can miss a restatement but never invent one.
+appliedStages :: Text -> LHsExpr GhcPs -> Maybe [LHsExpr GhcPs]
+appliedStages argument le = case unLoc (peelExpr le) of
+  _ | isVariable argument le -> Just []
+  HsApp _ f x -> (pointFreeStages f ++) <$> appliedStages argument x
+  OpApp _ f op x | isVariable "$" op -> (pointFreeStages f ++) <$> appliedStages argument x
+  _ -> Nothing
