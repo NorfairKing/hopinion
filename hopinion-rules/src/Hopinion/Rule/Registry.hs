@@ -30,7 +30,6 @@ import qualified Hopinion.Check.Hs.UndefinedOnlyForTrick.Rule as UndefinedOnlyFo
 import qualified Hopinion.Check.Package.AppOnlyMain.Rule as AppOnlyMain
 import qualified Hopinion.Check.Package.GenValidInGenPackage.Rule as GenValidInGenPackage
 import qualified Hopinion.Check.Package.NoNarrowingConversion.Rule as NoNarrowingConversion
-import qualified Hopinion.Check.Package.NoPartialDivision.Rule as NoPartialDivision
 import qualified Hopinion.Check.Package.NoPartialListFunctions.Rule as NoPartialListFunctions
 import qualified Hopinion.Check.Package.NoRestatedGenValidDefaults.Rule as NoRestatedGenValidDefaults
 import qualified Hopinion.Check.Package.StrictAccumulator.Rule as StrictAccumulator
@@ -42,6 +41,7 @@ import qualified Hopinion.Check.Project.HashableSpecPerWrittenOutHashable.Rule a
 import qualified Hopinion.Check.Project.JsonSpecPerJsonType.Rule as JsonSpecPerJsonType
 import qualified Hopinion.Check.Project.MonoidSpecPerWrittenOutMonoid.Rule as MonoidSpecPerWrittenOutMonoid
 import qualified Hopinion.Check.Project.NoCatchAllOwnSum.Rule as NoCatchAllOwnSum
+import qualified Hopinion.Check.Project.NoPartialDivision.Rule as NoPartialDivision
 import qualified Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule as OrdSpecPerWrittenOutOrd
 import qualified Hopinion.Check.Project.PersistSpecPerPersistField.Rule as PersistSpecPerPersistField
 import qualified Hopinion.Check.Project.SettingsDocsGoldenPerHasParser.Rule as SettingsDocsGoldenPerHasParser

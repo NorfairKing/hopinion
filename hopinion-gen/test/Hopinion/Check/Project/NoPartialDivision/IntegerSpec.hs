@@ -1,11 +1,11 @@
 {-# LANGUAGE TypeApplications #-}
 
-module Hopinion.Check.Package.NoPartialDivision.IntegerSpec (spec) where
+module Hopinion.Check.Project.NoPartialDivision.IntegerSpec (spec) where
 
 import Data.Int (Int16, Int32, Int64, Int8)
 import Data.List.NonEmpty (NonEmpty (..))
 import Data.Word (Word16, Word32, Word64, Word8)
-import Hopinion.Check.Package.NoPartialDivision.Integer
+import Hopinion.Check.Project.NoPartialDivision.Integer
 import Test.Syd
 import Test.Syd.Validity
 

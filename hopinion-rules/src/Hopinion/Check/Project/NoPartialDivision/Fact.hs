@@ -4,7 +4,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TypeApplications #-}
 
-module Hopinion.Check.Package.NoPartialDivision.Fact
+module Hopinion.Check.Project.NoPartialDivision.Fact
   ( DivisionSite (..),
     DivisionForm (..),
     DivisorLiteral (..),

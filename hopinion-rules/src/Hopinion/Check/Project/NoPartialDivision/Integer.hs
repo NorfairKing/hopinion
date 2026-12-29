@@ -1,7 +1,7 @@
 {-# LANGUAGE LambdaCase #-}
 
 -- | Which values base's integer types hold, as far as dividing at them goes.
-module Hopinion.Check.Package.NoPartialDivision.Integer
+module Hopinion.Check.Project.NoPartialDivision.Integer
   ( IntegerKind (..),
     integerKindOf,
     valuesAt,

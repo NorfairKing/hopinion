@@ -56,8 +56,6 @@ extra-source-files:
     src/Hopinion/Check/Package/GenValidInGenPackage/why.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/fix.txt
     src/Hopinion/Check/Package/NoNarrowingConversion/why.txt
-    src/Hopinion/Check/Package/NoPartialDivision/fix.txt
-    src/Hopinion/Check/Package/NoPartialDivision/why.txt
     src/Hopinion/Check/Package/NoPartialListFunctions/fix.txt
     src/Hopinion/Check/Package/NoPartialListFunctions/why.txt
     src/Hopinion/Check/Package/NoRestatedGenValidDefaults/fix.txt
@@ -80,6 +78,8 @@ extra-source-files:
     src/Hopinion/Check/Project/MonoidSpecPerWrittenOutMonoid/why.txt
     src/Hopinion/Check/Project/NoCatchAllOwnSum/fix.txt
     src/Hopinion/Check/Project/NoCatchAllOwnSum/why.txt
+    src/Hopinion/Check/Project/NoPartialDivision/fix.txt
+    src/Hopinion/Check/Project/NoPartialDivision/why.txt
     src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/fix.txt
     src/Hopinion/Check/Project/OrdSpecPerWrittenOutOrd/why.txt
     src/Hopinion/Check/Project/PersistSpecPerPersistField/fix.txt
@@ -156,10 +156,6 @@ library
       Hopinion.Check.Package.NoNarrowingConversion.Fact
       Hopinion.Check.Package.NoNarrowingConversion.Representation
       Hopinion.Check.Package.NoNarrowingConversion.Rule
-      Hopinion.Check.Package.NoPartialDivision.Extract
-      Hopinion.Check.Package.NoPartialDivision.Fact
-      Hopinion.Check.Package.NoPartialDivision.Integer
-      Hopinion.Check.Package.NoPartialDivision.Rule
       Hopinion.Check.Package.NoPartialListFunctions.Extract
       Hopinion.Check.Package.NoPartialListFunctions.Fact
       Hopinion.Check.Package.NoPartialListFunctions.Rule
@@ -188,6 +184,10 @@ library
       Hopinion.Check.Project.NoCatchAllOwnSum.Extract
       Hopinion.Check.Project.NoCatchAllOwnSum.Fact
       Hopinion.Check.Project.NoCatchAllOwnSum.Rule
+      Hopinion.Check.Project.NoPartialDivision.Extract
+      Hopinion.Check.Project.NoPartialDivision.Fact
+      Hopinion.Check.Project.NoPartialDivision.Integer
+      Hopinion.Check.Project.NoPartialDivision.Rule
       Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Fact
       Hopinion.Check.Project.OrdSpecPerWrittenOutOrd.Rule
       Hopinion.Check.Project.PersistSpecPerPersistField.Fact

@@ -3,7 +3,7 @@
 
 -- | Beside the rule rather than in the shared extraction, because nothing else
 -- asks what a literal would do as a divisor.
-module Hopinion.Check.Package.NoPartialDivision.Extract
+module Hopinion.Check.Project.NoPartialDivision.Extract
   ( divisionSitesOf,
     divisorLiteralsOf,
     divisorBindingsOf,
@@ -15,7 +15,7 @@ import qualified Data.Set as S
 import GHC.Hs
 import GHC.Types.SourceText (FractionalLit (..), IntegralLit (..))
 import GHC.Types.SrcLoc (GenLocated (..), unLoc)
-import Hopinion.Check.Package.NoPartialDivision.Fact
+import Hopinion.Check.Project.NoPartialDivision.Fact
 import Hopinion.Extract.Ghc
 import Hopinion.Facts.Module
 import Hopinion.Facts.Place

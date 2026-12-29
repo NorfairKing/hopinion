@@ -14,12 +14,12 @@
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
 
-module Hopinion.Check.Package.NoPartialDivision.Rule (rule) where
+module Hopinion.Check.Project.NoPartialDivision.Rule (rule) where
 
 import Control.Monad (unless)
 import Control.Monad.IO.Class (liftIO)
 import Data.Char (toLower)
-import Data.List (intercalate, nub)
+import Data.List (intercalate, nub, partition)
 import qualified Data.List.NonEmpty as NE
 import qualified Data.Map as M
 import Data.Maybe (catMaybes, listToMaybe, mapMaybe)
@@ -28,9 +28,9 @@ import qualified Data.Text as T
 import Database.Esqueleto.Experimental
 import Database.Persist.TH
 import GHC.Hs (GhcPs, HsBind, LHsExpr)
-import Hopinion.Check.Package.NoPartialDivision.Extract
-import Hopinion.Check.Package.NoPartialDivision.Fact
-import Hopinion.Check.Package.NoPartialDivision.Integer
+import Hopinion.Check.Project.NoPartialDivision.Extract
+import Hopinion.Check.Project.NoPartialDivision.Fact
+import Hopinion.Check.Project.NoPartialDivision.Integer
 import Hopinion.Compiled (CompiledModules, compiledModuleOf, sourceRangeOfSpan)
 import Hopinion.Facts.Module
 import Hopinion.Facts.Name
@@ -66,8 +66,8 @@ import Path (File, Path, Rel)
 -- divisor written in numeric literals alone, with what it is, in each module that has
 -- such a use.
 -- One row per binding a divisor can be the name of, in every module, since
--- a divisor can name one of another module, and one per variable it
--- multiplies by.
+-- a divisor can name one of another module or another package, and one per
+-- variable it multiplies by.
 -- Which function a use is, which expression is its divisor, and what a
 -- variable refers to, is answered from the module's @.hie@ file, which the
 -- module phase does not have.
@@ -85,7 +85,6 @@ DivisionSiteRow
     deriving Show Eq
 
 DivisorLiteralRow
-    package PackageName
     file StoredPath
     span Span
     literal LiteralDivisor
@@ -102,7 +101,6 @@ DivisorBindingRow
     deriving Show Eq
 
 DivisorBindingVariableRow
-    package PackageName
     file StoredPath
     binding Span
     span Span
@@ -117,11 +115,11 @@ rule =
       ruleWhy = $(proseBeside "why.txt"),
       ruleFix = $(proseBeside "fix.txt"),
       ruleImpl =
-        RuleImplPackage
-          PackageCheck
-            { packageCheckMigration = noPartialDivisionMigration,
-              packageCheckCarry = ModuleCarryBoth (ModuleCarryOverNodes carry) (ModuleCarryOverNodes carryBindings),
-              packageCheckFindings = findings
+        RuleImplProject
+          ProjectCheck
+            { projectCheckMigration = noPartialDivisionMigration,
+              projectCheckCarry = ModuleCarryBoth (ModuleCarryOverNodes carry) (ModuleCarryOverNodes carryBindings),
+              projectCheckFindings = findings
             }
     }
 
@@ -145,8 +143,7 @@ carryBindings pkg ctx parsed binds = do
   mapM_
     insert_
     [ DivisorBindingVariableRow
-        { divisorBindingVariableRowPackage = pkg,
-          divisorBindingVariableRowFile = file,
+        { divisorBindingVariableRowFile = file,
           divisorBindingVariableRowBinding = divisorBindingSpan b,
           divisorBindingVariableRowSpan = v
         }
@@ -175,8 +172,7 @@ carry pkg ctx _ exprs = do
     mapM_
       insert_
       [ DivisorLiteralRow
-          { divisorLiteralRowPackage = pkg,
-            divisorLiteralRowFile = file,
+          { divisorLiteralRowFile = file,
             divisorLiteralRowSpan = sp,
             divisorLiteralRowLiteral = literal
           }
@@ -187,25 +183,17 @@ carry pkg ctx _ exprs = do
 -- than of another function by the same name such as an HTML combinator, at a
 -- type where it can throw, and whose divisor or exponent the compiler says is
 -- not a literal it accepts.
-findings :: PackageName -> CompiledModules -> Query CheckResult
-findings pkg compiled = do
+findings :: CompiledModules -> Query CheckResult
+findings compiled = do
   rows <-
     map entityVal
       <$> select
         ( do
             r <- from (table @DivisionSiteRow)
-            where_ (r ^. DivisionSiteRowPackage ==. val pkg)
             orderBy [asc (r ^. DivisionSiteRowModuleRef), asc (r ^. DivisionSiteRowId)]
             pure r
         )
-  literalRows <-
-    map entityVal
-      <$> select
-        ( do
-            l <- from (table @DivisorLiteralRow)
-            where_ (l ^. DivisorLiteralRowPackage ==. val pkg)
-            pure l
-        )
+  literalRows <- map entityVal <$> select (from (table @DivisorLiteralRow))
   let literals =
         M.fromListWith
           (++)
@@ -214,20 +202,12 @@ findings pkg compiled = do
             )
           | l <- literalRows
           ]
-  bindingRows <-
-    map entityVal
-      <$> select
-        ( do
-            b <- from (table @DivisorBindingRow)
-            where_ (b ^. DivisorBindingRowPackage ==. val pkg)
-            pure b
-        )
+  bindingRows <- map entityVal <$> select (from (table @DivisorBindingRow))
   variableRows <-
     map entityVal
       <$> select
         ( do
             v <- from (table @DivisorBindingVariableRow)
-            where_ (v ^. DivisorBindingVariableRowPackage ==. val pkg)
             orderBy [asc (v ^. DivisorBindingVariableRowId)]
             pure v
         )
@@ -257,7 +237,7 @@ findings pkg compiled = do
                   maybe
                     (pure Nothing)
                     (bindingValue compiled bindings [])
-                    (divisorRange >>= compiledModuleVariableAt c >>= bindingReferredTo bindings file c)
+                    (divisorRange >>= compiledModuleVariableAt c >>= bindingReferredTo bindings (divisionSiteRowPackage r) file c)
                 pure $ do
                   divisor <- divisorOf function atType (M.findWithDefault [] file literals) bound divisorRange
                   pure
@@ -278,7 +258,8 @@ findings pkg compiled = do
 -- | A binding a divisor can be the name of, as far as working out its value
 -- goes.
 data Binding = Binding
-  { bindingFile :: !(Path Rel File),
+  { bindingPackage :: !PackageName,
+    bindingFile :: !(Path Rel File),
     bindingSpan :: !Span,
     bindingLiterals :: !LiteralProduct,
     -- | Where each variable it multiplies by is written.
@@ -308,7 +289,8 @@ bindingsOf bindingRows variableRows =
       bindingOf b =
         let file = unStoredPath (divisorBindingRowFile b)
          in Binding
-              { bindingFile = file,
+              { bindingPackage = divisorBindingRowPackage b,
+                bindingFile = file,
                 bindingSpan = divisorBindingRowSpan b,
                 bindingLiterals = divisorBindingRowLiterals b,
                 bindingVariables = M.findWithDefault [] (file, divisorBindingRowSpan b) variables
@@ -340,19 +322,22 @@ bindingsOf bindingRows variableRows =
 --
 -- A declaration of the module itself is the one in its own file, since no
 -- module can import one of its own name.
--- One of another module has to be in one file of the package, since two
--- components can each have a module of that name.
-bindingReferredTo :: Bindings -> Path Rel File -> CompiledModule -> VariableReference -> Maybe Binding
-bindingReferredTo bindings file c = \case
+-- One of another module is looked for in the module's own package first, since
+-- the compiler prefers those modules too.
+-- It has to be in one file, since two components or two other packages can each
+-- have a module of that name, and nothing here says which one this module sees.
+bindingReferredTo :: Bindings -> PackageName -> Path Rel File -> CompiledModule -> VariableReference -> Maybe Binding
+bindingReferredTo bindings pkg file c = \case
   VariableReferenceLocal range -> lookup range (M.findWithDefault [] file (bindingsLocal bindings))
   VariableReferenceDefined name ->
     let candidates :: [Binding]
         candidates = M.findWithDefault [] (resolvedNameModule name, resolvedNameName name) (bindingsTopLevel bindings)
+        (samePackage, otherPackages) = partition ((== pkg) . bindingPackage) candidates
         inScope :: [Binding]
-        inScope =
-          if resolvedNameModule name == compiledModuleName c
-            then filter ((== file) . bindingFile) candidates
-            else candidates
+        inScope
+          | resolvedNameModule name == compiledModuleName c = filter ((== file) . bindingFile) candidates
+          | null samePackage = otherPackages
+          | otherwise = samePackage
      in case nub (map bindingFile inScope) of
           [_] -> listToMaybe inScope
           _ -> Nothing
@@ -372,7 +357,7 @@ bindingValue compiled bindings enclosing b =
                 maybe
                   (pure Nothing)
                   (bindingValue compiled bindings (b : enclosing))
-                  (compiledModuleVariableAt c range >>= bindingReferredTo bindings (bindingFile b) c)
+                  (compiledModuleVariableAt c range >>= bindingReferredTo bindings (bindingPackage b) (bindingFile b) c)
           values <- traverse valueOf (bindingVariables b)
           pure (foldl' multiplied (bindingLiterals b) <$> sequence values)
 
